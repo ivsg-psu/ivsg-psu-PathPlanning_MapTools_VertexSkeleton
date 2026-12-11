@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton   (updated 2026-12-11)
-Next IDs: Q018 · S001 · W009 · D012 · T002 · B010 · L001 · R001
+Next IDs: Q018 · S001 · W009 · D012 · T002 · B012 · L001 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -79,6 +79,16 @@ Next IDs: Q018 · S001 · W009 · D012 · T002 · B010 · L001 · R001
   Expected: the shape splits into two pieces at cut 0.5 (the neck runs from y = 1.5 to 2.5, so it is 1 m wide) and each shrinks to a point.
   Repro: `fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0], -1)`; script `Project_VertexSkeleton\scratch\claudeRun_probeSkeletonB008.m`.
   Status: open (2D, so inside W008); not yet worked on.
+- B010 `fcn_VSkel_findEdgePermutations` fails when each vertex's edge IDs are given as a column   (reported 2026-12-11 12:04 by Claude, W008)
+  Symptom: "Unable to perform assignment because the size of the left side is 30-by-2 and the size of the right side is 60-by-1" at line 436; 8 test cases.
+  Expected: the documented input form (header: "each cell contains a column vector") works.
+  Repro: `c = {[3;1];[1;2];[2;3]}; fcn_VSkel_findEdgePermutations(c, 3, -1)`; the 2D cases of `script_test_fcn_VSkel_findEdgePermutations.m`.
+  Cause: the code needs rows (`cell2mat` at line 433 must give V-by-2; the 3D branch at line 506 joins side by side). The real caller, `fcn_VSkel_polytopeFindEnclosedSpheres` line 280, passes rows, so only the documented column form fails.
+  Fix: accept rows or columns (each cell made a row first), header corrected. Guard: BUG case 90001 in its test script. Status: **closed 2026-12-11 12:06** (its test script 19 of 19; full suite 222 pass / 7 fail).
+- B011 Test case 7001 of `script_test_fcn_VSkel_findEdgePermutations.m` uses `unit_normal_vectors` without calculating it   (reported 2026-12-11 12:04 by Claude, W008)
+  Symptom: "Unrecognized function or variable 'unit_normal_vectors'" at line 228.
+  Cause: the case is a copy of code from `fcn_VSkel_polytopeFindEnclosedSpheres`, which wraps five variables in cells; the test never made them.
+  Fix: the case calculates the normals with `fcn_VSkel_polytopeFindUnitDirectionVectors(vertices, -1)` and wraps only what it uses. Guard: the case itself. Status: **closed 2026-12-11 12:06** (case 7001 passes).
 
 ## Parked / Someday
 - 

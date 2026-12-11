@@ -32,7 +32,9 @@ function [edge_permutations, edge_not_in_vertex] = ...
 % INPUTS:
 %
 %     cell_array_edges_in_vertices: a {V-by-1} cell array where each cell
-%     contains a column vector of the edge IDs that each vertex contains.
+%     contains a vector of the edge IDs that each vertex contains. Each
+%     vector may be a row or a column (2 IDs per vertex in 2D, 3 or more
+%     in 3D).
 %
 %     NE: an integer representing the total number of edges.
 %
@@ -67,6 +69,11 @@ function [edge_permutations, edge_not_in_vertex] = ...
 % REVISION HISTORY:
 % 2025_05_18 by Sean Brennan
 % -- first written by S. Brennan
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- B010: the edge IDs in each cell may now be a row or a column. The
+%    header said column, but the code worked only with rows (the form
+%    fcn_VSkel_polytopeFindEnclosedSpheres passes), so a column input
+%    failed at the line "mapping_prime_to_normal_matrix(:,1:2) = ...".
 
 
 
@@ -388,6 +395,12 @@ end
 %     [1 3 4 5; 1 3 4 6; 1 3 4 7; 1 3 4 8];  % <--M choose 3 permuted with (M+1):N
 %     [2 3 4 5; 2 3 4 6; 2 3 4 7; 2 3 4 8]];  % <--M choose 3 permuted with (M+1):N
 
+
+% The edge IDs in each cell may be a row or a column. The code below needs
+% rows (it stacks them into a V-by-2 matrix in 2D, and joins them side by
+% side in 3D), so make every one a row (B010).
+cell_array_edges_in_vertices = cellfun(@(edgeIDs) reshape(edgeIDs,1,[]), ...
+    cell_array_edges_in_vertices, 'UniformOutput', false);
 
 % Is this 2D or 3D?
 dimension_of_points = length(cell_array_edges_in_vertices{1});

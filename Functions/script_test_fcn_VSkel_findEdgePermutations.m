@@ -4,6 +4,10 @@
 % REVISION HISTORY:
 % 2025_05_18 by Sean Brennan
 % -- first written by S. Brennan
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- B010: added BUG case 90001 (edge IDs as columns or rows, same answer)
+% -- B011: case 7001 now calculates the edge normals it uses, and no
+%    longer wraps four variables it never had
 
 close all;
 
@@ -212,6 +216,10 @@ clear cell_array_edges_in_vertices
 
 vertices = [0 0; 3 0; 5 5; 7 0; 10 0; 5 10; 0 5; 0 0];
 
+% The edge normals, used below (B011: this case used them without
+% calculating them first)
+unit_normal_vectors = fcn_VSkel_polytopeFindUnitDirectionVectors(vertices, -1);
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%
 % FUNCTIONALIZE STARTING HERE
 
@@ -221,16 +229,13 @@ if iscell(vertices)
 else
     % Need to typecast all variables as cell arrays, so methods for cells
     % can be used concurrently whether or not cell array data was given as
-    % input.
+    % input. (B011: only the normals are used in this test case, so the
+    % other variables copied from fcn_VSkel_polytopeFindEnclosedSpheres,
+    % which this case never had, are not wrapped here.)
 
     Npolytopes = 1;
     vertices = {vertices};
     unit_normal_vectors = {unit_normal_vectors};
-    unit_vertex_projection_vectors = {unit_vertex_projection_vectors};
-    vector_direction_of_unit_cut = {vector_direction_of_unit_cut};
-    flag_vertexIsNonConvex = {flag_vertexIsNonConvex}; 
-    max_edge_cuts = {max_edge_cuts};
-    flag_useCells = 0;
 end
 
 % Is this 2D or 3D?
@@ -650,3 +655,39 @@ ylabel('Execution time (Milliseconds)')
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==fig_num));
+
+%% BUG cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  ____  _    _  _____
+% |  _ \| |  | |/ ____|
+% | |_) | |  | | |  __    ___ __ _ ___  ___  ___
+% |  _ <| |  | | | |_ |  / __/ _` / __|/ _ \/ __|
+% | |_) | |__| | |__| | | (_| (_| \__ \  __/\__ \
+% |____/ \____/ \_____|  \___\__,_|___/\___||___/
+%
+% See: http://patorjk.com/software/taag/#p=display&v=0&f=Big&t=BUG%20cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% BUG case 90001: B010, edge IDs given as columns or as rows
+% Before B010, edge IDs given as columns (the form the header described)
+% failed with a size mismatch; only rows worked. Both forms must give the
+% same answer. A square: vertex 1 joins edges 4 and 1, vertex 2 edges 1
+% and 2, and so on. Each pair of edges at a vertex is tested against the
+% two other edges, so by hand the unique sorted permutations are every
+% choice of 3 of the 4 edges.
+fig_num = 90001;
+figure(fig_num);
+close(fig_num);
+
+edgesAsColumns = {[4; 1]; [1; 2]; [2; 3]; [3; 4]};
+edgesAsRows    = {[4 1]; [1 2]; [2 3]; [3 4]};
+expectedPermutations = [1 2 3; 1 2 4; 1 3 4; 2 3 4];
+
+permutationsFromColumns = fcn_VSkel_findEdgePermutations(edgesAsColumns, 4, -1);
+permutationsFromRows    = fcn_VSkel_findEdgePermutations(edgesAsRows, 4, -1);
+
+assert(isequal(permutationsFromColumns, expectedPermutations));
+assert(isequal(permutationsFromRows, expectedPermutations));
+
+% Make sure plot did NOT open up
+assert(isempty(findall(groot,'Type','figure','Number',fig_num)));
