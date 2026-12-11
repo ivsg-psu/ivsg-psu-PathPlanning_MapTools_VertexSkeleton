@@ -96,13 +96,18 @@ end
 
 %% Do we need to set up the work space?
 if ~exist('flag_VSkel_Folders_Initialized','var')
-    this_project_folders = {'Functions','Data'};
+    this_project_folders = {'Functions','Data'};%creates a cell array and stores folder names: functions contains all functions...
+    %data contains datasets, saved variables, and geometric information.
     fcn_INTERNAL_initializeUtilities(library_name,library_folders,library_url,this_project_folders);
     flag_VSkel_Folders_Initialized = 1;
 end
 
 %% Set environment flags for input checking in VSkel library
 % These are values to set if we want to check inputs or do debugging
+% AK: setenv fn sets up an environment variable.The environment variable stores the setting '1'.
+% AK:The function reads that setting using getenv().
+% AK:The function decides to check its inputs because the setting is '1'
+%'1' and '0' are strings, not numerical values. The receiving functions interpret them as flags.
 setenv('MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS','1');
 setenv('MATLABFLAG_VSKEL_FLAG_DO_DEBUG','0');
 
@@ -141,25 +146,24 @@ disp('Welcome to the demo code for the VSkel library!')
 
 %% Demonstrate the creation of a test vertex skeleton
 cutDistances = [0; 1; 2.6];
-
+%cut distance is the perpendicular distance by which the edges of a polygon are moved inward during the shrinking process
 depth_index = 1; % This corresponds to depths of 0 to <1
 polytope_index = 1;
 vertexSkeleton(depth_index).polytope{polytope_index} = [1 2; 3 4; 5 6];
+%AK: stores coordinates defining the polytopes
 vertexSkeleton(depth_index).unit_normal_vectors{polytope_index} = [1 2; 3 4; 5 6];
+%AK: inward unit vectors perpendicular to the edges
 vertexSkeleton(depth_index).unit_vertex_projection_vectors{polytope_index} = [1 2; 3 4; 5 6];
+%AK: Unit directions in which vertices move
 vertexSkeleton(depth_index).vector_direction_of_unit_cut{polytope_index} = [1 2; 3 4; 5 6];
+%AK: Actual vertex displacement vectors for a unit edge cut
 vertexSkeleton(depth_index).flag_vertexIsNonConvex{polytope_index} = [1 2; 3 4; 5 6];
-
-
+%AK: Flags identifying nonconvex vertices
 
 vertexSkeleton(2).polytope{1} = [1 2; 3 4; 5 6];
 vertexSkeleton(2).polytope{2} = [ 1 1; 2 3; 4 5; 6 7];
 
-
 % [new_vertices, new_projection_vectors, cut_distance]
-
-
-
 %% fcn_VSkel_polytopeShrinkFromEdges - shrinks polytopes from outside edges inward
 fig_num = 9001;
 figure(fig_num);
@@ -170,14 +174,25 @@ vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
 % assert that the wall is vertical to start (i.e. x position of 1st and 4th
 % vertices are equal)
 assert(vertices(1,1) == vertices(4,1));
-test_polytope.vertices = vertices;
+test_polytope.vertices = vertices; %AK: test_polytope is a structure and vertices is a field
 % fill in other fields from the vertices field
 test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope);
 
-
 % perform a small edge shrink
 edge_cut = 0.1;
-[shrunk_polytope, new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeShrinkFromEdges(test_polytope, edge_cut,fig_num);
+%[shrunk_polytope, new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeShrinkFromEdges(test_polytope, edge_cut,fig_num);
+fig_num = 9001;
+figure(fig_num);
+clf;
+
+[new_vertices, new_projection_vectors, cut_distance] = ...
+    fcn_VSkel_polytopeFindVertexSkeleton_2Dconvex(test_polytope.vertices, fig_num);
+
+[shrunk_polytope, ~, ~, ~] = ...
+    fcn_VSkel_polytopeShrinkFromEdges( ...
+    test_polytope, edge_cut, ...
+    new_vertices, new_projection_vectors, cut_distance);
+
 
 % Check variable types
 assert(isstruct(shrunk_polytope));
