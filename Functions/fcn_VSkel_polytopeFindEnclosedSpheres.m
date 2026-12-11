@@ -86,6 +86,12 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 % 2025_05_02 by Sean Brennan
 % -- pulled code out of polytopeFindVertexSkeleton to allow stand-alone
 % testings
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- the two calls to fcn_VSkel_plotPolytopeDetails use its five-input
+%    % form, with the ghostline and non-convex flags in plot_formatting
+%    % (VertexSkeleton B002, D009)
+% -- the call to fcn_VSkel_findEdgePermutations passes debug_fig_num;
+%    % fig_num exists only when plotting (VertexSkeleton B004)
 
 
 
@@ -284,7 +290,7 @@ for ith_polytope = 1:Npolytopes
 end % Ends loop through polytopes
 %%%%%%%%%%%%%%%%%%%%%
 
-[edge_permutations, edge_not_in_vertex] = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, length(cell_array_vertices_in_edges), (fig_num));
+[edge_permutations, edge_not_in_vertex] = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, length(cell_array_vertices_in_edges), (debug_fig_num));
 
 % For each of the permutations, solve for distances and centers
 edge_solutions = zeros(length(edge_permutations(:,1)),3);
@@ -471,17 +477,18 @@ if flag_do_plot
      
         nexttile;
 
-        % Plot all the polytopes
+        % Plot all the polytopes, with edge and vertex ghostlines and the
+        % non-convex vertices marked
+        plot_formatting = struct;
+        plot_formatting.edgeGhostLines_flagOn = 1;
+        plot_formatting.vertexProjectionGhostLines_flagOn = 1;
+        plot_formatting.vertexIsNonConvex_flagOn = 1;
         for ith_polytope = 1:Npolytopes
             fcn_VSkel_plotPolytopeDetails(...
                 vertices{ith_polytope},...
-                (unit_normal_vectors{ith_polytope}), ...  % unit_normal_vectors
-                ([]), ...  % unit_vertex_projection_vectors
-                ([]), ... % vector_direction_of_unit_cut
-                (flag_vertexIsNonConvex{ith_polytope}),...  % flag_vertexIsNonConvex
-                (1),...  % flag_plotEdgeGhostlines
-                (1),...  % flag_plotVertexProjectionGhostlines
-                ([]),...  % plot_formatting
+                (unit_normal_vectors{ith_polytope}), ...  % faceVectorsToPlot
+                ([]), ...  % vertexVectorsToPlot
+                (plot_formatting),...  % plot_formatting
                 (fig_num));  % fig_num
 
         end % Ends loop through polytopes
@@ -594,15 +601,14 @@ for ith_edge = 1:length(edgesToTest)
         figure(debug_fig_num);
         clf;
 
+        plot_formatting = struct;
+        plot_formatting.edgeGhostLines_flagOn = 1;
+        plot_formatting.vertexProjectionGhostLines_flagOn = 1;
         fcn_VSkel_plotPolytopeDetails(...
             vertices,...
-            (unit_normal_vectors), ...  % unit_normal_vectors
-            (unit_vertex_projection_vectors), ...  % unit_vertex_projection_vectors
-            ([]), ... % vector_direction_of_unit_cut
-            ([]),...  % flag_vertexIsNonConvex
-            (1),...  % flag_plotEdgeGhostlines
-            (1),...  % flag_plotVertexProjectionGhostlines
-            ([]),...  % plot_formatting
+            (unit_normal_vectors), ...  % faceVectorsToPlot
+            (unit_vertex_projection_vectors), ...  % vertexVectorsToPlot
+            (plot_formatting),...  % plot_formatting
             (debug_fig_num));  % fig_num
 
         goodAxis = axis;

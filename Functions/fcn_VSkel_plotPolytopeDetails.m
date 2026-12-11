@@ -96,6 +96,20 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, varargin)
 % -- added case where vertices can be only one point
 % 2025_05_27 by Sean Brennan
 % -- merged flags and plot details for simplicity
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- asks fcn_VSkel_polytopeFindUnitDirectionVectors for its four outputs;
+%    % with three, the cut vectors were taken as the non-convex flags and
+%    % the non-convex markers errored (VertexSkeleton B003)
+% -- a vertex matrix input works again (VertexSkeleton B002, D009): the
+%    % structure-only lines are skipped for it, its face midpoints are the
+%    % edge midpoints (first repeated at the end, one per matrix row), and
+%    % its direction vectors come from the 2D form of
+%    % fcn_VSkel_polytopeFindUnitDirectionVectors
+% -- plotting into a figure that already has axes works: the check for a
+%    % tiled layout no longer asks ordinary axes for TileArrangement
+%    % (VertexSkeleton B005)
+% -- a vertex matrix is drawn with its style split into LineStyle and
+%    % Marker; '.-' is not a valid LineStyle (VertexSkeleton B006)
 
 
 % TO DO
@@ -264,9 +278,10 @@ end
 dimension_of_points = length(vertices(1,:));
 
 % How many things are there?
-Npolytopes = length(polytopeStructure.subPolyPatch); %#ok<NASGU>
 Nvertices  = length(vertices(:,1));
-Nfaces = length(polytopeStructure.polyPatch.Faces(:,1));
+if ~isempty(polytopeStructure)
+    Nfaces = length(polytopeStructure.polyPatch.Faces(:,1));
+end
 
 % Find size of vertex domain
 max_vertexValues = max(vertices);
@@ -290,7 +305,14 @@ nudge = sizePlot*0.006;
 
 
 % Find the modpoints for each Face
-if 3==dimension_of_points
+if isempty(polytopeStructure)
+    % Vertex matrix (2D form, first row repeated at the end): the "faces"
+    % are the edges from each vertex to the next. One midpoint per row of
+    % the matrix, the first repeated at the end, as the 2D vectors are.
+    midpointsFaces = (vertices(2:end,:)+vertices(1:end-1,:))/2;
+    midpointsFaces = [midpointsFaces; midpointsFaces(1,:)];
+    Nmidpoints = Nvertices;
+elseif 3==dimension_of_points
     midpointsFaces = zeros(Nfaces,dimension_of_points);
     Nmidpoints = Nfaces;
     facesOrEdges = polytopeStructure.polyPatch.Faces;
@@ -303,17 +325,27 @@ else
     end
 end
 
-for ith_face = 1:Nmidpoints
-    indicesPointsInFace   = (facesOrEdges(ith_face,:))';
-    realIndices           = indicesPointsInFace(~isnan(indicesPointsInFace));
-    pointsInFace          = vertices(realIndices,:);
-    midpointsFaces(ith_face,:) = mean(pointsInFace,1,'omitmissing');
+if ~isempty(polytopeStructure)
+    for ith_face = 1:Nmidpoints
+        indicesPointsInFace   = (facesOrEdges(ith_face,:))';
+        realIndices           = indicesPointsInFace(~isnan(indicesPointsInFace));
+        pointsInFace          = vertices(realIndices,:);
+        midpointsFaces(ith_face,:) = mean(pointsInFace,1,'omitmissing');
+    end
 end
 
 % Find the projection vectors?
 if plot_formatting.edgeGhostLines_flagOn == 1 || plot_formatting.vertexProjectionGhostLines_flagOn == 1  ||  plot_formatting.vertexIsNonConvex_flagOn == 1 
-    [INTERNAL_unit_normal_vectors, INTERNAL_vector_direction_of_unit_cut, INTERNAL_flag_vertexIsNonConvex] = ...
-        fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,-1);
+    % Four outputs: the second, unit_vertex_projection_vectors, was added
+    % in 2026_03 (VertexSkeleton B003)
+    % A vertex matrix uses the function's 2D form (B002)
+    if isempty(polytopeStructure)
+        polytopeOrVertices = vertices;
+    else
+        polytopeOrVertices = polytopeStructure;
+    end
+    [INTERNAL_unit_normal_vectors, ~, INTERNAL_vector_direction_of_unit_cut, INTERNAL_flag_vertexIsNonConvex] = ...
+        fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeOrVertices,-1);
 
     if ~iscell(INTERNAL_vector_direction_of_unit_cut)
         lengths = sum(INTERNAL_vector_direction_of_unit_cut.^2,2).^0.5;
@@ -338,8 +370,13 @@ if flag_do_plot
     % check whether the figure already has data
     h_fig = figure(fig_num);
     flag_rescale_axis = 0; 
-    if isempty(get(h_fig,'Children')) || strcmp(get(get(h_fig,'Children'),'TileArrangement'),'flow')
-        flag_rescale_axis = 1; 
+    % Rescale when the figure is empty, or holds only a tiled layout that
+    % adds tiles as needed. Only a tiled layout has TileArrangement; asking
+    % ordinary axes for it is an error (VertexSkeleton B005)
+    figureChildren = get(h_fig,'Children');
+    if isempty(figureChildren) || ...
+            (isscalar(figureChildren) && isprop(figureChildren,'TileArrangement') && strcmp(figureChildren.TileArrangement,'flow'))
+        flag_rescale_axis = 1;
     end
 
     % grid on
@@ -394,9 +431,12 @@ if flag_do_plot
         if dimension_of_points==3 
             error('Need to fix this.');
         end
-        % Plot the polytope in dots connected by lines
+        % Plot the polytope in dots connected by lines. The style (e.g.
+        % '.-') holds both a marker and a line style, so it is split into
+        % the two properties (VertexSkeleton B006)
+        [lineStyle, markerStyle] = fcn_INTERNAL_splitLineSpec(plot_formatting.vertices_plot.style);
         fcn_INTERNAL_plotND(vertices,...
-            'LineStyle', plot_formatting.vertices_plot.style,'Linewidth',plot_formatting.vertices_plot.LineWidth, 'MarkerSize',plot_formatting.vertices_plot.MarkerSize, 'Color',plot_formatting.vertices_plot.Color);
+            'LineStyle', lineStyle, 'Marker', markerStyle, 'Linewidth',plot_formatting.vertices_plot.LineWidth, 'MarkerSize',plot_formatting.vertices_plot.MarkerSize, 'Color',plot_formatting.vertices_plot.Color);
     end
 
     % Label the vertices with their numbers?
@@ -542,6 +582,32 @@ end
 
 
 end % End fcn_INTERNAL_plotNDS
+
+%% fcn_INTERNAL_splitLineSpec
+function [lineStyle, markerStyle] = fcn_INTERNAL_splitLineSpec(lineSpec)
+% Splits a MATLAB line spec such as '.-' or 'o--' into its line style
+% ('-', '--', ':', '-.' or 'none') and its marker ('.', 'o', ... or
+% 'none'). Colour letters in the spec are ignored; the Color setting is
+% used instead.
+lineStyle = 'none';
+remainder = lineSpec;
+lineStyleOptions = {'--','-.',':','-'}; % two-character styles first
+for ith_style = 1:length(lineStyleOptions)
+    if contains(remainder, lineStyleOptions{ith_style})
+        lineStyle = lineStyleOptions{ith_style};
+        remainder = strrep(remainder, lineStyleOptions{ith_style}, '');
+        break
+    end
+end
+markerStyle = 'none';
+markerCharacters = '.ox+*sdv^<>ph';
+for ith_char = 1:length(remainder)
+    if any(remainder(ith_char)==markerCharacters)
+        markerStyle = remainder(ith_char);
+        break
+    end
+end
+end % Ends fcn_INTERNAL_splitLineSpec
 
 %% fcn_INTERNAL_quiverND
 function fcn_INTERNAL_quiverND(vertices, vectors, varargin)

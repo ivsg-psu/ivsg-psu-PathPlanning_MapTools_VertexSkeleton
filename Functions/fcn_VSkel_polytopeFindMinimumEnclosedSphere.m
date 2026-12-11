@@ -87,6 +87,10 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 % 2025_05_02 by Sean Brennan
 % -- pulled code out of polytopeFindVertexSkeleton to allow stand-alone
 % testings
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- the call to fcn_VSkel_plotPolytopeDetails uses its five-input form,
+%    % with the ghostline flags in plot_formatting (VertexSkeleton B002,
+%    % D009)
 
 % To-DO
 % 2025-05-05 - need to remove unused arguments
@@ -273,15 +277,14 @@ if flag_do_plot
     end
 
 
+    plot_formatting = struct;
+    plot_formatting.edgeGhostLines_flagOn = 1;
+    plot_formatting.vertexProjectionGhostLines_flagOn = 1;
     fcn_VSkel_plotPolytopeDetails(...
         vertices,...
-        (unit_normal_vectors), ...  % unit_normal_vectors
-        (unit_vertex_projection_vectors), ...  % unit_vertex_projection_vectors
-        ([]), ... % vector_direction_of_unit_cut
-        ([]),...  % flag_vertexIsNonConvex
-        (1),...  % flag_plotEdgeGhostlines
-        (1),...  % flag_plotVertexProjectionGhostlines
-        ([]),...  % plot_formatting
+        (unit_normal_vectors), ...  % faceVectorsToPlot
+        (unit_vertex_projection_vectors), ...  % vertexVectorsToPlot
+        (plot_formatting),...  % plot_formatting
         (fig_num));  % fig_num
 
     % Plot the intersection_points

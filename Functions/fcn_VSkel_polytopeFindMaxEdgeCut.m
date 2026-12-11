@@ -61,6 +61,10 @@ function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_
 % Revision History:
 % 2025_05_04 - S. Brennan
 % -- first write of code
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- the two calls to fcn_VSkel_plotPolytopeDetails use its five-input
+%    % form, with the ghostline flags in plot_formatting (VertexSkeleton
+%    % B002, D009)
 
 % TO DO
 % -- none
@@ -220,10 +224,8 @@ for ith_polytope = 1:Npolytopes
             if 1==0
                 fcn_VSkel_plotPolytopeDetails(...
                     [vertexStart; vertexEnd; vertexStart],...
-                    ([]), ...  % unit_normal_vectors
-                    ([projectionStart; projectionEnd; projectionStart]), ...
-                    ([]), ... % vector_direction_of_unit_cut
-                    ([]),...  % flag_vertexIsNonConvex
+                    ([]), ...  % faceVectorsToPlot
+                    ([projectionStart; projectionEnd; projectionStart]), ... % vertexVectorsToPlot
                     ([]),...  % plot_formatting
                     (8888));
             end
@@ -280,15 +282,14 @@ if flag_do_plot
         tempPlotLength(isinf(max_edge_cuts_allPolys{ith_polytope})) = 0;
         valuesToPlot = unit_normal_vectors{ith_polytope}.*tempPlotLength;
 
+        plot_formatting = struct;
+        plot_formatting.edgeGhostLines_flagOn = 1;
+        plot_formatting.vertexProjectionGhostLines_flagOn = 1;
         fcn_VSkel_plotPolytopeDetails(...
             vertices{ith_polytope},...
-            (valuesToPlot), ...  % unit_normal_vectors
-            (unit_vertex_projection_vectors{ith_polytope}), ...  % unit_vertex_projection_vectors
-            (unit_vertex_projection_vectors{ith_polytope}), ... % vector_direction_of_unit_cut
-            ([]),...  % flag_vertexIsNonConvex
-            (1),...  % flag_plotEdgeGhostlines
-            (1),...  % flag_plotVertexProjectionGhostlines
-            ([]),...  % plot_formatting
+            (valuesToPlot), ...  % faceVectorsToPlot: normals scaled by each edge's max cut
+            (unit_vertex_projection_vectors{ith_polytope}), ...  % vertexVectorsToPlot
+            (plot_formatting),...  % plot_formatting
             (fig_num));  % fig_num
 
 

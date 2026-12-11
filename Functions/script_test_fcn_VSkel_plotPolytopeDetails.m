@@ -6,6 +6,11 @@
 % -- first written by S. Brennan
 % 2025_05_15 by Sean Brennan
 % -- added case where vertices can be only one point
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- added BUG case 90001: a closed 2D vertex matrix with every option on
+%    % (VertexSkeleton B002, B003, B006)
+% -- added BUG case 90002: two polytopes plotted into one figure
+%    % (VertexSkeleton B005)
 
 close all;
 
@@ -223,3 +228,64 @@ assert(isequal(get(gcf,'Number'),fig_num));
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % None - cannot do fast mode on plotting routines
+
+%% BUG cases
+% Cases that once failed, kept so the bug cannot come back unseen.
+
+%% BUG case 90001: a closed 2D vertex matrix, all options on (VertexSkeleton B002, B003)
+% The 2D vertex skeleton functions plot a closed vertex matrix (first row
+% repeated at the end), not a polytope structure. In 2025 this path broke
+% (B002), and the non-convex markers read the wrong output (B003).
+% Non-convex polytope: vertex 4, at (1,1), points inward.
+fig_num = 90001;
+figure(fig_num);
+clf;
+
+vertices = [0 0; 2 0; 2 2; 1 1; 0 2; 0 0];
+[unit_normal_vectors, ~, vector_direction_of_unit_cut] = ...
+    fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
+
+plot_formatting = struct;
+plot_formatting.edgeGhostLines_flagOn = 1;
+plot_formatting.vertexProjectionGhostLines_flagOn = 1;
+plot_formatting.vertexIsNonConvex_flagOn = 1;
+plot_formatting.vertices_plot.vertexLabels_flagOn = 1;
+plot_formatting.vertices_plot.faceLabels_flagOn = 1;
+
+h_fig =  fcn_VSkel_plotPolytopeDetails(...
+       vertices,...
+       (unit_normal_vectors), ...  % faceVectorsToPlot
+       (vector_direction_of_unit_cut), ... % vertexVectorsToPlot
+       (plot_formatting),... % plot_formatting
+       (fig_num));  % fig_num
+
+% Check the figure by its handle (gcf can move in hidden runs)
+assert(isequal(h_fig.Number,fig_num));
+assert(numel(findall(h_fig,'Type','quiver'))>=2);
+
+% The non-convex vertex is marked: some line has exactly the point (1,1)
+lineHandles = findall(h_fig,'Type','line');
+flag_markedNonConvex = false;
+for ith_line = 1:numel(lineHandles)
+    if isequal(lineHandles(ith_line).XData,1) && isequal(lineHandles(ith_line).YData,1)
+        flag_markedNonConvex = true;
+    end
+end
+assert(flag_markedNonConvex);
+
+%% BUG case 90002: plotting a second polytope into the same figure (VertexSkeleton B005)
+% The 2D functions draw several polytopes into one figure. The second
+% call used to error, asking the existing axes for TileArrangement.
+fig_num = 90002;
+figure(fig_num);
+clf;
+
+vertices1 = [0 0; 1 0; 1 1; 0 1; 0 0];
+vertices2 = vertices1 + 2;
+fcn_VSkel_plotPolytopeDetails(vertices1, [], [], [], fig_num);
+h_fig = fcn_VSkel_plotPolytopeDetails(vertices2, [], [], [], fig_num);
+
+% Both polytopes are drawn in the one figure
+assert(isequal(h_fig.Number,fig_num));
+lineHandles = findall(h_fig,'Type','line');
+assert(numel(lineHandles)>=2);

@@ -98,6 +98,10 @@ function vertexSkeletonStartingPolytopes = ...
 % Revision History:
 % 2025_05_03 - S. Brennan
 % -- first write of code
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- the two calls to fcn_VSkel_plotPolytopeDetails use its five-input
+%    % form; the label colour field is now vertexLabels_Color, its name in
+%    % that function (VertexSkeleton B002, D009)
 
 % To-DO
 % 2025-05-05 
@@ -353,12 +357,8 @@ if flag_do_plot
 
     fcn_VSkel_plotPolytopeDetails(...
         vertices,...
-        ([]), ...  % unit_normal_vectors
-        ([]), ...  % unit_vertex_projection_vectors
-        ([]), ... % vector_direction_of_unit_cut
-        ([]),...  % flag_vertexIsNonConvex
-        (0),...  % flag_plotEdgeGhostlines
-        (0),...  % flag_plotVertexProjectionGhostlines
+        ([]), ...  % faceVectorsToPlot
+        ([]), ...  % vertexVectorsToPlot
         ([]),... % plot_formatting
         (fig_num));  % fig_num
 
@@ -371,17 +371,13 @@ if flag_do_plot
         % Set the color for this plot
         this_color_index = mod(ith_polytope,length(colors(:,1)))+1;
         plot_formatting.vertices_plot.Color = colors(this_color_index,:);
-        plot_formatting.vertices_plot.vertexLabelsColor = colors(this_color_index,:);
+        plot_formatting.vertices_plot.vertexLabels_Color = colors(this_color_index,:);
 
         % Call the plotting function
         fcn_VSkel_plotPolytopeDetails(...
             vertexPoints,...
-            ([]), ...  % unit_normal_vectors
-            ([]), ...  % unit_vertex_projection_vectors
-            ([]), ... % vector_direction_of_unit_cut
-            ([]),...  % flag_vertexIsNonConvex
-            (0),...  % flag_plotEdgeGhostlines
-            (0),...  % flag_plotVertexProjectionGhostlines
+            ([]), ...  % faceVectorsToPlot
+            ([]), ...  % vertexVectorsToPlot
             (plot_formatting),... % plot_formatting
             (fig_num));  % fig_num
 

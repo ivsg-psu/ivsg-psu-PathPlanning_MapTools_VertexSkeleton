@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton   (updated 2026-12-11)
-Next IDs: Q013 · S001 · W009 · D009 · T002 · B002 · L001 · R001
+Next IDs: Q014 · S001 · W009 · D010 · T002 · B007 · L001 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -40,6 +40,29 @@ Next IDs: Q013 · S001 · W009 · D009 · T002 · B002 · L001 · R001
   Repro: `runtests('script_test_fcn_VSkel_polytopeFindMaxEdgeCut')`, case 1: `fcn_VSkel_polytopeFindUnitDirectionVectors([5 4; 6 0; 10 0; 10 7; 8 8; 10 9; 10 10; 0 10; 0 0; 4 0; 5 4],-1)`.
   H1 (confirmed by reading): after d183829, commits 3a3feba to b998ff8 (all but the last marked "BROKEN:") moved the function to a structure input (`polyPatch`, `subPolyPatch`) for 3D work. Its outputs changed shape too (one row per unique vertex, not N+1), so changing only the callers' input would not be enough. Its own test passes 9 of 27. The 2D-only version is kept as the root file `fcn_VSkel_polytopeFindUnitDirectionVectors_OLD.m` (differs from d183829's in 192 lines; not yet compared in detail).
   Status: **closed 2026-12-11 11:27.** Cause: H1. Fix (D008): `Functions/fcn_VSkel_polytopeFindUnitDirectionVectors.m` is both-form; a vertex matrix runs d183829's 2D code (`fcn_INTERNAL_findUnitDirectionVectors2D`, with its own small plot). Guard: BUG cases 90001 and 90002 in `script_test_fcn_VSkel_polytopeFindUnitDirectionVectors.m` (pass). Measured: the line-284 error is gone from all 17 test scripts; totals 106 pass / 110 fail (were 100 / 116). No new rule needed.
+
+- B002 2D functions call `fcn_VSkel_plotPolytopeDetails` in its old nine-input form   (reported 2026-12-11 11:28 by Claude, W008)
+  Symptom: "Too many input arguments" at `fcn_VSkel_plotPolytopeDetails` line 151 (`narginchk(1,5)`); 33 failing test cases.
+  Expected: plots from FindEnclosedSpheres (lines 476, 597), FindMaxEdgeCut (221, a 7-input call; 283), FindMinimumEnclosedSphere (276) and MergeIntersectingVertices (354, 377) draw, as at d183829.
+  Repro: `runtests('script_test_fcn_VSkel_polytopeFindEnclosedSpheres')`, any case with a figure number.
+  H1 (confirmed by reading): from 3a3feba (2025-05-28) the function takes (polytope or vertices, faceVectorsToPlot, vertexVectorsToPlot, plot_formatting, fig_num); the 2D callers were not changed. Also its matrix input is broken: line 269 reads `polytopeStructure.polyPatch` when no structure was given.
+  Fix (D009, Q013 B): the 7 calls use the five-input form, flags in `plot_formatting` (FindEnclosedSpheres, FindMaxEdgeCut, FindMinimumEnclosedSphere, MergeIntersectingVertices, whose `vertexLabelsColor` field became `vertexLabels_Color`); the vertex-matrix path of `fcn_VSkel_plotPolytopeDetails` skips structure-only lines and uses edge midpoints. Guard: BUG case 90001 in its test script. Status: **closed 2026-12-11 11:35** (full run: 193 pass / 29 fail; the line-151 error gone).
+- B003 `fcn_VSkel_plotPolytopeDetails` asks `fcn_VSkel_polytopeFindUnitDirectionVectors` for 3 outputs; it has 4   (reported 2026-12-11 11:28 by Claude, W008)
+  Symptom: "Index in position 1 is invalid" at line 478 (non-convex markers); 18 failing test cases.
+  Expected: non-convex vertices marked.
+  Cause: b998ff8 (2026-03-08) added `unit_vertex_projection_vectors` as the second output; line 315 kept three outputs, so the cut vectors were read as the non-convex flags.
+  Fix: line 315 asks for all four outputs. Status: **closed 2026-12-11 11:35** (full run: 193 pass / 29 fail; this cause gone).
+- B004 `fcn_VSkel_polytopeFindEnclosedSpheres` line 287 passes `fig_num`, which exists only when plotting   (reported 2026-12-11 11:30 by Claude, W008)
+  Symptom: "Unrecognized function or variable 'fig_num'"; 32 failing test cases.
+  Expected: the call to `fcn_VSkel_findEdgePermutations` runs without a figure.
+  Fix: passes `debug_fig_num`, as the call at line 332 does. Status: **closed 2026-12-11 11:35** (full run: 193 pass / 29 fail; this cause gone).
+- B005 `fcn_VSkel_plotPolytopeDetails` errors when the figure already has axes   (reported 2026-12-11 11:33 by Claude, W008; found once B002 let the 2D plots run)
+  Symptom: "Unrecognized property TileArrangement for class matlab.graphics.axis.Axes" at line 368; 39 failing test cases.
+  Cause: the rescale check asks the figure's child for `TileArrangement`, which only a tiled layout has.
+  Fix: asks only a single child that has that property. Guard: BUG case 90002 in its test script. Status: **closed 2026-12-11 11:35** (full run: 193 pass / 29 fail; this cause gone).
+- B006 `fcn_VSkel_plotPolytopeDetails` vertex-matrix path passes `'.-'` as `LineStyle`   (reported 2026-12-11 11:33 by Claude, W008)
+  Symptom: "'.-' is not a valid value" at `fcn_INTERNAL_plotND` line 567; 18 failing test cases.
+  Fix: the style is split into `LineStyle` and `Marker` (`fcn_INTERNAL_splitLineSpec`). Guard: BUG case 90001. Status: **closed 2026-12-11 11:35** (full run: 193 pass / 29 fail; this cause gone).
 
 ## Parked / Someday
 - 

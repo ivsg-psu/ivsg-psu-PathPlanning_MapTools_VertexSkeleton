@@ -60,3 +60,8 @@ Affects: W003, W008, `Documents/Documentation_VertexSkeleton_templateMigration.m
 By click: Q012 A, `fcn_VSkel_polytopeFindUnitDirectionVectors` becomes a both-form function: a vertex matrix input runs the 2D code of commit d183829 (N+1-row outputs, as the 2D chain expects); a polytope structure input runs the newer code. No caller changes.  ← Q012
 Why: recommended option; fixes the 2D chain now (Sean: 2D first) and keeps the 3D path for later.
 Affects: W008, B001.
+
+## D009 · 2026-12-11 11:29 ET · Sean Brennan
+By click: Q013 B, the 7 old nine-input calls to `fcn_VSkel_plotPolytopeDetails` (FindEnclosedSpheres, FindMaxEdgeCut, FindMinimumEnclosedSphere, MergeIntersectingVertices) are changed to its five-input form (flags moved into `plot_formatting`), and its vertex-matrix input path is fixed. One plotting function serves both.  ← Q013
+Why: Sean's choice over the recommended both-form (Q013 A).
+Affects: W008, B002.
