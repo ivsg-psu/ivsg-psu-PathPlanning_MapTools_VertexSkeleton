@@ -1,4 +1,3 @@
-
 %% Introduction to and Purpose of the Code
 % This is the explanation of the code that can be found by running
 %       script_demo_VSkel.m
@@ -9,124 +8,165 @@
 % If you have questions or comments, please contact Sean Brennan at
 % sbrennan@psu.edu
 %
+% IVSG template: main demo v1.4 (2026-12-06)
+% IVSG template release: v1.4 (2026-12-06)
+%
 % The purpose of the code is to determine the paths that verticies follow
 % if the edges of polytopes defined by the verticies are shrunk inward.
 
-
-% Revision history:
-% 2025_04_29 - Sean Brennan
-% -- first creation of the repo, using Laps code as clone and copying code
-% out of MapGen library for shrinking polytopes
-% 2025_05_31 - Sean Brennan
-% -- updating GeometryClass to allow 3D vertex skeleton operations
-% -- rebased all the functions to use polytope structures to allow seamless
-% switching between 2D, 3D, etc.
-% 2025_10_02 - Sean Brennan
-% -- Updated DebugTools_v2025_09_26b
-% -- Updated PathClass_v2025_08_03
-% -- Updated PlotRoad_v2025_07_16
-% -- In fcn_VSkel_polytopeFindMaxEdgeCut
-%    % * Fixed docstring at time where function inputs are not listed
-%    %   % correctly
-% -- In fcn_VSkel_polytopeFindUnitDirectionVectors
-%    % * Added 2nd output unit_vertex_projection_vectors, as this was used
-%    %   % in other calls to the function (???)
-
+% REVISION HISTORY:
+%
+% Releases before the one in progress are one line each. The release in
+% progress is written in full below. At release time, CUT its entry (not
+% copy) into README.md, "Release notes", and leave one line here in its
+% place.
+%
+% 2025_04_29 by Sean Brennan, sbrennan@psu.edu
+% - First creation of the repo, from the Laps code and MapGen's polytope
+%   % shrinking functions
+%
+% 2025_05_31 by Sean Brennan, sbrennan@psu.edu
+% - GeometryClass updated for 3D vertex skeletons; all functions use
+%   % polytope structures (2D, 3D, etc.)
+%
+% 2025_10_02 by Sean Brennan, sbrennan@psu.edu
+% - Updated DebugTools, PathClass, PlotRoad; docstring fix in
+%   % fcn_VSkel_polytopeFindMaxEdgeCut; 2nd output
+%   % unit_vertex_projection_vectors in
+%   % fcn_VSkel_polytopeFindUnitDirectionVectors
+%
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Moved this script to the IVSG template, release v1.4 (main demo v1.4,
+%   % bootstrap v1.3), from Errata_MATLAB_Templates:
+%   % * The 2023 zip installer and its list of pinned library zips are
+%   %   % replaced by the IVSG BOOTSTRAP block, the Installer folder, and
+%   %   % dependencies.json (PathClass and GeometryClass: the libraries
+%   %   % the functions call; GetUserInputPath and PlotRoad are no
+%   %   % longer installed, as no function calls them)
+%   % * Settings moved to "Settings for this repo (EDIT HERE)"; the
+%   %   % PlotRoad settings are kept, commented out, under "Settings for
+%   %   % installed libraries (EDIT HERE)"
+%   % * The demo code moved to DemoScripts/
+%   %   % script_demo_VSkel_shrinkFromEdges.m, run from the demo menu
+%   %   % at the end of this script; the placeholder vertexSkeleton
+%   %   % structure (dummy numbers) was removed
+%   % * DemoScripts added to the folders put on the path
+%   % * ExpectedRelease set to 2025b; the demo menu's memory file,
+%   %   % Data/answersSoFar_VSkel_demo.mat, is git-ignored
+%   % * Tested 2026-12-11 in R2025b: install from an empty Utilities
+%   %   % folder, the moved demo, and the menu, under matlab -batch
+%   %   % (Claude); the demo and menu run by hand (Sean, T001)
 
 % TO-DO:
-% -- in fcn_VSkel_polytopeFindMaxEdgeCut, the call to the path library to
-% find intersections is VERY slow. This is because of 2 factors: 1) the
-% path library is not yet optimized to allow -1 "fast mode" inputs, and 2)
-% the intersection call was not vectorized to allow many inputs, and thus
-% needs to be done in a for-loop. There's probably a MUCH faster way to do
-% this function, it's one of the slowest in the library. See, for example,
-% the method used in the fcn_VSkel_polytopeFindVertexSkeleton_2Dconvex
-% which uses tan functions for fast calculation.
-% -- There's a warning in fcn_VSkel_polytopeFindVertexSkeleton (look for
-% error) that discourages the use of unit vector calculations, or that this
-% needs to be fixed. Suspect this is for the 3D case. Need to check this!
-% -- 2025_10_02 - Sean Brennan
-% * See fcn_VSkel_polytopeFillStructureFromVertices . There's a call to
-% fcn_INTERNAL_checkFaceContainsVertex that is not done.
-
-clear library_name library_folders library_url
-
-ith_library = 1;
-library_name{ith_library}    = 'DebugTools_v2025_09_26b';
-library_folders{ith_library} = {'Functions','Data'};
-library_url{ith_library}     = 'https://github.com/ivsg-psu/Errata_Tutorials_DebugTools/archive/refs/tags/DebugTools_v2025_09_26b.zip';
-
-ith_library = ith_library+1;
-library_name{ith_library}    = 'PathClass_v2025_08_03';
-library_folders{ith_library} = {'Functions'};
-library_url{ith_library}     = 'https://github.com/ivsg-psu/PathPlanning_PathTools_PathClassLibrary/archive/refs/tags/PathClass_v2025_08_03.zip';
-
-ith_library = ith_library+1;
-library_name{ith_library}    = 'GetUserInputPath_v2025_04_27';
-library_folders{ith_library} = {''};
-library_url{ith_library}     = 'https://github.com/ivsg-psu/PathPlanning_PathTools_GetUserInputPath/archive/refs/tags/GetUserInputPath_v2025_04_27.zip';
-
-ith_library = ith_library+1;
-library_name{ith_library}    = 'PlotRoad_v2025_07_16';
-library_folders{ith_library} = {'Functions','Data'};
-library_url{ith_library}     = 'https://github.com/ivsg-psu/FieldDataCollection_VisualizingFieldData_PlotRoad/archive/refs/tags/PlotRoad_v2025_07_16.zip';
-
-ith_library = ith_library+1;
-library_name{ith_library}    = 'GeometryClass_v2025_05_31';
-library_folders{ith_library} = {'Functions','Data'};
-library_url{ith_library}     = 'https://github.com/ivsg-psu/PathPlanning_GeomTools_GeomClassLibrary/archive/refs/tags/GeometryClass_v2025_05_31.zip';
-
-% ith_library = ith_library+1;
-% library_name{ith_library}    = 'GPSClass_v2023_04_21';
-% library_folders{ith_library} = {''};
-% library_url{ith_library}     = 'https://github.com/ivsg-psu/FieldDataCollection_GPSRelatedCodes_GPSClass/archive/refs/tags/GPSClass_v2023_04_21.zip';
 %
-% ith_library = ith_library+1;
-% library_name{ith_library}    = 'AlignCoordinates_2023_03_29';
-% library_folders{ith_library} = {'Functions'};
-% library_url{ith_library}     = 'https://github.com/ivsg-psu/PathPlanning_GeomTools_AlignCoordinates/blob/main/Releases/AlignCoordinates_2023_03_29.zip?raw=true';
+% 2025_10_02 by Sean Brennan, sbrennan@psu.edu
+% - In fcn_VSkel_polytopeFindMaxEdgeCut, the call to the path library to
+%   % find intersections is VERY slow. This is because of 2 factors: 1)
+%   % the path library is not yet optimized to allow -1 "fast mode"
+%   % inputs, and 2) the intersection call was not vectorized to allow
+%   % many inputs, and thus needs to be done in a for-loop. There's
+%   % probably a MUCH faster way to do this function, it's one of the
+%   % slowest in the library. See, for example, the method used in the
+%   % fcn_VSkel_polytopeFindVertexSkeleton_2Dconvex which uses tan
+%   % functions for fast calculation.
+% - There's a warning in fcn_VSkel_polytopeFindVertexSkeleton (look for
+%   % error) that discourages the use of unit vector calculations, or that
+%   % this needs to be fixed. Suspect this is for the 3D case. Need to
+%   % check this!
+% - See fcn_VSkel_polytopeFillStructureFromVertices. There's a call to
+%   % fcn_INTERNAL_checkFaceContainsVertex that is not done.
 
 
-%% Clear paths and folders, if needed
+%% Make sure we are running out of root directory
+st = dbstack;
+thisFile = which(st(1).file);
+[filepath,~,~] = fileparts(thisFile);
+cd(filepath);
+
+
+%% Settings for this repo (EDIT HERE)
+% Everything a repo changes is in this section. The bootstrap block at the
+% end of this file reads these settings; it must not be edited.
+
+% Short name of this repo, as used in function names (fcn_VSkel_...)
+% and in its environment flags (MATLABFLAG_VSKEL_...). The bootstrap
+% sets the two flags every function reads,
+% MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS and
+% MATLABFLAG_VSKEL_FLAG_DO_DEBUG, from this name. (They are spelled
+% out here because fcn_DebugTools_testRepoForRelease looks for them as
+% text.)
+repoSettings.RepoShortName = 'VSkel';
+
+% The MATLAB release this code is tested on. Users on another release are
+% warned at install.
+repoSettings.ExpectedRelease = '2025b';
+
+% Folders of this repo to add to the MATLAB path
+repoSettings.ProjectFolders = {'Functions','Data','DemoScripts'};
+
+% Class repos only: set to true to create the Submissions and StudentWork
+% folders. Folders go on the path only if listed in ProjectFolders above
+% (for example 'Assignments' or 'Submissions')
+repoSettings.FlagClassRepo = false;
+
+% Dependencies: the GitHub repos this repo needs are listed in the file
+% dependencies.json at the repo root, not here (see README.md,
+% "Dependencies", for its format).
+
+
+%% Settings for installed libraries (EDIT HERE)
+% Uncomment a line only to override. The values shown are examples; the
+% live defaults are set by the library named on each line.
+
+% PlotRoad: the "center" of the ENU coordinate system for all plotting
+% functions (here, the Test Track base station)
+% setenv('MATLABFLAG_PLOTROAD_REFERENCE_LATITUDE','40.86368573');
+% setenv('MATLABFLAG_PLOTROAD_REFERENCE_LONGITUDE','-77.83592832');
+% setenv('MATLABFLAG_PLOTROAD_REFERENCE_ALTITUDE','344.189');
+
+% PlotRoad: shifts in latitude and longitude that align MATLAB's geoplot
+% images with true positions (the images are very slightly off at the
+% Test Track)
+% setenv('MATLABFLAG_PLOTROAD_ALIGNMATLABLLAPLOTTINGIMAGES_LAT','-0.0000008');
+% setenv('MATLABFLAG_PLOTROAD_ALIGNMATLABLLAPLOTTINGIMAGES_LON','0.0000054');
+
+
+%% START OF STANDARD INSTALLER CODE %%%%%%%%%
+% Only the two flag names below carry the repo's short name.
+
+%%% Clear paths and folders, if needed
+if 1==1
+	clear flag_VSkel_Folders_Initialized
+end
+
 if 1==0
-    clear flag_VSkel_Folders_Initialized
-    fcn_INTERNAL_clearUtilitiesFromPathAndFolders;
-
+	fcn_INTERNAL_clearUtilitiesFromPathAndFolders;
 end
 
-%% Do we need to set up the work space?
-if ~exist('flag_VSkel_Folders_Initialized','var')
-    this_project_folders = {'Functions','Data'};%creates a cell array and stores folder names: functions contains all functions...
-    %data contains datasets, saved variables, and geometric information.
-    fcn_INTERNAL_initializeUtilities(library_name,library_folders,library_url,this_project_folders);
-    flag_VSkel_Folders_Initialized = 1;
+if 1==0
+	% Resets all paths to factory default
+	restoredefaultpath;
 end
 
-%% Set environment flags for input checking in VSkel library
-% These are values to set if we want to check inputs or do debugging
-% AK: setenv fn sets up an environment variable.The environment variable stores the setting '1'.
-% AK:The function reads that setting using getenv().
-% AK:The function decides to check its inputs because the setting is '1'
-%'1' and '0' are strings, not numerical values. The receiving functions interpret them as flags.
-setenv('MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS','1');
-setenv('MATLABFLAG_VSKEL_FLAG_DO_DEBUG','0');
 
-%% Set environment flags that define the ENU origin
-% This sets the "center" of the ENU coordinate system for all plotting
-% functions
-% Location for Test Track base station
-setenv('MATLABFLAG_PLOTROAD_REFERENCE_LATITUDE','40.86368573');
-setenv('MATLABFLAG_PLOTROAD_REFERENCE_LONGITUDE','-77.83592832');
-setenv('MATLABFLAG_PLOTROAD_REFERENCE_ALTITUDE','344.189');
+% Do we need to set up the work space?
+if ~exist('flag_VSkel_Folders_Initialized','var') || 0==flag_VSkel_Folders_Initialized
+	fcn_INTERNAL_setupWorkspace(repoSettings);
+	flag_VSkel_Folders_Initialized = 1;
+else
+	fprintf(1,'Skipping installs as it appears this was completed previously in this session.\n');
+end
+
+%%%% END OF STANDARD INSTALLER CODE %%%%%%%%%
 
 
-%% Set environment flags for plotting
-% These are values to set if we are forcing image alignment via Lat and Lon
-% shifting, when doing geoplot. This is added because the geoplot images
-% are very, very slightly off at the test track, which is confusing when
-% plotting data
-setenv('MATLABFLAG_PLOTROAD_ALIGNMATLABLLAPLOTTINGIMAGES_LAT','-0.0000008');
-setenv('MATLABFLAG_PLOTROAD_ALIGNMATLABLLAPLOTTINGIMAGES_LON','0.0000054');
+%% Check if repo is ready for release
+% Slow: runs every test script in the repo. Use before a release only.
+if 1==0
+	figNum = 999999;
+	repoShortName = ['_' repoSettings.RepoShortName '_'];
+	fcn_DebugTools_testRepoForRelease(repoShortName, (figNum));
+end
 
 %% Start of Demo Code
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -144,84 +184,73 @@ setenv('MATLABFLAG_PLOTROAD_ALIGNMATLABLLAPLOTTINGIMAGES_LON','0.0000054');
 
 disp('Welcome to the demo code for the VSkel library!')
 
-%% Demonstrate the creation of a test vertex skeleton
-cutDistances = [0; 1; 2.6];
-%cut distance is the perpendicular distance by which the edges of a polygon are moved inward during the shrinking process
-depth_index = 1; % This corresponds to depths of 0 to <1
-polytope_index = 1;
-vertexSkeleton(depth_index).polytope{polytope_index} = [1 2; 3 4; 5 6];
-%AK: stores coordinates defining the polytopes
-vertexSkeleton(depth_index).unit_normal_vectors{polytope_index} = [1 2; 3 4; 5 6];
-%AK: inward unit vectors perpendicular to the edges
-vertexSkeleton(depth_index).unit_vertex_projection_vectors{polytope_index} = [1 2; 3 4; 5 6];
-%AK: Unit directions in which vertices move
-vertexSkeleton(depth_index).vector_direction_of_unit_cut{polytope_index} = [1 2; 3 4; 5 6];
-%AK: Actual vertex displacement vectors for a unit edge cut
-vertexSkeleton(depth_index).flag_vertexIsNonConvex{polytope_index} = [1 2; 3 4; 5 6];
-%AK: Flags identifying nonconvex vertices
+%% The demo menu
+% A menu, in the Command Window, of the demos in the DemoScripts folder:
+% type an option's number and press Enter. Each option says about how long
+% it takes. Each demo is one script that shows its work in one figure,
+% titled with the option's number (rules: the Templates repo,
+% Documents/Documentation_Templates_DemoScripts.md). The menu runs it in
+% the base workspace, so its results are there afterward, then prints the
+% one line that runs it outside the menu, so it can be copied. q leaves the
+% menu; s clears the "shown" marks. The menu remembers which demos were
+% shown in Data/answersSoFar_VSkel_demo.mat (git-ignored). It needs a
+% person at the keyboard, so it is skipped when MATLAB was started with
+% -batch, unless a test gives it scripted answers (see below).
 
-vertexSkeleton(2).polytope{1} = [1 2; 3 4; 5 6];
-vertexSkeleton(2).polytope{2} = [ 1 1; 2 3; 4 5; 6 7];
+% EDIT HERE: false skips the menu (for example, to only install)
+flagShowDemoMenu = true;
 
-% [new_vertices, new_projection_vectors, cut_distance]
-%% fcn_VSkel_polytopeShrinkFromEdges - shrinks polytopes from outside edges inward
-fig_num = 9001;
-figure(fig_num);
-clf;
+% EDIT HERE: the demos, one row each: the script's name (in DemoScripts),
+% its title, and about how long it takes. This is the only list of demos.
+demoList = {
+	'script_demo_VSkel_shrinkFromEdges', 'Shrink a polytope with a vertical wall inward from its edges', 'about 10 s';
+	};
 
-% this polytope has a vertical wall
-vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
-% assert that the wall is vertical to start (i.e. x position of 1st and 4th
-% vertices are equal)
-assert(vertices(1,1) == vertices(4,1));
-test_polytope.vertices = vertices; %AK: test_polytope is a structure and vertices is a field
-% fill in other fields from the vertices field
-test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope);
+if flagShowDemoMenu
+	% One menu entry per demo, then "s" and "q"
+	demoMenu = struct('MenuChar', cell(1,size(demoList,1)));
+	for ith_demo = 1:size(demoList,1)
+		demoMenu(ith_demo).MenuChar = sprintf('%.0f', ith_demo);
+		demoMenu(ith_demo).Text = sprintf('%s (%s)', demoList{ith_demo,2}, demoList{ith_demo,3});
+		% Tells the demo its option number (for its figure's title), runs
+		% it in the base workspace, marks it shown, then prints the one
+		% line that runs it outside the menu and keeps it on screen until a
+		% key is pressed. The menu passes this text through sprintf, so it
+		% holds no % or \
+		demoMenu(ith_demo).FunctionSubmission = sprintf(['assignin(''base'',''demoMenuChoice'',''%s''); ' ...
+			'evalin(''base'',''%s''); answers{%.0f} = ''shown''; ' ...
+			'disp('' ''); disp(''The previous demonstration can be run outside the menu via the following command:''); ' ...
+			'disp(''    %s''); disp('' ''); disp(''Press any key to return to the menu.''); pause;'], ...
+			demoMenu(ith_demo).MenuChar, demoList{ith_demo,1}, ith_demo, demoList{ith_demo,1});
+	end
+	demoMenu(end+1).MenuChar = 's';
+	demoMenu(end).Text = 'Start over: clear the "shown" marks';
+	demoMenu(end).FunctionSubmission = 'answers = cell(size(answers));';
+	demoMenu(end+1).MenuChar = 'q';
+	demoMenu(end).Text = 'Quit the menu';
+	demoMenu(end).FunctionSubmission = 'flag_exitMain = 1;';
+	[demoMenu.AnswerDefault] = deal(' ');
+	[demoMenu.FunctionMore] = deal('');
+	[demoMenu.isAllowableMenuOption] = deal(true);
+	[demoMenu.AssignmentString] = deal('VSkel_demo');
+	% No line submits anything, so "s" (start over) never asks "Do you
+	% really want to submit this?"; Enter, once every demo has been shown,
+	% picks "q" (these two fields need DebugTools 2026_12_07b or later;
+	% the bootstrap installs the newest release)
+	[demoMenu.IsSubmit] = deal(false);
+	[demoMenu.IsDefaultWhenDone] = deal(false);
+	demoMenu(end).IsDefaultWhenDone = true;
 
-% perform a small edge shrink
-edge_cut = 0.1;
-%[shrunk_polytope, new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeShrinkFromEdges(test_polytope, edge_cut,fig_num);
-fig_num = 9001;
-figure(fig_num);
-clf;
+	% Under matlab -batch no one can type, so the menu is skipped, unless a
+	% test has listed the answers in MATLABFLAG_DEBUGTOOLS_MENU_RESPONSES
+	% (for example '1|q': run demo 1, then quit)
+	if batchStartupOptionUsed && isempty(getenv('MATLABFLAG_DEBUGTOOLS_MENU_RESPONSES'))
+		fprintf(1,'The demo menu is skipped: MATLAB was started with -batch, so no one can answer it.\n');
+	else
+		fcn_DebugTools_menuManageSelections(demoMenu);
+	end
+end
 
-[new_vertices, new_projection_vectors, cut_distance] = ...
-    fcn_VSkel_polytopeFindVertexSkeleton_2Dconvex(test_polytope.vertices, fig_num);
-
-[shrunk_polytope, ~, ~, ~] = ...
-    fcn_VSkel_polytopeShrinkFromEdges( ...
-    test_polytope, edge_cut, ...
-    new_vertices, new_projection_vectors, cut_distance);
-
-
-% Check variable types
-assert(isstruct(shrunk_polytope));
-assert(iscell(new_vertices));
-assert(iscell(new_projection_vectors));
-assert(isnumeric(cut_distance));
-
-% Check variable sizes
-num_nested = 3; % This is the number of nested figures within the vertex skeleton
-assert(length(new_vertices)==num_nested);
-assert(length(new_projection_vectors)==num_nested);
-assert(isscalar(cut_distance(1,:)));
-assert(length(cut_distance(:,1))==num_nested);
-
-% Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
-
-
-% extract new vertices
-new_vertices = shrunk_polytope.vertices;
-% assert that new vertices are within 5% error of having the same x
-% position
-error_tolerance = 0.05;
-vertical_error = abs(new_vertices(1,1)-new_vertices(4,1))/new_vertices(4,1);
-% note this error is currently about 33% as of the commit this line was
-% added
-assert(vertical_error <= error_tolerance,['Wall should be vertical but x positions of start and end point',...
-    ' were %d and %d yielding a vertical error of %d. Error tolerance was %d.\n'],...
-    new_vertices(1,1),new_vertices(4,1),vertical_error,error_tolerance);
 
 %% Functions follow
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -233,7 +262,13 @@ assert(vertical_error <= error_tolerance,['Wall should be vertical but x positio
 %  |_|   \__,_|_| |_|\___|\__|_|\___/|_| |_|___/
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% IVSG BOOTSTRAP v1.3 (2026-12-06) BEGIN %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Copy this block verbatim from Errata_MATLAB_Templates. Do not edit it:
+% everything a repo changes is in "Settings for this repo (EDIT HERE)" at
+% the top of this file. A newer version of this block is copied over the
+% whole block, from BEGIN to END.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %% function fcn_INTERNAL_clearUtilitiesFromPathAndFolders
 function fcn_INTERNAL_clearUtilitiesFromPathAndFolders
@@ -242,8 +277,9 @@ clear global flag* FLAG*
 clear flag*
 clear path
 
-% Clear out any path directories under Utilities
-path_dirs = regexp(path,'[;]','split');
+% Clear out any path directories under Utilities. pathsep is ';' on
+% Windows and ':' on Mac and Linux
+path_dirs = regexp(path,pathsep,'split');
 utilities_dir = fullfile(pwd,filesep,'Utilities');
 for ith_dir = 1:length(path_dirs)
     utility_flag = strfind(path_dirs{ith_dir},utilities_dir);
@@ -262,401 +298,227 @@ end
 
 end % Ends fcn_INTERNAL_clearUtilitiesFromPathAndFolders
 
-%% fcn_INTERNAL_initializeUtilities
-function  fcn_INTERNAL_initializeUtilities(library_name,library_folders,library_url,this_project_folders)
-% Reset all flags for installs to empty
-clear global FLAG*
+%% function fcn_INTERNAL_checkForPriorDebugInstall
+function [flag_previousInstallFound, func_handle_autoInstallRepos] = fcn_INTERNAL_checkForPriorDebugInstall
 
-fprintf(1,'Installing utilities necessary for code ...\n');
+% Initialize default outputs
+flag_previousInstallFound = false;
+func_handle_autoInstallRepos  = [];
 
-% Dependencies and Setup of the Code
-% This code depends on several other libraries of codes that contain
-% commonly used functions. We check to see if these libraries are installed
-% into our "Utilities" folder, and if not, we install them and then set a
-% flag to not install them again.
+% Look in the Utilities folder for installed DebugTools releases: folders
+% only, named DebugTools_<date>, such as DebugTools_2026_12_05
+utilitiesFolderSearch = fullfile(pwd,'Utilities');
+if exist(utilitiesFolderSearch,'dir')
+	listing = dir(fullfile(utilitiesFolderSearch,'DebugTools_*'));
+	listing = listing([listing.isdir]);
 
-% Set up libraries
-for ith_library = 1:length(library_name)
-    dependency_name = library_name{ith_library};
-    dependency_subfolders = library_folders{ith_library};
-    dependency_url = library_url{ith_library};
+	% Were any DebugTools installs found?
+	if ~isempty(listing)
+		% Pick the newest by the date in the folder name, not by
+		% alphabetical order: an old DebugTools_v2023_01_18 sorts after
+		% DebugTools_2026_12_05. A letter after the date (2026_12_04b)
+		% counts as newer than the date alone.
+		folderNames = {listing.name};
+		sortKeys = cell(size(folderNames));
+		for ith_name = 1:length(folderNames)
+			dateParts = regexp(folderNames{ith_name}, '(\d{4})[_.](\d{2})[_.](\d{2})([a-z]?)', 'tokens', 'once');
+			if isempty(dateParts)
+				sortKeys{ith_name} = '';
+			else
+				sortKeys{ith_name} = cat(2, dateParts{:});
+			end
+		end
+		[~, sortOrder] = sort(sortKeys);
 
-    fprintf(1,'\tAdding library: %s ...',dependency_name);
-    fcn_INTERNAL_DebugTools_installDependencies(dependency_name, dependency_subfolders, dependency_url);
-    clear dependency_name dependency_subfolders dependency_url
-    fprintf(1,'Done.\n');
+		flag_previousInstallFound = true; % Mark flag that it was found
+		mostRecentDebugInstall = fullfile(utilitiesFolderSearch, folderNames{sortOrder(end)}, 'Functions');
+
+		currentFolder = pwd; % Save the current folder
+
+		cd(mostRecentDebugInstall); % Move into the utilities folder
+
+		% Create the function handle
+		func_handle_autoInstallRepos = @fcn_DebugTools_autoInstallRepos;
+
+		% Return to the root directory
+		cd(currentFolder);
+	end
+end
+end % Ends fcn_INTERNAL_checkForPriorDebugInstall
+
+
+%% function fcn_INTERNAL_checkForAutoinstall
+function [flag_previousInstallFound, func_handle_autoInstallRepos] = fcn_INTERNAL_checkForAutoinstall
+
+flag_previousInstallFound = false;
+
+% Navigate to the Utilities directory
+autoinstallFolderSearch = fullfile(pwd,'Installer');
+if exist(autoinstallFolderSearch,'dir')
+	flag_previousInstallFound = true;% Set flag to indicate it was found
+	currentFolder = pwd; % Save the current folder
+	cd(autoinstallFolderSearch); % Move into the Installer folder
+	func_handle_autoInstallRepos = @fcn_DebugTools_autoInstallRepos; % Create function handle
+	cd(currentFolder); % Return to the root directory
+end
+end % fcn_INTERNAL_checkForAutoinstall
+
+%% fcn_INTERNAL_setupWorkspace
+function fcn_INTERNAL_setupWorkspace(repoSettings)
+
+%% Install dependencies
+% The repos this repo needs are listed in dependencies.json at its root.
+% Only direct dependencies are listed there: each library lists its own,
+% and the installer installs those too. DebugTools is always installed
+% first and is never listed.
+[dependencyURLs, dependencySubfolders, dependencyNames] = fcn_INTERNAL_readDependencyList(fullfile(pwd,'dependencies.json'));
+fprintf(1,'This %s repo needs (dependencies.json): %s\n', repoSettings.RepoShortName, ...
+	strjoin([{'DebugTools'}, dependencyNames], ', '));
+
+% Check if prior installs exist
+[flag_previousDebugFound, func_handle_autoInstallReposDebug] = fcn_INTERNAL_checkForPriorDebugInstall;
+[flag_previousAutoinstallFound, func_handle_autoInstallReposAutoinstall] = fcn_INTERNAL_checkForAutoinstall;
+
+if ~flag_previousDebugFound && ~flag_previousAutoinstallFound
+	error('Installers are missing. Irrecoverable error!');
+else
+	% Decide which autoInstaller to use, defaulting to the most recent
+	% one
+	if flag_previousDebugFound
+		func_handle_autoInstallRepos = func_handle_autoInstallReposDebug;
+	else
+		func_handle_autoInstallRepos = func_handle_autoInstallReposAutoinstall;
+	end
 end
 
-% Set dependencies for this project specifically
-fcn_DebugTools_addSubdirectoriesToPath(pwd,this_project_folders);
+% Clear prior global variable flags
+clear global FLAG_*
 
-disp('Done setting up libraries, adding each to MATLAB path, and adding current repo folders to path.');
-end % Ends fcn_INTERNAL_initializeUtilities
+% Call the function to do the install. Offline (or near GitHub's hourly
+% limit), the installer itself uses the newest installed release of each
+% library, and stops with one error listing any that are missing.
+func_handle_autoInstallRepos(dependencyURLs, dependencySubfolders, (0), (-1));
 
+%% Class repos only: create the Submissions and StudentWork folders
+% Done before the path is set, so that Submissions exists when it is added
+if repoSettings.FlagClassRepo
+	if ~exist(fullfile(pwd,'Submissions'),'dir')
+		mkdir('Submissions');
+	end
+	if ~exist(fullfile(pwd,'StudentWork'),'dir')
+		mkdir('StudentWork');
+	end
+end
 
-function fcn_INTERNAL_DebugTools_installDependencies(dependency_name, dependency_subfolders, dependency_url, varargin)
-%% FCN_DEBUGTOOLS_INSTALLDEPENDENCIES - MATLAB package installer from URL
-%
-% FCN_DEBUGTOOLS_INSTALLDEPENDENCIES installs code packages that are
-% specified by a URL pointing to a zip file into a default local subfolder,
-% "Utilities", under the root folder. It also adds either the package
-% subfoder or any specified sub-subfolders to the MATLAB path.
-%
-% If the Utilities folder does not exist, it is created.
-%
-% If the specified code package folder and all subfolders already exist,
-% the package is not installed. Otherwise, the folders are created as
-% needed, and the package is installed.
-%
-% If one does not wish to put these codes in different directories, the
-% function can be easily modified with strings specifying the
-% desired install location.
-%
-% For path creation, if the "DebugTools" package is being installed, the
-% code installs the package, then shifts temporarily into the package to
-% complete the path definitions for MATLAB. If the DebugTools is not
-% already installed, an error is thrown as these tools are needed for the
-% path creation.
-%
-% Finally, the code sets a global flag to indicate that the folders are
-% initialized so that, in this session, if the code is called again the
-% folders will not be installed. This global flag can be overwritten by an
-% optional flag input.
-%
-% FORMAT:
-%
-%      fcn_DebugTools_installDependencies(...
-%           dependency_name, ...
-%           dependency_subfolders, ...
-%           dependency_url)
-%
-% INPUTS:
-%
-%      dependency_name: the name given to the subfolder in the Utilities
-%      directory for the package install
-%
-%      dependency_subfolders: in addition to the package subfoder, a list
-%      of any specified sub-subfolders to the MATLAB path. Leave blank to
-%      add only the package subfolder to the path. See the example below.
-%
-%      dependency_url: the URL pointing to the code package.
-%
-%      (OPTIONAL INPUTS)
-%      flag_force_creation: if any value other than zero, forces the
-%      install to occur even if the global flag is set.
-%
-% OUTPUTS:
-%
-%      (none)
-%
-% DEPENDENCIES:
-%
-%      This code will automatically get dependent files from the internet,
-%      but of course this requires an internet connection. If the
-%      DebugTools are being installed, it does not require any other
-%      functions. But for other packages, it uses the following from the
-%      DebugTools library: fcn_DebugTools_addSubdirectoriesToPath
-%
-% EXAMPLES:
-%
-% % Define the name of subfolder to be created in "Utilities" subfolder
-% dependency_name = 'DebugTools_v2023_01_18';
-%
-% % Define sub-subfolders that are in the code package that also need to be
-% % added to the MATLAB path after install; the package install subfolder
-% % is NOT added to path. OR: Leave empty ({}) to only add
-% % the subfolder path without any sub-subfolder path additions.
-% dependency_subfolders = {'Functions','Data'};
-%
-% % Define a universal resource locator (URL) pointing to the zip file to
-% % install. For example, here is the zip file location to the Debugtools
-% % package on GitHub:
-% dependency_url = 'https://github.com/ivsg-psu/Errata_Tutorials_DebugTools/blob/main/Releases/DebugTools_v2023_01_18.zip?raw=true';
-%
-% % Call the function to do the install
-% fcn_DebugTools_installDependencies(dependency_name, dependency_subfolders, dependency_url)
-%
-% This function was written on 2023_01_23 by S. Brennan
-% Questions or comments? sbrennan@psu.edu
+% Add this repo's folders to the path. ProjectFolders is the only list of
+% folders put on the path, including class folders such as Assignments
+this_project_folders = repoSettings.ProjectFolders;
+fprintf(1,'\tAdding this project folders to the path: \n');
+for ith_folder = 1:length(this_project_folders)
+	thisFolder = this_project_folders{ith_folder};
+	fprintf(1,'\t\tAdding subfolder: %s\n',thisFolder);
+end
+fcn_DebugTools_addSubdirectoriesToPath(pwd,this_project_folders)
 
-% Revision history:
-% 2023_01_23:
-% -- wrote the code originally
-% 2023_04_20:
-% -- improved error handling
-% -- fixes nested installs automatically
-
-% TO DO
-% -- Add input argument checking
-
-flag_do_debug = 0; % Flag to show the results for debugging
-flag_do_plots = 0; % % Flag to plot the final results
-flag_check_inputs = 1; % Flag to perform input checking
-
-if flag_do_debug
-    st = dbstack; %#ok<*UNRCH>
-    fprintf(1,'STARTING function: %s, in file: %s\n',st(1).name,st(1).file);
+% Take off the path any folders that could hide this repo's functions
+% (other repos' library copies, older releases, same-named functions).
+% This session only: restarting MATLAB gives back the usual path. The
+% check keeps this working with a DebugTools older than the function.
+if exist('fcn_DebugTools_cleanPath','file')
+	fcn_DebugTools_cleanPath(RepoRoot=pwd);
 end
 
 
-%% check input arguments
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%   _____                   _
-%  |_   _|                 | |
-%    | |  _ __  _ __  _   _| |_ ___
-%    | | | '_ \| '_ \| | | | __/ __|
-%   _| |_| | | | |_) | |_| | |_\__ \
-%  |_____|_| |_| .__/ \__,_|\__|___/
-%              | |
-%              |_|
-% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Inputs
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Set environment flags for input checking in this library
+% These are values to set if we want to check inputs or do debugging
+upperName = upper(repoSettings.RepoShortName);
+setenv(sprintf('MATLABFLAG_%s_FLAG_CHECK_INPUTS',upperName),'1');
+setenv(sprintf('MATLABFLAG_%s_FLAG_DO_DEBUG',upperName),'0');
 
-if flag_check_inputs
-    % Are there the right number of inputs?
-    narginchk(3,4);
+
+%% Set up warnings
+thisVersion = version('-release');
+thisVersionYear = str2double(thisVersion(1:4));
+expectedRelease = repoSettings.ExpectedRelease;
+expectedYear = str2double(expectedRelease(1:4));
+
+% Confirm that this is the expected release
+if ~strcmpi(thisVersion,expectedRelease)
+
+	% Save current backtrace state, turn it off, issue the warning, then restore
+	saved = warning("query","backtrace");
+	warning("off","backtrace");
+	if thisVersionYear<expectedYear
+		warning('Expected MATLAB release %s, but found older release %s instead.',expectedRelease,thisVersion);
+		fcn_DebugTools_cprintf('*red','Many errors may be introduced by using an older MATLAB version.\n Users of out-of-date versions are far more likely to face additional challenges in running this code.\n');
+	else
+		warning('Expected MATLAB release %s, but found release %s instead.',expectedRelease,thisVersion);
+		fcn_DebugTools_cprintf('*red','Other versions have not been tested yet but should work.\nPlease report any code discrepancies so that the code can remain up-to-date!\n');
+	end
+	warning(saved);
+	fprintf(1,'Press any key to continue.\n');
+	pause;
 end
 
-%% Set the global variable - need this for input checking
-% Create a variable name for our flag. Stylistically, global variables are
-% usually all caps.
-flag_varname = upper(cat(2,'flag_',dependency_name,'_Folders_Initialized'));
+thisPath = pwd;
 
-% Make the variable global
-eval(sprintf('global %s',flag_varname));
-
-if nargin==4
-    if varargin{1}
-        eval(sprintf('clear global %s',flag_varname));
-    end
+% Confirm that path contains no spaces
+if contains(thisPath,' ')
+	warning('A space character was found in the working path: %s. Spaces in file names and paths can cause evaluation errors in some of the functions within this code set.',thisPath);
+	fcn_DebugTools_cprintf('*red','Please consider installing the code into a folder that has no spaces.');
+	fprintf(1,'Press any key to continue.\n');
+	pause;
 end
 
-%% Main code starts here
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%   __  __       _
-%  |  \/  |     (_)
-%  | \  / | __ _ _ _ __
-%  | |\/| |/ _` | | '_ \
-%  | |  | | (_| | | | | |
-%  |_|  |_|\__,_|_|_| |_|
-%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-
-
-if ~exist(flag_varname,'var') || isempty(eval(flag_varname))
-    % Save the root directory, so we can get back to it after some of the
-    % operations below. We use the Print Working Directory command (pwd) to
-    % do this. Note: this command is from Unix/Linux world, but is so
-    % useful that MATLAB made their own!
-    root_directory_name = pwd;
-
-    % Does the directory "Utilities" exist?
-    utilities_folder_name = fullfile(root_directory_name,'Utilities');
-    if ~exist(utilities_folder_name,'dir')
-        % If we are in here, the directory does not exist. So create it
-        % using mkdir
-        [success_flag,error_message,message_ID] = mkdir(root_directory_name,'Utilities');
-
-        % Did it work?
-        if ~success_flag
-            error('Unable to make the Utilities directory. Reason: %s with message ID: %s\n',error_message,message_ID);
-        elseif ~isempty(error_message)
-            warning('The Utilities directory was created, but with a warning: %s\n and message ID: %s\n(continuing)\n',error_message, message_ID);
-        end
-
-    end
-
-    % Does the directory for the dependency folder exist?
-    dependency_folder_name = fullfile(root_directory_name,'Utilities',dependency_name);
-    if ~exist(dependency_folder_name,'dir')
-        % If we are in here, the directory does not exist. So create it
-        % using mkdir
-        [success_flag,error_message,message_ID] = mkdir(utilities_folder_name,dependency_name);
-
-        % Did it work?
-        if ~success_flag
-            error('Unable to make the dependency directory: %s. Reason: %s with message ID: %s\n',dependency_name, error_message,message_ID);
-        elseif ~isempty(error_message)
-            warning('The %s directory was created, but with a warning: %s\n and message ID: %s\n(continuing)\n',dependency_name, error_message, message_ID);
-        end
-
-    end
-
-    % Do the subfolders exist?
-    flag_allFoldersThere = 1;
-    if isempty(dependency_subfolders{1})
-        flag_allFoldersThere = 0;
-    else
-        for ith_folder = 1:length(dependency_subfolders)
-            subfolder_name = dependency_subfolders{ith_folder};
-
-            % Create the entire path
-            subfunction_folder = fullfile(root_directory_name, 'Utilities', dependency_name,subfolder_name);
-
-            % Check if the folder and file exists that is typically created when
-            % unzipping.
-            if ~exist(subfunction_folder,'dir')
-                flag_allFoldersThere = 0;
-            end
-        end
-    end
-
-    % Do we need to unzip the files?
-    if flag_allFoldersThere==0
-        % Files do not exist yet - try unzipping them.
-        save_file_name = tempname(root_directory_name);
-        zip_file_name = websave(save_file_name,dependency_url);
-        % CANT GET THIS TO WORK --> unzip(zip_file_url, debugTools_folder_name);
-
-        % Is the file there?
-        if ~exist(zip_file_name,'file')
-            error(['The zip file: %s for dependency: %s did not download correctly.\n' ...
-                'This is usually because permissions are restricted on ' ...
-                'the current directory. Check the code install ' ...
-                '(see README.md) and try again.\n'],zip_file_name, dependency_name);
-        end
-
-        % Try unzipping
-        unzip(zip_file_name, dependency_folder_name);
-
-        % Did this work? If so, directory should not be empty
-        directory_contents = dir(dependency_folder_name);
-        if isempty(directory_contents)
-            error(['The necessary dependency: %s has an error in install ' ...
-                'where the zip file downloaded correctly, ' ...
-                'but the unzip operation did not put any content ' ...
-                'into the correct folder. ' ...
-                'This suggests a bad zip file or permissions error ' ...
-                'on the local computer.\n'],dependency_name);
-        end
-
-        % Check if is a nested install (for example, installing a folder
-        % "Toolsets" under a folder called "Toolsets"). This can be found
-        % if there's a folder whose name contains the dependency_name
-        flag_is_nested_install = 0;
-        for ith_entry = 1:length(directory_contents)
-            if contains(directory_contents(ith_entry).name,dependency_name)
-                if directory_contents(ith_entry).isdir
-                    flag_is_nested_install = 1;
-                    install_directory_from = fullfile(directory_contents(ith_entry).folder,directory_contents(ith_entry).name);
-                    install_files_from = fullfile(directory_contents(ith_entry).folder,directory_contents(ith_entry).name,'*.*');
-                    install_location_to = fullfile(directory_contents(ith_entry).folder);
-                end
-            end
-        end
-
-        if flag_is_nested_install
-            [status,message,message_ID] = movefile(install_files_from,install_location_to);
-            if 0==status
-                error(['Unable to move files from directory: %s\n ' ...
-                    'To: %s \n' ...
-                    'Reason message: %s\n' ...
-                    'And message_ID: %s\n'],install_files_from,install_location_to, message,message_ID);
-            end
-            [status,message,message_ID] = rmdir(install_directory_from);
-            if 0==status
-                error(['Unable remove directory: %s \n' ...
-                    'Reason message: %s \n' ...
-                    'And message_ID: %s\n'],install_directory_from,message,message_ID);
-            end
-        end
-
-        % Make sure the subfolders were created
-        flag_allFoldersThere = 1;
-        if ~isempty(dependency_subfolders{1})
-            for ith_folder = 1:length(dependency_subfolders)
-                subfolder_name = dependency_subfolders{ith_folder};
-
-                % Create the entire path
-                subfunction_folder = fullfile(root_directory_name, 'Utilities', dependency_name,subfolder_name);
-
-                % Check if the folder and file exists that is typically created when
-                % unzipping.
-                if ~exist(subfunction_folder,'dir')
-                    flag_allFoldersThere = 0;
-                end
-            end
-        end
-        % If any are not there, then throw an error
-        if flag_allFoldersThere==0
-            error(['The necessary dependency: %s has an error in install, ' ...
-                'or error performing an unzip operation. The subfolders ' ...
-                'requested by the code were not found after the unzip ' ...
-                'operation. This suggests a bad zip file, or a permissions ' ...
-                'error on the local computer, or that folders are ' ...
-                'specified that are not present on the remote code ' ...
-                'repository.\n'],dependency_name);
-        else
-            % Clean up the zip file
-            delete(zip_file_name);
-        end
-
-    end
-
-
-    % For path creation, if the "DebugTools" package is being installed, the
-    % code installs the package, then shifts temporarily into the package to
-    % complete the path definitions for MATLAB. If the DebugTools is not
-    % already installed, an error is thrown as these tools are needed for the
-    % path creation.
-    %
-    % In other words: DebugTools is a special case because folders not
-    % added yet, and we use DebugTools for adding the other directories
-    if strcmp(dependency_name(1:10),'DebugTools')
-        debugTools_function_folder = fullfile(root_directory_name, 'Utilities', dependency_name,'Functions');
-
-        % Move into the folder, run the function, and move back
-        cd(debugTools_function_folder);
-        fcn_DebugTools_addSubdirectoriesToPath(dependency_folder_name,dependency_subfolders);
-        cd(root_directory_name);
-    else
-        try
-            fcn_DebugTools_addSubdirectoriesToPath(dependency_folder_name,dependency_subfolders);
-        catch
-            error(['Package installer requires DebugTools package to be ' ...
-                'installed first. Please install that before ' ...
-                'installing this package']);
-        end
-    end
-
-
-    % Finally, the code sets a global flag to indicate that the folders are
-    % initialized.  Check this using a command "exist", which takes a
-    % character string (the name inside the '' marks, and a type string -
-    % in this case 'var') and checks if a variable ('var') exists in matlab
-    % that has the same name as the string. The ~ in front of exist says to
-    % do the opposite. So the following command basically means: if the
-    % variable named 'flag_CodeX_Folders_Initialized' does NOT exist in the
-    % workspace, run the code in the if statement. If we look at the bottom
-    % of the if statement, we fill in that variable. That way, the next
-    % time the code is run - assuming the if statement ran to the end -
-    % this section of code will NOT be run twice.
-
-    eval(sprintf('%s = 1;',flag_varname));
+% Confirm that path contains no minus signs
+if contains(thisPath,'-')
+	warning('A minus character was found in the working path: %s. Minus signs in file names and paths will cause evaluation errors in some of the functions within this code set.',thisPath);
+	fcn_DebugTools_cprintf('*red','Please re-install the code into a folder that has no minus signs in the path name.');
+	fprintf(1,'Press any key to continue.\n');
+	pause;
 end
 
-%% Plot the results (for debugging)?
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%   _____       _
-%  |  __ \     | |
-%  | |  | | ___| |__  _   _  __ _
-%  | |  | |/ _ \ '_ \| | | |/ _` |
-%  | |__| |  __/ |_) | |_| | (_| |
-%  |_____/ \___|_.__/ \__,_|\__, |
-%                            __/ |
-%                           |___/
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-if flag_do_plots
 
-    % Nothing to do!
+end % Ends fcn_INTERNAL_setupWorkspace
 
-
-
+%% fcn_INTERNAL_readDependencyList
+function [dependencyURLs, dependencySubfolders, dependencyNames] = fcn_INTERNAL_readDependencyList(listFile)
+% Reads dependencies.json, the list of the repos this repo needs. Uses
+% only MATLAB's own jsondecode, because DebugTools may not be installed
+% yet. The file holds a list, [] when there are none, such as:
+%   [ {"Name": "PathClass",
+%      "URL": "https://github.com/ivsg-psu/PathPlanning_PathTools_PathClassLibrary",
+%      "Subfolders": ["Functions", "Data"]} ]
+% A missing file counts as an empty list.
+dependencyURLs = {};
+dependencySubfolders = {};
+dependencyNames = {};
+if ~exist(listFile,'file')
+	return;
 end
 
-if flag_do_debug
-    fprintf(1,'ENDING function: %s, in file: %s\n\n',st(1).name,st(1).file);
+dependencyList = jsondecode(fileread(listFile));
+
+% jsondecode gives a struct array when every entry has the same fields,
+% and a cell array of structs when they differ: make both a cell array
+if isstruct(dependencyList)
+	dependencyList = num2cell(dependencyList);
+elseif ~iscell(dependencyList) && ~isempty(dependencyList)
+	error('%s must hold a list of entries, [] when there are none.', listFile);
 end
 
-end % Ends function fcn_DebugTools_installDependencies
+for ith_repo = 1:length(dependencyList)
+	thisEntry = dependencyList{ith_repo};
+	if ~isstruct(thisEntry) || ~all(isfield(thisEntry,{'Name','URL','Subfolders'}))
+		error('Entry %d of %s needs the fields Name, URL and Subfolders.', ith_repo, listFile);
+	end
+	dependencyNames{ith_repo} = thisEntry.Name; %#ok<AGROW>
+	dependencyURLs{ith_repo} = thisEntry.URL; %#ok<AGROW>
+	% One subfolder decodes as text, several as a cell array: make both a
+	% row cell array
+	dependencySubfolders{ith_repo} = reshape(cellstr(thisEntry.Subfolders),1,[]); %#ok<AGROW>
+end
+end % Ends fcn_INTERNAL_readDependencyList
+
+%% IVSG BOOTSTRAP v1.3 (2026-12-06) END %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
