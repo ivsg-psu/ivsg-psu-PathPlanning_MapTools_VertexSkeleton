@@ -1,65 +1,74 @@
-function [shrunk_polytope, new_vertices, new_projection_vectors, cut_distance] = ...
+function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
     fcn_VSkel_polytopeShrinkFromEdges(...
     shrinker,...
     edge_cut,...
     varargin)
-% fcn_VSkel_polytopeShrinkFromEdges cuts edges off the polytopes
-% Each edge is cut so that the entire polytope is trimmed exactly the same
-% amount from each edge.
+% fcn_VSkel_polytopeShrinkFromEdges cuts edges off a polytope
+% Each edge is moved inward by the same distance, edge_cut, so the whole
+% polytope is trimmed exactly the same amount from each edge. As a
+% non-convex shape shrinks it can split into several pieces, so the output
+% can hold several polytopes.
 %
 % This is implemented in three steps:
-% 1. Calculate the polytope skeleton, or use the skeleton if the user
-% provides this as inputs.
+% 1. Calculate the vertex skeleton of the polytope
+% (fcn_VSkel_polytopeFindVertexSkeleton), or use the skeleton if the user
+% provides it as inputs. This is by far the slowest step, and it only
+% needs to be done once per polytope.
 %
-% 2. Using the cut distance, find the template that is less than or equal
-% to the cut distance. If less, then calculate the additional cut and
-% project the verticies to their new points based on residual cut.
+% 2. Shrink: find the skeleton stage (depth) the cut falls in, and move
+% each piece at that depth the rest of the way. This is done by
+% fcn_VSkel_polytopeShrinkFromEdges_fast, which holds the calculation.
 %
-% 3. Convert the resulting verticies into the standard polytope form.
-%
+% 3. Convert the resulting vertices into the standard polytope form.
 %
 % FORMAT:
 %
-% [shrunk_polytope, (new_vertices, new_projection_vectors, cut_distance)]= ...
+% [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 %     fcn_VSkel_polytopeShrinkFromEdges(...
 %     shrinker,...
 %     edge_cut,...
+%     (cut_distance, vertexSkeleton),...
+%     (flag_keepCollapsed),...
 %     (fig_num))
 %
-% OR:
-%
-% [shrunk_polytope, (new_vertices, new_projection_vectors, cut_distance)]= ...
-%     fcn_VSkel_polytopeShrinkFromEdges(...
-%     shrinker,...
-%     edge_cut,...
-%     (new_vertices, new_projection_vectors, cut_distance),...
-%     (fig_num))
+% The allowed calls are:
+%     (shrinker, edge_cut)
+%     (shrinker, edge_cut, fig_num)
+%     (shrinker, edge_cut, cut_distance, vertexSkeleton)
+%     (shrinker, edge_cut, cut_distance, vertexSkeleton, fig_num)
+%     (shrinker, edge_cut, cut_distance, vertexSkeleton, flag_keepCollapsed, fig_num)
 %
 % INPUTS:
 %
-%     shrinker: original polytope with same fields as shrunk_polytopes
-%     below
+%     shrinker: the polytope to shrink, a structure whose vertices field
+%     is filled: an (M+1)-by-2 matrix, counter-clockwise, first row
+%     repeated at the end.
 %
-%     edge_cut: desired cut distance from each edge
+%     edge_cut: how far (m) every edge moves inward, measured
+%     perpendicular to the edge.
 %
 %    (OPTIONAL INPUTS)
 %
-%    [new_vertices, new_projection_vectors, cut_distance] : outputs from
-%    the function: fcn_VSkel_polytopeFindVertexSkeleton(vertices,fig_num)
-%    or outputs from previous calls, used to speed up code since this
-%    skeleton calculation is by far the slowest code and only needs to be
-%    calculated once per polytope.
+%     cut_distance, vertexSkeleton: the outputs of
+%     fcn_VSkel_polytopeFindVertexSkeleton(shrinker.vertices, -1), or of
+%     an earlier call to this function for the same polytope. Giving them
+%     skips step 1, the slow step. Give both, or [] for both.
 %
-%      fig_num: a figure number to plot results. If set to -1, skips any
-%      input checking or debugging, no figures will be generated, and sets
-%      up code to maximize speed. As well, if given, this forces the
-%      variable types to be displayed as output and as well makes the input
-%      check process verbose.
+%     flag_keepCollapsed: 0 (default) leaves out pieces the cut has gone
+%     past (they vanished) and pieces that are only a point or a line
+%     segment, so every output is a true polygon; 1 keeps them as the
+%     point or segment they collapsed to.
+%
+%     fig_num: a figure number to plot results. If set to -1, skips any
+%     input checking or debugging, no figures will be generated, and sets
+%     up code to maximize speed.
 %
 % OUTPUTS:
 %
-%     SHRUNK_POLYTOPES: a 1-by-n seven field structure of shrunken polytopes,
-%     where n <= number of polytopes with fields:
+%     shrunk_polytopes: a 1-by-n structure array of shrunken polytopes,
+%     one per piece left after the cut (n is 1 until the shape splits),
+%     with the standard fields filled by
+%     fcn_VSkel_fillPolytopeFieldsFromVertices:
 %       vertices: a m+1-by-2 matrix of xy points with row1 = rowm+1, where m is
 %         the number of the individual polytope vertices
 %       xv: a 1-by-m vector of vertice x-coordinates
@@ -69,17 +78,19 @@ function [shrunk_polytope, new_vertices, new_projection_vectors, cut_distance] =
 %       mean: centroid xy coordinate of the polytope
 %       area: area of the polytope
 %       max_radius: distance from the mean to the farthest vertex
+%     Points and segments, kept only when flag_keepCollapsed is 1, come
+%     after the polygons and have only the vertices field filled. When
+%     nothing is left, a 0-by-0 structure array with the field vertices.
 %
-%    [new_vertices, new_projection_vectors, cut_distance] : outputs from
-%    the function: fcn_VSkel_polytopeFindVertexSkeleton(vertices,fig_num)
-%    or outputs from previous calls, used to speed up code since this
-%    skeleton calculation is by far the slowest part.
-%
+%     cut_distance, vertexSkeleton: the skeleton used (the outputs of
+%     fcn_VSkel_polytopeFindVertexSkeleton), to pass back in on the next
+%     call for the same polytope.
 %
 % DEPENDENCIES:
 %
 %     fcn_DebugTools_checkInputsToFunctions
-%     fcn_VSkel_polytopeFindVertexAngles
+%     fcn_VSkel_polytopeFindVertexSkeleton
+%     fcn_VSkel_polytopeShrinkFromEdges_fast
 %     fcn_VSkel_fillPolytopeFieldsFromVertices
 %     fcn_VSkel_plotPolytopes
 %
@@ -104,6 +115,17 @@ function [shrunk_polytope, new_vertices, new_projection_vectors, cut_distance] =
 % -- switched input checking to fcn_DebugTools_checkInputsToFunctions
 % 2025_04_29 by Sean Brennan
 % -- Moved code into VSkel library
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- B008, D010, D011: moved to the non-convex vertex skeleton,
+%    [cut_distance, vertexSkeleton] from fcn_VSkel_polytopeFindVertexSkeleton
+%    (it had asked that function for three outputs, an error since its
+%    2025 rewrite). Outputs are now [shrunk_polytopes, cut_distance,
+%    vertexSkeleton]; several polytopes are returned when a shape splits.
+%    The old skeleton inputs (new_vertices, new_projection_vectors,
+%    cut_distance) are no longer accepted. New optional input
+%    flag_keepCollapsed.
+% -- The shrinking calculation now lives in one place,
+%    fcn_VSkel_polytopeShrinkFromEdges_fast, which this function calls.
 
 % TO DO
 % -- none
@@ -112,9 +134,10 @@ function [shrunk_polytope, new_vertices, new_projection_vectors, cut_distance] =
 
 % Check if flag_max_speed set. This occurs if the fig_num variable input
 % argument (varargin) is given a number of -1, which is not a valid figure
-% number.
+% number. The figure number is the last input when there are 3, 5 or 6
+% inputs.
 flag_max_speed = 0;
-if (nargin==3 && isequal(varargin{end},-1)) || (nargin==6 && isequal(varargin{end},-1))
+if any(nargin==[3 5 6]) && isequal(varargin{end},-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -165,31 +188,34 @@ if (0==flag_max_speed)
         fcn_DebugTools_checkInputsToFunctions(...
             edge_cut, 'positive_1column_of_numbers',1);
 
+        % The skeleton inputs, if given, must be the new skeleton's
+        % outputs (D011, Q017 A: the old cell-array form is not accepted)
+        if nargin>=4 && ~(isempty(varargin{1}) && isempty(varargin{2}))
+            if ~isnumeric(varargin{1}) || ~isstruct(varargin{2}) || ~isfield(varargin{2},'polytope')
+                error(['fcn_VSkel_polytopeShrinkFromEdges: the skeleton inputs must be ' ...
+                    '(cut_distance, vertexSkeleton) from fcn_VSkel_polytopeFindVertexSkeleton.']);
+            end
+        end
     end
 end
 
 % Does user want to input skeleton values?
-flag_use_user_skeleton = 0;
-if  3 < nargin % Only way this happens is if user specifies skeleton
-    if nargin<5
-        error('Incorrect number of input arguments');
-    end
+cut_distance = [];
+vertexSkeleton = [];
+if nargin>=4
+    cut_distance = varargin{1};
+    vertexSkeleton = varargin{2};
+end
 
-    new_vertices = varargin{1};
-    new_projection_vectors = varargin{2};
-    cut_distance = varargin{3};
-
-    % Check the cut_distance input
-    % fcn_DebugTools_checkInputsToFunctions(...
-    %     new_vertices, '1column_of_numbers');
-
-    flag_use_user_skeleton = 1;
-
+% Does the user want to keep collapsed pieces (points and segments)?
+flag_keepCollapsed = 0;
+if nargin==6 && ~isempty(varargin{3})
+    flag_keepCollapsed = varargin{3};
 end
 
 % Does user want to show the plots?
 flag_do_plot = 0; % Default is no plotting
-if  ((6 == nargin) || (3==nargin)) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
+if  any(nargin==[3 5 6]) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
     temp = varargin{end}; % Last argument is always figure number
     if ~isempty(temp) % Make sure the user is not giving empty input
         fig_num = temp;
@@ -198,7 +224,7 @@ if  ((6 == nargin) || (3==nargin)) && (0==flag_max_speed) % Only create a figure
 else
     if flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
         fig = figure;
-        fig_for_debug = fig.Number; %#ok<NASGU>
+        fig_num = fig.Number;
         flag_do_plot = 1;
     end
 end
@@ -213,50 +239,41 @@ end
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% Initialize variables we may need
-vertices = shrinker.vertices;
-
-%% STEP 1. Calculate the polytope skeleton,
-% or use the skeleton if the user provides this as inputs.
-
-% Do we need to calculate skeleton values?
-if 0 == flag_use_user_skeleton
-    % Do we want to plot the results of the vertex skeleton?
+%% STEP 1. Calculate the vertex skeleton,
+% or use the skeleton if the user provides it as inputs.
+if isempty(cut_distance) || isempty(vertexSkeleton)
     if flag_do_plot
-        [new_vertices, new_projection_vectors, cut_distance] = ...
-            fcn_VSkel_polytopeFindVertexSkeleton(vertices,fig_num);
+        % Plot the skeleton too, into the same figure
+        [cut_distance, vertexSkeleton] = ...
+            fcn_VSkel_polytopeFindVertexSkeleton(shrinker.vertices, fig_num);
     else
-        [new_vertices, new_projection_vectors, cut_distance] = ...
-            fcn_VSkel_polytopeFindVertexSkeleton(vertices);
+        [cut_distance, vertexSkeleton] = ...
+            fcn_VSkel_polytopeFindVertexSkeleton(shrinker.vertices, -1);
     end
 end
 
-%% STEP 2. Using the cut distance, find the template
-% We want to use the one that is less than or equal to the cut distance. If
-% less, then calculate the additional cut and project the verticies to
-% their new points based on residual cut.
+%% STEP 2. Shrink each piece to the cut (the calculation lives in _fast)
+vertexOnlyPolytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(...
+    shrinker, edge_cut, cut_distance, vertexSkeleton, flag_keepCollapsed, -1);
 
+%% STEP 3. Convert the resulting vertices into the standard polytope form
+% Polygons (4 or more rows) get all their fields filled. Points (2 rows)
+% and segments (3 rows) have no area, so only their vertices are kept;
+% they are placed after the polygons.
+Nrows = arrayfun(@(onePolytope) size(onePolytope.vertices,1), vertexOnlyPolytopes);
+flag_isPolygon = Nrows > 3;
 
-% Find the shape that is less than or equal to the cut
-shape_index = find(cut_distance<=edge_cut,1,'last');
-
-% Grab vertices to start from, cut to start from
-template_vertices = new_vertices{shape_index};
-template_start_cut = cut_distance(shape_index);
-
-% Calculate projection distance
-additional_cut_distance = edge_cut - template_start_cut;
-
-% Determine final vertices
-final_vertices = template_vertices + new_projection_vectors{shape_index}*additional_cut_distance;
-
-%% STEP 3. Convert the resulting verticies into the standard polytope form
-% Fill in the results
-shrunk_polytope.vertices = final_vertices;
-
-% fill in other fields from the vertices field
-shrunk_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(shrunk_polytope);
-
+if any(flag_isPolygon)
+    % A piece of a non-convex shape can itself be non-convex, so the
+    % is_nonconvex flag (1) is passed; it only turns off the fill
+    % function's error for non-convex vertices.
+    shrunk_polytopes = fcn_VSkel_fillPolytopeFieldsFromVertices(vertexOnlyPolytopes(flag_isPolygon), 1);
+else
+    shrunk_polytopes = struct('vertices',{});
+end
+for ith_piece = find(~flag_isPolygon)
+    shrunk_polytopes(end+1).vertices = vertexOnlyPolytopes(ith_piece).vertices; %#ok<AGROW>
+end
 
 
 %% Plot results?
@@ -272,17 +289,31 @@ shrunk_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(shrunk_polytope);
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 if flag_do_plot
-    figure(fig_num);
-    grid on
-    grid minor
-    hold on
-    axis equal
-
     % Plot the input shrinker in red
     fcn_VSkel_plotPolytopes(shrinker,fig_num,'r',2);
 
-    % plot the output polytope in blue
-    fcn_VSkel_plotPolytopes(shrunk_polytope,fig_num,'b',2);
+    % Get this figure's axes by handle (never gca, which can point to
+    % another figure in hidden runs)
+    h_fig = figure(fig_num);
+    ah = get(h_fig,'CurrentAxes');
+    if isempty(ah)
+        ah = axes('Parent',h_fig);
+    end
+    hold(ah,'on');
+    grid(ah,'on');
+    grid(ah,'minor');
+    axis(ah,'equal');
+
+    % Plot each output piece in blue: polygons as lines, points and
+    % segments with markers so they can be seen
+    for ith_piece = 1:length(shrunk_polytopes)
+        these_vertices = shrunk_polytopes(ith_piece).vertices;
+        if size(these_vertices,1) > 3
+            plot(ah, these_vertices(:,1), these_vertices(:,2), 'b-', 'LineWidth', 2);
+        else
+            plot(ah, these_vertices(:,1), these_vertices(:,2), 'b.-', 'LineWidth', 2, 'MarkerSize', 20);
+        end
+    end
 
 end
 

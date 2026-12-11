@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton   (updated 2026-12-11)
-Next IDs: Q014 · S001 · W009 · D010 · T002 · B007 · L001 · R001
+Next IDs: Q018 · S001 · W009 · D012 · T002 · B010 · L001 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -63,6 +63,22 @@ Next IDs: Q014 · S001 · W009 · D010 · T002 · B007 · L001 · R001
 - B006 `fcn_VSkel_plotPolytopeDetails` vertex-matrix path passes `'.-'` as `LineStyle`   (reported 2026-12-11 11:33 by Claude, W008)
   Symptom: "'.-' is not a valid value" at `fcn_INTERNAL_plotND` line 567; 18 failing test cases.
   Fix: the style is split into `LineStyle` and `Marker` (`fcn_INTERNAL_splitLineSpec`). Guard: BUG case 90001. Status: **closed 2026-12-11 11:35** (full run: 193 pass / 29 fail; this cause gone).
+
+- B007 `fcn_VSkel_polytopeFindVertexSkeleton` has debug mode forced on, and its debug plot uses an unset `fig_num`   (reported 2026-12-11 11:36 by Claude, W008)
+  Symptom: "Unrecognized function or variable 'fig_num'" at line 371; 2 failing test cases. Every call also ran in debug mode (prints, debug figures).
+  Cause: line 115 `flag_do_debug = 1;` was left on (commented out in every other function); the debug branch stores its figure as `fig_for_debug`, but the plot uses `fig_num`.
+  Fix: line 115 commented out; the debug branch sets `fig_num`. Status: **closed 2026-12-11 11:37** (FindVertexSkeleton's test script 26 of 26; totals 195 pass / 27 fail).
+- B008 `fcn_VSkel_polytopeShrinkFromEdges` (and `_fast`) expect the old outputs of `fcn_VSkel_polytopeFindVertexSkeleton`   (reported 2026-12-11 11:36 by Claude, W008)
+  Symptom: "Too many output arguments" at lines 227/230; 11 failing test cases.
+  Cause: ShrinkFromEdges asks for `[new_vertices, new_projection_vectors, cut_distance]`, the outputs the convex-only function (now `..._2DConvex`) still gives; `fcn_VSkel_polytopeFindVertexSkeleton` was rewritten in 2025 for non-convex shapes and returns `[cut_distance, vertexSkeleton]`, a structure that can hold several polytopes per depth.
+  Fix (D010, D011): both functions use `[cut_distance, vertexSkeleton]`, return `[shrunk_polytopes, cut_distance, vertexSkeleton]` (several polytopes when a shape splits), new `flag_keepCollapsed`; the calculation lives in `_fast`; fill gets `is_nonconvex = 1`. Design: `Documents/Documentation_VertexSkeleton_shrinkFromEdges.md`.
+  Guard: BUG cases 90001-90004 in `script_test_fcn_VSkel_polytopeShrinkFromEdges.m`.
+  Status: **closed 2026-12-11 11:51** (shrink test script 18 of 18; demo runs; full suite 211 pass / 16 fail, no script worse).
+- B009 `fcn_VSkel_polytopeFindVertexSkeleton` errors on a two-room "dumbbell"   (reported 2026-12-11 11:47 by Claude, found while probing for B008)
+  Symptom: "Too many vertices encountered in constructing polytope" (`fcn_VSkel_polytopeMergeIntersectingVertices`, `fcn_INTERNAL_extractSequence` line 657, after its warning that the sequence loops).
+  Expected: the shape splits into two pieces at cut 0.5 (the neck runs from y = 1.5 to 2.5, so it is 1 m wide) and each shrinks to a point.
+  Repro: `fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0], -1)`; script `Project_VertexSkeleton\scratch\claudeRun_probeSkeletonB008.m`.
+  Status: open (2D, so inside W008); not yet worked on.
 
 ## Parked / Someday
 - 

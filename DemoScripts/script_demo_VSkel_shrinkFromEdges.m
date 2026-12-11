@@ -1,6 +1,6 @@
 %% script_demo_VSkel_shrinkFromEdges
 % Demo: shrink a polytope that has a vertical wall inward from its edges,
-% with fcn_VSkel_polytopeFindVertexSkeleton_2DConvex and
+% with fcn_VSkel_polytopeFindVertexSkeleton and
 % fcn_VSkel_polytopeShrinkFromEdges, then check that the wall stays
 % vertical.
 %
@@ -32,6 +32,13 @@
 % 2026_12_11b by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Calls fcn_VSkel_polytopeFindVertexSkeleton_2DConvex by its corrected
 %   % name (the file was renamed from ..._2Dconvex; VertexSkeleton D007)
+%
+% 2026_12_11c by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - B008, D010, D011: the skeleton now comes from the non-convex
+%   % fcn_VSkel_polytopeFindVertexSkeleton, [cut_distance, vertexSkeleton],
+%   % and fcn_VSkel_polytopeShrinkFromEdges returns
+%   % [shrunk_polytopes, cut_distance, vertexSkeleton]; the checks follow.
+%   % The figure is checked by handle (findall), not gcf
 
 % TO-DO:
 %
@@ -74,39 +81,39 @@ test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope);
 
 % perform a small edge shrink
 edge_cut = 0.1;
-%[shrunk_polytope, new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeShrinkFromEdges(test_polytope, edge_cut,fig_num);
 fig_num = 9001;
 figure(fig_num);
 clf;
 
-[new_vertices, new_projection_vectors, cut_distance] = ...
-    fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(test_polytope.vertices, fig_num);
+% Find the vertex skeleton once (the slow step), and plot it
+[cut_distance, vertexSkeleton] = ...
+    fcn_VSkel_polytopeFindVertexSkeleton(test_polytope.vertices, fig_num);
 
-[shrunk_polytope, ~, ~, ~] = ...
+% Shrink, reusing the skeleton found above
+[shrunk_polytopes, ~, ~] = ...
     fcn_VSkel_polytopeShrinkFromEdges( ...
     test_polytope, edge_cut, ...
-    new_vertices, new_projection_vectors, cut_distance);
+    cut_distance, vertexSkeleton);
 
 
 % Check variable types
-assert(isstruct(shrunk_polytope));
-assert(iscell(new_vertices));
-assert(iscell(new_projection_vectors));
+assert(isstruct(shrunk_polytopes));
+assert(isstruct(vertexSkeleton));
 assert(isnumeric(cut_distance));
 
 % Check variable sizes
 num_nested = 3; % This is the number of nested figures within the vertex skeleton
-assert(length(new_vertices)==num_nested);
-assert(length(new_projection_vectors)==num_nested);
+assert(length(shrunk_polytopes)==1);
+assert(length(vertexSkeleton)==num_nested);
 assert(isscalar(cut_distance(1,:)));
 assert(length(cut_distance(:,1))==num_nested);
 
 % Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+assert(~isempty(findall(groot,'Type','figure','Number',fig_num)));
 
 
 % extract new vertices
-new_vertices = shrunk_polytope.vertices;
+new_vertices = shrunk_polytopes.vertices;
 % assert that new vertices are within 5% error of having the same x
 % position
 error_tolerance = 0.05;

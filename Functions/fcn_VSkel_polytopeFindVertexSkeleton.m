@@ -85,6 +85,11 @@ function [cut_distance, vertexSkeleton] = ...
 % 2025_04_25 by Sean Brennan
 % -- added global debugging options
 % -- switched input checking to fcn_DebugTools_checkInputsToFunctions
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- the line forcing debug mode on (flag_do_debug = 1) is commented out,
+%    % as in the other functions; in debug mode the figure opened for the
+%    % plot is now stored in fig_num, which the plot uses (VertexSkeleton
+%    % B007)
 
 
 % TO DO
@@ -112,7 +117,7 @@ else
     end
 end
 
-flag_do_debug = 1;
+% flag_do_debug = 1;
 
 if flag_do_debug
     st = dbstack; %#ok<*UNRCH>
@@ -161,7 +166,7 @@ if  2 == nargin && (0==flag_max_speed) % Only create a figure if NOT maximizing 
 else
     if flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
         fig = figure;
-        fig_for_debug = fig.Number; %#ok<NASGU>
+        fig_num = fig.Number; % the plot at the end draws into fig_num (B007)
         flag_do_plot = 1;
     end
 end

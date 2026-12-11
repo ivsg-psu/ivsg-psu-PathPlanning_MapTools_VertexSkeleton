@@ -65,3 +65,13 @@ Affects: W008, B001.
 By click: Q013 B, the 7 old nine-input calls to `fcn_VSkel_plotPolytopeDetails` (FindEnclosedSpheres, FindMaxEdgeCut, FindMinimumEnclosedSphere, MergeIntersectingVertices) are changed to its five-input form (flags moved into `plot_formatting`), and its vertex-matrix input path is fixed. One plotting function serves both.  ← Q013
 Why: Sean's choice over the recommended both-form (Q013 A).
 Affects: W008, B002.
+
+## D010 · 2026-12-11 11:37 ET · Sean Brennan
+By click: Q014 B, `fcn_VSkel_polytopeShrinkFromEdges` and `_fast` move to the non-convex skeleton (`[cut_distance, vertexSkeleton]` from `fcn_VSkel_polytopeFindVertexSkeleton`) and return several polytopes when a shape splits; their outputs change.  ← Q014
+Why: Sean's choice over the recommended interim call to `..._2DConvex` (Q014 A).
+Affects: W008, B008, `Documents/Documentation_VertexSkeleton_shrinkFromEdges.md`.
+
+## D011 · 2026-12-11 11:42 ET · Sean Brennan
+In Sean's words, Q015: "(A) but a flag input allows (B) behavior optionally"; Q016: "(A) with (B) behavior set by an optional input flag"; Q017: "A. Drop it".  ← Q015, Q016, Q017
+Meaning, as Claude applies it: by default a piece the cut goes past, and a piece that is only a point or line segment, are left out of the output; one optional input `flag_keepCollapsed` (default 0) keeps both, at the point or segment they collapsed to. The old 2DConvex skeleton input is no longer accepted. (E: Claude read the two flags as one, since both keep collapsed pieces; to be split if Sean meant two.)
+Affects: W008, B008, `Documents/Documentation_VertexSkeleton_shrinkFromEdges.md` section 3.
