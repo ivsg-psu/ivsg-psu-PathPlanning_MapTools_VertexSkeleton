@@ -57,6 +57,10 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 % 2025_04_25 by Sean Brennan
 % -- added global debugging options
 % -- switched input checking to fcn_DebugTools_checkInputsToFunctions
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- renamed the file from fcn_VSkel_polytopeFindVertexSkeleton_2Dconvex.m
+%    % to match the function name inside it, ..._2DConvex, and its test
+%    % script (VertexSkeleton D007). No change to the code
 
 
 % TO DO

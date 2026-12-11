@@ -4,10 +4,10 @@
 
 **Status:** BUILT 2026-12-11 11:07 (W004, on branch `claude/2026-12-11-VertexSkeleton-template-v1.4`): change list approved 11:00 (D005), code checks passed 11:04 (section 4), T001 passed (Sean, 11:07).
 
-**Claude's changes to this file** (all 2026-12-11, details in the Change log): 10:56 survey and change list drafted; 10:57 Plan, Tests and Open questions sections added, Q006-Q008 posted; 11:00 answers recorded, questions moved to the Change log; 11:04 section 4 (results of the code checks) and T001 added; 11:07 T001's result recorded, this status updated.
+**Claude's changes to this file** (all 2026-12-11, details in the Change log): 10:56 survey and change list drafted; 10:57 Plan, Tests and Open questions sections added, Q006-Q008 posted; 11:00 answers recorded, questions moved to the Change log; 11:04 section 4 (results of the code checks) and T001 added; 11:07 T001's result recorded, this status updated; 11:13 section 5 (W003 survey) and Q009-Q011 added.
 
 ## Review now
-- Nothing waiting. Next for this migration: W003 (section "Plan").
+- Nothing waiting. Next: W008 fixes the 2D test failures (S13, S14), then W003 restructures the test scripts.
 
 ## 1. Survey (read-only, 2026-12-11)
 
@@ -57,6 +57,21 @@ Not in W004: README (W002), Name=Value conversion (S9, own W-item), S10.
 - Found: on the first DebugTools download the installer warned "File not found or permission denied" at its `delete(zip_file_name)` (installer line 1346) and left the temporary zip `tp6dfde5f0_….zip` in the repo root. The install itself finished. The zip is untracked, not committed, and on `delete_ready.txt` for Sean. The installer belongs to DebugTools: a change request there if it happens again.
 - The installer replaced `Installer/fcn_DebugTools_autoInstallRepos.m` with DebugTools_2026_12_11's copy, as it does on every run (expected; committed as is).
 
+## 5. W003 survey (read-only, 2026-12-11 11:13; branch `claude/2026-12-11-VertexSkeleton-W003-migration`)
+
+| # | Found | Rule | Strength | Proposed action |
+|---|---|---|---|---|
+| S13 | Baseline (R2025b, hidden run): **91 test cases pass, 125 fail**. Only 5 of 17 test scripts pass whole: fillPolytopeFieldsFromVertices, plotPolytopes, plotVertexSkeleton_2DConvex, polytopeCentroidAndArea, polytopeFindVertexAngles | MUST 2 (tests must run) | — | Q009 |
+| S14 | Main cause, 73 failures: `fcn_VSkel_polytopeFindUnitDirectionVectors` now expects a polytope structure (`polytopeStructure.polyPatch.Vertices`, line 284) but its callers and tests pass plain vertices. Others: `fcn_VSkel_polytopeShrinkFromEdges` asks `fcn_VSkel_polytopeFindVertexSkeleton` for more outputs than it gives (11); `fcn_VSkel_plotPolytopeDetails` line 478 index (18); `fcn_VSkel_findEdgePermutations` line 436 size (8); `fcn_VSkel_plotVertexSkeleton` too many inputs (1); two tests use an undefined `unit_normal_vectors` | — | — | **predates the migration**: every failing frame is in VertexSkeleton's own code (the 2025 move to polytope structures; `main` commits marked "BROKEN:"), none in the libraries W004 changed |
+| S15 | `script_test_fcn_VSkel_polytopeFindVertexSkeleton_2DConvex.m` calls `..._2DConvex`, but the function file is `fcn_VSkel_polytopeFindVertexSkeleton_2Dconvex.m` (case differs): 9 of S13's failures | MUST 1 | MUST | Q010 |
+| S16 | Test scripts use the old layout ("Demonstration Examples", "Basic testing examples"); figure numbers 4-digit (0001, 1001, 2001, 7001, 9901) with repeats in one script (2002 twice, 2003 twice); no BUG or fail-condition sections | MUST 2 | MUST | restructure (after Q009) |
+| S17 | `fcn_VSkel_polytopeShrinkFromEdges_fast.m` has no test script | MUST 2 | MUST | write one (after Q009) |
+| S18 | No file has an `IVSG template:` version line | SHOULD 3 | SHOULD | add with each file's restructure |
+| S19 | Flags all `MATLABFLAG_VSKEL_…`; no `set` on `gca`/`gcf`; no library copies in the repo; nothing over 20 MB (largest tracked: 3.9 MB pptx) | MUST 4, 7, 10, 11 | met | none |
+| S20 | `Functions/script_test_all_functions.m`: not a function/test pair; writes its log to the current folder (the source of the root and `Data/` stdout files); the template's equivalent is the demo's "Check if repo is ready for release" (`fcn_DebugTools_testRepoForRelease`) | MUST 2 (Functions holds pairs) | MUST | Q011 |
+| S21 | S10 corrected: the calls in `fcn_VSkel_plotPolytopes.m` lines 256-441 are inside a `%{ ... %}` block comment and never run; only its header EXAMPLES name a missing `fcn_VSkel_haltonVoronoiTiling` | — | — | fix the header example when the file is touched |
+| S22 | README and `Images/` still BreakDataIntoLaps; `Data/README_DATA.md` is the empty template text; `Data/script_test_fcn_VSkel_all_stdout.txt` a test log | KIT-D050 | — | W002 |
+
 ## Plan
 1. ~~Sean answers Q006 to Q008.~~ Done 11:00 (D005).
 2. ~~Claude makes the branch, writes CL1 to CL5, checks them (section 3).~~ Done 11:04 (section 4). ~~Sean removes the CL6 zips.~~ Done 11:00.
@@ -79,3 +94,8 @@ Not in W004: README (W002), Name=Value conversion (S9, own W-item), S10.
   - **(User to Claude)** "Releases folder has been deleted. Releases for the code now handed by GitHub": CL6 done by Sean.
 - 2026-12-11 11:04, Claude: CL1 to CL5 written on the branch and checked (section 4); T001 posted.
 - 2026-12-11 11:07, Sean, T001 (run `script_demo_VSkel` in Sean's own MATLAB, from the repo root; judge the install messages and the menu, demo 1 runs, Enter then picks `q`; the demo's own presentation left to W007). Result: "T001 passed. Looks good."
+- 2026-12-11 11:13, Claude: W003 survey (section 5): baseline test run, failure causes, Q009-Q011 posted. Sources: `Project_VertexSkeleton\scratch\surveyW003_results.txt`, `failReasonsW003.txt`.
+- 2026-12-11 11:16, Sean, by click (D007):
+  - **(Claude to user)** Q009: 125 of 216 test cases fail, predating the migration; what first? (A) fix the 2D failures first (new W-item), then restructure. (B) Restructure all now. (C) Restructure the 5 passing scripts now. **Answer: A** (W008).
+  - **(Claude to user)** Q010: the S15 name mismatch? (A) rename the test script. (B) rename the function to `..._2DConvex` and every caller. (C) Leave it. **Answer: B.** Only the file name was `2Dconvex`; the function and its test already said `2DConvex`. Callers changed: `DemoScripts/script_demo_VSkel_shrinkFromEdges.m` (call and header), a TO-DO comment in `script_demo_VSkel.m`. Checked: the test script passes 11 of 11 (baseline 2 of 11); the moved demo passes.
+  - **(Claude to user)** Q011: `Functions/script_test_all_functions.m`? (A) remove it. (B) move it to the root. (C) leave it. **Answer: A** (`git rm`).

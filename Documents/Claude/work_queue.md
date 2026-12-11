@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton   (updated 2026-12-11)
-Next IDs: Q009 · S001 · W008 · D006 · T002 · B001 · L001 · R001
+Next IDs: Q012 · S001 · W009 · D008 · T002 · B001 · L001 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -8,6 +8,7 @@ Next IDs: Q009 · S001 · W008 · D006 · T002 · B001 · L001 · R001
 ## Priorities
 *W- and T-items, highest first, grouped High / Medium / Low / Someday. Open items only, redrawn after each finished item; a finished item moves to "Finished" below, newest first (`- [x] W031 Title (commit, date)`), never dropped. Format: `- [ ] W### (<tag>) Title — done when: … — links: Q/D/B IDs`, the tag saying who the item needs (Kit W072): **Blocked** (the item ends with why and on whom), **<User> heavy** (much interaction), **<User> light** (a few questions), **Unattended** (can run while the user is away); `<User>` is the user's first name (`Sean light`). Tags never reorder the list.*
 ### High
+- [ ] W008 (Sean light) Fix the 2D test failures that predate the migration (125 of 216 cases fail at baseline; design file S13, S14), one cause at a time (skill `debugging`, B-items), starting with `fcn_VSkel_polytopeFindUnitDirectionVectors` expecting a polytope structure while callers pass plain vertices (73 failures); own branch, stacked on W003's — done when: every 2D test case passes, 3D failures listed for later (Sean: 2D first) — links: D007
 - [ ] W003 (Sean heavy) Migrate VertexSkeleton toward the IVSG template (Templates repo, `C:\Users\snb10\Desktop\GitHubRepos\IVSG\Errata\MATLAB\Templates`; skill `repo-migration`): after W004, the test scripts' layout, `DemoScripts/`, the broken calls in `fcn_VSkel_plotPolytopes.m` (survey S10) — done when: survey and change list agreed with Sean, then migrated on a claude/ branch; may absorb W002 (the template says rewrite the README keeping its section headings) — links: D004, Sean's ASIDE 2026-12-11 10:45
 ### Medium
 - [ ] W006 (Sean light) Convert the `fcn_VSkel_*` functions to the template's calling convention (Name=Value options, `FigNum` last), as both-form functions that still accept the old positional inputs, every caller listed first (skill `matlab-ivsg-style` SHOULD 1, KIT-D031; a migration must not do it on the side) — done when: each converted function's test script passes with both forms — links: D004, `Documents/Documentation_VertexSkeleton_templateMigration.md` S9

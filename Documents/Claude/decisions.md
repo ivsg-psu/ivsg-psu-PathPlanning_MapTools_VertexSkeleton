@@ -44,3 +44,14 @@ Affects: CLAUDE.md, W001 (closed), W004 (new, first item), W003.
 W004 template migration of the demo, by click: Q006 A, approve change list CL1–CL6; Q007 A, move the old demo body as it is into `DemoScripts/script_demo_VSkel_shrinkFromEdges.m`, rewriting it to the demo rules is its own W-item (W007); Q008 A, `ExpectedRelease = '2025b'`. Also (ASIDE, 11:00): "Releases folder has been deleted. Releases for the code now handed by GitHub" (CL6 done by Sean).  ← Q006, Q007, Q008
 Why: recommended options.
 Affects: W004, W007, `Documents/Documentation_VertexSkeleton_templateMigration.md`.
+
+## D006 · 2026-12-11 11:10 ET · Sean Brennan
+"Let's wait on the merge until we finish most of the work on the templates. Let's keep individual items on separate branches, and then we'll squash merge when we have a fairly complete and finished list."
+So: each W-item gets its own `claude/` branch, stacked on the previous one while earlier ones are unmerged; MRG1 (W004) waits; one merge request is posted when the template work is fairly complete.
+Why: Sean's choice.
+Affects: W003 (branch `claude/2026-12-11-VertexSkeleton-W003-migration`, from W004's branch), W006, W007, W002.
+
+## D007 · 2026-12-11 11:16 ET · Sean Brennan
+By click: Q009 A, fix the 2D test failures first (new W008, skill `debugging`, one cause at a time), then W003 restructures the test scripts; Q010 B, rename the function to `fcn_VSkel_polytopeFindVertexSkeleton_2DConvex` (its file name; the code inside already uses 2DConvex) and every caller; Q011 A, remove `Functions/script_test_all_functions.m` (`git rm`) in W003's commit.  ← Q009, Q010, Q011
+Why: Q009 and Q011 recommended options; Q010 Sean's choice over the recommended test-script rename.
+Affects: W003, W008, `Documents/Documentation_VertexSkeleton_templateMigration.md` S13-S20.

@@ -56,6 +56,12 @@
 %   % * Tested 2026-12-11 in R2025b: install from an empty Utilities
 %   %   % folder, the moved demo, and the menu, under matlab -batch
 %   %   % (Claude); the demo and menu run by hand (Sean, T001)
+%
+% 2026_12_11b by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - The file fcn_VSkel_polytopeFindVertexSkeleton_2Dconvex.m was renamed
+%   % ..._2DConvex.m to match its function name (D007); the TO-DO below
+%   % uses the new name. Functions/script_test_all_functions.m removed:
+%   % the "Check if repo is ready for release" section below does its job
 
 % TO-DO:
 %
@@ -67,7 +73,7 @@
 %   % many inputs, and thus needs to be done in a for-loop. There's
 %   % probably a MUCH faster way to do this function, it's one of the
 %   % slowest in the library. See, for example, the method used in the
-%   % fcn_VSkel_polytopeFindVertexSkeleton_2Dconvex which uses tan
+%   % fcn_VSkel_polytopeFindVertexSkeleton_2DConvex which uses tan
 %   % functions for fast calculation.
 % - There's a warning in fcn_VSkel_polytopeFindVertexSkeleton (look for
 %   % error) that discourages the use of unit vector calculations, or that

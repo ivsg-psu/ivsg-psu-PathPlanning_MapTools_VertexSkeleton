@@ -1,6 +1,6 @@
 %% script_demo_VSkel_shrinkFromEdges
 % Demo: shrink a polytope that has a vertical wall inward from its edges,
-% with fcn_VSkel_polytopeFindVertexSkeleton_2Dconvex and
+% with fcn_VSkel_polytopeFindVertexSkeleton_2DConvex and
 % fcn_VSkel_polytopeShrinkFromEdges, then check that the wall stays
 % vertical.
 %
@@ -28,6 +28,10 @@
 %   % to the IVSG template (template release v1.4). Added this header and
 %   % the check that the repo is set up. Removed the placeholder
 %   % vertexSkeleton structure (dummy numbers, not used by the demo)
+%
+% 2026_12_11b by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Calls fcn_VSkel_polytopeFindVertexSkeleton_2DConvex by its corrected
+%   % name (the file was renamed from ..._2Dconvex; VertexSkeleton D007)
 
 % TO-DO:
 %
@@ -76,7 +80,7 @@ figure(fig_num);
 clf;
 
 [new_vertices, new_projection_vectors, cut_distance] = ...
-    fcn_VSkel_polytopeFindVertexSkeleton_2Dconvex(test_polytope.vertices, fig_num);
+    fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(test_polytope.vertices, fig_num);
 
 [shrunk_polytope, ~, ~, ~] = ...
     fcn_VSkel_polytopeShrinkFromEdges( ...
