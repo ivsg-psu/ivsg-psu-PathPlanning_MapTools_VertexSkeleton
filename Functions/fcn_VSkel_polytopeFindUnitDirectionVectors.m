@@ -13,7 +13,13 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 %
 % INPUTS:
 %
-%     polytopeStructure: a structure containing the vertices and faces in
+%     polytopeStructure: EITHER (2D form) a (M+1)-by-2 matrix of xy
+%     points with row 1 = row M+1, where M is the number of vertices of one
+%     closed polytope. All outputs are then (M+1)-by-2 (or (M+1)-by-1),
+%     one row per row of the matrix. This is the form the 2D vertex
+%     skeleton functions use.
+%
+%     OR (structure form) a structure containing the vertices and faces in
 %     the MATLAB "patch" format, saved in a subfield called polyPatch, e.g.
 %          allVertices = polytopeStructure.polyPatch.Vertices;
 %          allFaces    = polytopeStructure.polyPatch.Faces;
@@ -85,6 +91,12 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 % -- added case where calcualtions can include line segments
 % 2025_05_14 by Sean Brennan
 % -- added case where calcualtions can include one point
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- both-form input (VertexSkeleton D008, bug B001): a vertex matrix
+%    % runs the 2D calculation of 2025_05_16 (commit d183829), now in
+%    % fcn_INTERNAL_findUnitDirectionVectors2D, so the 2D vertex skeleton
+%    % functions work again; a polytope structure runs the newer code
+% -- the debug plot at the start is drawn only for a structure input
 
 
 % TO DO
@@ -179,6 +191,23 @@ end
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+% 2D form: a vertex matrix (not a structure) uses the 2D calculation of
+% 2025_05_16, which the 2D vertex skeleton functions are built on. Its
+% outputs have one row per row of the vertex matrix.
+if isnumeric(polytopeStructure)
+    vertices = polytopeStructure;
+    [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex] = ...
+        fcn_INTERNAL_findUnitDirectionVectors2D(vertices);
+
+    if flag_do_plot
+        fcn_INTERNAL_plot2D(vertices, unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, fig_num);
+    end
+    if flag_do_debug
+        fprintf(1,'ENDING function: %s, in file: %s\n\n',st(1).name,st(1).file);
+    end
+    return
+end
+
 if 1==flag_do_debug
     debug_fig_temp = 8575;
     figure(debug_fig_temp);
@@ -270,6 +299,98 @@ end % Ends INTERNAL_fcn_findUnitDirectionVectors
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
+
+%% fcn_INTERNAL_findUnitDirectionVectors2D
+function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex] = ...
+    fcn_INTERNAL_findUnitDirectionVectors2D(vertices)
+% The 2D calculation from 2025_05_16 (commit d183829), unchanged. The
+% input is a closed (M+1)-by-2 vertex matrix (row 1 = row M+1); every
+% output has one row per row of that matrix.
+
+% Is this 2D or 3D
+dimension_of_points = length(vertices(1,:));
+NumUniqueVerticies = length(vertices(:,1))-1;
+
+% Calculate the unit vectors for each edge
+if 2==dimension_of_points
+    % find distances and unit vectors from vertex to vertex
+    difference_vertex_to_vertex = vertices(2:end,:)-vertices(1:end-1,:);
+    distances_vertex_to_vertex = sum(difference_vertex_to_vertex.^2,2).^0.5;
+    unit_vectors_vertex_to_vertex = difference_vertex_to_vertex./distances_vertex_to_vertex;
+
+    % Repeat last vector so it has same length as points
+    unit_vectors_vertex_to_vertex = [unit_vectors_vertex_to_vertex; unit_vectors_vertex_to_vertex(1,:)];
+
+    % Rotate by 90 degrees to get unit normal vectors
+    unit_normal_vectors = unit_vectors_vertex_to_vertex*[0 1; -1 0];
+
+    % Find the unit_vertex_projection_vectors
+    if NumUniqueVerticies>2
+        pseudo_vertex_projection_vectors = (unit_normal_vectors(2:end,:) + unit_normal_vectors(1:end-1,:))/2;
+        pseudo_vertex_projection_vectors = [pseudo_vertex_projection_vectors(end,:);pseudo_vertex_projection_vectors];  % vector 1 is the same as the last one
+        pseudo_vertex_projection_vector_lengths = sum(pseudo_vertex_projection_vectors.^2,2).^0.5;
+        unit_vertex_projection_vectors = pseudo_vertex_projection_vectors./pseudo_vertex_projection_vector_lengths;
+    elseif NumUniqueVerticies==2 % Line segment
+        pseudo_vertex_projection_vectors = unit_vectors_vertex_to_vertex;
+        pseudo_vertex_projection_vector_lengths = sum(pseudo_vertex_projection_vectors.^2,2).^0.5;
+        unit_vertex_projection_vectors = pseudo_vertex_projection_vectors./pseudo_vertex_projection_vector_lengths;
+    elseif NumUniqueVerticies==1 % Point
+        pseudo_vertex_projection_vectors = zeros(size(unit_vectors_vertex_to_vertex));
+        unit_vertex_projection_vectors = pseudo_vertex_projection_vectors;
+    else
+        warning('on','backtrace');
+        warning('Expecting 1 or more points, but no vertices are available for vertex projection calculations! Throwing an error');
+        error('Do not know how to calculate vertex projection for one point!')
+    end
+
+    % Find the vector direction of unit cuts
+    % See the documentation.
+    if NumUniqueVerticies>2
+        vector_sums = sum(unit_normal_vectors.*unit_vertex_projection_vectors,2);
+        d = 1./vector_sums;
+    elseif NumUniqueVerticies==2 || NumUniqueVerticies==1 % Line segment or point
+        d = 1;
+    else
+        warning('on','backtrace');
+        warning('Expecting 2 or more points, but less than 2 are available for vertex projection calculations! Throwing an error');
+        error('Do not know how to calculate vertex projection for one point!')
+    end
+    vector_direction_of_unit_cut = d.*unit_vertex_projection_vectors;
+
+    % Check which ones are NOT convex. This is done by doing cross product of
+    % vectors in sequence to see if their unit normals are in same or
+    % opposite directions
+    cross_products = cross([unit_normal_vectors(1:end-1,:) zeros(NumUniqueVerticies,1)],[unit_normal_vectors(2:end,:) zeros(NumUniqueVerticies,1)],2);
+    cross_products = [cross_products(end,:); cross_products];
+    cross_product_results = cross_products(:,3);
+    flag_vertexIsNonConvex = cross_product_results<0;
+else
+    warning('on','backtrace');
+    warning('A vector was given that has dimension: %.0d, where 2D was expected',dimension_of_points);
+    error('Function not yet coded for anything other than 2D');
+end
+
+end % Ends fcn_INTERNAL_findUnitDirectionVectors2D
+
+%% fcn_INTERNAL_plot2D
+function fcn_INTERNAL_plot2D(vertices, unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, fig_num)
+% Plots the 2D form's results: the polytope, the inward unit normal of
+% each edge (drawn at the edge's middle), and the direction each vertex
+% moves for a unit cut. Non-convex vertices are circled.
+% (The 2025_05_16 code called an older form of fcn_VSkel_plotPolytopeDetails
+% that no longer exists, so the 2D form draws its own plot.)
+figure(fig_num);
+ah = gca;
+hold(ah,'on');
+grid(ah,'on');
+axis(ah,'equal');
+plot(ah, vertices(:,1), vertices(:,2), 'k.-', 'LineWidth', 2, 'MarkerSize', 20);
+edgeMiddles = (vertices(1:end-1,:) + vertices(2:end,:))/2;
+quiver(ah, edgeMiddles(:,1), edgeMiddles(:,2), unit_normal_vectors(1:end-1,1), unit_normal_vectors(1:end-1,2), 0, 'b');
+quiver(ah, vertices(:,1), vertices(:,2), vector_direction_of_unit_cut(:,1), vector_direction_of_unit_cut(:,2), 0, 'r');
+nonConvex = logical(flag_vertexIsNonConvex);
+plot(ah, vertices(nonConvex,1), vertices(nonConvex,2), 'mo', 'MarkerSize', 12, 'LineWidth', 2);
+end % Ends fcn_INTERNAL_plot2D
 
 %% fcn_INTERNAL_findFacesForEachVertex
 function [allVertices, allEdges, allFaces, ...

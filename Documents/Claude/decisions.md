@@ -55,3 +55,8 @@ Affects: W003 (branch `claude/2026-12-11-VertexSkeleton-W003-migration`, from W0
 By click: Q009 A, fix the 2D test failures first (new W008, skill `debugging`, one cause at a time), then W003 restructures the test scripts; Q010 B, rename the function to `fcn_VSkel_polytopeFindVertexSkeleton_2DConvex` (its file name; the code inside already uses 2DConvex) and every caller; Q011 A, remove `Functions/script_test_all_functions.m` (`git rm`) in W003's commit.  ← Q009, Q010, Q011
 Why: Q009 and Q011 recommended options; Q010 Sean's choice over the recommended test-script rename.
 Affects: W003, W008, `Documents/Documentation_VertexSkeleton_templateMigration.md` S13-S20.
+
+## D008 · 2026-12-11 11:24 ET · Sean Brennan
+By click: Q012 A, `fcn_VSkel_polytopeFindUnitDirectionVectors` becomes a both-form function: a vertex matrix input runs the 2D code of commit d183829 (N+1-row outputs, as the 2D chain expects); a polytope structure input runs the newer code. No caller changes.  ← Q012
+Why: recommended option; fixes the 2D chain now (Sean: 2D first) and keeps the 3D path for later.
+Affects: W008, B001.

@@ -15,6 +15,9 @@
 % -- added case where calculations can include one point
 % 2025_10_02 by Sean Brennan
 % -- commented out unfinished case
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- added BUG cases 90001 and 90002: the 2D form (closed vertex matrix)
+%    % of the function (VertexSkeleton B001, D008)
 
 close all;
 
@@ -887,3 +890,50 @@ ylabel('Execution time (Milliseconds)')
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==fig_num));
+
+%% BUG cases
+% Cases that once failed, kept so the bug cannot come back unseen.
+
+%% BUG case 90001: 2D form, a closed vertex matrix (VertexSkeleton B001)
+% The 2D vertex skeleton functions pass a closed vertex matrix (first row
+% repeated at the end) and need one output row per matrix row. In 2025
+% the function was changed to take only a polytope structure, which
+% broke them (B001, 2026-12-11). Unit square, counter-clockwise.
+fig_num = 90001;
+figure(fig_num);
+close(fig_num);
+
+vertices = [0 0; 1 0; 1 1; 0 1; 0 0];
+[unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
+    fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
+
+% One row per row of the vertex matrix
+assert(isequal(size(unit_normal_vectors),[5 2]));
+assert(isequal(size(unit_vertex_projection_vectors),[5 2]));
+assert(isequal(size(vector_direction_of_unit_cut),[5 2]));
+assert(isequal(size(flag_vertexIsNonConvex),[5 1]));
+
+% Known values: the bottom edge's inward normal points up; the corner at
+% the origin moves along [1 1] for a unit cut; no vertex is non-convex
+assert(max(abs(unit_normal_vectors(1,:) - [0 1]))<1E-10);
+assert(max(abs(vector_direction_of_unit_cut(1,:) - [1 1]))<1E-10);
+assert(~any(flag_vertexIsNonConvex));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==fig_num));
+
+%% BUG case 90002: 2D form with a figure (VertexSkeleton B001)
+fig_num = 90002;
+figure(fig_num);
+clf;
+
+vertices = [0 0; 1 0; 1 1; 0 1; 0 0];
+[unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
+    fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,fig_num); %#ok<ASGLU>
+
+% Make sure the plot was drawn in this figure (found by its number, not
+% by gcf, which can move in hidden runs)
+fh = findall(groot,'Type','figure','Number',fig_num);
+assert(~isempty(fh));
+assert(~isempty(findall(fh,'Type','quiver')));
