@@ -11,6 +11,10 @@
 %    % (VertexSkeleton B002, B003, B006)
 % -- added BUG case 90002: two polytopes plotted into one figure
 %    % (VertexSkeleton B005)
+% -- cases 1 and 3 give one face vector per edge, as a 2D face is an edge
+%    % (VertexSkeleton B012, D012); they gave one per polygon
+% -- added BUG case 90003: one face vector per edge for polygons that
+%    % share vertices (VertexSkeleton B012)
 
 close all;
 
@@ -37,7 +41,9 @@ clear vertices
 vertices{1} = [0 0; 1 0; 1 1];
 vertices{2} = [2 2; 3 4; 1 5];
 polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (-1));
-Nfaces = length(polytopeStructure.polyPatch.Faces(:,1));
+% In 2D, a "face" is an edge (D012): one vector per edge, and the edges
+% are the rows of the subPolyPatch faces
+Nfaces = sum(arrayfun(@(onePatch) size(onePatch.Faces,1), polytopeStructure.subPolyPatch));
 randAngles = rand(Nfaces,1)*2*pi;
 randomFaceVectors = [cos(randAngles) sin(randAngles)];
 Nvertices = length(polytopeStructure.polyPatch.Vertices(:,1));
@@ -103,7 +109,9 @@ clear vertices
 vertices{1} = [0 0; 1 0; 1 1];
 vertices{2} = [0 0; 1 1; 0 1];
 polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (-1));
-Nfaces = length(polytopeStructure.polyPatch.Faces(:,1));
+% In 2D, a "face" is an edge (D012): one vector per edge, and the edges
+% are the rows of the subPolyPatch faces
+Nfaces = sum(arrayfun(@(onePatch) size(onePatch.Faces,1), polytopeStructure.subPolyPatch));
 randAngles = rand(Nfaces,1)*2*pi;
 randomFaceVectors = [cos(randAngles) sin(randAngles)];
 Nvertices = length(polytopeStructure.polyPatch.Vertices(:,1));
@@ -289,3 +297,29 @@ h_fig = fcn_VSkel_plotPolytopeDetails(vertices2, [], [], [], fig_num);
 assert(isequal(h_fig.Number,fig_num));
 lineHandles = findall(h_fig,'Type','line');
 assert(numel(lineHandles)>=2);
+
+%% BUG case 90003: one face vector per edge for 2D polygons that share vertices (VertexSkeleton B012)
+% In 2D, a "face" is an edge (D012). Two triangles that share an edge have
+% 6 edges but only 4 vertices; the function used to size the edge
+% midpoints by the vertex count, so quiver failed with a size mismatch.
+fig_num = 90003;
+figure(fig_num);
+clf;
+
+clear vertices
+vertices{1} = [0 0; 1 0; 1 1];
+vertices{2} = [0 0; 1 1; 0 1];
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (-1));
+
+% One vector per edge: the edges are the rows of the subPolyPatch faces
+Nedges = sum(arrayfun(@(onePatch) size(onePatch.Faces,1), polytopeStructure.subPolyPatch));
+assert(Nedges==6);
+edgeVectors = repmat([0 1], Nedges, 1);
+
+h_fig = fcn_VSkel_plotPolytopeDetails(polytopeStructure, edgeVectors, [], [], fig_num);
+
+% One arrow per edge, drawn in this figure
+assert(isequal(h_fig.Number,fig_num));
+quiverHandles = findall(h_fig,'Type','quiver');
+assert(isscalar(quiverHandles));
+assert(numel(quiverHandles.XData)==Nedges);

@@ -24,7 +24,10 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, varargin)
 %
 %     faceVectorsToPlot: an F-by-2 or F-by-3 matrix of user-defined vectors
 %     that are anchored to the midpoint of each face, where F is the number
-%     of faces and 2 or 3 refer to either 2D or 3D points.
+%     of faces and 2 or 3 refer to either 2D or 3D points. In 2D, a "face"
+%     is an edge: one vector per edge, anchored at the edge's midpoint, in
+%     the order of the rows of the subPolyPatch faces (for example, the
+%     edge normals from fcn_VSkel_polytopeFindUnitDirectionVectors).
 %
 %     vertexVectorsToPlot: a V-by-2 or V-by-3 matrix of user-defined
 %     vectors that are anchored at each vertex, where V is the number of
@@ -110,6 +113,10 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, varargin)
 %    % (VertexSkeleton B005)
 % -- a vertex matrix is drawn with its style split into LineStyle and
 %    % Marker; '.-' is not a valid LineStyle (VertexSkeleton B006)
+% -- a 2D structure has one face vector per edge, and the edge midpoints
+%    % are counted by edges, not vertices, which differ when polygons
+%    % share vertices; the header says a 2D face is an edge
+%    % (VertexSkeleton B012, D012)
 
 
 % TO DO
@@ -317,12 +324,16 @@ elseif 3==dimension_of_points
     Nmidpoints = Nfaces;
     facesOrEdges = polytopeStructure.polyPatch.Faces;
 else
-    midpointsFaces = zeros(Nvertices,dimension_of_points);
-    Nmidpoints = Nvertices;
+    % 2D structure: a "face" here is an edge (VertexSkeleton D012). The
+    % edges are the rows of the subPolyPatch faces, one patch per polygon.
+    % Count the edges, not the vertices: they differ when polygons share
+    % vertices (B012).
     facesOrEdges = [];
     for ith_face = 1:length(polytopeStructure.subPolyPatch)
         facesOrEdges = [facesOrEdges; polytopeStructure.subPolyPatch(ith_face).Faces]; %#ok<AGROW>
     end
+    Nmidpoints = length(facesOrEdges(:,1));
+    midpointsFaces = zeros(Nmidpoints,dimension_of_points);
 end
 
 if ~isempty(polytopeStructure)

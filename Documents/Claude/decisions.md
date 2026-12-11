@@ -75,3 +75,8 @@ Affects: W008, B008, `Documents/Documentation_VertexSkeleton_shrinkFromEdges.md`
 In Sean's words, Q015: "(A) but a flag input allows (B) behavior optionally"; Q016: "(A) with (B) behavior set by an optional input flag"; Q017: "A. Drop it".  ← Q015, Q016, Q017
 Meaning, as Claude applies it: by default a piece the cut goes past, and a piece that is only a point or line segment, are left out of the output; one optional input `flag_keepCollapsed` (default 0) keeps both, at the point or segment they collapsed to. The old 2DConvex skeleton input is no longer accepted. (E: Claude read the two flags as one, since both keep collapsed pieces; to be split if Sean meant two.)
 Affects: W008, B008, `Documents/Documentation_VertexSkeleton_shrinkFromEdges.md` section 3.
+
+## D012 · 2026-12-11 12:38 ET · Sean Brennan
+By click: Q018 A, "Face = edge in 2D". In `fcn_VSkel_plotPolytopeDetails`, the `faceVectorsToPlot` of a 2D structure are one per edge, anchored at edge midpoints (as the code and every library caller already do); the two test cases that gave one per polygon are fixed, and the function counts edges rather than vertices.  ← Q018
+Why: Claude's recommendation; matches the code and the callers, which pass edge normals.
+Affects: W008, B012.

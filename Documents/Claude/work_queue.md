@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton   (updated 2026-12-11)
-Next IDs: Q018 · S001 · W009 · D012 · T002 · B012 · L001 · R001
+Next IDs: Q019 · S001 · W009 · D013 · T002 · B013 · L001 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -89,6 +89,12 @@ Next IDs: Q018 · S001 · W009 · D012 · T002 · B012 · L001 · R001
   Symptom: "Unrecognized function or variable 'unit_normal_vectors'" at line 228.
   Cause: the case is a copy of code from `fcn_VSkel_polytopeFindEnclosedSpheres`, which wraps five variables in cells; the test never made them.
   Fix: the case calculates the normals with `fcn_VSkel_polytopeFindUnitDirectionVectors(vertices, -1)` and wraps only what it uses. Guard: the case itself. Status: **closed 2026-12-11 12:06** (case 7001 passes).
+- B012 `fcn_VSkel_plotPolytopeDetails` quiver size mismatch for 2D structures   (reported 2026-12-11 12:38 by Claude, W008)
+  Symptom: "The size of X must match the size of U" (quiver line 61, from `fcn_INTERNAL_quiverND` via line 504); test cases 1 and 3 of `script_test_fcn_VSkel_plotPolytopeDetails.m`.
+  Cause (measured, `Project_VertexSkeleton\scratch\structureSizesB012.txt`): for a 2D structure the function anchors face vectors at edge midpoints, but (1) the two test cases gave one vector per polygon (2) instead of one per edge (6), and (2) the function sized the midpoints by the vertex count, which is wrong when polygons share vertices (case 3: 6 edges, 4 vertices).
+  Fix (D012, Q018 A): the function counts the edges; the header says a 2D face is an edge; the two cases give one vector per edge. Guard: BUG case 90003.
+  Status: **closed 2026-12-11 12:40** (plotPolytopeDetails test script 11 of 12, the one left is the line-483 bug; full suite 225 pass / 5 fail).
+  Found on the way, not yet logged as bugs: `fcn_INTERNAL_findFacesForEachVertex` (inside `fcn_VSkel_polytopeFindUnitDirectionVectors`) fails on 2D structures at line 405 (EnclosedSpheres and MaxEdgeCut tests) and at line 483 (polygons sharing an edge, plotPolytopeDetails case "OnePoint"); these are 2D, not 3D as guessed at 12:06.
 
 ## Parked / Someday
 - 
