@@ -1,5 +1,5 @@
-# Work queue: VertexSkeleton   (updated 2026-12-11)
-Next IDs: Q019 · S001 · W009 · D013 · T002 · B013 · L001 · R001
+# Work queue: VertexSkeleton   (updated 2026-12-12)
+Next IDs: Q020 · S001 · W011 · D013 · T002 · B019 · L001 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -8,13 +8,14 @@ Next IDs: Q019 · S001 · W009 · D013 · T002 · B013 · L001 · R001
 ## Priorities
 *W- and T-items, highest first, grouped High / Medium / Low / Someday. Open items only, redrawn after each finished item; a finished item moves to "Finished" below, newest first (`- [x] W031 Title (commit, date)`), never dropped. Format: `- [ ] W### (<tag>) Title — done when: … — links: Q/D/B IDs`, the tag saying who the item needs (Kit W072): **Blocked** (the item ends with why and on whom), **<User> heavy** (much interaction), **<User> light** (a few questions), **Unattended** (can run while the user is away); `<User>` is the user's first name (`Sean light`). Tags never reorder the list.*
 ### High
-- [ ] W008 (Sean light) Fix the 2D test failures that predate the migration (125 of 216 cases fail at baseline; design file S13, S14), one cause at a time (skill `debugging`, B-items), starting with `fcn_VSkel_polytopeFindUnitDirectionVectors` expecting a polytope structure while callers pass plain vertices (73 failures); own branch, stacked on W003's — done when: every 2D test case passes, 3D failures listed for later (Sean: 2D first) — links: D007
 - [ ] W003 (Sean heavy) Migrate VertexSkeleton toward the IVSG template (Templates repo, `C:\Users\snb10\Desktop\GitHubRepos\IVSG\Errata\MATLAB\Templates`; skill `repo-migration`): after W004, the test scripts' layout, `DemoScripts/`, the broken calls in `fcn_VSkel_plotPolytopes.m` (survey S10) — done when: survey and change list agreed with Sean, then migrated on a claude/ branch; may absorb W002 (the template says rewrite the README keeping its section headings) — links: D004, Sean's ASIDE 2026-12-11 10:45
 ### Medium
+- [ ] W010 (Sean light) Skeleton of a 2D shape with a hole: `fcn_VSkel_polytopeFindVertexSkeleton` (loop at line 225) shrinks each polygon of a cell array on its own, so a hole and the wall around it never meet; only `fcn_VSkel_polytopeFindEnclosedSpheres` tests across polygons (B014). Needs a design first: how polygons that meet are joined into one — done when: a rectangle with a hole matches `polybuffer` at every cut, as the shapes of BUG case 90002 do — links: B014, Q019, D004 (2D complete before 3D)
 - [ ] W006 (Sean light) Convert the `fcn_VSkel_*` functions to the template's calling convention (Name=Value options, `FigNum` last), as both-form functions that still accept the old positional inputs, every caller listed first (skill `matlab-ivsg-style` SHOULD 1, KIT-D031; a migration must not do it on the side) — done when: each converted function's test script passes with both forms — links: D004, `Documents/Documentation_VertexSkeleton_templateMigration.md` S9
 - [ ] W002 (Sean light) Correct README.md's content for VertexSkeleton (it describes BreakDataIntoLaps), keeping its layout and voice (KIT-D050); list the Laps files in Images/ and Releases/ for Sean to remove — done when: README describes the fcn_VSkel_* functions and Sean has the removal list — links: Q002, D003
 ### Low
 - [ ] W007 (Sean light) Rewrite `DemoScripts/script_demo_VSkel_shrinkFromEdges.m` to the template's demo rules (one narrating figure, goal/steps/summary, at least 2 s per step; Templates `Documents/Documentation_Templates_DemoScripts.md` §3); its asserts move to the test script of `fcn_VSkel_polytopeShrinkFromEdges` — done when: Sean judges the demo from the menu — links: D005
+- [ ] W009 (Unattended) Small faults seen during W008, none of which fails a test: `fcn_VSkel_polytopeFindEnclosedSpheres` prints its comparison tables even in fast mode (line 443); `fcn_VSkel_fillPolytopeFieldsFromVertices` prints for every non-convex shape; `fcn_VSkel_polytopeFindUnitDirectionVectors` gives a structure's `unit_vertex_projection_vectors` equal to the cut vectors, so not unit length (line 279); `fcn_VSkel_plotPolytopeDetails` ignores the arrow formatting in 2D and draws no ghost line for a structure's last vertex — done when: each is fixed with a test case — links: W008
 ### Someday
 - [ ] W005 (Blocked) Extend the vertex skeleton to 3D and perhaps higher dimensions, possibly in a new repository — done when: Sean scopes it — links: D004. Blocked: 2D must be complete and very well done first (Sean).
 
@@ -22,6 +23,7 @@ Next IDs: Q019 · S001 · W009 · D013 · T002 · B013 · L001 · R001
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
+- Q019 (2026-12-12) Plan 2D shapes with holes (W010) before the test-script migration (W003)? Yes: Claude writes a short design for W010 for Sean to read; nothing is coded yet. No: W003 is next, as D007 says (default).
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
@@ -78,7 +80,10 @@ Next IDs: Q019 · S001 · W009 · D013 · T002 · B013 · L001 · R001
   Symptom: "Too many vertices encountered in constructing polytope" (`fcn_VSkel_polytopeMergeIntersectingVertices`, `fcn_INTERNAL_extractSequence` line 657, after its warning that the sequence loops).
   Expected: the shape splits into two pieces at cut 0.5 (the neck runs from y = 1.5 to 2.5, so it is 1 m wide) and each shrinks to a point.
   Repro: `fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0], -1)`; script `Project_VertexSkeleton\scratch\claudeRun_probeSkeletonB008.m`.
-  Status: open (2D, so inside W008); not yet worked on.
+  Cause: three faults in `fcn_VSkel_polytopeMergeIntersectingVertices`, all when a shape splits in several places at one cut: its "already done" list marked the wrong vertices, its walk around the boundary could loop forever, and several points landing on one edge were not put in order. A fourth, found with an off-center neck and a comb: two vertices landing on one spot of a straight wall were not merged, which gave NaN directions.
+  Fix: the boundary is listed once as point IDs and cut apart wherever a point is visited twice. Expected result corrected: the neck also stays, as a line segment, until cut 3 (the library's own rule for parallel edges).
+  Guard: BUG cases 90001 and 90002 in `script_test_fcn_VSkel_polytopeFindVertexSkeleton.m` (15 shapes, area at every depth against MATLAB's `polybuffer`), 90001 in the merge function's script. Cases 4004 and 4005 differ from `polybuffer` by up to 0.57 on purpose: a sharp tip hits a wall there, and `polybuffer` lets it go on through; away from the tips they agree to 1.4e-7.
+  Status: **closed 2026-12-12 05:51** (full suite 241 pass / 0 fail).
 - B010 `fcn_VSkel_findEdgePermutations` fails when each vertex's edge IDs are given as a column   (reported 2026-12-11 12:04 by Claude, W008)
   Symptom: "Unable to perform assignment because the size of the left side is 30-by-2 and the size of the right side is 60-by-1" at line 436; 8 test cases.
   Expected: the documented input form (header: "each cell contains a column vector") works.
@@ -94,7 +99,19 @@ Next IDs: Q019 · S001 · W009 · D013 · T002 · B013 · L001 · R001
   Cause (measured, `Project_VertexSkeleton\scratch\structureSizesB012.txt`): for a 2D structure the function anchors face vectors at edge midpoints, but (1) the two test cases gave one vector per polygon (2) instead of one per edge (6), and (2) the function sized the midpoints by the vertex count, which is wrong when polygons share vertices (case 3: 6 edges, 4 vertices).
   Fix (D012, Q018 A): the function counts the edges; the header says a 2D face is an edge; the two cases give one vector per edge. Guard: BUG case 90003.
   Status: **closed 2026-12-11 12:40** (plotPolytopeDetails test script 11 of 12, the one left is the line-483 bug; full suite 225 pass / 5 fail).
-  Found on the way, not yet logged as bugs: `fcn_INTERNAL_findFacesForEachVertex` (inside `fcn_VSkel_polytopeFindUnitDirectionVectors`) fails on 2D structures at line 405 (EnclosedSpheres and MaxEdgeCut tests) and at line 483 (polygons sharing an edge, plotPolytopeDetails case "OnePoint"); these are 2D, not 3D as guessed at 12:06.
+  Found on the way: two failures inside `fcn_INTERNAL_findFacesForEachVertex`, now B014 (line 405) and B016 (line 483, the one-point case). Polygons that share vertices failed at the same line 483 for another reason: B015.
+- B013 `fcn_VSkel_polytopeFindVertexSkeleton` adds leftover polytopes a second time   (found 2026-12-12 by Claude, with B009)
+  Cause: when a line segment shrinks to a point, the structure of an earlier split was reused, its other pieces included. Fix: start from an empty structure. Guard: BUG case 90001 in its test script. Status: **closed 2026-12-12 05:51**.
+- B014 Several 2D polygons in a cell array fail in `fcn_VSkel_polytopeFindUnitDirectionVectors` (line 405) and give wrong rows in `fcn_VSkel_polytopeFindEnclosedSpheres`   (found 2026-12-11, W008)
+  Cause: the first function lost its cell input in 3a3feba (2025-05-28); the second read the later polygons' vectors one row off and tested each vertex only against its own polygon. Fix: the cell form is back; each vertex is tested against the edges of all polygons, numbered on from one polygon to the next. Guard: BUG case 90003 (directions); case 2001 of the EnclosedSpheres script, with hand-worked radii. Status: **closed 2026-12-12 05:51**.
+- B015 2D structures whose polygons share vertices fail   (found 2026-12-11, W008)
+  Cause: one edge into and out of each vertex was assumed. Fix: one pair, and one direction, per polygon; the directions come as a cell array when vertices are shared, as in 3D; `fcn_VSkel_plotPolytopeDetails` draws them. Guard: BUG case 90004 in both functions' scripts. Status: **closed 2026-12-12 05:51**.
+- B016 A polygon that repeats its first vertex keeps the repeat as an extra vertex, so one point cannot be plotted   (found 2026-12-11, W008)
+  Cause: `fcn_VSkel_polytopeFillStructureFromVertices` copied the first polygon's vertices with repeats. Fix: repeats removed. Guard: its BUG case 90001; plotPolytopeDetails case 1002. Status: **closed 2026-12-12 05:51**.
+- B017 A vertex on a straight wall has no direction, for a 2D structure   (found 2026-12-12, W008)
+  Fix: it moves along the wall's normal. Guard: BUG case 90005 in the UnitDirectionVectors script. Status: **closed 2026-12-12 05:51**.
+- B018 Two test cases did not match the functions they test: plotVertexSkeleton case 1001 (inputs from before 2025-05-15) and FillStructure case 2005 (checked normal vectors the function does not give)   (found 2026-12-11, W008)
+  Fix: the cases were corrected; 2005 now checks hand-counted sizes. The functions did not change. Status: **closed 2026-12-12 05:51**.
 
 ## Parked / Someday
 - 
@@ -104,6 +121,7 @@ Next IDs: Q019 · S001 · W009 · D013 · T002 · B013 · L001 · R001
 - 
 
 ## Done (last two weeks)
+- [x] W008 Test failures that predate the migration fixed: 241 pass / 0 fail, no warnings (baseline 91 / 125); B001-B018 closed. No 3D test fails either; the unfinished 3D case 3009 in `script_test_fcn_VSkel_polytopeFindUnitDirectionVectors.m` has been commented out since 2025-10-02 (branch `claude/2026-12-11-VertexSkeleton-W008-fix2D`, 2026-12-12; D007)
 - [x] W004 Demo moved to the IVSG template v1.4 (bootstrap v1.3), dependencies.json, Installer/, DemoScripts/; T001 passed (branch `claude/2026-12-11-VertexSkeleton-template-v1.4`, 2026-12-11; D005)
 - [x] W001 CLAUDE.md sections drafted and revised after Sean's review (uncommitted, 2026-12-11; D002, D004)
 - 2026-12-11 Project set up from Claude_BrennanStarterKit (core, matlab).

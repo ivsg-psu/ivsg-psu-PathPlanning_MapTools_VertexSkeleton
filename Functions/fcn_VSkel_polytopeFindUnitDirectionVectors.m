@@ -19,6 +19,10 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 %     one row per row of the matrix. This is the form the 2D vertex
 %     skeleton functions use.
 %
+%     OR (2D form, several polytopes) a cell array with one such matrix per
+%     polytope. Each output is then a cell array with one cell per polytope,
+%     in the same order.
+%
 %     OR (structure form) a structure containing the vertices and faces in
 %     the MATLAB "patch" format, saved in a subfield called polyPatch, e.g.
 %          allVertices = polytopeStructure.polyPatch.Vertices;
@@ -66,6 +70,14 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 %     flag_vertexIsNonConvex: an N x 1 array of flags (true or false) that
 %     indicate whether the vertex is not convex (1 = NOT convex)
 %
+%     For a structure, unit_normal_vectors has one row per edge (2D) or face
+%     (3D), and the vertex outputs have one row per unique vertex. Where
+%     polygons or faces share a vertex, it can move in a different direction
+%     for each of them. Then the two vertex vector outputs are cell arrays,
+%     one cell per vertex, with one row per direction; and, in 2D,
+%     flag_vertexIsNonConvex is true if the vertex is not convex in any of
+%     the polygons that use it.
+%
 % DEPENDENCIES:
 %
 %     fcn_DebugTools_checkInputsToFunctions
@@ -97,6 +109,12 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 %    % fcn_INTERNAL_findUnitDirectionVectors2D, so the 2D vertex skeleton
 %    % functions work again; a polytope structure runs the newer code
 % -- the debug plot at the start is drawn only for a structure input
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- a cell array of vertex matrices works again, as it did up to 2025_05_24
+%    % (VertexSkeleton B014)
+% -- a 2D structure works when polygons share vertices (VertexSkeleton
+%    % B015), when it is only one point (B016), and when a vertex lies on a
+%    % straight wall (B017)
 
 
 % TO DO
@@ -208,6 +226,29 @@ if isnumeric(polytopeStructure)
     return
 end
 
+% 2D form with several polytopes: the same calculation for each cell
+if iscell(polytopeStructure)
+    Npolytopes = length(polytopeStructure);
+    unit_normal_vectors            = cell(Npolytopes,1);
+    unit_vertex_projection_vectors = cell(Npolytopes,1);
+    vector_direction_of_unit_cut   = cell(Npolytopes,1);
+    flag_vertexIsNonConvex         = cell(Npolytopes,1);
+    for ith_polytope = 1:Npolytopes
+        vertices = polytopeStructure{ith_polytope};
+        [unit_normal_vectors{ith_polytope}, unit_vertex_projection_vectors{ith_polytope}, ...
+            vector_direction_of_unit_cut{ith_polytope}, flag_vertexIsNonConvex{ith_polytope}] = ...
+            fcn_INTERNAL_findUnitDirectionVectors2D(vertices);
+
+        if flag_do_plot
+            fcn_INTERNAL_plot2D(vertices, unit_normal_vectors{ith_polytope}, vector_direction_of_unit_cut{ith_polytope}, flag_vertexIsNonConvex{ith_polytope}, fig_num);
+        end
+    end
+    if flag_do_debug
+        fprintf(1,'ENDING function: %s, in file: %s\n\n',st(1).name,st(1).file);
+    end
+    return
+end
+
 if 1==flag_do_debug
     debug_fig_temp = 8575;
     figure(debug_fig_temp);
@@ -233,7 +274,7 @@ end
 [unit_normal_vectors_allFaces, base_points] = fcn_INTERNAL_calcNormalVectors(allVertices, allEdges, allFaces); %#ok<ASGLU>
 
 % Calculate the vector cut directions from unit vector
-vector_direction_of_unit_cut_allVertices = fcn_INTERNAL_calcUnitCuts(allVertices, allEdges, allFaces, unit_normal_vectors_allFaces, facesForEachVertex, facesEachEdge);
+vector_direction_of_unit_cut_allVertices = fcn_INTERNAL_calcUnitCuts(allVertices, allEdges, allFaces, unit_normal_vectors_allFaces, facesForEachVertex, facesEachEdge, edgesTouchingEachVertex_intoVertex, edgesTouchingEachVertex_outofVertex);
 
 unit_vertex_projection_vectors  = vector_direction_of_unit_cut_allVertices;
 
@@ -445,12 +486,17 @@ else
 end
 
 if 2==dimension_of_points
-    LongestFace = 2;
+    % Each polygon that uses a vertex has one edge into it and one edge out
+    % of it. Polygons can share vertices, so find how many polygons use the
+    % most-used vertex (this is 1 if no vertices are shared)
     allFaces = allEdges;
-    % Initialize outputs
-    facesTouchingEachVertex      = nan(Nvertices, LongestFace);
-    edgesTouchingEachVertex_intoVertex = nan(Nvertices, 1);
-    edgesTouchingEachVertex_outofVertex   = nan(Nvertices, 1);
+    NpolygonsEachVertex = accumarray(allEdges(:,1),1,[Nvertices 1]);
+    mostPolygons = max(NpolygonsEachVertex);
+    % Initialize outputs. Column k of the edge lists is for the k-th polygon
+    % that uses the vertex; unused columns stay NaN.
+    facesTouchingEachVertex      = nan(Nvertices, 2*mostPolygons);
+    edgesTouchingEachVertex_intoVertex = nan(Nvertices, mostPolygons);
+    edgesTouchingEachVertex_outofVertex   = nan(Nvertices, mostPolygons);
 else
     % Use group counts to figure out how many times each vertex appears 
     [GC,~] = groupcounts(reshape(allFaces,[],1));
@@ -476,13 +522,17 @@ for ith_vertex = 1:Nvertices
     edgesWithThisVertex_atEnd   = (find(flag_edgesWithThisVertex_atEnd))';
     
     if 2==dimension_of_points
-        if length(facesWithThisVertex)>2
-            warning('more than 2 faces found on a vertex. This should not happen');
+        NpolygonsThisVertex = length(edgesWithThisVertex_atStart);
+        if 0==NpolygonsThisVertex || NpolygonsThisVertex~=length(edgesWithThisVertex_atEnd)
+            error('Vertex %.0d is not part of a closed polygon: it has %.0d edges into it and %.0d edges out of it.',...
+                ith_vertex, length(edgesWithThisVertex_atEnd), NpolygonsThisVertex);
         end
-        
-        facesTouchingEachVertex(ith_vertex,:)      = facesWithThisVertex;
-        edgesTouchingEachVertex_intoVertex(ith_vertex,:) = edgesWithThisVertex_atEnd;
-        edgesTouchingEachVertex_outofVertex(ith_vertex,:)   = edgesWithThisVertex_atStart;
+
+        % The edges are listed polygon by polygon, so the k-th edge into the
+        % vertex and the k-th edge out of it belong to the same polygon
+        facesTouchingEachVertex(ith_vertex,1:length(facesWithThisVertex)) = facesWithThisVertex;
+        edgesTouchingEachVertex_intoVertex(ith_vertex,1:NpolygonsThisVertex) = edgesWithThisVertex_atEnd;
+        edgesTouchingEachVertex_outofVertex(ith_vertex,1:NpolygonsThisVertex)   = edgesWithThisVertex_atStart;
     else
         NfacesThisVertex = length(facesWithThisVertex);
         facesTouchingEachVertex(ith_vertex,1:NfacesThisVertex)      = facesWithThisVertex;
@@ -566,7 +616,7 @@ end
 end % Ends fcn_INTERNAL_calcNormalVectors
 
 %% fcn_INTERNAL_calcUnitCuts
-function vector_direction_of_unit_cut_allVertices = fcn_INTERNAL_calcUnitCuts(allVertices, allEdges, allFaces, unit_normal_vectors_allFaces, facesForEachVertex, facesEachEdge)
+function vector_direction_of_unit_cut_allVertices = fcn_INTERNAL_calcUnitCuts(allVertices, allEdges, allFaces, unit_normal_vectors_allFaces, facesForEachVertex, facesEachEdge, edgesTouchingEachVertex_intoVertex, edgesTouchingEachVertex_outofVertex)
 
 % Is this 2D or 3D?
 dimension_of_points = length(allVertices(1,:));
@@ -582,14 +632,27 @@ if 2==dimension_of_points
     % Initialize outputs. The vector directions are arranged so that each row
     % is one vertex's direction vector.
 
-    vector_direction_of_unit_cut_allVertices = nan(Nvertices,dimension_of_points);
-    for ith_vertex = 1:length(allVertices)
-
-        flags_facesWithThisVertexEdges = (facesForEachVertex(ith_vertex,:))';
-        flags_facesWithThisVertexEdges = flags_facesWithThisVertexEdges(~isnan(flags_facesWithThisVertexEdges));
-
-        vector_direction_of_unit_cut_allVertices(ith_vertex,:) = fcn_INTERNAL_calculateUnitCutDirectionGivenFaces(unit_normal_vectors_allFaces,  ith_vertex, flags_facesWithThisVertexEdges, 2);
+    directionsEachVertex = cell(Nvertices,1);
+    for ith_vertex = 1:Nvertices
+        % One direction for each polygon that uses this vertex, from that
+        % polygon's edge into the vertex and its edge out of the vertex
+        NpolygonsThisVertex = sum(~isnan(edgesTouchingEachVertex_outofVertex(ith_vertex,:)));
+        theseDirections = nan(NpolygonsThisVertex,dimension_of_points);
+        for ith_polygon = 1:NpolygonsThisVertex
+            edgeIn  = edgesTouchingEachVertex_intoVertex(ith_vertex,ith_polygon);
+            edgeOut = edgesTouchingEachVertex_outofVertex(ith_vertex,ith_polygon);
+            theseDirections(ith_polygon,:) = fcn_INTERNAL_calculateUnitCutDirectionGivenFaces(unit_normal_vectors_allFaces,  edgeOut, [edgeIn; edgeOut], 2);
+        end
+        directionsEachVertex{ith_vertex,1} = theseDirections;
     end % Ends for loop for 2D vertices
+
+    % If no vertices are shared, there is one direction per vertex: give a
+    % matrix. Otherwise give the cell array, as the 3D calculation does.
+    if all(cellfun(@(theseDirections) size(theseDirections,1), directionsEachVertex)==1)
+        vector_direction_of_unit_cut_allVertices = vertcat(directionsEachVertex{:});
+    else
+        vector_direction_of_unit_cut_allVertices = directionsEachVertex;
+    end
 
 else % This is 3D, so need to loop through it accordingly
 
@@ -721,16 +784,23 @@ dimension_of_points = length(unit_normal_vectors_allFaces(1,:));
 Nvertices = length(edgesTouchingEachVertex_intoVertex(:,1));
 
 if 2==dimension_of_points
-    % Find all faces for this vertex
-    startFaces = edgesTouchingEachVertex_intoVertex(:,1);
-    endFaces   = edgesTouchingEachVertex_outofVertex(:,1);
+    % Each column of the edge lists is for one of the polygons that use the
+    % vertex. A shared vertex is marked if it is non-convex in any of them.
+    flag_vertexIsNonConvex = false(Nvertices,1);
+    for ith_polygon = 1:length(edgesTouchingEachVertex_intoVertex(1,:))
+        % Find the vertices with this many polygons, and their edges
+        verticesToCheck = find(~isnan(edgesTouchingEachVertex_outofVertex(:,ith_polygon)));
+        startFaces = edgesTouchingEachVertex_intoVertex(verticesToCheck,ith_polygon);
+        endFaces   = edgesTouchingEachVertex_outofVertex(verticesToCheck,ith_polygon);
+        NtoCheck   = length(verticesToCheck);
 
-    % Find their cross product
-    cross_products = cross([unit_normal_vectors_allFaces(startFaces,:) zeros(Nvertices,1)],[unit_normal_vectors_allFaces(endFaces,:) zeros(Nvertices,1)],2);
-    cross_product_results = cross_products(:,3);
+        % Find their cross product
+        cross_products = cross([unit_normal_vectors_allFaces(startFaces,:) zeros(NtoCheck,1)],[unit_normal_vectors_allFaces(endFaces,:) zeros(NtoCheck,1)],2);
+        cross_product_results = cross_products(:,3);
 
-    % Vertex is non convex if cross product less than zero
-    flag_vertexIsNonConvex = cross_product_results<0;
+        % Vertex is non convex if cross product less than zero
+        flag_vertexIsNonConvex(verticesToCheck) = flag_vertexIsNonConvex(verticesToCheck) | cross_product_results<0;
+    end
 
 else
     % Unclear if nonconvex labels needed for 3D? Solve this later if so.
@@ -742,7 +812,12 @@ end
 end % Ends fcn_INTERNAL_calcNonConvexVertex
 
 %% fcn_INTERNAL_calculateUnitCutDirectionGivenFaces
-function vector_solution = fcn_INTERNAL_calculateUnitCutDirectionGivenFaces(unit_normal_vectors_allFaces, ith_vertex, facesWithThisVertex, dimension_of_points)
+function vector_solution = fcn_INTERNAL_calculateUnitCutDirectionGivenFaces(unit_normal_vectors_allFaces, index_edgeOut, facesWithThisVertex, dimension_of_points)
+% Finds how far, and in which direction, a vertex moves for a unit cut, given
+% the edges (2D) or faces (3D) that meet there. index_edgeOut is the edge
+% that leaves the vertex; it is used only in 2D, for a line segment, whose
+% ends move along that edge.
+
 % Set up A matrix for linear equation solution
 Amatrix = unit_normal_vectors_allFaces(facesWithThisVertex,:);
 
@@ -751,10 +826,14 @@ if any(isnan(Amatrix),'all') || any(isinf(Amatrix),'all') || rank(Amatrix)<dimen
     % in opposite directions? If so, use this direction.
     if isequal(Amatrix(1,:),-1*Amatrix(2,:))
         if 2==dimension_of_points
-            vector_solution = unit_normal_vectors_allFaces(ith_vertex,:)*[0 -1; 1 0];
+            vector_solution = unit_normal_vectors_allFaces(index_edgeOut,:)*[0 -1; 1 0];
         else
             error('not coded yet');
         end
+    elseif 2==dimension_of_points && all(abs(Amatrix(1,:)-Amatrix(2,:))<1E-10)
+        % A vertex on a straight wall: both edges have the same normal, and
+        % the vertex moves along it
+        vector_solution = Amatrix(1,:);
     else
         % Check the point case - return all nans
         if all(isnan(Amatrix))

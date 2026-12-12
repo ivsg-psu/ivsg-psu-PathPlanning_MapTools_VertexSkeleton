@@ -64,4 +64,5 @@ Goal, in order (Sean, 2026-12-11): first show and complete vertex skeleton opera
 - Depth index: which stage of the skeleton (between two merge events) a set of polytopes belongs to (E: inferred from the demo's comment "depths of 0 to <1").
 
 ## Gotchas
-- (none recorded yet; known code problems are in the demo's TO-DO block, above)
+- `fcn_VSkel_polytopeFindVertexSkeleton` shrinks each polygon of a cell array on its own: a hole and the wall around it never meet (W010, 2026-12-12).
+- Known code problems are also in the demo's TO-DO block, above.

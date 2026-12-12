@@ -18,6 +18,10 @@
 % 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % -- added BUG cases 90001 and 90002: the 2D form (closed vertex matrix)
 %    % of the function (VertexSkeleton B001, D008)
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- added BUG cases 90003 to 90005: a cell array of vertex matrices,
+%    % polygons that share vertices, and a vertex on a straight wall
+%    % (VertexSkeleton B014, B015, B017)
 
 close all;
 
@@ -937,3 +941,63 @@ vertices = [0 0; 1 0; 1 1; 0 1; 0 0];
 fh = findall(groot,'Type','figure','Number',fig_num);
 assert(~isempty(fh));
 assert(~isempty(findall(fh,'Type','quiver')));
+
+%% BUG case 90003: a cell array of vertex matrices (VertexSkeleton B014)
+% Each polytope's result must be the same as when it is given alone.
+fig_num = 90003;
+figure(fig_num);
+clf;
+
+clear vertices
+vertices{1} = [0 0; 10 0; 10 5; 0 5; 0 0];
+vertices{2} = [4 1; 4 4; 6 4; 6 1; 4 1]; % clockwise: a hole
+[unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
+    fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,fig_num);
+
+for ith_polytope = 1:2
+    [normalsAlone, projectionsAlone, cutsAlone, flagsAlone]  = ...
+        fcn_VSkel_polytopeFindUnitDirectionVectors(vertices{ith_polytope},-1);
+    assert(isequal(unit_normal_vectors{ith_polytope},normalsAlone));
+    assert(isequal(unit_vertex_projection_vectors{ith_polytope},projectionsAlone));
+    assert(isequal(vector_direction_of_unit_cut{ith_polytope},cutsAlone));
+    assert(isequal(flag_vertexIsNonConvex{ith_polytope},flagsAlone));
+end
+
+% The hole's corners move away from its middle
+assert(max(abs(vector_direction_of_unit_cut{2}(1,:) - [-1 -1]))<1E-10);
+
+%% BUG case 90004: polygons that share vertices (VertexSkeleton B015)
+% Two triangles share the edge from (0,0) to (1,1). Each shared vertex moves
+% in a different direction for each triangle. Worked out by hand: for a unit
+% cut of the lower triangle, the vertex (0,0) moves up 1 (bottom edge) and
+% right 1+sqrt(2) (so that it is 1 from the diagonal).
+fig_num = 90004;
+figure(fig_num);
+clf;
+
+clear vertices
+vertices{1} = [0 0; 1 0; 1 1];
+vertices{2} = [0 0; 1 1; 0 1];
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (-1));
+assert(isequal(polytopeStructure.polyPatch.Vertices,[0 0; 1 0; 1 1; 0 1]));
+
+[unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
+    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,fig_num); %#ok<ASGLU>
+
+assert(isequal(size(unit_normal_vectors),[6 2])); % One row per edge
+assert(iscell(vector_direction_of_unit_cut));
+s = 1+sqrt(2);
+expectedDirections = {[s 1; 1 s]; [-1 1]; [-1 -s; -s -1]; [1 -1]};
+for ith_vertex = 1:4
+    assert(isequal(size(vector_direction_of_unit_cut{ith_vertex}),size(expectedDirections{ith_vertex})));
+    assert(max(abs(vector_direction_of_unit_cut{ith_vertex}-expectedDirections{ith_vertex}),[],'all')<1E-10);
+end
+assert(~any(flag_vertexIsNonConvex));
+
+%% BUG case 90005: a vertex in the middle of a straight wall (VertexSkeleton B017)
+% The two edges at (2,0) have the same normal, so the vertex moves along it
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices([0 0; 2 0; 4 0; 4 4; 0 4], (-1));
+[~, ~, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
+    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,-1);
+assert(max(abs(vector_direction_of_unit_cut - [1 1; 0 1; -1 1; -1 -1; 1 -1]),[],'all')<1E-10);
+assert(~any(flag_vertexIsNonConvex));

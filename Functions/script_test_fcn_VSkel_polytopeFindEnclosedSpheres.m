@@ -4,6 +4,10 @@
 % REVISION HISTORY:
 % 2025_05_03 by Sean Brennan
 % -- first written by S. Brennan
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- case 2001 (rectangle with a hole) checks each polytope's own cell, and
+%    % the smallest radii against values worked out by hand; it took the
+%    % size of the cell array itself (VertexSkeleton B014)
 
 close all;
 
@@ -447,30 +451,42 @@ max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, 
 [sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (fig_num));
 
 
-% Check variable types
+% Check variable types: one cell per polytope
 assert(iscell(max_edge_cuts));
+assert(iscell(sphereRadii));
+assert(iscell(definingBoundaries));
+assert(length(sphereRadii)==length(vertices));
+assert(length(definingBoundaries)==length(vertices));
+
+% Each vertex is tested against all 8 edges, except the 2 that meet there
+NedgesTotal = 8;
+
+% The smallest radius at each vertex, worked out by hand. A corner of the
+% outer rectangle moves inward along a 45 degree line, and meets the nearer
+% side of the hole (4 away, both moving) at a cut of 2. A corner of the hole
+% moves outward, and meets the outer wall 1 above or below it at 0.5.
+expectedSmallestRadius = [2; 0.5];
 
 for ith_poly = 1:length(vertices)
 
-    % Check variable types
-    assert(iscell(sphereRadii));
-    assert(iscell(definingBoundaries));
-
     % Check lengths
-    Nverticies = length(vertices(:,1));
-    assert(length(sphereRadii)   == Nverticies);
-    assert(length(definingBoundaries) == Nverticies);
+    Nverticies = length(vertices{ith_poly}(:,1));
+    assert(length(sphereRadii{ith_poly})   == Nverticies);
+    assert(length(definingBoundaries{ith_poly}) == Nverticies);
 
     % Check lengths of all contents
     for ith_vertex = 1:Nverticies
-        assert(length(sphereRadii{ith_vertex}(1,:))==1)
-        assert(length(sphereRadii{ith_vertex}(:,1))==Nverticies-3)
-        assert(length(definingBoundaries{ith_vertex}(1,:))==1)
-        assert(length(definingBoundaries{ith_vertex}(:,1))==Nverticies-3)
+        radiiThisVertex = sphereRadii{ith_poly}{ith_vertex};
+        edgesThisVertex = definingBoundaries{ith_poly}{ith_vertex};
+        assert(isequal(size(radiiThisVertex),[NedgesTotal-2 1]));
+        assert(isequal(size(edgesThisVertex),[NedgesTotal-2 1]));
+
+        % No edge is listed twice
+        assert(length(unique(edgesThisVertex))==NedgesTotal-2);
 
         % Make sure values are reasonable
-        assert(~any(sphereRadii{ith_vertex}<=0)); % No negative radii
-        assert(~all(isnan(sphereRadii{ith_vertex}))); % At least one hit
+        assert(~any(radiiThisVertex<=0)); % No negative radii
+        assert(abs(min(radiiThisVertex)-expectedSmallestRadius(ith_poly))<1E-10);
 
     end
 

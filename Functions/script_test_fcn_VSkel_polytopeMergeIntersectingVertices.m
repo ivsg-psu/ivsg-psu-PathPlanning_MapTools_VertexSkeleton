@@ -4,6 +4,9 @@
 % REVISION HISTORY:
 % 2025_05_03 by Sean Brennan
 % -- first written by S. Brennan
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- added BUG case 90001: a shape that splits in several places at once
+%    % (VertexSkeleton B009)
 
 close all;
 
@@ -547,3 +550,47 @@ ylabel('Execution time (Milliseconds)')
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==fig_num));
+
+%% BUG cases
+% Cases that once failed, kept so the bug cannot come back unseen.
+
+%% BUG case 90001: a shape that splits in several places at once (VertexSkeleton B009)
+% Two rooms joined by a neck off the rooms' center lines. The neck is 1 wide
+% and closes at a cut of 0.5. Worked out by hand, three polytopes are left:
+% the two rooms, 0.5 smaller on each side, each with one more vertex where
+% the neck ended (on a straight wall), and the line between those vertices.
+fig_num = 90001;
+figure(fig_num);
+clf;
+
+vertices = [0 0; 4 0; 4 1; 8 1; 8 0; 13 0; 13 5; 8 5; 8 2; 4 2; 4 4; 0 4; 0 0];
+[unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (-1));
+[sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (-1));
+[min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points] = fcn_VSkel_polytopeFindMinimumEnclosedSphere(vertices, sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, (-1));
+assert(abs(min_cut-0.5)<1E-10);
+
+vertexSkeletonStartingPolytopes = ...
+    fcn_VSkel_polytopeMergeIntersectingVertices( ...
+    vertices, ...
+    flag_vertexIsNonConvex,...
+    boundaryEngagedAtMinCut, ...
+    indices_repeated, ...
+    intersection_points, ...
+    (fig_num));
+
+expectedVertices = {
+    [0.5 0.5; 3.5 0.5; 3.5 1.5; 3.5 3.5; 0.5 3.5; 0.5 0.5];
+    [3.5 1.5; 8.5 1.5; 3.5 1.5];
+    [8.5 1.5; 8.5 0.5; 12.5 0.5; 12.5 4.5; 8.5 4.5; 8.5 1.5]};
+assert(length(vertexSkeletonStartingPolytopes.polytope)==3);
+for ith_polytope = 1:3
+    theseVertices = vertexSkeletonStartingPolytopes.polytope(ith_polytope).vertices;
+    assert(isequal(size(theseVertices),size(expectedVertices{ith_polytope})));
+    assert(max(abs(theseVertices-expectedVertices{ith_polytope}),[],'all')<1E-10);
+end
+
+% Make sure the plot was drawn in this figure (found by its number, not by
+% gcf, which can move in hidden runs)
+fh = findall(groot,'Type','figure','Number',fig_num);
+assert(~isempty(findall(fh,'Type','line')));

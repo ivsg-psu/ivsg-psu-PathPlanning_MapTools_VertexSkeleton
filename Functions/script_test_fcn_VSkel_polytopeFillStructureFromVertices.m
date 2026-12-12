@@ -4,6 +4,12 @@
 % REVISION HISTORY:
 % 2025_05_24 by Sean Brennan
 % -- first written by S. Brennan
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- case 2005 checks the sizes of the function's output; it checked unit
+%    % normal vectors, which this function does not give (VertexSkeleton
+%    % B018)
+% -- added BUG case 90001: a polygon that repeats its first vertex at the
+%    % end (VertexSkeleton B016)
 
 close all;
 
@@ -323,12 +329,13 @@ assert(isstruct(polytopeStructure));
 assert(isequal(get(gcf,'Number'),fig_num));
 
 
-% Check that all unit vectors are unit length
-unit_normal_vectors_length = sum(unit_normal_vectors.^2,2).^0.5;
-assert(all(abs(unit_normal_vectors_length - 1)<1E-10)==true);
+% Check the sizes, counted by hand: 8 cube corners and the pyramid's top
+% make 9 vertices (the pyramid's base corners are cube corners); 4 pyramid
+% sides and 5 cube sides make 9 faces, the largest with 4 corners
+assert(isequal(size(polytopeStructure.polyPatch.Vertices),[9 3]));
+assert(isequal(size(polytopeStructure.polyPatch.Faces),[9 4]));
+assert(length(polytopeStructure.subPolyPatch)==9);
 
-% Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
@@ -422,3 +429,17 @@ ylabel('Execution time (Milliseconds)')
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==fig_num));
+
+%% BUG cases
+% Cases that once failed, kept so the bug cannot come back unseen.
+
+%% BUG case 90001: the first vertex repeated at the end (VertexSkeleton B016)
+% The repeated vertex used to be kept as an extra vertex that no face uses.
+% It must be listed only once, for a triangle and for a single point.
+clear vertices
+vertices{1} = [0 0; 1 0; 1 1; 0 0];
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (-1));
+assert(isequal(polytopeStructure.polyPatch.Vertices,[0 0; 1 0; 1 1]));
+
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices([0 2; 0 2], (-1));
+assert(isequal(polytopeStructure.polyPatch.Vertices,[0 2]));

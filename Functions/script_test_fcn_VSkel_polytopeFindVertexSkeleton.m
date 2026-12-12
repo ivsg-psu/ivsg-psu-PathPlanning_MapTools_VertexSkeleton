@@ -6,6 +6,10 @@
 % -- first written by S. Brennan
 % 2025_04_29 by Sean Brennan
 % -- updated main script for VSkel library implementation
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- added BUG cases 90001 and 90002: shapes that split in several places,
+%    % with the cut distances worked out by hand, and the area left at each
+%    % cut checked against MATLAB's polybuffer (VertexSkeleton B009, B013)
 
 close all;
 
@@ -909,3 +913,87 @@ ylabel('Execution time (Milliseconds)')
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==fig_num));
+
+%% BUG cases
+% Cases that once failed, kept so the bug cannot come back unseen.
+
+%% BUG case 90001: two rooms joined by a neck (VertexSkeleton B009, B013)
+% The shape splits in several places at the same cut distance. This used to
+% end in "Too many vertices encountered". Worked out by hand: the neck is 1
+% wide, so it closes at a cut of 0.5; the rooms are 4 by 4, so they close at
+% 2; what is left of the neck is a line of length 5 from (3.5,2) to
+% (8.5,2), whose ends move at speed 1, so it closes at 0.5 + 2.5 = 3.
+fig_num = 90001;
+figure(fig_num);
+clf;
+
+vertices = [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices,fig_num);
+
+assert(isequal(size(cut_distance),[4 1]));
+assert(max(abs(cut_distance - [0; 0.5; 2; 3]))<1E-10);
+
+% Number of polytopes at each depth: the shape; 2 rooms and the neck; the
+% same with the rooms shrunk to points; the neck's end point
+assert(length(vertexSkeleton(1).polytope)==1);
+assert(length(vertexSkeleton(2).polytope)==3);
+assert(length(vertexSkeleton(3).polytope)==3);
+assert(length(vertexSkeleton(4).polytope)==1);
+assert(max(abs(vertexSkeleton(4).polytope(1).vertices(1,:) - [6 2]))<1E-10);
+
+% Make sure the plot was drawn in this figure (found by its number, not by
+% gcf, which can move in hidden runs)
+fh = findall(groot,'Type','figure','Number',fig_num);
+assert(~isempty(findall(fh,'Type','quiver')));
+
+%% BUG case 90002: the area left at each cut, against polybuffer (VertexSkeleton B009, B013)
+% polybuffer is MATLAB's own function for moving all walls of a shape
+% inward. The skeleton's polytopes must leave the same area at any cut.
+% (The shapes of cases 4004 and 4005 are not in this list: there a sharp
+% inward tip hits a wall, and polybuffer lets the tip go on through it,
+% while a skeleton splits there. So their areas differ on purpose.)
+shapesToTest = {
+    'rectangle',                 [0 0; 10 0; 10 5; 0 5];
+    'one tip',                   [0 0; 3 0; 5 5; 7 0; 10 0; 5 10; 0 5];
+    'two tips that meet',        [5 4; 6 0; 10 0; 10 10; 6 10; 5 6; 4 10; 0 10; 0 0; 4 0];
+    'two rooms',                 [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4];
+    'two rooms, start at neck',  [4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0; 4 0];
+    'two rooms, neck off center',[0 0; 4 0; 4 1; 8 1; 8 0; 13 0; 13 5; 8 5; 8 2; 4 2; 4 4; 0 4];
+    'two rooms, one flat wall',  [0 0; 12 0; 12 4; 8 4; 8 1; 4 1; 4 4; 0 4];
+    'three rooms',               [0 0; 4 0; 5 3; 6 0; 10 0; 11 3; 12 0; 16 0; 16 5; 0 5];
+    'L, equal widths',           [0 0; 4 0; 4 1; 1 1; 1 4; 0 4];
+    'L, unequal widths',         [0 0; 6 0; 6 1; 2 1; 2 5; 0 5];
+    'T',                         [0 0; 6 0; 6 1; 3.5 1; 3.5 5; 2.5 5; 2.5 1; 0 1];
+    'plus',                      [1 0; 2 0; 2 1; 3 1; 3 2; 2 2; 2 3; 1 3; 1 2; 0 2; 0 1; 1 1];
+    'comb, three teeth',         [0 0; 9 0; 9 5; 8 5; 8 2; 5 2; 5 5; 4 5; 4 2; 1 2; 1 5; 0 5];
+    'star, four tips inward',    [0 0; 5 3; 10 0; 7 5; 10 10; 5 7; 0 10; 3 5];
+    'U',                         [0 0; 6 0; 6 5; 4 5; 4 2; 2 2; 2 5; 0 5]};
+
+for ith_shape = 1:length(shapesToTest(:,1))
+    openVertices = shapesToTest{ith_shape,2};
+    vertices = [openVertices; openVertices(1,:)];
+    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices,-1);
+    assert(length(vertexSkeleton)==length(cut_distance));
+
+    % Test 3 cuts between each pair of cut distances
+    for ith_depth = 1:length(cut_distance)-1
+        for fraction = [0.1 0.5 0.9]
+            cutSinceDepth = fraction*(cut_distance(ith_depth+1)-cut_distance(ith_depth));
+
+            % Add up the areas of all polytopes of this depth
+            areaSkeleton = 0;
+            for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
+                thisPolytope = vertexSkeleton(ith_depth).polytope(ith_polytope);
+                if length(thisPolytope.vertices(:,1))>3 % points and line segments have no area
+                    movedVertices = thisPolytope.vertices + thisPolytope.vector_direction_of_unit_cut*cutSinceDepth;
+                    areaSkeleton = areaSkeleton + polyarea(movedVertices(:,1),movedVertices(:,2));
+                end
+            end
+
+            areaPolybuffer = area(polybuffer(polyshape(openVertices),-(cut_distance(ith_depth)+cutSinceDepth),'JointType','miter','MiterLimit',50));
+            assert(abs(areaSkeleton-areaPolybuffer)<1E-5, ...
+                'Shape "%s", depth %.0d: area %.6f, polybuffer gives %.6f', ...
+                shapesToTest{ith_shape,1}, ith_depth, areaSkeleton, areaPolybuffer);
+        end
+    end
+end

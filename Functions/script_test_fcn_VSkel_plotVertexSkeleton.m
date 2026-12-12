@@ -4,6 +4,9 @@
 % REVISION HISTORY:
 % 2025_04_29 by Sean Brennan
 % -- first written by S. Brennan by pulling function out of MapGen_polytopeFindVertexSkeleton
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- case 1001 gives its numbers in the vertexSkeleton structure, which the
+%    % function has taken since 2025_05_15 (VertexSkeleton B018)
 %%%%%%%%%%%%%%§
 
 close all;
@@ -21,7 +24,7 @@ close all;
 %                                                       |_|
 % See: http://patorjk.com/software/taag/#p=display&f=Big&t=Basic%20%20%20Examples
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% fcn_VSkel_plotVertexSkeleton(vertices, projection_vectors, cut_distance, (fig_num))
+% fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, (fig_num))
 
 %% Demonstration case 1: BASIC example 
 fig_num = 1001;
@@ -64,10 +67,19 @@ cut_distance = [
     3.7200];
 
 
-fcn_VSkel_plotVertexSkeleton(verticies, projection_vectors, cut_distance, (fig_num));
+% Put the numbers into the vertexSkeleton structure: one entry per cut
+% distance, each with one polytope
+clear vertexSkeleton
+for ith_depth = 1:length(cut_distance)
+    vertexSkeleton(ith_depth).polytope(1).vertices = verticies{ith_depth}; %#ok<SAGROW>
+    vertexSkeleton(ith_depth).polytope(1).vector_direction_of_unit_cut = projection_vectors{ith_depth}; %#ok<SAGROW>
+end
 
-% Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+h_fig = fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, (fig_num));
+
+% Make sure the plot is in this figure, with one set of arrows per depth
+assert(isequal(h_fig.Number,fig_num));
+assert(length(findall(h_fig,'Type','quiver'))==length(cut_distance));
 
 
 

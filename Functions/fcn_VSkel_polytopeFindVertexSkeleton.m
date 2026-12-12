@@ -90,6 +90,9 @@ function [cut_distance, vertexSkeleton] = ...
 %    % as in the other functions; in debug mode the figure opened for the
 %    % plot is now stored in fig_num, which the plot uses (VertexSkeleton
 %    % B007)
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- when a line segment shrinks to a point, pieces left over from an
+%    % earlier split are no longer added a second time (VertexSkeleton B013)
 
 
 % TO DO
@@ -322,6 +325,10 @@ while 0 == flag_stop_loop
                         warning('A polynomial was given that does not have enough verticies. The row count was: %.0f, and 2 or more rows is required. An error will be thrown here.',Nvertices);
                         error('Cannot shrink polytopes with ill-defined verticies.');
                     elseif 3==Nvertices
+                        % Start from an empty structure: otherwise pieces
+                        % from an earlier split are still in it, and would
+                        % be added a second time (B013)
+                        vertexSkeletonStartingPolytopes = struct;
                         vertexSkeletonStartingPolytopes.polytope(1).vertices = [mean(vertices(1:2,:),1); mean(vertices(1:2,:),1)];
                     else
                         % Note: the merger operation can take one polytope

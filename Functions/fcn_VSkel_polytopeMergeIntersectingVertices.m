@@ -102,11 +102,18 @@ function vertexSkeletonStartingPolytopes = ...
 % -- the two calls to fcn_VSkel_plotPolytopeDetails use its five-input
 %    % form; the label colour field is now vertexLabels_Color, its name in
 %    % that function (VertexSkeleton B002, D009)
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- shapes that split in several places at the same cut distance (two
+%    % rooms joined by a neck, L, T, plus, comb) work; before, they ended in
+%    % "Too many vertices encountered". The boundary is now listed once as
+%    % point IDs and cut apart wherever a point is visited twice, in place
+%    % of the search through negative-valued vertex numbers (VertexSkeleton
+%    % B009)
 
 % To-DO
-% 2025-05-05 
-% - need to remove unused arguments (vertices)
-% - merge the steps 1 and 2 to use same for loop
+% 2025-05-05
+% - need to remove unused arguments (flag_vertexIsNonConvex: only its size is
+% checked since 2026_12_12; vertices gives the size of the shape)
 
 %% Debugging and Input checks
 
@@ -218,98 +225,54 @@ dimension_of_points = length(intersection_points(1,:));
 if 2==dimension_of_points
 
     %%%%%%
+    % At the cut distance given by intersection_points, the polytope's
+    % boundary touches itself: vertices land on other vertices or on edges.
+    % The boundary is cut apart at every place where it touches itself. Each
+    % loop that results is a polytope of the next depth.
+    %
     % Steps:
-    % STEP 1) Loop through all indices_repeated, making sure not to analyze
-    % indicies previously treated, find all points in this intersection.
-    % Check if all these intersection points are all same. If so, flag
-    % that vertices are all merged into one. Save result as
-    % 
-    %    flag_verticesToMerge
-    % 
-    % with 0 meaning no mergers, 1 meaning the first merger, 2 meaning the
-    % second merger, 
-    % etc. For example, flag_verticesToMerge would be, if vertex 4 is the
-    % first merger and is merging with 5 and 6 but not 7, 8, 9, etc. then
-    % flag_verticesToMerge would be [0 0 0 1 1 1 0 0 ...]. Finish by
-    % flagging the merged points as treated.
-    
-    % STEP 2) Of indicies_repeated, making sure not to analyze non-convex
-    % indicies previously treated, loop through each one, finding insertion
-    % points for each indicating where polytopes are separating. New polytopes
-    % must be made at each of these vertices. This means that verticies have to
-    % be grouped into sub-polytopes in a later step. This is difficult, because
-    % the grouping of points into polytopes means all indicies - even ones not
-    % yet processed - need to be accounted for, otherwise polytopes can be
-    % created that would then have to themselves be broken again in later
-    % steps. Thus, the point of this step is to process the insertion points of
-    % all vertices, thus defining where polytope "breaks" occur from one
-    % polytope to another.  This is done by creating and updating a list of
-    % point indicies and insert a -N into the list at the location of break
-    % point, where N indicates the location where nonConvex vertex N intrudes.
-    % So the updatedVertexSequence will have values such as [1; 2; 3; -7; 4; 5;
-    % 1] etc.]. This would indicate that vertex 7 intrudes between vertices 3
-    % and 4 in the resulting polygon. As another example, assume that vertex 2
-    % and 7 both intersect simultaneously into other edges, between 9 and 10
-    % for vertex 2, and between 4 and 5 for vertex 7. Then the
-    % updatedVertexSequence will have values such as [1; 2; 3; -7; 4; 5; 6; 7;
-    % 8; 9; -2; 10; 1]. Finish by flagging the intersection points as treated.
+    % STEP 1) Give every point a number (point ID). A vertex keeps its own
+    % number, unless other vertices land on the same location; then all of
+    % them get the lowest of their numbers. For example, if vertex 4 lands
+    % on 5 and 6 (of 8 vertices), then
     %
-
-
-    % STEP 3) Create a cell array to store which vertices will go into which
-    % polytopes, one cell array for each polytope. Starting from the first
-    % nonConvex vertex, proceed along upward in positive value until
-    % returning back to start, jumping at any negative values to the
-    % corresponding positive value, until reaching either positive or
-    % negative valued version of the starting point. Then repeat this for
-    % the negative valued version of the vertex ID.
+    %    mergedVertexIDList = [1 2 3 4 4 4 7 8 1]'
     %
-    % For example, consider the updatedVertexSequence as follows:
+    % STEP 2) List the point IDs met when walking once around the boundary,
+    % starting at vertex 1. Where a vertex lands on an edge, its
+    % point ID is inserted between the two ends of that edge. If several
+    % land on one edge, they are inserted in the order in which they are met
+    % along the edge. For example, if vertex 7 (of 11) lands on edge 3, which
+    % goes from vertex 3 to vertex 4, the walk is
     %
-    % originalSequence      = [1; 2; 3; 4; 5; 6; 7; 8; 9; 10; 11; 1]
-    % flag_verticesToMerge  = [0; 0; 0; 0; 0; 0; 0; 0; 0;  1;  1; 0]  
-    % updatedVertexSequence = [1; 2; 3; -7; 4; 5; 6; 7; 8; 9; -2; 10; 11; 1].
-    % 
-    % Vertex 2:
-    % (forward) [2; 3; -7; 8; 9; -2] --> [2; 3; 7; 8; 9; 2]
-    % (reverse) [-2; 10; 11; 1; 2];  --> [1; 2; 10; 11; 1]
-    % Vertex 7:
-    % (forward) [7; 8; 9; -2; 3; -7] --> [2; 3; 7; 8; 9; 2]
-    % (reverse) [-7; 4; 5; 6; 7] --> [4; 5; 6; 7; 4]
+    %    pointSequence = [1 2 3 7 4 5 6 7 8 9 10 11]'
     %
-    % Another example:
-    % originalSequence      = [1; 2; 3; 4; 5; 6; 7; 1]
-    % flag_verticesToMerge  = [1; 1; 0; 0; 1; 0; 0; 1]
-    % updatedVertexSequence = [1; -5; 2; 3; 4; 5; 6; 7; 1]
-    % 
-    % Vertex 5:
-    %     (forward) [5; 6; 7; 1; -5]
-    %     (reverse) [-5; 2; 3; 4; 5]
-
-    % Step 4) Eliminate repeated points. Eliminate repeated polys.
+    % STEP 3) A point ID that appears more than once in the walk is a place
+    % where the boundary touches itself. Walk along the sequence; each time
+    % a point ID comes back, the points since its first visit form a closed
+    % loop, which is taken out as one polytope. In the example, the loops
+    % are [4 5 6 7 4] and [1 2 3 7 8 9 10 11 1]. A loop can also be a line
+    % segment ([3 4 3], where two parallel edges meet) or one point ([1 1]).
 
     % Initialize output
     vertexSkeletonStartingPolytopes = struct;
 
     %%%%%%
-    % STEP 1) find mergers
-    mergedVertexIDList = fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations(intersection_points, indices_repeated);
+    % STEP 1) find which vertices land on the same point
+    shapeSize = max(max(vertices,[],1) - min(vertices,[],1));
+    mergedVertexIDList = fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations(intersection_points, indices_repeated, shapeSize);
 
     %%%%%%
-    % STEP 2) find updatedVertexSequence
-    updatedVertexSequence = fcn_INTERNAL_updateVertexSequence(intersection_points, indices_repeated, flag_vertexIsNonConvex, boundaryEngagedAtMinCut);
+    % STEP 2) find the point IDs along the boundary
+    pointSequence = fcn_INTERNAL_findPointSequence(intersection_points, indices_repeated, boundaryEngagedAtMinCut, mergedVertexIDList);
 
     %%%%%
-    % Step 3) 
-    polytopeVertexIndices = fcn_INTERNAL_separateVertexSequenceIntoPolytopes(updatedVertexSequence);
-       
-    %%%%%
-    % Step 4) 
-    polytopeVertexIndicesNoRepeats = fcn_INTERNAL_removeRepeats(polytopeVertexIndices, mergedVertexIDList);
+    % STEP 3) cut the boundary apart where it touches itself
+    polytopeVertexIndices = fcn_INTERNAL_separatePointSequenceIntoPolytopes(pointSequence);
 
     % Output final results
-    for ith_polytope = 1:length(polytopeVertexIndicesNoRepeats)
-        vertexSkeletonStartingPolytopes.polytope(ith_polytope).vertices = intersection_points(polytopeVertexIndicesNoRepeats{ith_polytope},:);
+    for ith_polytope = 1:length(polytopeVertexIndices)
+        vertexSkeletonStartingPolytopes.polytope(ith_polytope).vertices = intersection_points(polytopeVertexIndices{ith_polytope},:);
     end
 
 else
@@ -364,7 +327,7 @@ if flag_do_plot
 
     colors = get(gca,'ColorOrder');
 
-    for ith_polytope = 1:length(polytopeVertexIndicesNoRepeats)
+    for ith_polytope = 1:length(polytopeVertexIndices)
         % Get the vertices for this polytope
         vertexPoints = vertexSkeletonStartingPolytopes.polytope(ith_polytope).vertices;
 
@@ -411,327 +374,134 @@ end % Ends INTERNAL_fcn_findUnitDirectionVectors
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
 
 %% fcn_INTERNAL_findIndicesInThisIntersection
-function indices_in_this_merge = fcn_INTERNAL_findIndicesInThisIntersection(intersection_points, indices_repeated, this_index)
+function indices_in_this_merge = fcn_INTERNAL_findIndicesInThisIntersection(intersection_points, indices_repeated, this_index, shapeSize)
 % Given a list of vertices, a list of possible repeats, and this index,
-% checks to see if the repeated points are the SAME point, within a
-% tolerance. For those that are the same, returns the indices that are all
-% the same.
+% returns the indices of all vertices that are at the SAME point as this
+% index, within a tolerance.
 
-% Note the possible repeats
-possibleRepeatVertices = intersection_points(indices_repeated,:);
-
-% Check if any other intersection points are the same
-% NOTE: may need to add a tolerance here
+NumUniqueVerticies = length(intersection_points(:,1))-1;
+allIndices = (1:NumUniqueVerticies)';
 current_point = intersection_points(this_index,:);
-differences_with_current = sum((possibleRepeatVertices - current_point).^2,2);
+distancesSquared = sum((intersection_points(allIndices,:) - current_point).^2,2);
+
+% The vertices known to be touching something at this cut distance
 tolerance = 1E-6;
-flag_vertices_same = (differences_with_current<tolerance);
+flag_vertices_same = ismember(allIndices,indices_repeated) & (distancesSquared<tolerance);
+
+% A vertex can also land here without being in indices_repeated: next to a
+% vertex on a straight wall, a corner's own search finds nothing, because
+% the two edges it would touch are parallel. Such a vertex is accepted only
+% if it is at this location to within rounding errors.
+roundingTolerance = 1E-8*shapeSize;
+flag_vertices_same = flag_vertices_same | (distancesSquared<=roundingTolerance^2);
 
 % Find which vertices are intersecting here
-indices_in_this_merge = indices_repeated(flag_vertices_same);
+indices_in_this_merge = allIndices(flag_vertices_same);
 
 end % Ends fcn_INTERNAL_findIndicesInThisIntersection
 
 %% fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations
-function mergedVertexIDList = fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations(intersection_points, indices_repeated)
-%%%%%%
-% STEP 1) Loop through all indices_repeated, making sure not to analyze
-% indicies previously treated, find all points in this intersection.
-% Check if all these intersection points are all same. If so, flag
-% that vertices are all merged into one. Save result as
-%
-%    flag_verticesToMerge
-%
-% with 0 meaning no mergers, 1 meaning the first merger, 2 meaning the
-% second merger,
-% etc. For example, flag_verticesToMerge would be, if vertex 4 is the
-% first merger and is merging with 5 and 6 but not 7, 8, 9, etc. then
-% flag_verticesToMerge would be [0 0 0 1 1 1 0 0 ...]. Finish by
-% flagging the merged points as treated.
+function mergedVertexIDList = fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations(intersection_points, indices_repeated, shapeSize)
+% STEP 1) Gives every row of intersection_points a point ID: its own row
+% number, or, for vertices that land on the same location, the lowest row
+% number among them. The last row repeats the first vertex, so it has the
+% first vertex's ID.
 
 NumUniqueVerticies = length(intersection_points(:,1))-1;
+
 % Initialize output
 mergedVertexIDList = [(1:NumUniqueVerticies)'; 1];
 
-% Initialize which vertices have been eliminated
-indices_repeated_alreadyAnalyzed = indices_repeated*0;
-flag_verticesToMerge = zeros(NumUniqueVerticies+1,1);
-Num_mergers = 0; % Initialize merge count
+% Keep track of which of the indices_repeated are done
+flag_alreadyAnalyzed = false(length(indices_repeated),1);
 
 for ith_repeatTest = 1:length(indices_repeated)
-    % Make sure not to analyze indices that were previously analyzed
-    if indices_repeated_alreadyAnalyzed(ith_repeatTest)==0
+    if ~flag_alreadyAnalyzed(ith_repeatTest)
         this_index = indices_repeated(ith_repeatTest);
-        indices_in_this_merge = fcn_INTERNAL_findIndicesInThisIntersection(intersection_points, indices_repeated, this_index);
-
-        % Set indicies in for loop ahead of this point to not repeat
-        % the search
-        overlap =intersect(indices_in_this_merge,indices_repeated);
-        indices_repeated_alreadyAnalyzed(find(overlap)) = 1; %#ok<FNDSB>
-
-        % Increment number of mergers
-        Num_mergers = Num_mergers+1;
-
-        % Update the outputs
-        flag_verticesToMerge(indices_in_this_merge,:) = Num_mergers;
+        indices_in_this_merge = fcn_INTERNAL_findIndicesInThisIntersection(intersection_points, indices_repeated, this_index, shapeSize);
         mergedVertexIDList(indices_in_this_merge) = min(indices_in_this_merge);
-    end % Ends test to see if this is a repeated analysis
+        flag_alreadyAnalyzed(ismember(indices_repeated,indices_in_this_merge)) = true;
+    end
 end % Ends for loop through repeated indices
+
+% The last row is the first vertex again
+mergedVertexIDList(end) = mergedVertexIDList(1);
 end % Ends fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations
 
 
-%% fcn_INTERNAL_updateVertexSequence
-function updatedVertexSequence = fcn_INTERNAL_updateVertexSequence(intersection_points, indices_repeated, flag_vertexIsNonConvex, boundaryEngagedAtMinCut)
-%%%%%%%%%%%%%%%%%%%%
-% STEP 2) Of indicies_repeated, making sure not to analyze non-convex
-% indicies previously treated, loop through each one, finding insertion
-% points for each indicating where polytopes are separating. New polytopes
-% must be made at each of these vertices. This means that verticies have to
-% be grouped into sub-polytopes in a later step. This is difficult, because
-% the grouping of points into polytopes means all indicies - even ones not
-% yet processed - need to be accounted for, otherwise polytopes can be
-% created that would then have to themselves be broken again in later
-% steps. Thus, the point of this step is to process the insertion points of
-% all vertices, thus defining where polytope "breaks" occur from one
-% polytope to another.  This is done by creating and updating a list of
-% point indicies and insert a -N into the list at the location of break
-% point, where N indicates the location where nonConvex vertex N intrudes.
-% So the updatedVertexSequence will have values such as [1; 2; 3; -7; 4; 5;
-% 1] etc.]. This would indicate that vertex 7 intrudes between vertices 3
-% and 4 in the resulting polygon. As another example, assume that vertex 2
-% and 7 both intersect simultaneously into other edges, between 9 and 10
-% for vertex 2, and between 4 and 5 for vertex 7. Then the
-% updatedVertexSequence will have values such as [1; 2; 3; -7; 4; 5; 6; 7;
-% 8; 9; -2; 10; 1]. Finish by flagging the intersection points as treated.
-
+%% fcn_INTERNAL_findPointSequence
+function pointSequence = fcn_INTERNAL_findPointSequence(intersection_points, indices_repeated, boundaryEngagedAtMinCut, mergedVertexIDList)
+% STEP 2) Lists the point IDs met when walking once around the boundary. The
+% first point is not repeated at the end.
 
 NumUniqueVerticies = length(intersection_points(:,1))-1;
 
-% Initialize output
-updatedVertexSequence = [(1:NumUniqueVerticies)'; 1];
+pointSequence = [];
+for ith_edge = 1:NumUniqueVerticies
+    % The walk first meets the vertex at the start of this edge
+    pointSequence = [pointSequence; mergedVertexIDList(ith_edge)]; %#ok<AGROW>
 
-% Initialize which vertices have been eliminated
-indices_repeated_alreadyAnalyzed = indices_repeated*0;
-
-% Loop through each indices_repeated
-for ith_intersection = 1:length(indices_repeated)
-    % Make sure not to analyze indices that were previously analyzed
-    if indices_repeated_alreadyAnalyzed(ith_intersection)==0
-        this_index = indices_repeated(ith_intersection);
-        indices_in_this_merge = fcn_INTERNAL_findIndicesInThisIntersection(intersection_points, indices_repeated, this_index);
-
-        % Set indicies in for loop ahead of this point to not repeat
-        % the search
-        overlap =intersect(indices_in_this_merge,indices_repeated);
-        indices_repeated_alreadyAnalyzed(find(overlap)) = 1; %#ok<FNDSB>
-
-        % Confirm at least one of thse is NOT convex
-        flag_thisMergeIsNOTAllConvex = any(flag_vertexIsNonConvex(indices_in_this_merge)==1);
-
-        if flag_thisMergeIsNOTAllConvex
-            % Find which boundary insertion is being done upon
-            insertionPoint = boundaryEngagedAtMinCut(ith_intersection);
-            
-            % Find insertion point within updatedVertexSequence
-            insertionStart = find(updatedVertexSequence==insertionPoint,1,'first');
-
-            % Perform insertion
-            updatedVertexSequence = [updatedVertexSequence(1:insertionStart,:); -1*this_index; updatedVertexSequence(insertionStart+1:end)];
-
-        end
-    end % Ends test to see if this is a repeated analysis
-end % Ends for loop through repeated indices
-
-% For debugging
-if 1==0
-    disp(updatedVertexSequence);
+    % Then the vertices that land on this edge, nearest to its start first.
+    % Those that land at one of its ends have that end's point ID, so they
+    % only repeat it; STEP 3 removes such repeats.
+    verticesOnThisEdge = indices_repeated(boundaryEngagedAtMinCut==ith_edge);
+    if ~isempty(verticesOnThisEdge)
+        edgeVector = intersection_points(ith_edge+1,:) - intersection_points(ith_edge,:);
+        distancesAlongEdge = (intersection_points(verticesOnThisEdge,:) - intersection_points(ith_edge,:))*edgeVector';
+        [~,walkingOrder] = sort(distancesAlongEdge);
+        pointSequence = [pointSequence; mergedVertexIDList(verticesOnThisEdge(walkingOrder))]; %#ok<AGROW>
+    end
 end
-end % Ends fcn_INTERNAL_updateVertexSequence
 
-%% fcn_INTERNAL_separateVertexSequenceIntoPolytopes
-function polytopeVertexIndices = fcn_INTERNAL_separateVertexSequenceIntoPolytopes(updatedVertexSequence)
-% STEP 3) Create a cell array to store which vertices will go into which
-% polytopes, one cell array for each polytope. Starting from the first
-% nonConvex vertex, proceed along upward in positive value until
-% returning back to start, jumping at any negative values to the
-% corresponding positive value, until reaching either positive or
-% negative valued version of the starting point. Then repeat this for
-% the negative valued version of the vertex ID.
-%
-% For example, consider the updatedVertexSequence as follows:
-%
-% originalSequence      = [1; 2; 3; 4; 5; 6; 7; 8; 9; 10; 11; 1]
-% flag_verticesToMerge  = [0; 0; 0; 0; 0; 0; 0; 0; 0;  1;  1; 0]
-% updatedVertexSequence = [1; 2; 3; -7; 4; 5; 6; 7; 8; 9; -2; 10; 11; 1].
-%
-% Vertex 2:
-% (forward) [2; 3; -7; 8; 9; -2] --> [2; 3; 7; 8; 9; 2]
-% (reverse) [-2; 10; 11; 1; 2];  --> [1; 2; 10; 11; 1]
-% Vertex 7:
-% (forward) [7; 8; 9; -2; 3; -7] --> [2; 3; 7; 8; 9; 2]
-% (reverse) [-7; 4; 5; 6; 7] --> [4; 5; 6; 7; 4]
-%
-% Another example:
-% originalSequence      = [1; 2; 3; 4; 5; 6; 7; 1]
-% flag_verticesToMerge  = [1; 1; 0; 0; 1; 0; 0; 1]
-% updatedVertexSequence = [1; -5; 2; 3; 4; 5; 6; 7; 1]
-%
-% Vertex 5:
-%     (forward) [5; 6; 7; 1; -5]
-%     (reverse) [-5; 2; 3; 4; 5]
+end % Ends fcn_INTERNAL_findPointSequence
 
-negativeIndices = updatedVertexSequence(updatedVertexSequence<0);
-numNegatives = length(negativeIndices);
+%% fcn_INTERNAL_separatePointSequenceIntoPolytopes
+function polytopeVertexIndices = fcn_INTERNAL_separatePointSequenceIntoPolytopes(pointSequence)
+% STEP 3) Cuts the walk around the boundary apart at each point ID that is
+% visited more than once. Each output cell is a closed list of point IDs
+% (first one repeated at the end) that starts with its lowest ID.
 
-numPolytopes = max(1,numNegatives*2);
-
-% Initialize the output
-polytopeVertexIndices = cell(numPolytopes,1);
-
-if numNegatives==0
-    polytopeVertexIndices{1} = updatedVertexSequence;
+% Remove points that follow themselves: the edge between them has shrunk to
+% nothing. The walk is closed, so the last point is also checked against
+% the first.
+previousPoints = [pointSequence(end); pointSequence(1:end-1)];
+if all(pointSequence==pointSequence(1))
+    pointSequence = pointSequence(1); % Everything lands on one point
 else
-    for ith_polytope = 1:numNegatives
-        this_negative_index = negativeIndices(ith_polytope);
-
-        % Find the negative valued sequence
-        negative_sequence = fcn_INTERNAL_extractSequence(updatedVertexSequence,this_negative_index);
-        polytopeVertexIndices{ith_polytope*2 - 1} = negative_sequence;
-
-        % Find the positive valued sequence
-        positive_sequence = fcn_INTERNAL_extractSequence(updatedVertexSequence,this_negative_index*-1);
-        polytopeVertexIndices{ith_polytope*2} = positive_sequence;
-    end
-
+    pointSequence = pointSequence(pointSequence~=previousPoints);
 end
 
-end % Ends fcn_INTERNAL_separateVertexSequenceIntoPolytopes
-
-
-%% fcn_INTERNAL_extractSequence
-function output_sequence_sorted = fcn_INTERNAL_extractSequence(inputSequence,indexToFind)
-
-% For debugging
-if 1==0
-    inputSequence = [1; 2; 3; -7; 4; 5; 6; 7; 8; 9; -2; 10; 11; 1];
-    indexToFind = 7;
-end
-
-starting_point = fcn_INTERNAL_findLocationInSequence(inputSequence, indexToFind);
-NinputSequence = length(inputSequence);
-
-% Initialize variables
-NumVerticesSearched = 1; % Incrementa a count of verticies, to avoid infinite while loops
-flag_keepGoing = 1; % Flag that keeps us in while loop
-temp_output_sequence(1,1) = indexToFind; % Initialize the output sequence
-previousLocation = starting_point;
-
-while(flag_keepGoing)
-    NumVerticesSearched = NumVerticesSearched+1;
-
-    nextLocation = previousLocation+1;
-
-    % Check for wrap-around
-    if nextLocation==NinputSequence
-        nextLocation = 1;
-    end
-    nextIndex = inputSequence(nextLocation);
-    temp_output_sequence(NumVerticesSearched,1) = nextIndex;
-
-    if abs(nextIndex)==abs(indexToFind)
-        flag_keepGoing = 0;
-    end
-    if nextIndex<0
-        previousLocation = fcn_INTERNAL_findLocationInSequence(inputSequence, -1*nextIndex);
+% Walk along the points, taking out a loop each time a point comes back
+loops = {};
+pointsSoFar = [];
+for ith_point = 1:length(pointSequence)
+    thisPoint = pointSequence(ith_point);
+    firstVisit = find(pointsSoFar==thisPoint,1);
+    if isempty(firstVisit)
+        pointsSoFar = [pointsSoFar; thisPoint]; %#ok<AGROW>
     else
-        previousLocation = nextLocation;
+        loops{end+1,1} = pointsSoFar(firstVisit:end); %#ok<AGROW>
+        pointsSoFar = pointsSoFar(1:firstVisit);
     end
+end
+loops{end+1,1} = pointsSoFar; % What is left is the last loop
 
-    if NumVerticesSearched>NinputSequence
-        fprintf(1,'Input sequence: \t');
-        disp(inputSequence');
-        fprintf(1,'Current output sequence: \t');
-        disp(temp_output_sequence');
-        warning('on','backtrace');
-        warning('When searching the above input sequence for the indexToFind: %.0f, ended adding more vertices than the original sequence. Code seems to be looping inescapably. An error will be thrown now.', indexToFind);
-        error('Too many vertices encountered in constructing polytope');
-    end
-
-end % ends while loop
-
-% Keep only the positive values
-output_sequence = abs(temp_output_sequence);
-
-% Sort the sequence
-output_sequence_sorted = fcn_INTERNAL_sortVertexSequence(output_sequence);
-
-end % Ends fcn_INTERNAL_extractSequence
-
-%% fcn_INTERNAL_removeRepeats
-function polytopeVertexIndicesNoRepeats = fcn_INTERNAL_removeRepeats(polytopeVertexIndices, mergedVertexIDList)
-% Elminate merged points and repeated polytopes
-
-% Used mergedVertexIDList as a dictionary to indicate repeated indices
-polytopeVertexIndicesNoMergeRepeats = cell(length(polytopeVertexIndices),1);
-longestVertexList = 0;
-for ith_polytope = 1:length(polytopeVertexIndices)
-    oldIndexList = polytopeVertexIndices{ith_polytope};
-    newIndexList = mergedVertexIDList(oldIndexList); % apply the dictionary
-    newIndexListUnique = unique(newIndexList,'stable'); % remove repeats
-    newPolytopeIndexList = [newIndexListUnique; newIndexListUnique(1,1)]; % % must reclose the loop, since the unique function deletes repeats
-    polytopeVertexIndicesNoMergeRepeats{ith_polytope} = newPolytopeIndexList;
-
-    % Update length of longest vertex list
-    longestVertexList = max(longestVertexList,length(newPolytopeIndexList));
+% Let each loop start at its lowest point ID, and close it
+Nloops = length(loops);
+polytopeVertexIndices = cell(Nloops,1);
+firstTwoPoints = zeros(Nloops,2);
+for ith_loop = 1:Nloops
+    thisLoop = loops{ith_loop};
+    [~,lowestLocation] = min(thisLoop);
+    thisLoop = [thisLoop(lowestLocation:end); thisLoop(1:lowestLocation-1)];
+    polytopeVertexIndices{ith_loop} = [thisLoop; thisLoop(1)];
+    firstTwoPoints(ith_loop,:) = polytopeVertexIndices{ith_loop}(1:2)';
 end
 
-% Make sure there are no polynomial repeats - this can happen when multiple
-% vertices intersect at same time (symmetry)
-verticesInMatrixForm = zeros(length(polytopeVertexIndices),longestVertexList);
+% Put the loops in a fixed order: lowest first point first. Between loops
+% that start at the same point, the one with the higher second point comes
+% first.
+[~,loopOrder] = sortrows(firstTwoPoints,[1 -2]);
+polytopeVertexIndices = polytopeVertexIndices(loopOrder);
 
-for ith_polytope = 1:length(polytopeVertexIndices)
-    indexList = polytopeVertexIndicesNoMergeRepeats{ith_polytope};
-    verticesInMatrixForm(ith_polytope,1:length(indexList)) = indexList';    
-end
-uniqueRows = unique(verticesInMatrixForm,'rows','stable');
-
-% Deal out only the unique rows
-polytopeVertexIndicesNoRepeats = cell(length(uniqueRows(:,1)),1);
-for ith_polytope = 1:length(uniqueRows(:,1))
-    thisRow = uniqueRows(ith_polytope,:);
-    polytopeVertexIndicesNoRepeats{ith_polytope} =thisRow(thisRow>0);
-end
-
-
-end % Ends fcn_INTERNAL_removeRepeats
-
-%% fcn_INTERNAL_findLocationInSequence
-function starting_point = fcn_INTERNAL_findLocationInSequence(inputSequence, indexToFind)
-% Finds the index where the inputSequence has a value of indexToFind
-starting_point = find(inputSequence(1:end-1,:)==indexToFind);
-if isempty(starting_point) || length(starting_point)>1
-    disp(inputSequence);
-    warning('on','backtrace');
-    warning('An input sequence was given, shown above, that contains %.0f of the indexToFind: %.0f. An error will be thrown now.',length(starting_point), indexToFind);
-    error('Unexpected result: a vertex is either missing or was found twice in a vertex sequence.');
-end
-end % Ends fcn_INTERNAL_findLocationInSequence
-
-
-%% fcn_INTERNAL_sortVertexSequence
-
-function sortedSequence = fcn_INTERNAL_sortVertexSequence(inputSequence)
-% Rearranges a vertex sequence so that the lowest vertex number always
-% starts first
-
-min_vertex_index = min(inputSequence);
-starting_point = find(inputSequence(1:end-1,:)==min_vertex_index);
-if isempty(starting_point) || length(starting_point)>1
-    disp(inputSequence);
-    warning('on','backtrace');
-    warning('An input sequence was given, shown above, that seems to contain either 0 or more than 1 minimum vertex: %.0f.',starting_point);
-    error('Unexpected result: a vertex is either missing or was found twice in a vertex sequence.');
-end
-sortedSequence = [inputSequence(starting_point:end-1,:); inputSequence(1:starting_point-1); inputSequence(starting_point,:)];
-end % Ends fcn_INTERNAL_sortVertexSequence
-
+end % Ends fcn_INTERNAL_separatePointSequenceIntoPolytopes

@@ -15,6 +15,9 @@
 %    % (VertexSkeleton B012, D012); they gave one per polygon
 % -- added BUG case 90003: one face vector per edge for polygons that
 %    % share vertices (VertexSkeleton B012)
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- added BUG case 90004: vertex vectors given as a cell array in 2D
+%    % (VertexSkeleton B015)
 
 close all;
 
@@ -323,3 +326,27 @@ assert(isequal(h_fig.Number,fig_num));
 quiverHandles = findall(h_fig,'Type','quiver');
 assert(isscalar(quiverHandles));
 assert(numel(quiverHandles.XData)==Nedges);
+
+%% BUG case 90004: vertex vectors as a cell array, in 2D (VertexSkeleton B015)
+% Where polygons share a vertex, it has one vector per polygon, so the
+% vectors come as a cell array. The two triangles have 4 vertices, 2 of them
+% shared, so there are 6 vectors.
+fig_num = 90004;
+figure(fig_num);
+clf;
+
+clear vertices
+vertices{1} = [0 0; 1 0; 1 1];
+vertices{2} = [0 0; 1 1; 0 1];
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (-1));
+[~, ~, vector_direction_of_unit_cut] = fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,-1);
+assert(iscell(vector_direction_of_unit_cut));
+
+plot_formatting = struct;
+plot_formatting.vertexProjectionGhostLines_flagOn = 1;
+h_fig = fcn_VSkel_plotPolytopeDetails(polytopeStructure, [], vector_direction_of_unit_cut, plot_formatting, fig_num);
+
+assert(isequal(h_fig.Number,fig_num));
+quiverHandles = findall(h_fig,'Type','quiver');
+assert(isscalar(quiverHandles));
+assert(numel(quiverHandles.XData)==6);

@@ -64,6 +64,10 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 %    testings
 % 2025_06_01 - S. Brennan
 % -- updated docstrings
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- when the first polygon repeats its first vertex at the end (as the
+%    % header asks), the repeat is no longer kept as an extra vertex that no
+%    % face uses (VertexSkeleton B016)
 
 
 %% Debugging and Input checks
@@ -195,7 +199,10 @@ for ith_face = 1:Npolytopes
     NuniqueVerticesThisPolytope = length(verticesInThisPolytope);
 
     if ith_face ==1
-        unique_vertex_positions = verticesInThisPolytope; % The XY(Z) positions of all vertices
+        % The XY(Z) positions of all vertices. Repeats are removed: the
+        % first vertex is often given again at the end, to close the polygon
+        % (VertexSkeleton B016)
+        unique_vertex_positions = unique(verticesInThisPolytope,'rows','stable');
     end
 
     % Find which vertices are new

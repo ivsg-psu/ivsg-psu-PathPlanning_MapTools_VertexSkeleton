@@ -65,6 +65,13 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %     e.g. vertex 2's 3rd sphereRadii edge interaction ID will be in cell
 %     array 2, in the 3rd row.
 %
+%     If vertices is a cell array of polytopes, each output has one cell per
+%     polytope, holding the cell array described above. Each vertex is then
+%     tested against the edges of all polytopes (for example, a corner of a
+%     hole against the wall around it), so M is the total number of edges
+%     minus 2. Edge numbers continue from one polytope to the next: with 4
+%     edges in the first polytope, edge 1 of the second is edge 5.
+%
 % DEPENDENCIES:
 %
 %     fcn_DebugTools_checkInputsToFunctions
@@ -92,6 +99,11 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %    % (VertexSkeleton B002, D009)
 % -- the call to fcn_VSkel_findEdgePermutations passes debug_fig_num;
 %    % fig_num exists only when plotting (VertexSkeleton B004)
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- several polytopes (cell array input) work: each vertex is tested
+%    % against the edges of all polytopes, and the vectors of the second
+%    % and later polytopes are no longer read one row off (VertexSkeleton
+%    % B014)
 
 
 
@@ -267,7 +279,12 @@ for ith_polytope = 1:Npolytopes
     all_vertex_polyIDs = [all_vertex_polyIDs; ones(NuniqueVerticesThisPolytope,1)*ith_polytope]; %#ok<AGROW>
     thisPolyVertexNumbering = (1:NuniqueVerticesThisPolytope)';
     all_vertex_vertexIDs = [all_vertex_vertexIDs; thisPolyVertexNumbering]; %#ok<AGROW>
-    all_vector_direction_of_unit_cut = [all_vector_direction_of_unit_cut; vector_direction_of_unit_cut{ith_polytope}]; %#ok<AGROW>
+
+    % The rows kept from each polytope's vectors are its unique vertices and
+    % edges, so that row numbers match the vertex and edge numbering below,
+    % which continues from one polytope to the next (VertexSkeleton B014)
+    rowsToKeep = 1:NuniqueVerticesThisPolytope;
+    all_vector_direction_of_unit_cut = [all_vector_direction_of_unit_cut; vector_direction_of_unit_cut{ith_polytope}(rowsToKeep,:)]; %#ok<AGROW>
 
     %%%%%
     % Fill in edge definitions and edge normals
@@ -280,8 +297,8 @@ for ith_polytope = 1:Npolytopes
             cell_array_edges_in_vertices{ith_vertex + previous_vertex_offset,1} = [previousEdge(ith_vertex,1) nextEdge(ith_vertex,1)]+previous_vertex_offset;
             cell_array_vertices_in_edges{ith_vertex + previous_vertex_offset,1} = [thisVertex(ith_vertex,1) nextVertex(ith_vertex,1)]+previous_vertex_offset;
         end
-        all_edge_normals = [all_edge_normals; unit_normal_vectors{ith_polytope}]; %#ok<AGROW>
-        all_max_edge_cuts = [all_max_edge_cuts; max_edge_cuts{ith_polytope}];
+        all_edge_normals = [all_edge_normals; unit_normal_vectors{ith_polytope}(rowsToKeep,:)]; %#ok<AGROW>
+        all_max_edge_cuts = [all_max_edge_cuts; max_edge_cuts{ith_polytope}(rowsToKeep,:)]; %#ok<AGROW>
     else
         error('3D case not yet coded for filling in edges');
     end
@@ -347,8 +364,22 @@ sphereEdgeRadii_allPolytopes    = cell(Npolytopes, 1);
 sphereEdgeCenters_allPolytopes  = cell(Npolytopes, 1);
 definingBoundaries_allPolytopes = cell(Npolytopes, 1);
 
+% List every edge of every polytope: a vertex can be stopped by an edge of
+% another polytope, for example the wall around a hole
+verticesOfEachEdge = vertcat(cell_array_vertices_in_edges{:});
+all_edges.startPoints         = all_vertex_positions(verticesOfEachEdge(:,1),:);
+all_edges.endPoints           = all_vertex_positions(verticesOfEachEdge(:,2),:);
+all_edges.normals             = all_edge_normals;
+all_edges.cutDirectionsStart  = all_vector_direction_of_unit_cut(verticesOfEachEdge(:,1),:);
+all_edges.cutDirectionsEnd    = all_vector_direction_of_unit_cut(verticesOfEachEdge(:,2),:);
+all_edges.maxCuts             = all_max_edge_cuts;
+NedgesTotal = length(all_edge_normals(:,1));
 
 for ith_polytope = 1:Npolytopes
+
+    % The first vertex and edge of this polytope have this number, minus 1,
+    % in the lists of all vertices and edges
+    this_vertex_offset = find(all_vertex_polyIDs==ith_polytope,1) - 1;
 
     thisPolytopeVertices = vertices{ith_polytope};
     NumUniqueVerticies = length(thisPolytopeVertices(:,1))-1;
@@ -365,9 +396,22 @@ for ith_polytope = 1:Npolytopes
         % of this vertex.
         for ith_vertex = 1:NumUniqueVerticies
 
+            % The edges to test start with the edge ahead of this vertex's
+            % edge (which is the one to the right of the vertex), and move
+            % up until the one before this vertex, to the left. This omits
+            % the 2 edges that meet at the vertex. For example, if there
+            % are 4 edges, edge 5 is really edge 1, edge 6 is really edge
+            % 2, etc. The mod function winds the numbering back.
+            edgesToTest = (ith_vertex:(ith_vertex+NumUniqueVerticies-3))';
+            edgesToTest = mod(edgesToTest,NumUniqueVerticies)+1 + this_vertex_offset;
+
+            % Then all edges of the other polytopes, if there are any
+            edgesOtherPolytopes = find(all_vertex_polyIDs(1:NedgesTotal)~=ith_polytope);
+            edgesToTest = [edgesToTest; edgesOtherPolytopes]; %#ok<AGROW>
+
             % Find which edges are intersecting with the current vertex
             [radiiFromVertexToEdge, sphereEdgeCenterArray, edgesConstrainingRadii] = ...
-                fcn_INTERNAL_checkVertexProjectionsOntoEdges(thisPolytopeVertices, ith_vertex, unit_normal_vectors{ith_polytope}, unit_vertex_projection_vectors{ith_polytope}, vector_direction_of_unit_cut{ith_polytope}, max_edge_cuts{ith_polytope});
+                fcn_INTERNAL_checkVertexProjectionsOntoEdges(thisPolytopeVertices, ith_vertex, unit_normal_vectors{ith_polytope}, unit_vertex_projection_vectors{ith_polytope}, edgesToTest, all_edges);
 
             % sort results so we can compare them next
             [sorted_edgesConstrainingRadii, index_sorted_order] = sort(edgesConstrainingRadii);
@@ -377,7 +421,7 @@ for ith_polytope = 1:Npolytopes
             %%%%
             % Compare to linear matrix solution
             % Find edges for this vertex
-            edgesThisVertex = cell_array_edges_in_vertices{ith_vertex}; % Which edges are in this vertex?
+            edgesThisVertex = cell_array_edges_in_vertices{ith_vertex + this_vertex_offset}; % Which edges are in this vertex?
 
             % Find matching permutation
             flag_hasFirstIndex = edge_permutations==edgesThisVertex(1,1);
@@ -546,10 +590,12 @@ end % Ends INTERNAL_fcn_findUnitDirectionVectors
 
 %% fcn_INTERNAL_checkVertexProjectionsOntoEdges
 function [radiiFromVertexToEdge, sphereCenterArray, edgesConstrainingRadii] = ...
-            fcn_INTERNAL_checkVertexProjectionsOntoEdges(vertices, ith_vertex, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, max_edge_cuts)
+            fcn_INTERNAL_checkVertexProjectionsOntoEdges(vertices, ith_vertex, unit_normal_vectors, unit_vertex_projection_vectors, edgesToTest, all_edges)
 
 % This function loops through edges and checks to see if the test vertex,
-% given by vertexPoint, would ever be tangent to each edge. 
+% given by vertexPoint, would ever be tangent to each edge. The vertices and
+% vectors are those of the vertex's own polytope; edgesToTest are row
+% numbers in all_edges, which lists the edges of all polytopes.
 
 flag_do_debug = 0;
 debug_fig_num = 67676;
@@ -557,23 +603,12 @@ debug_fig_num = 67676;
 vertexPoint = vertices(ith_vertex,:);
 vertexNormal = unit_normal_vectors(ith_vertex,:);
 vertexProjection = unit_vertex_projection_vectors(ith_vertex,:);
-NumUniqueVerticies = length(vertices(:,1))-1;
+NedgesToTest = length(edgesToTest);
 
 % Initialize arrays for outputs
-radiiFromVertexToEdge  = zeros(NumUniqueVerticies-2,1);
-edgesConstrainingRadii = zeros(NumUniqueVerticies-2,1);
-sphereCenterArray      = zeros(NumUniqueVerticies-2,2);
-
-% The edges tested start with the edge ahead of this vertex's edge (which is the one
-% to the right of the vertex), and move up until the one before
-% this vertex, to the left. This will omit 2 verticies. Including
-% the 2 omitted, and the one we are on, we go up by
-% NumUniqueVerticies - 3. We convert number back into real edge
-% numbering. For example, if there are 4 edges, edge 5 is really
-% edge 1, edge 6 is really edge 2, etc. The mod function winds the
-% for-loop numbering back into real edge numbering.
-edgesToTest = (ith_vertex:(ith_vertex+NumUniqueVerticies-3))';
-edgesToTest = mod(edgesToTest,NumUniqueVerticies)+1;
+radiiFromVertexToEdge  = zeros(NedgesToTest,1);
+edgesConstrainingRadii = zeros(NedgesToTest,1);
+sphereCenterArray      = zeros(NedgesToTest,2);
 
 % % What is the maximum vertex distance? This is the most the vertex can move
 % % before its edge disappears. It will be the minimum of all the edges to
@@ -584,16 +619,16 @@ edgesToTest = mod(edgesToTest,NumUniqueVerticies)+1;
 % Loop through non-participating edges.
 for ith_edge = 1:length(edgesToTest)
     current_edge   = edgesToTest(ith_edge,1);
-    edgePointStart = vertices(current_edge,:);
-    edgePointEnd   = vertices(current_edge+1,:);
-    edgeNormal     = unit_normal_vectors(current_edge,:);
-    edge_vector_direction_of_unit_cut_start = vector_direction_of_unit_cut(current_edge,:);
-    edge_vector_direction_of_unit_cut_end   = vector_direction_of_unit_cut(current_edge+1,:);
+    edgePointStart = all_edges.startPoints(current_edge,:);
+    edgePointEnd   = all_edges.endPoints(current_edge,:);
+    edgeNormal     = all_edges.normals(current_edge,:);
+    edge_vector_direction_of_unit_cut_start = all_edges.cutDirectionsStart(current_edge,:);
+    edge_vector_direction_of_unit_cut_end   = all_edges.cutDirectionsEnd(current_edge,:);
 
     % Keep the minimum of the current vertex allowable cut distance, and the
     % test edge's minimum distance.
     % maxAllowableDistance = min(maxAllowableVertexDistance,max_edge_cuts(current_edge));
-    maxAllowableDistance = max_edge_cuts(current_edge);
+    maxAllowableDistance = all_edges.maxCuts(current_edge);
 
 
     % For debugging

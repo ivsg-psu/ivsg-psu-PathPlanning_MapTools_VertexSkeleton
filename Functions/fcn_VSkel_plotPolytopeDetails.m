@@ -117,6 +117,10 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, varargin)
 %    % are counted by edges, not vertices, which differ when polygons
 %    % share vertices; the header says a 2D face is an edge
 %    % (VertexSkeleton B012, D012)
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- in 2D, vertex vectors can be a cell array, as for polygons that share
+%    % vertices (VertexSkeleton B015)
+% -- a structure with only one vertex can be plotted (VertexSkeleton B016)
 
 
 % TO DO
@@ -291,8 +295,9 @@ if ~isempty(polytopeStructure)
 end
 
 % Find size of vertex domain
-max_vertexValues = max(vertices);
-min_vertexValues = min(vertices);
+% (down the columns, also when there is only one vertex; VertexSkeleton B016)
+max_vertexValues = max(vertices,[],1);
+min_vertexValues = min(vertices,[],1);
 sizePlot = max(max_vertexValues) - min(min_vertexValues);
 nudge = sizePlot*0.006;
 
@@ -361,6 +366,13 @@ if plot_formatting.edgeGhostLines_flagOn == 1 || plot_formatting.vertexProjectio
     if ~iscell(INTERNAL_vector_direction_of_unit_cut)
         lengths = sum(INTERNAL_vector_direction_of_unit_cut.^2,2).^0.5;
         INTERNAL_unit_vertex_vectors = INTERNAL_vector_direction_of_unit_cut./lengths;
+        ghostLineStarts = vertices(1:end-1,:);
+    else
+        % Polygons share vertices: one ghostline per vertex and direction
+        % (VertexSkeleton B015)
+        [ghostLineStarts, allVectors] = fcn_INTERNAL_listOneRowPerVector(vertices, INTERNAL_vector_direction_of_unit_cut);
+        lengths = sum(allVectors.^2,2).^0.5;
+        INTERNAL_unit_vertex_vectors = allVectors./lengths;
     end
 
 end
@@ -499,10 +511,10 @@ if flag_do_plot
 
     % Plot the vertex "ghostlines"?
     if  plot_formatting.vertexProjectionGhostLines_flagOn == 1
-        for ith_vertex = 1:length(vertices(:,1))-1
+        for ith_vertex = 1:length(ghostLineStarts(:,1))
             ghostEnds = [...
-                vertices(ith_vertex,:)+0*sizePlot*INTERNAL_unit_vertex_vectors(ith_vertex,:);
-                vertices(ith_vertex,:)+2*sizePlot*INTERNAL_unit_vertex_vectors(ith_vertex,:);
+                ghostLineStarts(ith_vertex,:)+0*sizePlot*INTERNAL_unit_vertex_vectors(ith_vertex,:);
+                ghostLineStarts(ith_vertex,:)+2*sizePlot*INTERNAL_unit_vertex_vectors(ith_vertex,:);
                 ];
             fcn_INTERNAL_plotND(ghostEnds, ...
                 'LineStyle', plot_formatting.vertexProjectionGhostLines_plot.style,'Linewidth',plot_formatting.vertexProjectionGhostLines_plot.LineWidth, 'MarkerSize',plot_formatting.vertexProjectionGhostLines_plot.MarkerSize, 'Color',plot_formatting.vertexProjectionGhostLines_plot.Color);
@@ -620,12 +632,25 @@ for ith_char = 1:length(remainder)
 end
 end % Ends fcn_INTERNAL_splitLineSpec
 
+%% fcn_INTERNAL_listOneRowPerVector
+function [startPoints, vectorRows] = fcn_INTERNAL_listOneRowPerVector(vertices, vectorsEachVertex)
+% Turns a cell array of vectors (one cell per vertex, one row per vector)
+% into two matrices with one row per vector: where it starts, and the vector
+Nvectors    = cellfun(@(theseVectors) size(theseVectors,1), vectorsEachVertex(:));
+startPoints = repelem(vertices, Nvectors, 1);
+vectorRows  = vertcat(vectorsEachVertex{:});
+end % Ends fcn_INTERNAL_listOneRowPerVector
+
 %% fcn_INTERNAL_quiverND
 function fcn_INTERNAL_quiverND(vertices, vectors, varargin)
 
 % Is this 2D or 3D?
 dimension_of_points = length(vertices(1,:));
 if 2==dimension_of_points
+    % A cell array holds several vectors for a vertex that polygons share
+    if iscell(vectors)
+        [vertices, vectors] = fcn_INTERNAL_listOneRowPerVector(vertices, vectors);
+    end
     h_quiver = quiver(vertices(:,1),vertices(:,2), vectors(:,1), vectors(:,2), 0);
 else
     if ~iscell(vectors)
