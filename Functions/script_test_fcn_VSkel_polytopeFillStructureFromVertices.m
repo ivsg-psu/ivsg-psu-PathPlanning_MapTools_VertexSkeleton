@@ -1,130 +1,181 @@
-% script_test_fcn_VSkel_polytopeFillStructureFromVertices
-% Tests function: fcn_VSkel_polytopeFillStructureFromVertices
+% script_test_fcn_VSkel_polytopeFillStructureFromVertices.m
+% tests fcn_VSkel_polytopeFillStructureFromVertices.m
+%
+% IVSG template: test script v1.2 (2026-12-12)
 
 % REVISION HISTORY:
+%
 % 2025_05_24 by Sean Brennan
-% -- first written by S. Brennan
+% - first written by S. Brennan
+%
 % 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
-% -- case 2005 checks the sizes of the function's output; it checked unit
-%    % normal vectors, which this function does not give (VertexSkeleton
-%    % B018)
-% -- added BUG case 90001: a polygon that repeats its first vertex at the
-%    % end (VertexSkeleton B016)
+% - case 2005 checks the sizes of the function's output; it checked unit
+%   % normal vectors, which this function does not give (VertexSkeleton
+%   % B018)
+% - added BUG case 90001: a polygon that repeats its first vertex at the
+%   % end (VertexSkeleton B016)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - moved to test script template v1.2 (VertexSkeleton W003, D019): DEMO,
+%   % TEST, FAST, BUG and fail sections; 5-digit figure numbers; plots
+%   % checked in the case's own figure, not gcf
+%   % * Old cases 0001 and 0003 are DEMO 10001 and 10002
+%   % * The 2D cases 1001 and 1002 are TEST 20001 and 20002; the 3D cases
+%   %   % 3001, 2002 (the cube), 2002 (the square pyramid, which shared the
+%   %   % cube's number), 2003, 2004 and 2005 are TEST 20003 to 20008
+%   % * The fast mode cases 9901, 9902, 9903 are FAST 80001 to 80003
+%   % * BUG case 90001 is kept as it was; it now starts with its figure
+%   %   % number like the other cases
+%   % * The commented-out 3D patch example stays commented out, above
+%   %   % TEST case 20003
+
+% TO-DO:
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
+% - The function still takes the old positional fig_num; the calls change
+%   % to FigNum=... when the function moves to Name=Value options (W006)
+
+
+%% Set up the workspace
+close all
+
+%% Code demos start here
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%   _____                              ____   __    _____          _
+%  |  __ \                            / __ \ / _|  / ____|        | |
+%  | |  | | ___ _ __ ___   ___  ___  | |  | | |_  | |     ___   __| | ___
+%  | |  | |/ _ \ '_ ` _ \ / _ \/ __| | |  | |  _| | |    / _ \ / _` |/ _ \
+%  | |__| |  __/ | | | | | (_) \__ \ | |__| | |   | |___| (_) | (_| |  __/
+%  |_____/ \___|_| |_| |_|\___/|___/  \____/|_|    \_____\___/ \__,_|\___|
+%
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Demos%20Of%20Code
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 1
+%
+% Each DEMO case is written to be copied: the call is on its own line,
+% exactly as a person would type it, with a comment explaining each input.
+% Anything only the test needs is marked "For automatic testing only".
+% Checks that need captured output (evalc) or hidden setup go in the TEST
+% cases below, never here.
 
 close all;
+fprintf(1,'Figure: 1XXXXXX: DEMO cases\n');
 
+%% DEMO case: Multiple 2D polytopes
+figNum = 10001;
+titleString = sprintf('DEMO case: Multiple 2D polytopes');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
-%% Demonstration Examples
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%  _____                                 _             _   _               ______                           _
-% |  __ \                               | |           | | (_)             |  ____|                         | |
-% | |  | | ___ _ __ ___   ___  _ __  ___| |_ _ __ __ _| |_ _  ___  _ __   | |__  __  ____ _ _ __ ___  _ __ | | ___  ___
-% | |  | |/ _ \ '_ ` _ \ / _ \| '_ \/ __| __| '__/ _` | __| |/ _ \| '_ \  |  __| \ \/ / _` | '_ ` _ \| '_ \| |/ _ \/ __|
-% | |__| |  __/ | | | | | (_) | | | \__ \ |_| | | (_| | |_| | (_) | | | | | |____ >  < (_| | | | | | | |_) | |  __/\__ \
-% |_____/ \___|_| |_| |_|\___/|_| |_|___/\__|_|  \__,_|\__|_|\___/|_| |_| |______/_/\_\__,_|_| |_| |_| .__/|_|\___||___/
-%                                                                                                    | |
-%                                                                                                    |_|
-% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Demonstration%20Examples
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-%% Demonstration case 1: multiple 2D polytope
-fig_num = 0001;
-figure(fig_num);
-clf;
-
-% Call the function
+% The polytopes: a cell array with one polytope per cell, each an N-by-2
+% list of its corners, one row per corner, columns x and y
 clear vertices
 vertices{1} = [0 0; 1 0; 1 1];
 vertices{2} = [2 2; 3 4; 1 5];
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (fig_num));
 
+% The call, exactly as you would type it:
+%   vertices - the corners of each polytope, defined above
+%   figNum   - the figure to plot into (omit it for no plot)
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% For automatic testing only: check the results
 % Check variable types
 assert(isstruct(polytopeStructure));
 
-% Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+% Make sure plot opened up: this case's figure has axes in it. (Do not
+% check gcf: in hidden runs MATLAB can make an earlier figure current.)
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-%% Demonstration case 3: merged edges in 2D
-fig_num = 0003;
-figure(fig_num);
-clf;
+%% DEMO case: Merged edges in 2D
+figNum = 10002;
+titleString = sprintf('DEMO case: Merged edges in 2D');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
+% Two triangles that share the edge from (0,0) to (1,1)
 clear vertices
 vertices{1} = [0 0; 1 0; 1 1];
 vertices{2} = [0 0; 1 1; 0 1];
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (fig_num));
 
+% The call, exactly as you would type it:
+%   vertices - the corners of each polytope, defined above
+%   figNum   - the figure to plot into (omit it for no plot)
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% For automatic testing only: check the results
 % Check variable types
 assert(isstruct(polytopeStructure));
 
-% Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+% Make sure plot opened up: this case's figure has axes in it. (Do not
+% check gcf: in hidden runs MATLAB can make an earlier figure current.)
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
 
-
-%% Basic testing examples in 2D
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Check assertions for basic path operations and function testing
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                              _   _
+%      /\                     | | (_)
+%     /  \   ___ ___  ___ _ __| |_ _  ___  _ __  ___
+%    / /\ \ / __/ __|/ _ \ '__| __| |/ _ \| '_ \/ __|
+%   / ____ \\__ \__ \  __/ |  | |_| | (_) | | | \__ \
+%  /_/    \_\___/___/\___|_|   \__|_|\___/|_| |_|___/
 %
-%  ____            _        _______        _   _                ______                           _                       ___  _____
-% |  _ \          (_)      |__   __|      | | (_)              |  ____|                         | |                     |__ \|  __ \
-% | |_) | __ _ ___ _  ___     | | ___  ___| |_ _ _ __   __ _   | |__  __  ____ _ _ __ ___  _ __ | | ___  ___    ______     ) | |  | |
-% |  _ < / _` / __| |/ __|    | |/ _ \/ __| __| | '_ \ / _` |  |  __| \ \/ / _` | '_ ` _ \| '_ \| |/ _ \/ __|  |______|   / /| |  | |
-% | |_) | (_| \__ \ | (__     | |  __/\__ \ |_| | | | | (_| |  | |____ >  < (_| | | | | | | |_) | |  __/\__ \            / /_| |__| |
-% |____/ \__,_|___/_|\___|    |_|\___||___/\__|_|_| |_|\__, |  |______/_/\_\__,_|_| |_| |_| .__/|_|\___||___/           |____|_____/
-%                                                       __/ |                             | |
-%                                                      |___/                              |_|
-% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Basic%20Testing%20%20Examples%20%20-%202D
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Assertions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 2
 
-%% Basic case 1: single 2D polytope with 3 vertices
-fig_num = 1001;
-figure(fig_num);
-clf;
+close all;
+fprintf(1,'Figure: 2XXXXXX: TEST cases\n');
+
+% Cases in 2D: 20001 and 20002
+
+%% TEST case: Single 2D polytope with 3 vertices
+figNum = 20001;
+titleString = sprintf('TEST case: Single 2D polytope with 3 vertices');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 % Call the function
 vertices = [0 0; 1 0; 1 1];
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (fig_num));
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (figNum));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(isstruct(polytopeStructure));
 
 % Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-
-
-%% Basic case 2: multiple 2D polytope
-fig_num = 1002;
-figure(fig_num);
-clf;
+%% TEST case: Multiple 2D polytopes
+figNum = 20002;
+titleString = sprintf('TEST case: Multiple 2D polytopes');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 % Call the function
 clear vertices
 vertices{1} = [0 0; 1 0; 1 1];
 vertices{2} = [2 2; 3 4; 1 5];
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (fig_num));
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (figNum));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(isstruct(polytopeStructure));
 
 % Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
 
-
-%% Basic testing examples in 3D
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  ____            _        _______        _   _                ______                           _                       ____  _____
-% |  _ \          (_)      |__   __|      | | (_)              |  ____|                         | |                     |___ \|  __ \
-% | |_) | __ _ ___ _  ___     | | ___  ___| |_ _ _ __   __ _   | |__  __  ____ _ _ __ ___  _ __ | | ___  ___    ______    __) | |  | |
-% |  _ < / _` / __| |/ __|    | |/ _ \/ __| __| | '_ \ / _` |  |  __| \ \/ / _` | '_ ` _ \| '_ \| |/ _ \/ __|  |______|  |__ <| |  | |
-% | |_) | (_| \__ \ | (__     | |  __/\__ \ |_| | | | | (_| |  | |____ >  < (_| | | | | | | |_) | |  __/\__ \            ___) | |__| |
-% |____/ \__,_|___/_|\___|    |_|\___||___/\__|_|_| |_|\__, |  |______/_/\_\__,_|_| |_| |_| .__/|_|\___||___/           |____/|_____/
-%                                                       __/ |                             | |
-%                                                      |___/                              |_|
-% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Basic%20Testing%20%20Examples%20%20-%203D
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Cases in 3D: 20003 to 20008
 
 % % Works in 3D also
 % clear poly
@@ -139,29 +190,31 @@ assert(isequal(get(gcf,'Number'),fig_num));
 % poly.LineWidth = 2;
 % patch(poly);
 
-fig_num = 3001;
-figure(fig_num);
-clf;
+%% TEST case: Two triangles in 3D
+figNum = 20003;
+titleString = sprintf('TEST case: Two triangles in 3D');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 % Call the function
 clear vertices
 vertices{1} = [0 0 0; 1 0 1; 1 1 0];
 vertices{2} = [2 2 0; 3 2 0; 4 3 5];
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (fig_num));
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (figNum));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(isstruct(polytopeStructure));
 
 % Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-
-
-
-%% Demonstration case: 3D polytope (cube)
-fig_num = 2002;
-figure(fig_num);
-close(fig_num);
+%% TEST case: 3D polytope (cube)
+figNum = 20004;
+titleString = sprintf('TEST case: 3D polytope (cube)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 % The following is motivated by a square cube. It has 6
 % external faces, and each vertex connects 3 faces.
@@ -174,18 +227,17 @@ vertices{5} = flipud([1 1 1; 1 0 1; 1 0 0; 1 1 0])*5;  % Top YZ face
 vertices{6} = flipud([1 1 1; 1 1 0; 0 1 0; 0 1 1])*5;  % Top XZ face
 
 % Call the function
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (fig_num));
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (figNum));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(isstruct(polytopeStructure));
 
 % Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-
-
-
-%% Demonstration case: 3D polytope (square bottom pyramid)
+%% TEST case: 3D polytope (square bottom pyramid)
 %                    V5
 %                   /=\\
 %                  /===\ \
@@ -202,11 +254,12 @@ assert(isequal(get(gcf,'Number'),fig_num));
 %       /=========================\   ' /
 %      /===========================\'  /
 %     V1============================V2
-%    
+%
 
-fig_num = 2002;
-figure(fig_num);
-close(fig_num);
+figNum = 20005;
+titleString = sprintf('TEST case: 3D polytope (square bottom pyramid)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 clear vertices
 vertices{1} = flipud([0 0 0; 0 2 0; 2 2 0; 2 0 0])*5;  % Bottom XY face
@@ -216,32 +269,34 @@ vertices{4} = flipud([2 2 0; 0 2 0; 1 1 2])*5;         % back face
 vertices{5} = flipud([0 2 0; 0 0 0; 1 1 2])*5;         % left face
 
 % Call the function
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (fig_num));
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (figNum));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(isstruct(polytopeStructure));
 
 % Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-
-%% Demonstration case: 3D polytope (triangular base pyramid)
+%% TEST case: 3D polytope (triangular base pyramid)
 %                  3
 %                 / \ >
 %                /   \  >
-%               / (3) \   > 
-%              /    1  \ 2 < > 4 
-%             /      <  \   /   
-%            /   <  (4)  \ /   
+%               / (3) \   >
+%              /    1  \ 2 < > 4
+%             /      <  \   /
+%            /   <  (4)  \ /
 %           1-<-----------2
 %
 %
 % Correct answer should be:
 % 1     2     3     4
-     
-fig_num = 2003;
-figure(fig_num);
-close(fig_num);
+
+figNum = 20006;
+titleString = sprintf('TEST case: 3D polytope (triangular base pyramid)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 clear vertices
 vertices{1} = flipud([0 0 0; 1 1 0; 2 0 0])*5;    % Bottom XY face
@@ -250,18 +305,21 @@ vertices{3} = flipud([2 0 0; 1 1 0; 1 0.5 2])*5;  % right face
 vertices{4} = flipud([1 1 0; 0 0 0; 1 0.5 2])*5;  % left face
 
 % Call the function
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (fig_num));
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (figNum));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(isstruct(polytopeStructure));
 
 % Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-%% Demonstration case: 3D polytope (cube created by adjacent faces)
-fig_num = 2004;
-figure(fig_num);
-close(fig_num);
+%% TEST case: 3D polytope (cube created by adjacent faces)
+figNum = 20007;
+titleString = sprintf('TEST case: 3D polytope (cube created by adjacent faces)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 % The following is motivated by a square cube. It has 6
 % external faces, and each vertex connects 3 faces.
@@ -275,15 +333,17 @@ vertices{6} = flipud([1 1 1; 1 0 1; 1 0 0; 1 1 0])*5;  % Top YZ face
 vertices{7} = flipud([1 1 1; 1 1 0; 0 1 0; 0 1 1])*5;  % Top XZ face
 
 % Call the function
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (fig_num));
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (figNum));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(isstruct(polytopeStructure));
 
 % Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-%% Demonstration case: 3D polytope (square bottom pyramid cut into cube, requiring point insertion)
+%% TEST case: 3D polytope (square bottom pyramid cut into cube, requiring point insertion)
 %                    V5
 %                   /=\\
 %                  /===\ \
@@ -300,11 +360,12 @@ assert(isequal(get(gcf,'Number'),fig_num));
 %       /=========================\   ' /
 %      /===========================\'  /
 %     V1============================V2
-%    
+%
 
-fig_num = 2005;
-figure(fig_num);
-close(fig_num);
+figNum = 20008;
+titleString = sprintf('TEST case: 3D polytope (square bottom pyramid cut into cube, requiring point insertion)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 clear vertices
 % vertices{1} = flipud([0 0 0; 0 2 0; 2 2 0; 2 0 0])*5;  % Pyramid bottom XY face
@@ -320,14 +381,15 @@ vertices{8} = flipud([1 1 1; 1 0 1; 1 0 0; 1 1 0])*10;  % Cube top YZ face
 vertices{9} = flipud([1 1 1; 1 1 0; 0 1 0; 0 1 1])*10;  % Cube top XZ face
 
 % Call the function
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (fig_num));
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (figNum));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(isstruct(polytopeStructure));
 
 % Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
-
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
 % Check the sizes, counted by hand: 8 cube corners and the pyramid's top
 % make 9 vertices (the pyramid's base corners are cube corners); 4 pyramid
@@ -335,6 +397,7 @@ assert(isequal(get(gcf,'Number'),fig_num));
 assert(isequal(size(polytopeStructure.polyPatch.Vertices),[9 3]));
 assert(isequal(size(polytopeStructure.polyPatch.Faces),[9 4]));
 assert(length(polytopeStructure.subPolyPatch)==9);
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -349,11 +412,15 @@ assert(length(polytopeStructure.subPolyPatch)==9);
 %
 % See: http://patorjk.com/software/taag/#p=display&f=Big&t=Fast%20Mode%20Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 8
+
+close all;
+fprintf(1,'Figure: 8XXXXXX: FAST mode cases\n');
 
 %% Basic example - NO FIGURE
-fig_num = 9901;
-figure(fig_num);
-close(fig_num);
+figNum = 80001;
+fprintf(1,'Figure: %.0f: FAST mode, empty figNum\n',figNum);
+figure(figNum); close(figNum);
 
 % Call the function
 clear vertices
@@ -366,13 +433,12 @@ assert(isstruct(polytopeStructure));
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
-assert(~any(figHandles==fig_num));
+assert(~any(figHandles==figNum));
 
-%% Basic example of vertex calculation - non-normal wall shrinking, NO FIGURE, FAST MODE
-fig_num = 9902;
-figure(fig_num);
-close(fig_num);
-
+%% Basic fast mode - NO FIGURE, FAST MODE
+figNum = 80002;
+fprintf(1,'Figure: %.0f: FAST mode, figNum=-1\n',figNum);
+figure(figNum); close(figNum);
 
 % Call the function
 clear vertices
@@ -385,36 +451,40 @@ assert(isstruct(polytopeStructure));
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
-assert(~any(figHandles==fig_num));
+assert(~any(figHandles==figNum));
 
-%% Compare speeds of pre-calculation versus post-calculation versus a fast variant
-fig_num = 9903;
-figure(fig_num);
-close(fig_num);
+%% Compare speeds of normal mode and fast mode
+figNum = 80003;
+fprintf(1,'Figure: %.0f: FAST mode comparisons\n',figNum);
+figure(figNum);
+close(figNum);
 
 Niterations = 100;
 
-
-% Call the function
+% The polytopes used for the timing
 clear vertices
 vertices{1} = [0 0; 1 0; 1 1];
 vertices{2} = [2 2; 3 4; 1 5];
 
-% Do calculation without pre-calculation
+% Normal mode
 tic;
 for ith_test = 1:Niterations
-    % Call the function
-    polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, ([]));
+    % Call the function (only the time matters here, not the result)
+    polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, ([])); %#ok<NASGU>
 end
 slow_method = toc;
 
-% Do calculation with pre-calculation, FAST_MODE on
+% Fast mode, figNum=-1
 tic;
 for ith_test = 1:Niterations
-    % Call the function
-    polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (-1));
+    % Call the function (only the time matters here, not the result)
+    polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (-1)); %#ok<NASGU>
 end
 fast_method = toc;
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
 
 % Plot results as bar chart
 figure(373737);
@@ -424,18 +494,34 @@ X = reordercats(X,{'Normal mode','Fast mode'}); % Forces bars to appear in this 
 Y = [slow_method fast_method ]*1000/Niterations;
 bar(X,Y)
 ylabel('Execution time (Milliseconds)')
+fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',Y(1),Y(2));
 
-
-% Make sure plot did NOT open up
-figHandles = get(groot, 'Children');
-assert(~any(figHandles==fig_num));
 
 %% BUG cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ____  _    _  _____
+% |  _ \| |  | |/ ____|
+% | |_) | |  | | |  __    ___ __ _ ___  ___  ___
+% |  _ <| |  | | | |_ |  / __/ _` / __|/ _ \/ __|
+% | |_) | |__| | |__| | | (_| (_| \__ \  __/\__ \
+% |____/ \____/ \_____|  \___\__,_|___/\___||___/
+%
+% See: http://patorjk.com/software/taag/#p=display&v=0&f=Big&t=BUG%20cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% All bug case figures start with the number 9
 % Cases that once failed, kept so the bug cannot come back unseen.
+
+% close all;
 
 %% BUG case 90001: the first vertex repeated at the end (VertexSkeleton B016)
 % The repeated vertex used to be kept as an extra vertex that no face uses.
 % It must be listed only once, for a triangle and for a single point.
+figNum = 90001;
+titleString = sprintf('BUG case: the first vertex repeated at the end (VertexSkeleton B016)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
 clear vertices
 vertices{1} = [0 0; 1 0; 1 1; 0 0];
 polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (-1));
@@ -443,3 +529,24 @@ assert(isequal(polytopeStructure.polyPatch.Vertices,[0 0; 1 0; 1 1]));
 
 polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices([0 2; 0 2], (-1));
 assert(isequal(polytopeStructure.polyPatch.Vertices,[0 2]));
+
+
+%% Fail conditions
+if 1==0
+
+    % (none yet)
+
+end
+
+
+%% Functions follow
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   ______                _   _
+%  |  ____|              | | (_)
+%  | |__ _   _ _ __   ___| |_ _  ___  _ __  ___
+%  |  __| | | | '_ \ / __| __| |/ _ \| '_ \/ __|
+%  | |  | |_| | | | | (__| |_| | (_) | | | \__ \
+%  |_|  \__,_|___/\__| |_|  |_|\___/ \__,_|\___|
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

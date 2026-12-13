@@ -43,21 +43,22 @@ function [fig] = fcn_VSkel_plotPolytopes(polytopes,fig_num,line_spec,line_width,
 %
 % Examples:
 %
-%      % BASIC example
-%      mapx = 1;
-%      mapy = 1;
-%      halton_range = [1 100]; % Sets the indices to use from halton set
-%      [polytopes] = fcn_VSkel_haltonVoronoiTiling(halton_range);
+%      % BASIC example: two squares, each a closed vertex matrix (the
+%      % first row repeated at the end)
+%      clear polytopes
+%      polytopes(1).vertices = [0 0; 1 0; 1 1; 0 1; 0 0];
+%      polytopes(2).vertices = [2 0; 3 0; 3 1; 2 1; 2 0];
+%      polytopes(1).cost = 0.4; % fill opacity, used only with FILL_INFO
+%      polytopes(2).cost = 0.8;
 %      fig1 = fcn_VSkel_plotPolytopes(polytopes,[],'-',2,[0.5 0 0]);
-%      fig2 = fcn_VSkel_plotPolytopes(polytopes,998,'-',2,[0 0 0.5],[0 mapx 0 mapy]);
-%      fig3 = fcn_VSkel_plotPolytopes(polytopes,999,'-',2,[0 0.5 0],[0 mapx 0 mapy],'square');
-%      fig4 = fcn_VSkel_plotPolytopes(polytopes,1000,'-',2,[0 0 0],[0 mapx 0 mapy],'square',[1 0 0 0 0.5]);
-%      halton_range = [101 200]; % Sets the indices to use from halton set
-%      [polytopes2] = fcn_VSkel_haltonVoronoiTiling(halton_range);
+%      fig2 = fcn_VSkel_plotPolytopes(polytopes,998,'-',2,[0 0 0.5],[-1 4 -1 2]);
+%      fig3 = fcn_VSkel_plotPolytopes(polytopes,999,'-',2,[0 0.5 0],[-1 4 -1 2],'equal');
+%      fig4 = fcn_VSkel_plotPolytopes(polytopes,1000,'-',2,[0 0 0],[-1 4 -1 2],'equal',[1 0 0 0 0.5]);
+%      % Plot the same squares again, shifted up, over the first figure
+%      clear polytopes2
+%      polytopes2(1).vertices = polytopes(1).vertices + [0 0.5];
+%      polytopes2(2).vertices = polytopes(2).vertices + [0 0.5];
 %      fcn_VSkel_plotPolytopes(polytopes2,fig1,'r-',2)
-%      fcn_VSkel_plotPolytopes(polytopes2,fig2,'b--',2,[0 mapx 0 mapy])
-%      fcn_VSkel_plotPolytopes(polytopes2,fig3,'g-',3,[0 mapx 0 mapy],'square')
-%      fcn_VSkel_plotPolytopes(polytopes2,fig4,'k-',3,[0 mapx 0 mapy],'square',[1 0 0 0 0.5])
 %
 % For more examples, see: script_test_fcn_VSkel_plotPolytopes.m
 %
@@ -80,6 +81,9 @@ function [fig] = fcn_VSkel_plotPolytopes(polytopes,fig_num,line_spec,line_width,
 % 2025_04_25 by Sean Brennan
 % -- added global debugging options
 % -- switched input checking to fcn_DebugTools_checkInputsToFunctions
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- the EXAMPLES section no longer names fcn_VSkel_haltonVoronoiTiling,
+%    which is not in this repo (VertexSkeleton W003, CL9)
 
 % TO DO
 % -- none

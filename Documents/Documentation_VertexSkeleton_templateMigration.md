@@ -7,7 +7,7 @@
 **Claude's changes to this file** (all 2026-12-11, details in the Change log): 10:56 survey and change list drafted; 10:57 Plan, Tests and Open questions sections added, Q006-Q008 posted; 11:00 answers recorded, questions moved to the Change log; 11:04 section 4 (results of the code checks) and T001 added; 11:07 T001's result recorded, this status updated; 11:13 section 5 (W003 survey) and Q009-Q011 added.
 
 ## Review now
-- Section 6, the W003 change list for the test scripts (Q020).
+- Nothing waiting. Section 6 is built (2026-12-13 11:57).
 
 ## 1. Survey (read-only, 2026-12-11)
 
@@ -72,7 +72,9 @@ Not in W004: README (W002), Name=Value conversion (S9, own W-item), S10.
 | S21 | S10 corrected: the calls in `fcn_VSkel_plotPolytopes.m` lines 256-441 are inside a `%{ ... %}` block comment and never run; only its header EXAMPLES name a missing `fcn_VSkel_haltonVoronoiTiling` | — | — | fix the header example when the file is touched |
 | S22 | README and `Images/` still BreakDataIntoLaps; `Data/README_DATA.md` is the empty template text; `Data/script_test_fcn_VSkel_all_stdout.txt` a test log | KIT-D050 | — | W002 |
 
-## 6. W003 change list: the test scripts (drafted 2026-12-13 10:33, not yet approved)
+## 6. W003 change list: the test scripts (drafted 2026-12-13 10:33; approved by sample, Q020 A and Q027, D013 and D019; BUILT 11:57)
+**Result (2026-12-13 11:55):** all 18 test scripts (17 plus the new `_fast` one) on template v1.2; full suite 355 sections pass, 0 fail, 0 warnings; the demo runs; the 450 random shapes give no errors. No script lost a case or an `assert` against the last commit (asserts 1164 then, 1207 now, 43 of them in the new script). The sample was done by Claude (commit bba0152); the other 16, CL8 and CL9 by four helper agents working from one brief (`Project_VertexSkeleton\scratch\briefW003_testLayout.md`), each script run after its change, then checked together by Claude.
+
 Since S13-S15: W008 fixed every failing case (241 pass / 0 fail, 2026-12-12), and Q010/Q011 were done in commit 9ea8993. Left: S16, S17, S18, S21. Model: the Templates repo's `Functions/script_test_fcn_Templates_calculatePathLength.m` (`% IVSG template: test script v1.2 (2026-12-12)`).
 
 1. **CL7, every test script (17, 181 cases)** (MUST 2, SHOULD 3): the template's layout, the content of each case kept:

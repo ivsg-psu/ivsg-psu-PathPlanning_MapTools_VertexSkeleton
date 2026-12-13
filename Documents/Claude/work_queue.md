@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton   (updated 2026-12-13)
-Next IDs: Q028 · S001 · W013 · D019 · T002 · B019 · L001 · R001
+Next IDs: Q028 · S001 · W013 · D020 · T002 · B019 · L002 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -8,7 +8,6 @@ Next IDs: Q028 · S001 · W013 · D019 · T002 · B019 · L001 · R001
 ## Priorities
 *W- and T-items, highest first, grouped High / Medium / Low / Someday. Open items only, redrawn after each finished item; a finished item moves to "Finished" below, newest first (`- [x] W031 Title (commit, date)`), never dropped. Format: `- [ ] W### (<tag>) Title — done when: … — links: Q/D/B IDs`, the tag saying who the item needs (Kit W072): **Blocked** (the item ends with why and on whom), **<User> heavy** (much interaction), **<User> light** (a few questions), **Unattended** (can run while the user is away); `<User>` is the user's first name (`Sean light`). Tags never reorder the list.*
 ### High
-- [ ] W003 (Sean heavy) Migrate VertexSkeleton toward the IVSG template (Templates repo, `C:\Users\snb10\Desktop\GitHubRepos\IVSG\Errata\MATLAB\Templates`; skill `repo-migration`): after W004, the test scripts' layout, `DemoScripts/`, the broken calls in `fcn_VSkel_plotPolytopes.m` (survey S10) — done when: survey and change list agreed with Sean, then migrated on a claude/ branch; may absorb W002 (the template says rewrite the README keeping its section headings) — links: D004, Sean's ASIDE 2026-12-11 10:45
 ### Medium
 - [ ] W010 (Sean light) Design done 2026-12-13 11:10, reviewed 11:22 (`Documents/Documentation_VertexSkeleton_holes.md`; D015-D017: input a cell of loops with holes clockwise, output `Vertices`+`Faces`, holes not inside cleaned up with a warning, outside checks incl. image erosion, a test-shape helper first); the build waits for Sean's call (plan in its section 8). Skeleton of a 2D shape with a hole: `fcn_VSkel_polytopeFindVertexSkeleton` (loop at line 225) shrinks each polygon of a cell array on its own, so a hole and the wall around it never meet; only `fcn_VSkel_polytopeFindEnclosedSpheres` tests across polygons (B014). Needs a design first: how polygons that meet are joined into one — done when: a rectangle with a hole matches `polybuffer` at every cut, as the shapes of BUG case 90002 do — links: B014, Q019, D004 (2D complete before 3D)
 - [ ] W006 (Sean light) Convert the `fcn_VSkel_*` functions to the template's calling convention (Name=Value options, `FigNum` last), as both-form functions that still accept the old positional inputs, every caller listed first (skill `matlab-ivsg-style` SHOULD 1, KIT-D031; a migration must not do it on the side) — done when: each converted function's test script passes with both forms — links: D004, `Documents/Documentation_VertexSkeleton_templateMigration.md` S9
@@ -24,7 +23,6 @@ Next IDs: Q028 · S001 · W013 · D019 · T002 · B019 · L001 · R001
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
-- Q027 (2026-12-13, W003) Does the sample `Functions/script_test_fcn_VSkel_polytopeCentroidAndArea.m` (template v1.2 layout, commit bba0152) look right? (A) yes: Claude does the other 16 the same way, each checked by its own run. (B) changes first.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
@@ -119,9 +117,10 @@ Next IDs: Q028 · S001 · W013 · D019 · T002 · B019 · L001 · R001
 
 ## Rules learned (to place into the kit)
 *`L### (<who>, YYYY-MM-DD HH:MM) "<their words>" → proposed layer: global / skill / project`*
-- 
+- L001 (Sean, 2026-12-13 11:34) "For the runs, please keep an eye out on the weekly usage. I think we'll be okay, but if the usage gets beyond 95%, please hold. This is the main repo doing work, but there's one other agent that's also active, but should be lightly so. They also have same instruction about holding at 95% for week quota" → proposed layer: global (check the weekly limit with the usage tool before and during large or parallel runs; hold at 95%)
 
 ## Done (last two weeks)
+- [x] W003 Migration toward the IVSG template finished: all 18 test scripts on test-script template v1.2 (17 restructured, `_fast` new), the `plotPolytopes` header example fixed; full suite 355 sections pass / 0 fail / 0 warnings, demo runs; the README stays W002 (branch `claude/2026-12-13-VertexSkeleton-W003-testLayout`, 2026-12-13 11:57; D013, D019; migration design section 6)
 - [x] W011 New function `fcn_VSkel_animateVertexSkeleton` (animated GIF of a 2D shape shrinking: about 10 s, 0.6 s pause where the number of branches changes, 1.5 s where the number of pieces changes, ghost outlines), in the template's form (Name=Value options); its test script 18 of 18; full suite 259 pass / 0 fail (branch `claude/2026-12-13-VertexSkeleton-W011-animation`, 2026-12-13 10:55; D014)
 - [x] W008 Test failures that predate the migration fixed: 241 pass / 0 fail, no warnings (baseline 91 / 125); B001-B018 closed. No 3D test fails either; the unfinished 3D case 3009 in `script_test_fcn_VSkel_polytopeFindUnitDirectionVectors.m` has been commented out since 2025-10-02 (branch `claude/2026-12-11-VertexSkeleton-W008-fix2D`, 2026-12-12; D007)
 - [x] W004 Demo moved to the IVSG template v1.4 (bootstrap v1.3), dependencies.json, Installer/, DemoScripts/; T001 passed (branch `claude/2026-12-11-VertexSkeleton-template-v1.4`, 2026-12-11; D005)

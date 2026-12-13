@@ -112,3 +112,8 @@ Affects: W010, W012, W002, `Documents/Documentation_VertexSkeleton_holes.md` sec
 On the test-shape helper: "be sure to include cases that cause challenging situations, for example: vertex collisions with each other, with edges, degenerate cases, etc. This requires some insight in terms of how the functions work. ... randomly generated shapes ... would not, for example, frequently generate vertex-to-vertex collisions when eroding non-convex objects. ... the test cases are used to validate the code, but in some particular circumstances, the test cases themselves are motivated by sections of code that would otherwise not be run."
 So: the helper's named shapes are built on purpose, one or more per event the code handles (catalogue in the design, section 8 step 2), random shapes only add volume, and a code coverage report finds code no case reaches.
 Affects: W010 (test-shape helper), every test script.
+
+## D019 · 2026-12-13 11:30 ET · Sean Brennan
+"Q027 - Yes, it looks right. Go on the others please." The sample `script_test_fcn_VSkel_polytopeCentroidAndArea.m` (commit bba0152) is the pattern for the other 16 test scripts.  ← Q027
+Why: Sean's review of the sample.
+Affects: W003, every `Functions/script_test_fcn_VSkel_*.m`.

@@ -1,33 +1,68 @@
-% script_test_fcn_VSkel_plotVertexSkeleton_2DConvex
-% Tests function: fcn_VSkel_plotVertexSkeleton_2DConvex
+% script_test_fcn_VSkel_plotVertexSkeleton_2DConvex.m
+% tests fcn_VSkel_plotVertexSkeleton_2DConvex.m
+%
+% IVSG template: test script v1.2 (2026-12-12)
 
 % REVISION HISTORY:
-% 2025_04_29 by Sean Brennan
-% -- first written by S. Brennan by pulling function out of MapGen_polytopeFindVertexSkeleton
-%%%%%%%%%%%%%%§
-
-close all;
-
-%% Basic Examples (1XXX figures)
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
-%  ____            _          ______                           _
-% |  _ \          (_)        |  ____|                         | |
-% | |_) | __ _ ___ _  ___    | |__  __  ____ _ _ __ ___  _ __ | | ___  ___
-% |  _ < / _` / __| |/ __|   |  __| \ \/ / _` | '_ ` _ \| '_ \| |/ _ \/ __|
-% | |_) | (_| \__ \ | (__    | |____ >  < (_| | | | | | | |_) | |  __/\__ \
-% |____/ \__,_|___/_|\___|   |______/_/\_\__,_|_| |_| |_| .__/|_|\___||___/
-%                                                       | |
-%                                                       |_|
-% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Basic%20%20%20Examples
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% 2025_04_29 by Sean Brennan
+% - first written by S. Brennan by pulling function out of
+%   % MapGen_polytopeFindVertexSkeleton
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - moved to test script template v1.2 (VertexSkeleton W003, D019): DEMO,
+%   % TEST, FAST, BUG and fail sections; 5-digit figure numbers; plots
+%   % checked in the case's own figure, not gcf
+%   % * The one "Basic Examples" case (old figure 1001) is DEMO 10001. The
+%   %   % "Advanced examples" section was empty and is now the empty TEST
+%   %   % section. The function only plots, so there are no FAST cases.
+%   % * No BUG cases or fail conditions yet; nothing dropped
+
+% TO-DO:
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
+% - The function still takes the old positional fig_num; the calls change
+%   % to FigNum=... when the function moves to Name=Value options (W006)
+
+
+%% Set up the workspace
+close all
+
+%% Code demos start here
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%   _____                              ____   __    _____          _
+%  |  __ \                            / __ \ / _|  / ____|        | |
+%  | |  | | ___ _ __ ___   ___  ___  | |  | | |_  | |     ___   __| | ___
+%  | |  | |/ _ \ '_ ` _ \ / _ \/ __| | |  | |  _| | |    / _ \ / _` |/ _ \
+%  | |__| |  __/ | | | | | (_) \__ \ | |__| | |   | |___| (_) | (_| |  __/
+%  |_____/ \___|_| |_| |_|\___/|___/  \____/|_|    \_____\___/ \__,_|\___|
+%
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Demos%20Of%20Code
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 1
+%
+% Each DEMO case is written to be copied: the call is on its own line,
+% exactly as a person would type it, with a comment explaining each input.
+% Anything only the test needs is marked "For automatic testing only".
+% Checks that need captured output (evalc) or hidden setup go in the TEST
+% cases below, never here.
+%
 % fcn_VSkel_plotVertexSkeleton_2DConvex(vertices, projection_vectors, cut_distance, (fig_num))
 
-%% Demonstration case 1: BASIC example 
-fig_num = 1001;
-figure(fig_num);
-clf;
+close all;
+fprintf(1,'Figure: 1XXXXXX: DEMO cases\n');
 
+%% DEMO case: BASIC example
+figNum = 10001;
+titleString = sprintf('DEMO case: BASIC example');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The skeleton of a four-sided convex shape: its vertices and the
+% direction each vertex moves for a cut of 1, at each of three cut
+% distances
 clear verticies projection_vectors cut_distance
 verticies{1} = [
      0     0
@@ -63,25 +98,98 @@ cut_distance = [
     3.5355
     3.7200];
 
+% The call, exactly as you would type it:
+%   verticies          - the vertices at the start of each stage, a cell array
+%   projection_vectors - how each vertex moves for a cut of 1, per stage
+%   cut_distance       - the cut distance at the start of each stage
+%   figNum             - the figure to plot into
+fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, figNum);
 
-fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, (fig_num));
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
-% Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+% For automatic testing only: check the results
+% Make sure plot opened up: this case's figure has axes in it. (Do not
+% check gcf: in hidden runs MATLAB can make an earlier figure current.)
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
 
+%% Check assertions for basic path operations and function testing
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                              _   _
+%      /\                     | | (_)
+%     /  \   ___ ___  ___ _ __| |_ _  ___  _ __  ___
+%    / /\ \ / __/ __|/ _ \ '__| __| |/ _ \| '_ \/ __|
+%   / ____ \\__ \__ \  __/ |  | |_| | (_) | | | \__ \
+%  /_/    \_\___/___/\___|_|   \__|_|\___/|_| |_|___/
+%
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Assertions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 2
 
-%% Advanced examples (9XXX figures)
+close all;
+fprintf(1,'Figure: 2XXXXXX: TEST cases\n');
+
+%% TEST
+% (none yet)
+
+
+%% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
-%              _                               _     ______                           _
-%     /\      | |                             | |   |  ____|                         | |
-%    /  \   __| |_   ____ _ _ __   ___ ___  __| |   | |__  __  ____ _ _ __ ___  _ __ | | ___  ___
-%   / /\ \ / _` \ \ / / _` | '_ \ / __/ _ \/ _` |   |  __| \ \/ / _` | '_ ` _ \| '_ \| |/ _ \/ __|
-%  / ____ \ (_| |\ V / (_| | | | | (_|  __/ (_| |   | |____ >  < (_| | | | | | | |_) | |  __/\__ \
-% /_/    \_\__,_| \_/ \__,_|_| |_|\___\___|\__,_|   |______/_/\_\__,_|_| |_| |_| .__/|_|\___||___/
-%                                                                              | |
-%                                                                              |_|
-% http://patorjk.com/software/taag/#p=display&f=Big&t=Advanced%20%20%20Examples
+%  ______        _     __  __           _        _______        _
+% |  ____|      | |   |  \/  |         | |      |__   __|      | |
+% | |__ __ _ ___| |_  | \  / | ___   __| | ___     | | ___  ___| |_ ___
+% |  __/ _` / __| __| | |\/| |/ _ \ / _` |/ _ \    | |/ _ \/ __| __/ __|
+% | | | (_| \__ \ |_  | |  | | (_) | (_| |  __/    | |  __/\__ \ |_\__ \
+% |_|  \__,_|___/\__| |_|  |_|\___/ \__,_|\___|    |_|\___||___/\__|___/
+%
+%
+% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Fast%20Mode%20Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 8
 
+close all;
+fprintf(1,'Figure: 8XXXXXX: FAST mode cases\n');
+
+% None - cannot do fast mode on plotting routines
+
+
+%% BUG cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ____  _    _  _____
+% |  _ \| |  | |/ ____|
+% | |_) | |  | | |  __    ___ __ _ ___  ___  ___
+% |  _ <| |  | | | |_ |  / __/ _` / __|/ _ \/ __|
+% | |_) | |__| | |__| | | (_| (_| \__ \  __/\__ \
+% |____/ \____/ \_____|  \___\__,_|___/\___||___/
+%
+% See: http://patorjk.com/software/taag/#p=display&v=0&f=Big&t=BUG%20cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% All bug case figures start with the number 9
+
+% close all;
+
+%% BUG
+% (none yet)
+
+%% Fail conditions
+if 1==0
+
+    % (none yet)
+
+end
+
+
+%% Functions follow
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   ______                _   _
+%  |  ____|              | | (_)
+%  | |__ _   _ _ __   ___| |_ _  ___  _ __  ___
+%  |  __| | | | '_ \ / __| __| |/ _ \| '_ \/ __|
+%  | |  | |_| | | | | (__| |_| | (_) | | | \__ \
+%  |_|  |_|\__,_|_|_| |_|\___|\__|_|\___/|_| |_|___/
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

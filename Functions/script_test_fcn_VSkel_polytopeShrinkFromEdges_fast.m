@@ -1,0 +1,401 @@
+% script_test_fcn_VSkel_polytopeShrinkFromEdges_fast.m
+% tests fcn_VSkel_polytopeShrinkFromEdges_fast.m
+%
+% IVSG template: test script v1.2 (2026-12-12)
+
+% REVISION HISTORY:
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - first write of the code (VertexSkeleton W003, CL8)
+%   % * The known results are taken from
+%   %   % script_test_fcn_VSkel_polytopeShrinkFromEdges.m: a square cut by
+%   %   % 0.1, a triangle cut past its collapse point, the "H" shape that
+%   %   % splits into two pieces, and flag_keepCollapsed
+%   % * The function never plots and checks no inputs; it accepts fig_num
+%   %   % (empty or -1) only so its calls match the full version
+
+% TO-DO:
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
+% - The function still takes the old positional fig_num; the calls change
+%   % to FigNum=... when the function moves to Name=Value options (W006)
+
+
+%% Set up the workspace
+close all
+
+%% Code demos start here
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%   _____                              ____   __    _____          _
+%  |  __ \                            / __ \ / _|  / ____|        | |
+%  | |  | | ___ _ __ ___   ___  ___  | |  | | |_  | |     ___   __| | ___
+%  | |  | |/ _ \ '_ ` _ \ / _ \/ __| | |  | |  _| | |    / _ \ / _` |/ _ \
+%  | |__| |  __/ | | | | | (_) \__ \ | |__| | |   | |___| (_) | (_| |  __/
+%  |_____/ \___|_| |_| |_|\___/|___/  \____/|_|    \_____\___/ \__,_|\___|
+%
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Demos%20Of%20Code
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 1
+%
+% Each DEMO case is written to be copied: the call is on its own line,
+% exactly as a person would type it, with a comment explaining each input.
+% Anything only the test needs is marked "For automatic testing only".
+% Checks that need captured output (evalc) or hidden setup go in the TEST
+% cases below, never here.
+
+close all;
+fprintf(1,'Figure: 1XXXXXX: DEMO cases\n');
+
+%% DEMO case: Shrink a square, then reuse its skeleton for a second cut
+figNum = 10001;
+titleString = sprintf('DEMO case: Shrink a square, then reuse its skeleton for a second cut');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The shape: a 5 by 5 square, corners counter-clockwise, first corner
+% repeated at the end. Only the vertices field is needed.
+test_polytope.vertices = [0 0; 1 0; 1 1; 0 1; 0 0]*5;
+
+% The first call, exactly as you would type it:
+%   test_polytope - the polytope to shrink, defined above
+%   edge_cut      - how far every edge moves inward (here 0.1)
+% The function also gives back the vertex skeleton it calculated.
+[shrunk_polytopes, cut_distance, vertexSkeleton] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.1);
+
+% The second call reuses the skeleton, which skips the slow step:
+%   cut_distance, vertexSkeleton - the skeleton from the first call
+%   -1                           - the figure number; ignored, since this
+%                                  fast variant never plots
+shrunk_again = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 1, cut_distance, vertexSkeleton, -1);
+
+% The function does not plot, so the demo draws the results itself
+axesHandle = axes(figHandle);
+hold(axesHandle, 'on');
+axis(axesHandle, 'equal');
+plot(axesHandle, test_polytope.vertices(:,1), test_polytope.vertices(:,2), 'k-', 'LineWidth', 2);
+plot(axesHandle, shrunk_polytopes.vertices(:,1), shrunk_polytopes.vertices(:,2), 'b-');
+plot(axesHandle, shrunk_again.vertices(:,1), shrunk_again.vertices(:,2), 'r-');
+legend(axesHandle, 'Original', 'Cut by 0.1', 'Cut by 1');
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% For automatic testing only: check the results
+% Check variable types
+assert(isstruct(shrunk_polytopes));
+assert(isnumeric(cut_distance));
+assert(isstruct(vertexSkeleton));
+
+% Check variable sizes
+num_nested = 2; % This is the number of nested figures within the vertex skeleton
+assert(isscalar(shrunk_polytopes));
+assert(isscalar(shrunk_again));
+assert(length(vertexSkeleton)==num_nested);
+assert(length(cut_distance(:,1))==num_nested);
+
+% Check variable values: every edge moved in by 0.1, then by 1
+assert(max(abs(shrunk_polytopes.vertices - [0.1 0.1; 4.9 0.1; 4.9 4.9; 0.1 4.9; 0.1 0.1]),[],'all') < 1E-10);
+assert(max(abs(shrunk_again.vertices - [1 1; 4 1; 4 4; 1 4; 1 1]),[],'all') < 1E-10);
+
+% Make sure plot opened up: this case's figure has axes in it. (Do not
+% check gcf: in hidden runs MATLAB can make an earlier figure current.)
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+
+%% Check assertions for basic path operations and function testing
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                              _   _
+%      /\                     | | (_)
+%     /  \   ___ ___  ___ _ __| |_ _  ___  _ __  ___
+%    / /\ \ / __/ __|/ _ \ '__| __| |/ _ \| '_ \/ __|
+%   / ____ \\__ \__ \  __/ |  | |_| | (_) | | | \__ \
+%  /_/    \_\___/___/\___|_|   \__|_|\___/|_| |_|___/
+%
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Assertions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 2
+
+close all;
+fprintf(1,'Figure: 2XXXXXX: TEST cases\n');
+
+%% TEST case: A square, small cut, only the vertices field
+figNum = 20001;
+titleString = sprintf('TEST case: A square, small cut, only the vertices field');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+test_polytope.vertices = [0 0; 1 0; 1 1; 0 1; 0 0]*5;
+test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope);
+
+[shrunk_polytopes, cut_distance, vertexSkeleton] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.1);
+
+% Every edge moved in by 0.1 (the same result as the full version's TEST
+% case 20001)
+assert(isscalar(shrunk_polytopes));
+assert(max(abs(shrunk_polytopes.vertices - [0.1 0.1; 4.9 0.1; 4.9 4.9; 0.1 4.9; 0.1 0.1]),[],'all') < 1E-10);
+
+% The fast variant fills only the vertices field
+assert(isequal(fieldnames(shrunk_polytopes),{'vertices'}));
+
+% The skeleton given back is the one the full version gives back
+[~, full_cut_distance, full_vertexSkeleton] = fcn_VSkel_polytopeShrinkFromEdges(test_polytope, 0.1, -1);
+assert(isequal(cut_distance, full_cut_distance));
+assert(length(vertexSkeleton)==length(full_vertexSkeleton));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A triangle with too big a cut leaves nothing
+% The triangle collapses to a point at a cut of about 0.293; a cut of 2 is
+% past that, so nothing is left: a 0-by-0 structure array with the field
+% vertices (the function's header).
+figNum = 20002;
+titleString = sprintf('TEST case: A triangle with too big a cut leaves nothing');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+test_polytope.vertices = [0 0; 1 1; 0 1; 0 0];
+test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope);
+
+shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 2);
+
+assert(isstruct(shrunk_polytopes));
+assert(isempty(shrunk_polytopes));
+assert(isequal(fieldnames(shrunk_polytopes),{'vertices'}));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A non-convex H shape splits into two pieces
+% This "H" shape has two notches that meet at a cut of about 0.24, so the
+% shape splits into a left and a right piece (the full version's BUG case
+% 90001).
+figNum = 20003;
+titleString = sprintf('TEST case: A non-convex H shape splits into two pieces');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+vertices = [5 4; 6 0; 10 0; 10 10; 6 10; 5 6; 4 10; 0 10; 0 0; 4 0; 5 4];
+test_polytope = struct('vertices',vertices);
+test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope, 1);
+
+shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.5);
+assert(length(shrunk_polytopes)==2);
+
+% Hand check of the left piece: its outer edges moved in by 0.5, and its
+% right tip at y = 5 lies on the notch edge from (4,0) to (5,4), x = 4 + y/4,
+% moved left by 0.5 along that edge's normal: x = 5.25 - 0.5*sqrt(17)/4.
+meanX = arrayfun(@(onePiece) mean(onePiece.vertices(:,1)), shrunk_polytopes);
+leftPiece = shrunk_polytopes(meanX < 5);
+assert(isscalar(leftPiece)); % exactly one piece lies left of x = 5
+assert(abs(min(leftPiece.vertices(:,1)) - 0.5) < 1E-8);
+assert(abs(min(leftPiece.vertices(:,2)) - 0.5) < 1E-8);
+assert(abs(max(leftPiece.vertices(:,2)) - 9.5) < 1E-8);
+tipX = 5.25 - 0.5*sqrt(17)/4;
+assert(any(all(abs(leftPiece.vertices - [tipX 5]) < 1E-4, 2)));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: flag_keepCollapsed keeps the collapse points
+% By default, a cut past the end of the skeleton returns nothing; with
+% flag_keepCollapsed = 1 the pieces are kept as the points they collapsed
+% to (the full version's BUG case 90002).
+figNum = 20004;
+titleString = sprintf('TEST case: flag_keepCollapsed keeps the collapse points');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+test_polytope.vertices = [0 0; 1 0; 1 1; 0 1; 0 0]*5;
+test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope);
+
+% Default: nothing left
+shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 2.6, [], [], 0, -1);
+assert(isempty(shrunk_polytopes));
+
+% With the flag: the center point, as a 2-row matrix
+shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 2.6, [], [], 1, -1);
+assert(isscalar(shrunk_polytopes));
+assert(isequal(size(shrunk_polytopes(1).vertices),[2 2]));
+assert(max(abs(shrunk_polytopes(1).vertices - [2.5 2.5; 2.5 2.5]),[],'all') < 1E-8);
+
+% The H shape, past its end: two points, one per piece
+vertices = [5 4; 6 0; 10 0; 10 10; 6 10; 5 6; 4 10; 0 10; 0 0; 4 0; 5 4];
+test_polytope = struct('vertices',vertices);
+test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope, 1);
+shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 9, [], [], 1, -1);
+assert(length(shrunk_polytopes)==2);
+assert(all(arrayfun(@(onePiece) size(onePiece.vertices,1), shrunk_polytopes)==2));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Reusing the skeleton gives the same vertices
+figNum = 20005;
+titleString = sprintf('TEST case: Reusing the skeleton gives the same vertices');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+vertices = [5 4; 6 0; 10 0; 10 10; 6 10; 5 6; 4 10; 0 10; 0 0; 4 0; 5 4];
+test_polytope = struct('vertices',vertices);
+test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope, 1);
+
+% Without the skeleton: it is calculated inside
+[shrunk_polytopes, cut_distance, vertexSkeleton] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 1.5);
+
+% With the skeleton given back by the first call
+[shrunk_again, cut_distance_again] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 1.5, cut_distance, vertexSkeleton);
+
+assert(isequal(cut_distance_again, cut_distance));
+assert(length(shrunk_again)==length(shrunk_polytopes));
+for ith_piece = 1:length(shrunk_polytopes)
+    assert(isequal(shrunk_again(ith_piece).vertices, shrunk_polytopes(ith_piece).vertices));
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+
+%% Fast Mode Tests
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ______        _     __  __           _        _______        _
+% |  ____|      | |   |  \/  |         | |      |__   __|      | |
+% | |__ __ _ ___| |_  | \  / | ___   __| | ___     | | ___  ___| |_ ___
+% |  __/ _` / __| __| | |\/| |/ _ \ / _` |/ _ \    | |/ _ \/ __| __/ __|
+% | | | (_| \__ \ |_  | |  | | (_) | (_| |  __/    | |  __/\__ \ |_\__ \
+% |_|  \__,_|___/\__| |_|  |_|\___/ \__,_|\___|    |_|\___||___/\__|___/
+%
+%
+% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Fast%20Mode%20Tests
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 8
+
+close all;
+fprintf(1,'Figure: 8XXXXXX: FAST mode cases\n');
+
+%% Basic example - NO FIGURE
+figNum = 80001;
+fprintf(1,'Figure: %.0f: FAST mode, empty figNum\n',figNum);
+figure(figNum); close(figNum);
+
+test_polytope.vertices = [0 0; 1 0; 1 1; 0 1; 0 0]*5;
+test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope);
+
+shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.1, []);
+
+assert(max(abs(shrunk_polytopes.vertices - [0.1 0.1; 4.9 0.1; 4.9 4.9; 0.1 4.9; 0.1 0.1]),[],'all') < 1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% Basic fast mode - NO FIGURE, FAST MODE
+figNum = 80002;
+fprintf(1,'Figure: %.0f: FAST mode, figNum=-1\n',figNum);
+figure(figNum); close(figNum);
+
+test_polytope.vertices = [0 0; 1 0; 1 1; 0 1; 0 0]*5;
+test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope);
+
+shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.1, -1);
+
+assert(max(abs(shrunk_polytopes.vertices - [0.1 0.1; 4.9 0.1; 4.9 4.9; 0.1 4.9; 0.1 0.1]),[],'all') < 1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% Compare speeds of the full version and this fast variant
+% Both reuse the skeleton, so only the shrinking itself is timed
+figNum = 80003;
+fprintf(1,'Figure: %.0f: FAST mode comparisons\n',figNum);
+figure(figNum);
+close(figNum);
+
+Niterations = 100;
+vertices = [5 4; 6 0; 10 0; 10 10; 6 10; 5 6; 4 10; 0 10; 0 0; 4 0; 5 4];
+test_polytope = struct('vertices',vertices);
+test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope, 1);
+[~, cut_distance, vertexSkeleton] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.5);
+
+% The full version, fast mode, reusing the skeleton
+tic;
+for ith_test = 1:Niterations
+    fcn_VSkel_polytopeShrinkFromEdges(test_polytope, 0.5, cut_distance, vertexSkeleton, -1);
+end
+slow_method = toc;
+
+% This fast variant, reusing the skeleton
+tic;
+for ith_test = 1:Niterations
+    fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.5, cut_distance, vertexSkeleton, -1);
+end
+fast_method = toc;
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+% Plot results as bar chart
+figure(373737);
+clf;
+hold on;
+barLabels = {'Full version (fig_num=-1)','Fast variant'};
+X = categorical(barLabels);
+X = reordercats(X,barLabels); % Forces bars to appear in this exact order, not alphabetized
+Y = [slow_method fast_method]*1000/Niterations;
+bar(X,Y)
+ylabel('Execution time (Milliseconds)')
+fprintf(1,'Average time per call (ms): full version %.3f, fast variant %.3f\n',Y(1),Y(2));
+
+
+%% BUG cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ____  _    _  _____
+% |  _ \| |  | |/ ____|
+% | |_) | |  | | |  __    ___ __ _ ___  ___  ___
+% |  _ <| |  | | | |_ |  / __/ _` / __|/ _ \/ __|
+% | |_) | |__| | |__| | | (_| (_| \__ \  __/\__ \
+% |____/ \____/ \_____|  \___\__,_|___/\___||___/
+%
+% See: http://patorjk.com/software/taag/#p=display&v=0&f=Big&t=BUG%20cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% All bug case figures start with the number 9
+
+% close all;
+
+%% BUG
+% (none yet)
+
+%% Fail conditions
+if 1==0
+
+    %% Fails because edge_cut is negative
+    fcn_VSkel_polytopeShrinkFromEdges_fast(struct('vertices',[0 0; 1 0; 1 1; 0 1; 0 0]), -1);
+
+    %% Fails because the polytope has no vertices field
+    fcn_VSkel_polytopeShrinkFromEdges_fast(struct('points',[0 0; 1 0; 1 1; 0 1; 0 0]), 0.1);
+
+end
+
+
+%% Functions follow
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   ______                _   _
+%  |  ____|              | | (_)
+%  | |__ _   _ _ __   ___| |_ _  ___  _ __  ___
+%  |  __| | | | '_ \ / __| __| |/ _ \| '_ \/ __|
+%  | |  | |_| | | | | (__| |_| | (_) | | | \__ \
+%  |_|  |_|\__,_|_|_| |_|\___|\__|_|\___/|_| |_|___/
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
