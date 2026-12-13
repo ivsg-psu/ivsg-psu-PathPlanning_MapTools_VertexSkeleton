@@ -117,3 +117,16 @@ Affects: W010 (test-shape helper), every test script.
 "Q027 - Yes, it looks right. Go on the others please." The sample `script_test_fcn_VSkel_polytopeCentroidAndArea.m` (commit bba0152) is the pattern for the other 16 test scripts.  ← Q027
 Why: Sean's review of the sample.
 Affects: W003, every `Functions/script_test_fcn_VSkel_*.m`.
+
+## D020 · 2026-12-13 12:06 ET · Sean Brennan
+Before sharing the repo with a newer student (Sean, 12:01: "Sean is trying to share this repo in more or less completely cleaned up form back to one of his team members. The member is a newer student who may have some struggles doing these cleanups himself. And so the goal here is to make sure that the repo is as tight as we can get it before that share."), by click:
+- Q028 A: Claude builds the holes design (W010) now, before the share.
+- Q029 A: the README (W002) is written now in four sections (convex, non-convex, holes, clean-up), holes and clean-up marked as planned until built; the Laps files in Images/ listed for Sean to remove.
+- Q030 B: all `fcn_VSkel_*` functions move to Name=Value options (W006), old positional calls still working.
+- Q031 A: the demo (W007) is rewritten to the template's demo rules, with the new animation function.
+- Q032 A: all W009 small faults fixed now, each with a test case.
+- Q033 A: W012 and W005 stay Someday items and are named in a short "Future work" section of the README.
+- Q034 B: Claude pushes the newest branch now as a backup, again when the cleanup is done; the merge request comes at the end.
+- Q035 A: order W009, W006, W010 (test-shape helper first), W007, W002 last; each item a commit, the full suite after each; hold at 95% weekly usage (L001).  ← Q028-Q035
+Why: Sean's choices (Q030 B over the recommended A; the rest recommended or Sean's first option).
+Affects: W002, W005, W006, W007, W009, W010, W012.
