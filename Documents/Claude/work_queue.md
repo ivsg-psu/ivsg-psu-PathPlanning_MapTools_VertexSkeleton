@@ -4,13 +4,12 @@ Next IDs: Q039 · S001 · W015 · D023 · T003 · B024 · L002 · R001
 
 ## Now
 *What Claude is actively doing; at most two items, each with what "done" looks like.*
-- Cleanup before Sean shares the repo with a student (D020), in this order: ~~W009~~ → ~~W006~~ → ~~W010~~ → ~~W007~~ → W002 (README last); each a commit with the full suite passing; hold at 99% weekly usage today (L001); push after each item, merge request at the end (Q034 B).
+- Cleanup before Sean shares the repo with a student (D020), in this order: ~~W009~~ → ~~W006~~ → ~~W010~~ → ~~W007~~ → ~~W002~~ (all done 2026-12-13 14:21); left: the merge request (Q034 B), T003; each a commit with the full suite passing; hold at 99% weekly usage today (L001); push after each item, merge request at the end (Q034 B).
 
 ## Priorities
 *W- and T-items, highest first, grouped High / Medium / Low / Someday. Open items only, redrawn after each finished item; a finished item moves to "Finished" below, newest first (`- [x] W031 Title (commit, date)`), never dropped. Format: `- [ ] W### (<tag>) Title — done when: … — links: Q/D/B IDs`, the tag saying who the item needs (Kit W072): **Blocked** (the item ends with why and on whom), **<User> heavy** (much interaction), **<User> light** (a few questions), **Unattended** (can run while the user is away); `<User>` is the user's first name (`Sean light`). Tags never reorder the list.*
 ### High
 ### Medium
-- [ ] W002 (Sean light) Correct README.md's content for VertexSkeleton (it describes BreakDataIntoLaps), keeping its layout and voice (KIT-D050); list the Laps files in Images/ and Releases/ for Sean to remove. Its explanation of the code in four sections (Sean, D017): shrinking convex polytopes; non-convex polytopes; polytopes with holes; the clean-up of wrong inputs into one of those three, exposing the choices of the W010 design — done when: README describes the fcn_VSkel_* functions in those sections and Sean has the removal list — links: Q002, D003, D017, W010 design section 8 step 6
 ### Low
 - [ ] W014 (Unattended) The outside checks of the holes design not yet built (design section 5 items 1-2: image erosion and round-corner `polybuffer`) and the code coverage report (section 8 step 2); the mitered `polybuffer` check already covers every helper shape — done when: TEST cases for both checks and one coverage report, with any unreached code given a case or noted as dead — links: D017, D018, W010
 ### Someday
@@ -28,6 +27,7 @@ Next IDs: Q039 · S001 · W015 · D023 · T003 · B024 · L002 · R001
 
 ### Sean's own tasks
 - Delete the root copy of `script_test_fcn_VSkel_all_stdout.txt` (D004).
+- Remove the BreakDataIntoLaps images from `Images/` (W002; no longer used by the README): `Laps_MainImage.jpg`, `RaceTrack.jpg`, `fcn_Laps_breakDataIntoLapIndices.png`, `fcn_Laps_breakDataIntoLaps.png`, `fcn_Laps_fillSampleLaps.png`, `fcn_Laps_findPointZoneStartStopAndMinimum.png`, `fcn_Laps_findSegmentZoneStartStop.png`, `fcn_Laps_plotLapsXY.png`, `fcn_Laps_plotZoneDefinition.png`, `linesegment_zone_definition.png`, `point_zone_definition.png`. Unsure, Sean decides: `OneIntersectionOneMergeAtSamePoint.png`, `TwoIntersectionOneMergeOutsideOfIntersections.png` (hand sketches of a shape with numbered corners meeting; they may belong to this repo).
 
 ## Blocked
 - 
@@ -132,7 +132,8 @@ Next IDs: Q039 · S001 · W015 · D023 · T003 · B024 · L002 · R001
 - L001 (Sean, 2026-12-13 11:34) "For the runs, please keep an eye out on the weekly usage. I think we'll be okay, but if the usage gets beyond 95%, please hold. This is the main repo doing work, but there's one other agent that's also active, but should be lightly so. They also have same instruction about holding at 95% for week quota" → proposed layer: global (check the weekly limit with the usage tool before and during large or parallel runs; hold at 95%). Changed by Sean 2026-12-13 12:39 for today: "Since this is the only item for Sean today, go ahead and put the hold limit at 99 percent instead of 95 percent, for the usage."
 
 ## Done (last two weeks)
-- [x] W007 Demo `script_demo_VSkel_shrinkFromEdges` rewritten to the template's demo rules: one narrating figure, goal, setup, steps, summary, 2.5 s per step, nothing printed; the showcase floor plan and the ring (a hole); its old checks were already in the shrink test script (2026-12-13 14:25; T003 for Sean to judge)
+- [x] W002 README rewritten for VertexSkeleton in the IVSG layout: about, installation, directories, dependencies, "How the shrinking works" in four sections (convex, non-convex, holes, clean-up) each with an animated GIF made by the library (`Images/VSkel_*.gif`), the functions by group, usage with a worked example (run as written: it works), Future work (D017, D020); the Laps images listed for Sean to remove (2026-12-13 14:21)
+- [x] W007 Demo `script_demo_VSkel_shrinkFromEdges` rewritten to the template's demo rules: one narrating figure, goal, setup, steps, summary, 2.5 s per step, nothing printed; the showcase floor plan and the ring (a hole); its old checks were already in the shrink test script (2026-12-13 14:08; T003 for Sean to judge)
 - [x] W010 Vertex skeletons of 2D shapes with holes: output `Vertices`+`Faces` with converters, the test-shape helper (58 shapes), holes joined and split in the merge, pieces with holes in the skeleton, the clean-up `fcn_VSkel_polytopeCleanLoops` (D015, D016, D021), holes drawn and kept by readers; B021-B023 fixed. Full suite 511 sections pass / 0 fail / 0 warnings (branch `claude/2026-12-13-VertexSkeleton-W010-holes`, 2026-12-13 13:42); outside checks left as W014
 - [x] W013 Fast mode in the three plotting functions plots into the current figure; plotPolytopes returns its figure for an axes handle (2026-12-13 13:00, commit 8111fa2)
 - [x] W006 All 18 `fcn_VSkel_*` functions take Name=Value options (`FigNum` last) and still accept the old positional calls; each test script checks both forms give the same results and that an input given both ways is an error; fast-mode cost at most 1.83x on the smallest function (microseconds), about equal elsewhere. Full suite 398 sections pass / 0 fail / 0 warnings, demo runs (branch `claude/2026-12-13-VertexSkeleton-W006-nameValue`, 2026-12-13 12:38; D020)
