@@ -49,8 +49,10 @@ Search for this, and you will find!
         <li><a href="#2-non-convex-polytopes">2. Non-convex polytopes</a></li>
         <li><a href="#3-polytopes-with-holes">3. Polytopes with holes</a></li>
         <li><a href="#4-cleaning-up-the-input">4. Cleaning up the input</a></li>
+        <li><a href="#5-the-weighted-straight-skeleton-prototype">5. The weighted straight skeleton (prototype)</a></li>
       </ul>
     </li>
+    <li><a href="#background-and-literature">Background and Literature</a></li>
     <li><a href="#functions">Functions</a></li>
     <li><a href="#usage">Usage</a>
       <ul>
@@ -181,6 +183,64 @@ A warning can be turned off by its identifier, for example `warning('off','VSkel
   <figcaption>A hole that cuts into the outline becomes a notch; a hole inside stays a hole.</figcaption>
 </pre>
 
+### 5. The weighted straight skeleton (prototype)
+
+So far every wall moves inward at the same speed. In the **weighted straight skeleton**, wall i moves at its own speed wᵢ: after a "time" t it has moved wᵢ·t. A wall that is dangerous for a robot (a drop-off, a hot oven, a busy aisle) gets a larger weight, so the shrunk shape, and its middle line, keep further away from it.
+
+The change to the mathematics is small, because every step of the skeleton is a set of linear equations:
+* **An event** is three walls meeting. With each wall's inward unit normal **n**ᵢ and a point **p**ᵢ on it, the meeting point **c** and time t solve, one row per wall,
+  `[nᵢ  −wᵢ] [c; t] = nᵢ·pᵢ`.
+  With all weights 1 this is exactly what `fcn_VSkel_polytopeFindEnclosedSpheres` solves (`A = [normals -ones(3,1)]`); weights only replace the column of −1s by −wᵢ.
+* **A corner's velocity d**, between walls a and b, solves `[nₐ; n_b] d = [wₐ; w_b]` (with all weights 1, the right-hand side is [1; 1]).
+
+<pre align="center">
+  <img src="./Images/VSkel_weighted_rectangle.png" alt="unweighted and weighted skeletons of a rectangle" width="720" height="272">
+  <figcaption>A 10 x 5 rectangle. Left: all walls weight 1, the middle line at height 2.5. Right: the bottom wall (red) has weight 3, so its corners move along (±1, 3), the rectangle squeezes to a line at t = 1.25, and the middle line sits at height 3.75: three times as far from the dangerous wall as from the top.</figcaption>
+</pre>
+
+<pre align="center">
+  <img src="./Images/VSkel_weighted_rectangle.gif" alt="a weighted rectangle shrinking" width="480" height="360">
+  <figcaption>The weighted rectangle shrinking (the title's "cut distance" is the time t; wall i has moved wᵢ·t).</figcaption>
+</pre>
+
+Status: a prototype for convex shapes, outside the library (in the developer's scratch area), checked two ways: with all weights 1 it gives the library's events exactly, and its shrunk shapes match a weighted erosion of a pixel image (a pixel is kept at time t if it is at least wᵢ·t inside every wall i) to within the pixel size. Bringing it into the library, for non-convex shapes and holes, is future work. Be aware of what the literature (below) found: with unequal weights, the skeleton of a non-convex shape may have cycles and crossings, and its events need more care.
+
+<a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
+
+***
+
+<!-- LITERATURE -->
+## Background and Literature
+
+The vertex skeleton in this library is what the literature calls the **straight skeleton**: the trace of a polygon's corners as its edges move inward at the same speed, each staying parallel to itself. The papers below are the main steps in its history, with what each one added. The links lead to the paper or to its publisher's record.
+
+**The medial axis: where the idea comes from**
+1. **Blum, H. (1967). "A transformation for extracting new descriptors of shape."** In *Models for the Perception of Speech and Visual Form*, MIT Press, pp. 362–380. Introduced the medial axis, the points with more than one closest point on a shape's boundary, through a "grassfire" picture: a fire lit along the boundary burns inward at the same speed everywhere, and the medial axis is where the fronts meet. With the distance at each point it describes the shape completely. This is the idea that shrinking from the walls reveals a shape's middle. ([background](https://en.wikipedia.org/wiki/Medial_axis))
+2. **Lee, D. T. (1982). "Medial axis transformation of a planar shape."** *IEEE Trans. Pattern Analysis and Machine Intelligence* 4(4), 363–369. Gave an O(n log n) algorithm for the medial axis of a polygon with n edges, through its Voronoi diagram. Near an inward (reflex) corner the medial axis is made of parabolic arcs, which is one reason the straight skeleton (all straight lines) is easier to compute with. ([record](https://doi.org/10.1109/TPAMI.1982.4767267))
+3. **Ó'Dúnlaing, C., and Yap, C. K. (1985). "A 'retraction' method for planning the motion of a disc."** *Journal of Algorithms* 6(1), 104–111. Planned the motion of a disc-shaped robot among polygonal obstacles by moving it onto the Voronoi diagram, the paths furthest from the obstacles, in O(n log n) time. It is the classic link between "middle-most paths" and robot path planning: such paths are safe, though not the shortest. ([record](https://doi.org/10.1016/0196-6774(85)90021-5))
+
+**The straight skeleton**
+
+4. **Aichholzer, O., Aurenhammer, F., Alberts, D., and Gärtner, B. (1995). "A novel type of skeleton for polygons."** *Journal of Universal Computer Science* 1(12), 752–761. Introduced the straight skeleton: pieces of angle bisectors that split a polygon's inside into one region per edge, like a tree. For a convex polygon it equals the medial axis; for a non-convex one it has only straight segments. It also gave the first application, the roof over a building's walls. ([paper](https://www.jucs.org/jucs_1_12/a_novel_type_of.html))
+5. **Aichholzer, O., and Aurenhammer, F. (1996). "Straight skeletons for general polygonal figures in the plane."** *COCOON 1996*, Lecture Notes in Computer Science 1090, pp. 117–126. Extended the straight skeleton from simple polygons to general planar straight-line figures, which covers holes and line segments inside a shape, with an O(n³ log n) algorithm. Applications include terrain from a river map and roofs. ([record](https://doi.org/10.1007/3-540-61332-3_144))
+6. **Felkel, P., and Obdržálek, Š. (1998). "Straight skeleton implementation."** *Spring Conference on Computer Graphics*, pp. 210–218. One of the first practical, event-driven algorithms: the wavefront is advanced from one edge event or split event to the next, as this library does. Later work showed the algorithm has flaws in some cases, but it was the basis of the widely used CGAL code (item 12), much changed to make it work correctly. ([paper](https://www.sthu.org/misc/SKRW14/papers/Felkel_1998_StraightSkeletonImplementation.pdf))
+7. **Eppstein, D., and Erickson, J. (1999). "Raising roofs, crashing cycles, and playing pool: applications of a data structure for finding pairwise interactions."** *Discrete & Computational Geometry* 22(4), 569–592. The first sub-quadratic algorithm, O(n^(8/5+ε)), built on a data structure for finding the next of many pairwise events. It also stated that the same algorithm builds **weighted** straight skeletons, where edges move at different constant speeds: the first appearance of the weighted form. ([record](https://doi.org/10.1007/PL00009479))
+8. **Cheng, S.-W., and Vigneron, A. (2007). "Motorcycle graphs and straight skeletons."** *Algorithmica* 47, 159–182. Showed that the hard part of the straight skeleton, where the reflex corners go, is a "motorcycle graph" (points moving in straight lines and stopping where they hit another's track), and used it for an O(n√n log² n) expected-time algorithm. Later work (Cheng, Mencel and Vigneron, "A faster algorithm for computing straight skeletons", 2014) made the reduction faster and deterministic. ([record](https://doi.org/10.1007/s00453-006-1229-7))
+9. **Huber, S., and Held, M. (2012). "A fast straight-skeleton algorithm based on generalized motorcycle graphs."** *International Journal of Computational Geometry & Applications*. Turned the motorcycle-graph idea into a robust, fast implementation (the code "Bone") for industrial-size inputs, much faster and leaner in memory than earlier codes. A good source on the practical difficulties (degenerate cases, rounding) that this library also meets. ([paper](https://www.sthu.org/research/publications/files/HuHe12.pdf))
+10. **Barequet, G., Eppstein, D., Goodrich, M. T., and Vaxman, A. (2008). "Straight skeletons of three-dimensional polyhedra."** *ESA 2008*, Lecture Notes in Computer Science 5193, pp. 148–160. Took the straight skeleton to 3D: showed that defining it for general polyhedra is ambiguous and proposed a consistent rule, showed its size can grow faster than quadratically, and gave algorithms for voxel-based and axis-parallel polyhedra. The starting point for this library's planned 3D work. ([record](https://doi.org/10.1007/978-3-540-87744-8_13))
+11. **Palfrader, P., and Held, M. (2015). "Computing mitered offset curves based on straight skeletons."** *Computer-Aided Design and Applications* 12(4), 414–424. Showed how to get mitered offsets (the shrunk shape at any distance, with sharp corners, as this library's `fcn_VSkel_polytopeShrinkFromEdges` returns) directly from a straight skeleton, which is the same "find once, cut anywhere" idea used here.
+12. **CGAL: "2D Straight Skeleton and Polygon Offsetting"** (Cacciola, F., with Loriot, S., and Rouxel-Labbé, M., in recent versions). The open-source C++ library most used in practice for straight skeletons of polygons with holes, and for inward and outward offsets; recent versions support positive weights per edge (a larger weight moves that edge's front faster). Useful as an outside reference to check results against. ([documentation](https://doc.cgal.org/6.1/Straight_skeleton_2/index.html))
+
+**The weighted straight skeleton**
+
+13. **Biedl, T., Held, M., Huber, S., Kaaser, D., and Palfrader, P. (2015). "Weighted straight skeletons in the plane."** *Computational Geometry: Theory and Applications* 48(2), 120–133. The main study of the weighted form: it showed that with unequal weights the skeleton of a simple polygon may contain cycles and crossings (unlike the unweighted tree), and gave conditions on the weights or the polygon under which it stays a planar tree. Essential reading before extending this library's weighted prototype to non-convex shapes. ([open access](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4235777/))
+14. **Biedl, T., Held, M., Huber, S., Kaaser, D., and Palfrader, P. (2015). "A simple algorithm for computing positively weighted straight skeletons of monotone polygons."** *Information Processing Letters* 115(2), 243–247. A simple O(n log n) algorithm for positive weights when the polygon is monotone, far below the general bound of item 7. ([open access](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4308025/))
+15. **Kelly, T., and Wonka, P. (2011). "Interactive architectural modeling with procedural extrusions."** *ACM Transactions on Graphics* 30(2). Used weighted straight skeletons (a different slope per wall) to model realistic roofs, dormers and overhangs; Kelly's later thesis introduced a "mixed weighted straight skeleton". An example of weights used to shape the result on purpose, as a robot planner would use them to avoid dangerous walls. ([paper](https://eprints.gla.ac.uk/48707/1/48707.pdf))
+16. **Eder, G., and Held, M. (2018). "Computing positively weighted straight skeletons of simple polygons based on a bisector arrangement."** *Information Processing Letters* 132, 28–32. An algorithm for positively weighted straight skeletons of general simple polygons, building the skeleton from the arrangement of the weighted bisectors. ([record](https://doi.org/10.1016/j.ipl.2017.12.001))
+17. **Held, M., and Palfrader, P. (2016). Additively weighted straight skeletons** (arXiv 1604.03362). Studies skeletons where edges start their motion with an offset (additive weights) as well as at different speeds, with roofs of buildings as the application; it also surveys the earlier weighted work. ([preprint](https://arxiv.org/abs/1604.03362))
+
+*How this list was made: each reference was checked against its publication record (publisher, DOI or an author's page) on 2026-12-13; the one-line summaries come from the papers' abstracts and from how later papers describe them, not from a full reading of every paper.*
+
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
 
 ***
@@ -267,6 +327,7 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
 
 * **Faster clean-up:** MATLAB's `polyshape`, used by the clean-up when a hole is not wholly inside, is slow; a hand-coded replacement is planned.
 * **More outside checks:** comparing the skeleton against image erosion and against `polybuffer` with round corners, and a code coverage report to find code no test reaches.
+* **Weighted walls in the library:** bring the weighted straight skeleton prototype (section 5) into the library for non-convex shapes and holes, mindful of the cycles and crossings found by Biedl et al. (Background, item 13).
 * **3D and higher dimensions:** the output form (`Vertices` + `Faces`) is chosen so that the same fields carry over to polyhedra; this work starts once 2D is complete, possibly in a separate repository.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>

@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton   (updated 2026-12-13)
-Next IDs: Q039 · S001 · W015 · D023 · T003 · B024 · L002 · R001
+Next IDs: Q039 · S001 · W017 · D024 · T003 · B024 · L002 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -9,6 +9,8 @@ Next IDs: Q039 · S001 · W015 · D023 · T003 · B024 · L002 · R001
 ## Priorities
 *W- and T-items, highest first, grouped High / Medium / Low / Someday. Open items only, redrawn after each finished item; a finished item moves to "Finished" below, newest first (`- [x] W031 Title (commit, date)`), never dropped. Format: `- [ ] W### (<tag>) Title — done when: … — links: Q/D/B IDs`, the tag saying who the item needs (Kit W072): **Blocked** (the item ends with why and on whom), **<User> heavy** (much interaction), **<User> light** (a few questions), **Unattended** (can run while the user is away); `<User>` is the user's first name (`Sean light`). Tags never reorder the list.*
 ### High
+- [ ] W015 (Sean light) Weighted straight skeleton: each wall moves at its own speed. Prototype for convex shapes done in scratch (`Project_VertexSkeleton\scratch\claudeRun_weightedW015.m`; rectangle with a dangerous wall; checked against the library and a weighted pixel erosion); README sections "5. The weighted straight skeleton" and "Background and Literature" (17 checked references) added. Next: a standalone library function, tested on non-convex shapes — done when: function and test script pass, unweighted results equal the library's, weighted results pass the exact checks — links: D023
+- [ ] W016 (Sean light) Skeleton pruning tool: remove dead-end branches of the vertex skeleton, leaving the middle corridor (the warehouse's walkway) — done when: a function with a test script, and the walkway picture for Sean — links: D023
 ### Medium
 ### Low
 - [ ] W014 (Unattended) The outside checks of the holes design not yet built (design section 5 items 1-2: image erosion and round-corner `polybuffer`) and the code coverage report (section 8 step 2); the mitered `polybuffer` check already covers every helper shape — done when: TEST cases for both checks and one coverage report, with any unreached code given a case or noted as dead — links: D017, D018, W010
