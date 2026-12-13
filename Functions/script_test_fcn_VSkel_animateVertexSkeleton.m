@@ -1,0 +1,388 @@
+% script_test_fcn_VSkel_animateVertexSkeleton.m
+% tests fcn_VSkel_animateVertexSkeleton.m
+%
+% IVSG template: test script v1.2 (2026-12-12)
+
+% REVISION HISTORY:
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - first write of the code (VertexSkeleton W011, D014)
+
+% TO-DO:
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
+% - (fill in items here)
+
+
+%% Set up the workspace
+close all
+
+%% Code demos start here
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%   _____                              ____   __    _____          _
+%  |  __ \                            / __ \ / _|  / ____|        | |
+%  | |  | | ___ _ __ ___   ___  ___  | |  | | |_  | |     ___   __| | ___
+%  | |  | |/ _ \ '_ ` _ \ / _ \/ __| | |  | |  _| | |    / _ \ / _` |/ _ \
+%  | |__| |  __/ | | | | | (_) \__ \ | |__| | |   | |___| (_) | (_| |  __/
+%  |_____/ \___|_| |_| |_|\___/|___/  \____/|_|    \_____\___/ \__,_|\___|
+%
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Demos%20Of%20Code
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 1
+%
+% Each DEMO case is written to be copied: the call is on its own line,
+% exactly as a person would type it, with a comment explaining each input.
+% Anything only the test needs is marked "For automatic testing only".
+% Checks that need captured output (evalc) or hidden setup go in the TEST
+% cases below, never here.
+
+close all;
+fprintf(1,'Figure: 1XXXXXX: DEMO cases\n');
+
+%% DEMO case: Two rooms joined by a neck
+figNum = 10001;
+titleString = sprintf('DEMO case: Two rooms joined by a neck');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The shape: its corners in order, counter-clockwise, with the first corner
+% repeated at the end. The neck closes first, then each room shrinks to a
+% point.
+vertices = [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0];
+
+% Find its vertex skeleton (-1: fast mode, no plot)
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, -1);
+
+% For automatic testing only: save the GIF in a temporary folder
+gifFile = fullfile(tempdir,'VSkel_demo_twoRooms.gif');
+
+% The call, exactly as you would type it:
+%   cut_distance   - where the skeleton changes, found above
+%   vertexSkeleton - the skeleton, found above
+%   GifFile        - the file to save the animation in
+%   FigNum         - the figure to draw the frames in (omit it to draw them hidden)
+[frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile=gifFile, FigNum=figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% For automatic testing only: check the results
+% Check variable types and sizes
+assert(isnumeric(frameCuts));
+assert(isnumeric(frameDelays));
+assert(isequal(size(frameCuts),size(frameDelays)));
+
+% Check variable values: about 10 s in all, from cut 0 to the last cut
+assert(abs(sum(frameDelays)-10)<1E-10);
+assert(frameCuts(1)==0);
+assert(abs(frameCuts(end)-cut_distance(end))<1E-10);
+
+% The GIF has one image per frame
+assert(isfile(gifFile));
+gifInfo = imfinfo(gifFile);
+assert(length(gifInfo)==length(frameCuts));
+
+% Make sure plot opened up: this case's figure has axes in it. (Do not
+% check gcf: in hidden runs MATLAB can make an earlier figure current.)
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% DEMO case: A shape that never splits, without the skeleton lines
+figNum = 10002;
+titleString = sprintf('DEMO case: A shape that never splits, without the skeleton lines');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The shape: a convex six-sided shape, first corner repeated at the end
+vertices = [0 0; 10 0; 5 15; 4 17; 1 13; 0 5; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, -1);
+
+% For automatic testing only: save the GIF in a temporary folder
+gifFile = fullfile(tempdir,'VSkel_demo_sixSides.gif');
+
+% The call, exactly as you would type it:
+%   cut_distance, vertexSkeleton - the skeleton, found above
+%   GifFile      - the file to save the animation in
+%   ShowSkeleton - false leaves out the paths of the vertices
+%   FigNum       - the figure to draw the frames in
+[frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile=gifFile, ShowSkeleton=false, FigNum=figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% For automatic testing only: check the results
+assert(abs(sum(frameDelays)-10)<1E-10);
+assert(length(imfinfo(gifFile))==length(frameCuts));
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+
+%% Check assertions for basic path operations and function testing
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                              _   _
+%      /\                     | | (_)
+%     /  \   ___ ___  ___ _ __| |_ _  ___  _ __  ___
+%    / /\ \ / __/ __|/ _ \ '__| __| |/ _ \| '_ \/ __|
+%   / ____ \\__ \__ \  __/ |  | |_| | (_) | | | \__ \
+%  /_/    \_\___/___/\___|_|   \__|_|\___/|_| |_|___/
+%
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Assertions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 2
+
+close all;
+fprintf(1,'Figure: 2XXXXXX: TEST cases\n');
+
+%% TEST case: Long pauses where the number of pieces changes
+figNum = 20001;
+titleString = sprintf('TEST case: Long pauses where the number of pieces changes');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Two rooms and a neck. Events, worked out by hand: at cut 0.5 the neck
+% closes (1 piece becomes 3: two rooms and the neck's line); at cut 2 the
+% rooms become points (3 pieces become 1); at cut 3 the line becomes a
+% point, the end.
+vertices = [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, -1);
+[frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FigNum=[]);
+
+assert(abs(frameDelays(abs(frameCuts-0.5)<1E-9)-1.5)<1E-10);
+assert(abs(frameDelays(abs(frameCuts-2)<1E-9)-1.5)<1E-10);
+assert(abs(frameDelays(end)-1)<1E-10); % the end hold
+assert(abs(frameCuts(end)-3)<1E-10);
+assert(abs(sum(frameDelays)-10)<1E-10);
+
+% Every other frame has the same, shorter, time
+otherDelays = frameDelays(abs(frameCuts-0.5)>1E-9 & abs(frameCuts-2)>1E-9);
+otherDelays = otherDelays(1:end-1);
+assert(max(otherDelays)-min(otherDelays)<1E-12);
+assert(otherDelays(1)<0.6);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Short pauses where only the number of branches changes
+figNum = 20002;
+titleString = sprintf('TEST case: Short pauses where only the number of branches changes');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% A convex shape stays one piece: 6 corners, then 5, 4, 3, then a point.
+% So 3 short pauses, and the end hold where it becomes a point.
+vertices = [0 0; 10 0; 5 15; 4 17; 1 13; 0 5; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, -1);
+assert(length(cut_distance)==5);
+[frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FigNum=[]);
+
+for ith_event = 2:4
+    assert(abs(frameDelays(abs(frameCuts-cut_distance(ith_event))<1E-9)-0.6)<1E-10);
+end
+assert(abs(frameDelays(end)-1)<1E-10);
+assert(abs(sum(frameDelays)-10)<1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: The timing options
+figNum = 20003;
+titleString = sprintf('TEST case: The timing options');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+vertices = [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, -1);
+[frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, ...
+    TotalSeconds=5, LongPause=0.5, EndHold=0.25, Nframes=20, FigNum=[]);
+
+% 21 steady steps 0.15 apart, from 0 to 3. The event at 3 is the last of
+% them; the events at 0.5 and 2 fall between steps and add 2 frames
+assert(length(frameCuts)==23);
+assert(abs(sum(frameDelays)-5)<1E-10);
+assert(abs(frameDelays(abs(frameCuts-2)<1E-9)-0.5)<1E-10);
+assert(abs(frameDelays(end)-0.25)<1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: The GIF keeps each frame's time
+figNum = 20004;
+titleString = sprintf('TEST case: The GIF keeps each frame''s time');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+vertices = [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, -1);
+gifFile = fullfile(tempdir,'VSkel_test_frameTimes.gif');
+[~, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile=gifFile, FigNum=[]);
+
+% A GIF stores each time in hundredths of a second
+gifInfo = imfinfo(gifFile);
+assert(max(abs([gifInfo.DelayTime]'/100 - frameDelays))<=0.005+1E-12);
+
+% The frames were drawn hidden: no figure is left open
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+assert(isempty(findall(groot,'Type','figure')));
+
+%% TEST case: A shape that splits in several places
+figNum = 20005;
+titleString = sprintf('TEST case: A shape that splits in several places');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% A comb with three teeth: the number of pieces changes at every event but
+% the last, so every pause but the last is a long one
+vertices = [0 0; 9 0; 9 5; 8 5; 8 2; 5 2; 5 5; 4 5; 4 2; 1 2; 1 5; 0 5; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, -1);
+[frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FigNum=[]);
+for ith_event = 2:length(cut_distance)-1
+    assert(abs(frameDelays(abs(frameCuts-cut_distance(ith_event))<1E-9)-1.5)<1E-10);
+end
+assert(abs(sum(frameDelays)-10)<1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+
+%% Fast Mode Tests
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ______        _     __  __           _        _______        _
+% |  ____|      | |   |  \/  |         | |      |__   __|      | |
+% | |__ __ _ ___| |_  | \  / | ___   __| | ___     | | ___  ___| |_ ___
+% |  __/ _` / __| __| | |\/| |/ _ \ / _` |/ _ \    | |/ _ \/ __| __/ __|
+% | | | (_| \__ \ |_  | |  | | (_) | (_| |  __/    | |  __/\__ \ |_\__ \
+% |_|  \__,_|___/\__| |_|  |_|\___/ \__,_|\___|    |_|\___||___/\__|___/
+%
+%
+% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Fast%20Mode%20Tests
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 8
+
+close all;
+fprintf(1,'Figure: 8XXXXXX: FAST mode cases\n');
+
+%% Basic example - NO FIGURE
+figNum = 80001;
+fprintf(1,'Figure: %.0f: FAST mode, empty figNum\n',figNum);
+figure(figNum); close(figNum);
+
+vertices = [0 0; 10 0; 10 5; 0 5; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, -1);
+[frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FigNum=[]);
+
+assert(abs(sum(frameDelays)-10)<1E-10);
+assert(abs(frameCuts(end)-cut_distance(end))<1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% Basic fast mode - NO FIGURE, FAST MODE
+figNum = 80002;
+fprintf(1,'Figure: %.0f: FAST mode, figNum=-1\n',figNum);
+figure(figNum); close(figNum);
+
+vertices = [0 0; 10 0; 10 5; 0 5; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, -1);
+[frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
+
+assert(abs(sum(frameDelays)-10)<1E-10);
+assert(abs(frameCuts(end)-cut_distance(end))<1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% Compare speeds of normal mode and fast mode
+figNum = 80003;
+fprintf(1,'Figure: %.0f: FAST mode comparisons\n',figNum);
+figure(figNum);
+close(figNum);
+
+Niterations = 50;
+vertices = [0 0; 10 0; 10 5; 0 5; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, -1);
+
+% Only the timing is worked out here (no GIF, no figure), so this is quick
+tic;
+for ith_test = 1:Niterations
+    [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FigNum=[]);
+end
+slow_method = toc;
+
+tic;
+for ith_test = 1:Niterations
+    [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
+end
+fast_method = toc;
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+% Plot results as bar chart
+figure(373737);
+clf;
+hold on;
+barLabels = {'Normal mode','Fast mode (FigNum=-1)'};
+X = categorical(barLabels);
+X = reordercats(X,barLabels); % Forces bars to appear in this exact order, not alphabetized
+Y = [slow_method fast_method]*1000/Niterations;
+bar(X,Y)
+ylabel('Execution time (Milliseconds)')
+fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',Y(1),Y(2));
+
+
+%% BUG cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ____  _    _  _____
+% |  _ \| |  | |/ ____|
+% | |_) | |  | | |  __    ___ __ _ ___  ___  ___
+% |  _ <| |  | | | |_ |  / __/ _` / __|/ _ \/ __|
+% | |_) | |__| | |__| | | (_| (_| \__ \  __/\__ \
+% |____/ \____/ \_____|  \___\__,_|___/\___||___/
+%
+% See: http://patorjk.com/software/taag/#p=display&v=0&f=Big&t=BUG%20cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% All bug case figures start with the number 9
+
+% close all;
+
+%% BUG
+% (none yet)
+
+%% Fail conditions
+if 1==0
+
+    %% Fails because vertexSkeleton has a different number of entries than cut_distance
+    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 1 0; 1 1; 0 0], -1);
+    fcn_VSkel_animateVertexSkeleton([cut_distance; 5], vertexSkeleton);
+
+    %% Fails because a pause is negative
+    fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, ShortPause=-1);
+
+    %% Fails because the option name is misspelled
+    fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFiel='a.gif');
+
+end
+
+
+%% Functions follow
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   ______                _   _
+%  |  ____|              | | (_)
+%  | |__ _   _ _ __   ___| |_ _  ___  _ __  ___
+%  |  __| | | | '_ \ / __| __| |/ _ \| '_ \/ __|
+%  | |  | |_| | | | | (__| |_| | (_) | | | \__ \
+%  |_|   \__,_|_| |_|\___|\__|_|\___/|_| |_|___/
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

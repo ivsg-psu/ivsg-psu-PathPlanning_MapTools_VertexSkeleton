@@ -7,7 +7,7 @@
 **Claude's changes to this file** (all 2026-12-11, details in the Change log): 10:56 survey and change list drafted; 10:57 Plan, Tests and Open questions sections added, Q006-Q008 posted; 11:00 answers recorded, questions moved to the Change log; 11:04 section 4 (results of the code checks) and T001 added; 11:07 T001's result recorded, this status updated; 11:13 section 5 (W003 survey) and Q009-Q011 added.
 
 ## Review now
-- Nothing waiting. Next: W008 fixes the 2D test failures (S13, S14), then W003 restructures the test scripts.
+- Section 6, the W003 change list for the test scripts (Q020).
 
 ## 1. Survey (read-only, 2026-12-11)
 
@@ -71,6 +71,20 @@ Not in W004: README (W002), Name=Value conversion (S9, own W-item), S10.
 | S20 | `Functions/script_test_all_functions.m`: not a function/test pair; writes its log to the current folder (the source of the root and `Data/` stdout files); the template's equivalent is the demo's "Check if repo is ready for release" (`fcn_DebugTools_testRepoForRelease`) | MUST 2 (Functions holds pairs) | MUST | Q011 |
 | S21 | S10 corrected: the calls in `fcn_VSkel_plotPolytopes.m` lines 256-441 are inside a `%{ ... %}` block comment and never run; only its header EXAMPLES name a missing `fcn_VSkel_haltonVoronoiTiling` | — | — | fix the header example when the file is touched |
 | S22 | README and `Images/` still BreakDataIntoLaps; `Data/README_DATA.md` is the empty template text; `Data/script_test_fcn_VSkel_all_stdout.txt` a test log | KIT-D050 | — | W002 |
+
+## 6. W003 change list: the test scripts (drafted 2026-12-13 10:33, not yet approved)
+Since S13-S15: W008 fixed every failing case (241 pass / 0 fail, 2026-12-12), and Q010/Q011 were done in commit 9ea8993. Left: S16, S17, S18, S21. Model: the Templates repo's `Functions/script_test_fcn_Templates_calculatePathLength.m` (`% IVSG template: test script v1.2 (2026-12-12)`).
+
+1. **CL7, every test script (17, 181 cases)** (MUST 2, SHOULD 3): the template's layout, the content of each case kept:
+   1. header: file name, what it tests, `% IVSG template: test script v1.2 (2026-12-12)`, REVISION HISTORY kept with a new entry, a TO-DO block.
+   2. sections in order: DEMO (figures 1XXXX), TEST (2XXXX), FAST (8XXXX), BUG (9XXXX), fail conditions inside `if 1==0`, Functions; each section shown even when empty.
+   3. each case: `figNum`, `titleString`, the one-line print, `figHandle = figure(figNum); clf(figHandle);`; figure numbers unique in the script and in their range (today: 4 digits, some repeated).
+   4. "Make sure plot opened up" looks in `figHandle`, not `gcf` (template v1.2: `gcf` can jump to another figure in hidden runs).
+   5. DEMO cases show the call on its own line with each input explained; checks that need hidden setup move to TEST.
+   6. the calls keep today's positional `fig_num` form: converting the calls is W006, function by function.
+2. **CL8, new `script_test_fcn_VSkel_polytopeShrinkFromEdges_fast.m`** (S17, MUST 2): the same layout; cases from the shrink tests, called through `_fast`.
+3. **CL9, `fcn_VSkel_plotPolytopes.m` header** (S21): its EXAMPLES name `fcn_VSkel_haltonVoronoiTiling`, which does not exist; the example uses a shape made in place instead.
+4. **Checked by:** after each script, its own run (`runtests`, hidden); at the end, the full suite (no fails, no warnings) and the demo; a count of cases per script before and after, so that no case is lost.
 
 ## Plan
 1. ~~Sean answers Q006 to Q008.~~ Done 11:00 (D005).

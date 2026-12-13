@@ -80,3 +80,13 @@ Affects: W008, B008, `Documents/Documentation_VertexSkeleton_shrinkFromEdges.md`
 By click: Q018 A, "Face = edge in 2D". In `fcn_VSkel_plotPolytopeDetails`, the `faceVectorsToPlot` of a 2D structure are one per edge, anchored at edge midpoints (as the code and every library caller already do); the two test cases that gave one per polygon are fixed, and the function counts edges rather than vertices.  ← Q018
 Why: Claude's recommendation; matches the code and the callers, which pass edge normals.
 Affects: W008, B012.
+
+## D013 · 2026-12-13 10:36 ET · Sean Brennan
+"Q019 Yes": Claude writes a short design for 2D shapes with holes (W010) before the test-script migration (W003); nothing is coded yet. Also Q020 A (by click, 10:34): W003 restructures one small test script (polytopeCentroidAndArea) as a sample for Sean, then the other 16 the same way; the calls are converted later, in W006.  ← Q019, Q020
+Why: Sean's choice; Q020 the recommended option.
+Affects: W010, W003, `Documents/Documentation_VertexSkeleton_templateMigration.md` section 6.
+
+## D014 · 2026-12-13 10:36 ET · Sean Brennan
+Before W010: "can Claude create a simple visualizer that outputs an animated gif of an object shrinking? When the shrink process hits any change in the number of branches, please pause the gif slightly. When the shrink process hits any change that changes the number of objects, please pause significantly. ... Generally, an object animation should be about 10 seconds. Intermediate "levels" of the shrinking process can show up as very light "ghost" outlines that seek to show where the object used to be, as steps." After three example GIFs (10 s, pauses 0.6 s and 1.5 s, 1 s end hold), 10:49: "Timing is right".
+Why: Sean's request.
+Affects: W011 (new function `fcn_VSkel_animateVertexSkeleton`).
