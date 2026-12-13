@@ -27,12 +27,16 @@
 %   % * BUG case 90001 is kept as it was
 %   % * The function never plots, so every case checks that no figure
 %   %   % opened, as before
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function takes Name=Value options (VertexSkeleton W006, D020): the
+%   % DEMO call and FAST cases 80001, 80002 use FigNum=...; new TEST cases
+%   % 20010 (old and new forms give the same results) and 20011 (the
+%   % figure number given both ways is an error)
 
 % TO-DO:
 %
-% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - The function still takes the old positional fig_num; the calls change
-%   % to FigNum=... when the function moves to Name=Value options (W006)
+% (none)
 
 
 %% Set up the workspace
@@ -83,9 +87,9 @@ NE = Nvertices;
 %   cell_array_edges_in_vertices - for each vertex, the IDs of the edges
 %                                  that meet at that vertex, defined above
 %   NE                           - the number of edges in the polytope
-%   figNum                       - a figure number (this function draws
-%                                  no plot)
-edge_permutations = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, NE, figNum);
+%   FigNum=figNum                - a figure number (this function draws
+%                                  no plot; it prints its results)
+edge_permutations = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, NE, FigNum=figNum);
 
 % For automatic testing only: check the results
 % Check variable types
@@ -549,6 +553,75 @@ figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
 
+% Both forms of the call: 20010 to 20011
+
+%% TEST case: Old positional and new Name=Value calls give the same results
+figNum = 20010;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% A 2D polytope with 7 edges, and the 3D square-bottomed pyramid
+Nvertices = 7;
+edges2D = cell(Nvertices,1);
+for ith_vertex = 1:Nvertices
+    edges2D{ith_vertex,1} = mod([ith_vertex-1; ith_vertex],Nvertices)+1;
+end
+edges3D = {[1 2 3 4]; [1 2 5]; [2 3 5]; [3 4 5]; [4 1 5]};
+
+% No optional input, fast mode, and empty figure number
+[oldPermsNone,  oldNotInNone ] = fcn_VSkel_findEdgePermutations(edges2D, Nvertices);
+[oldPermsFast,  oldNotInFast ] = fcn_VSkel_findEdgePermutations(edges2D, Nvertices, -1);
+[newPermsFast,  newNotInFast ] = fcn_VSkel_findEdgePermutations(edges2D, Nvertices, FigNum=-1);
+[oldPermsEmpty, oldNotInEmpty] = fcn_VSkel_findEdgePermutations(edges2D, Nvertices, []);
+[newPermsEmpty, newNotInEmpty] = fcn_VSkel_findEdgePermutations(edges2D, Nvertices, FigNum=[]);
+[old3DPerms,    old3DNotIn   ] = fcn_VSkel_findEdgePermutations(edges3D, 5, -1);
+[new3DPerms,    new3DNotIn   ] = fcn_VSkel_findEdgePermutations(edges3D, 5, FigNum=-1);
+
+% With a figure number the results are printed: compare the printed text too
+printedOld = evalc('[oldPermsShown, oldNotInShown] = fcn_VSkel_findEdgePermutations(edges2D, Nvertices, figNum);');
+printedNew = evalc('[newPermsShown, newNotInShown] = fcn_VSkel_findEdgePermutations(edges2D, Nvertices, FigNum=figNum);');
+
+% Every output is the same both ways
+assert(isequal(oldPermsFast, newPermsFast));
+assert(isequal(oldNotInFast, newNotInFast));
+assert(isequal(oldPermsEmpty, newPermsEmpty));
+assert(isequal(oldNotInEmpty, newNotInEmpty));
+assert(isequal(oldPermsNone, newPermsFast));
+assert(isequal(oldNotInNone, newNotInFast));
+assert(isequal(old3DPerms, new3DPerms));
+assert(isequal(old3DNotIn, new3DNotIn));
+assert(isequal(oldPermsShown, newPermsShown, newPermsFast));
+assert(isequal(oldNotInShown, newNotInShown, newNotInFast));
+assert(~isempty(printedOld));
+assert(strcmp(printedOld, printedNew));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: An input given both ways is an error
+figNum = 20011;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+edgesSquare = {[4 1]; [1 2]; [2 3]; [3 4]};
+
+% The figure number given as fig_num and as FigNum at once
+flagErrored = false;
+try
+    fcn_VSkel_findEdgePermutations(edgesSquare, 4, -1, FigNum=-1);
+catch
+    flagErrored = true;
+end
+assert(flagErrored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
@@ -584,7 +657,7 @@ end
 NE = Nvertices;
 
 % Call the function
-edge_permutations = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, NE, ([]));
+edge_permutations = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, NE, FigNum=[]);
 
 % Check variable types
 assert(isnumeric(edge_permutations));
@@ -614,7 +687,7 @@ end
 NE = Nvertices;
 
 % Call the function
-edge_permutations = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, NE, (-1));
+edge_permutations = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, NE, FigNum=-1);
 
 % Check variable types
 assert(isnumeric(edge_permutations));

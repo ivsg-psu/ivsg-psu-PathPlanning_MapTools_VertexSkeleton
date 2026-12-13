@@ -21,12 +21,16 @@
 %   %   % and the two square cases without a figure (9002, 9003) are FAST
 %   %   % 80001 and 80002
 %   % * The old header's last separator line is dropped
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function now takes FigNum=... (VertexSkeleton W006, D020): the
+%   % DEMO call and FAST cases 80001 and 80002 use the new form; new TEST
+%   % cases 20003 (old and new forms give the same results) and 20004 (the
+%   % figure number given both ways is an error)
 
 % TO-DO:
 %
-% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - The function still takes the old positional fig_num; the calls change
-%   % to FigNum=... when the function moves to Name=Value options (W006)
+% (none)
 
 
 %% Set up the workspace
@@ -68,8 +72,8 @@ vertices = [0 0; 1 0; 1 1; 0 1; 0 0];
 
 % The call, exactly as you would type it:
 %   vertices - the corners of the polytope, defined above
-%   figNum   - the figure to plot into (omit it for no plot)
-angles = fcn_VSkel_polytopeFindVertexAngles(vertices, figNum);
+%   FigNum   - the figure to plot into (omit it for no plot)
+angles = fcn_VSkel_polytopeFindVertexAngles(vertices, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -137,6 +141,61 @@ assert(1000*eps>abs(360-sum(angles)*180/pi));
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));
 
+%% TEST case: Old positional and new Name=Value calls give the same results
+figNum = 20003;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+vertices = [0 0; 2 2; 0 1; 0 0];
+
+% No figure number at all, empty, and fast mode, each both ways
+[anglesNone, inNone, outNone] = fcn_VSkel_polytopeFindVertexAngles(vertices);
+[anglesOld, inOld, outOld] = fcn_VSkel_polytopeFindVertexAngles(vertices, []);
+[anglesNew, inNew, outNew] = fcn_VSkel_polytopeFindVertexAngles(vertices, FigNum=[]);
+assert(isequal(anglesOld,anglesNew,anglesNone));
+assert(isequal(inOld,inNew,inNone));
+assert(isequal(outOld,outNew,outNone));
+
+[anglesOld, inOld, outOld] = fcn_VSkel_polytopeFindVertexAngles(vertices, -1);
+[anglesNew, inNew, outNew] = fcn_VSkel_polytopeFindVertexAngles(vertices, FigNum=-1);
+assert(isequal(anglesOld,anglesNew,anglesNone));
+assert(isequal(inOld,inNew,inNone));
+assert(isequal(outOld,outNew,outNone));
+
+% With a figure: both forms plot into the figure given
+[anglesOld, inOld, outOld] = fcn_VSkel_polytopeFindVertexAngles(vertices, figNum);
+figHandle = findall(groot,'Type','figure','Number',figNum);
+assert(~isempty(findobj(figHandle,'Type','axes')));
+close(figHandle);
+[anglesNew, inNew, outNew] = fcn_VSkel_polytopeFindVertexAngles(vertices, FigNum=figNum);
+figHandle = findall(groot,'Type','figure','Number',figNum);
+assert(~isempty(findobj(figHandle,'Type','axes')));
+close(figHandle);
+assert(isequal(anglesOld,anglesNew,anglesNone));
+assert(isequal(inOld,inNew,inNone));
+assert(isequal(outOld,outNew,outNone));
+
+%% TEST case: An input given both ways is an error
+figNum = 20004;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The figure number given as the old positional input AND as FigNum. The
+% error must be the function's own "given twice" error, not some other one.
+flag_errored = false;
+try
+    fcn_VSkel_polytopeFindVertexAngles([0 0; 1 0; 1 1; 0 1; 0 0], figNum, FigNum=figNum);
+catch ME
+    flag_errored = contains(ME.message,'given twice');
+end
+assert(flag_errored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -164,7 +223,7 @@ figure(figNum); close(figNum);
 vertices = [0 0; 1 0; 1 1; 0 1; 0 0];
 angles =...
     fcn_VSkel_polytopeFindVertexAngles(...
-    vertices,[]);
+    vertices,FigNum=[]);
 
 assert(1000*eps>abs(360-sum(angles)*180/pi));
 
@@ -180,7 +239,7 @@ figure(figNum); close(figNum);
 vertices = [0 0; 1 0; 1 1; 0 1; 0 0];
 angles =...
     fcn_VSkel_polytopeFindVertexAngles(...
-    vertices,-1);
+    vertices,FigNum=-1);
 
 assert(1000*eps>abs(360-sum(angles)*180/pi));
 

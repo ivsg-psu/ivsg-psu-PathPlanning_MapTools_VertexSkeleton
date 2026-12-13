@@ -22,12 +22,17 @@
 %   %   % (old 1106), now 20106. The two no-figure cases (1007, 1008) are
 %   %   % FAST 80001 (empty fig_num) and 80002 (fig_num=-1).
 %   % * No BUG cases or fail conditions yet; nothing dropped
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function takes Name=Value options (VertexSkeleton W006, D020): the
+%   % DEMO case and FAST cases 80001 and 80002 use FigNum=...; new TEST
+%   % cases 20007 (the old positional and new Name=Value calls give the
+%   % same results) and 20008 (giving the figure number both ways is an
+%   % error)
 
 % TO-DO:
 %
-% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - The function still takes the old positional fig_num; the calls change
-%   % to FigNum=... when the function moves to Name=Value options (W006)
+% (none)
 
 
 %% Set up the workspace
@@ -69,8 +74,8 @@ vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
 
 % The call, exactly as you would type it:
 %   vertices - the corners of the convex shape, defined above
-%   figNum   - the figure to plot into (omit it for no plot)
-[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, figNum);
+%   FigNum   - the figure to plot into (leave it out for no plot)
+[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -371,6 +376,69 @@ for cut = edge_cut_step:edge_cut_step:(shrinker.max_radius+edge_cut_step)
 end
 sgtitle(secondFigHandle, [titleString ': the shape at many cuts'], 'Interpreter','none');
 
+% Calling forms: the older positional form and the Name=Value form
+
+%% TEST case: Old positional and new Name=Value calls give the same results
+figNum = 20007;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+vertices = [0 0; 10 0; 5 15; 4 17; 1 13; 0 5; 0 0];
+
+% Without the optional input
+[verticesOld, vectorsOld, cutOld] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices);
+[verticesNew, vectorsNew, cutNew] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, FigNum=[]);
+assert(isequal(verticesOld,verticesNew));
+assert(isequal(vectorsOld,vectorsNew));
+assert(isequal(cutOld,cutNew));
+
+% Empty figure number, positional form
+[verticesOld, vectorsOld, cutOld] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, []);
+assert(isequal(verticesOld,verticesNew));
+assert(isequal(vectorsOld,vectorsNew));
+assert(isequal(cutOld,cutNew));
+
+% Fast mode, both forms
+[verticesOld, vectorsOld, cutOld] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, -1);
+[verticesNew, vectorsNew, cutNew] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, FigNum=-1);
+assert(isequal(verticesOld,verticesNew));
+assert(isequal(vectorsOld,vectorsNew));
+assert(isequal(cutOld,cutNew));
+
+% With a figure, both forms
+[verticesOld, vectorsOld, cutOld] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, figNum);
+[verticesNew, vectorsNew, cutNew] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, FigNum=figNum);
+assert(isequal(verticesOld,verticesNew));
+assert(isequal(vectorsOld,vectorsNew));
+assert(isequal(cutOld,cutNew));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% Make sure plot opened up: this case's figure has axes in it
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: An input given both ways is an error
+figNum = 20008;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
+
+% The figure number given both as the positional fig_num and as FigNum
+flagErrored = false;
+try
+    fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, figNum, FigNum=figNum);
+catch
+    flagErrored = true;
+end
+assert(flagErrored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -397,7 +465,7 @@ figure(figNum); close(figNum);
 
 % this polytope has a vertical wall
 vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
-[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices,[]);
+[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, FigNum=[]);
 
 % Check variable types
 assert(iscell(new_vertices));
@@ -422,7 +490,7 @@ figure(figNum); close(figNum);
 
 % this polytope has a vertical wall
 vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
-[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices,-1);
+[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, FigNum=-1);
 
 % Check variable types
 assert(iscell(new_vertices));

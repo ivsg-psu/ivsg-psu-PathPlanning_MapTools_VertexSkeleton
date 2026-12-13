@@ -27,12 +27,17 @@
 %   %   % before; this is kept
 %   % * The speed comparison's unused outputs are marked %#ok<NASGU>
 %   % * Nothing dropped
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function takes Name=Value options (VertexSkeleton W006, D020): the
+%   % DEMO case and FAST cases 80001 and 80002 use FigNum=...; new TEST
+%   % cases 20011 (the old positional and new Name=Value calls give the
+%   % same results) and 20012 (giving the figure number both ways is an
+%   % error)
 
 % TO-DO:
 %
-% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - The function still takes the old positional fig_num; the calls change
-%   % to FigNum=... when the function moves to Name=Value options (W006)
+% (none)
 
 
 %% Set up the workspace
@@ -87,7 +92,7 @@ max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, 
 %   boundaryEngagedAtMinCut - which edge limits each vertex at the smallest cut
 %   indices_repeated        - the vertices that disappear at the smallest cut
 %   intersection_points     - where every vertex is after the smallest cut
-%   figNum                  - the figure to plot into (omit it for no plot)
+%   FigNum                  - the figure to plot into (leave it out for no plot)
 vertexSkeletonStartingPolytopes = ...
     fcn_VSkel_polytopeMergeIntersectingVertices( ...
     vertices, ...
@@ -95,7 +100,7 @@ vertexSkeletonStartingPolytopes = ...
     boundaryEngagedAtMinCut, ...
     indices_repeated, ...
     intersection_points, ...
-    (figNum));
+    FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -477,6 +482,70 @@ assert(length(vertexSkeletonStartingPolytopes.polytope(1).vertices(1,:))==2);
 % Make sure plot opened up: this case's figure has axes in it
 assert(~isempty(findobj(figHandle,'Type','axes')));
 
+% Calling forms: the older positional form and the Name=Value form
+
+%% TEST case: Old positional and new Name=Value calls give the same results
+figNum = 20011;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% Two rooms joined by a neck: the shape splits into three pieces
+vertices = [0 0; 4 0; 4 1; 8 1; 8 0; 13 0; 13 5; 8 5; 8 2; 4 2; 4 4; 0 4; 0 0];
+[unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (-1));
+[sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (-1));
+[min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points] = fcn_VSkel_polytopeFindMinimumEnclosedSphere(vertices, sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, (-1)); %#ok<ASGLU>
+
+% Without the optional input
+polytopesOld = fcn_VSkel_polytopeMergeIntersectingVertices(vertices, flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points);
+polytopesNew = fcn_VSkel_polytopeMergeIntersectingVertices(vertices, flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points, FigNum=[]);
+assert(isequal(polytopesOld,polytopesNew));
+
+% Empty figure number, positional form
+polytopesOld = fcn_VSkel_polytopeMergeIntersectingVertices(vertices, flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points, []);
+assert(isequal(polytopesOld,polytopesNew));
+
+% Fast mode, both forms
+polytopesOld = fcn_VSkel_polytopeMergeIntersectingVertices(vertices, flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points, -1);
+polytopesNew = fcn_VSkel_polytopeMergeIntersectingVertices(vertices, flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points, FigNum=-1);
+assert(isequal(polytopesOld,polytopesNew));
+
+% With a figure, both forms
+polytopesOld = fcn_VSkel_polytopeMergeIntersectingVertices(vertices, flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points, figNum);
+polytopesNew = fcn_VSkel_polytopeMergeIntersectingVertices(vertices, flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points, FigNum=figNum);
+assert(isequal(polytopesOld,polytopesNew));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% Make sure plot opened up: this case's figure has axes in it
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: An input given both ways is an error
+figNum = 20012;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
+[unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (-1));
+[sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (-1));
+[min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points] = fcn_VSkel_polytopeFindMinimumEnclosedSphere(vertices, sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, (-1)); %#ok<ASGLU>
+
+% The figure number given both as the positional fig_num and as FigNum
+flagErrored = false;
+try
+    fcn_VSkel_polytopeMergeIntersectingVertices(vertices, flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points, figNum, FigNum=figNum);
+catch
+    flagErrored = true;
+end
+assert(flagErrored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -514,7 +583,7 @@ vertexSkeletonStartingPolytopes = ...
     boundaryEngagedAtMinCut, ...
     indices_repeated, ...
     intersection_points, ...
-    ([]));
+    FigNum=[]);
 
 % Check variable types
 assert(isstruct(vertexSkeletonStartingPolytopes));
@@ -546,7 +615,7 @@ vertexSkeletonStartingPolytopes = ...
     boundaryEngagedAtMinCut, ...
     indices_repeated, ...
     intersection_points, ...
-    (-1));
+    FigNum=-1);
 
 % Check variable types
 assert(isstruct(vertexSkeletonStartingPolytopes));

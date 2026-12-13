@@ -29,12 +29,16 @@
 
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - added BUG case 90001: nothing is printed unless debugging (W009)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function takes Name=Value options (VertexSkeleton W006, D020): the
+%   % DEMO call and FAST cases 80001, 80002 use FigNum=...; new TEST cases
+%   % 20011 (old and new forms give the same results) and 20012 (the
+%   % figure number given both ways is an error)
 
 % TO-DO:
 %
-% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - The function still takes the old positional fig_num; the calls change
-%   % to FigNum=... when the function moves to Name=Value options (W006)
+% (none)
 
 
 %% Set up the workspace
@@ -75,10 +79,10 @@ figHandle = figure(figNum); clf(figHandle);
 vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
 
 % The inputs this function needs come from two other VSkel functions, each
-% called in fast mode (-1, no plot): the directions each edge and vertex
-% move, and the largest cut each edge allows
+% called in fast mode (figure number -1, no plot): the directions each edge
+% and vertex move, and the largest cut each edge allows
 [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
-max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (-1));
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, FigNum=-1);
 
 % The call, exactly as you would type it:
 %   vertices                       - the corners of the shape, defined above
@@ -87,8 +91,8 @@ max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, 
 %   vector_direction_of_unit_cut   - how far each vertex moves for a cut of 1
 %   flag_vertexIsNonConvex         - marks the vertices where the shape is not convex
 %   max_edge_cuts                  - the largest cut each edge allows
-%   figNum                         - the figure to plot into (omit it for no plot)
-[sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (figNum));
+%   FigNum=figNum                  - the figure to plot into (omit it for no plot)
+[sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -559,6 +563,74 @@ end
 % Make sure plot opened up: this case's figure has axes in it
 assert(~isempty(findobj(figHandle,'Type','axes')));
 
+% Both forms of the call (20011 to 20012)
+
+%% TEST case: Old positional and new Name=Value calls give the same results
+figNum = 20011;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% One polytope, and a cell array of two polytopes (a rectangle with a hole)
+vertices = [5 4; 6 0; 10 0; 10 7; 8 8; 10 9; 10 15; 0 15; 0 0; 4 0; 5 4];
+[unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (-1));
+cellVertices = {[0 0; 10 0; 10 5; 0 5; 0 0], flipud([4 1; 6 1; 6 4; 4 4; 4 1])};
+[cellNormals, cellProjections, cellCuts, cellNonConvex]  = fcn_VSkel_polytopeFindUnitDirectionVectors(cellVertices,-1);
+cellMaxEdgeCuts = fcn_VSkel_polytopeFindMaxEdgeCut(cellVertices, cellNormals, cellProjections, (-1));
+
+% No optional input, fast mode, empty figure number, and a plot
+[oldRadiiNone,  oldBoundsNone ] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts);
+[oldRadiiFast,  oldBoundsFast ] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, -1);
+[newRadiiFast,  newBoundsFast ] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, FigNum=-1);
+[oldRadiiEmpty, oldBoundsEmpty] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, []);
+[newRadiiEmpty, newBoundsEmpty] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, FigNum=[]);
+[oldRadiiPlot,  oldBoundsPlot ] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, figNum);
+[newRadiiPlot,  newBoundsPlot ] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, FigNum=figNum);
+[oldRadiiCell,  oldBoundsCell ] = fcn_VSkel_polytopeFindEnclosedSpheres(cellVertices, cellNormals, cellProjections, cellCuts, cellNonConvex, cellMaxEdgeCuts, -1);
+[newRadiiCell,  newBoundsCell ] = fcn_VSkel_polytopeFindEnclosedSpheres(cellVertices, cellNormals, cellProjections, cellCuts, cellNonConvex, cellMaxEdgeCuts, FigNum=-1);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% Every output is the same both ways. The radii hold NaN where a vertex
+% never meets an edge, so they are compared with isequaln (NaN equals NaN)
+assert(isequaln(oldRadiiFast, newRadiiFast));
+assert(isequal(oldBoundsFast, newBoundsFast));
+assert(isequaln(oldRadiiEmpty, newRadiiEmpty));
+assert(isequal(oldBoundsEmpty, newBoundsEmpty));
+assert(isequaln(oldRadiiPlot, newRadiiPlot));
+assert(isequal(oldBoundsPlot, newBoundsPlot));
+assert(isequaln(oldRadiiNone, newRadiiFast));
+assert(isequal(oldBoundsNone, newBoundsFast));
+assert(isequaln(oldRadiiCell, newRadiiCell));
+assert(isequal(oldBoundsCell, newBoundsCell));
+assert(iscell(newRadiiCell) && length(newRadiiCell)==2);
+
+% Make sure plot opened up: this case's figure has axes in it
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: An input given both ways is an error
+figNum = 20012;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+vertices = [0 0; 1 0; 1 1; 0 1; 0 0]*10;
+[unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (-1));
+
+% The figure number given as fig_num and as FigNum at once
+flagErrored = false;
+try
+    fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, -1, FigNum=-1);
+catch
+    flagErrored = true;
+end
+assert(flagErrored);
+
+% Make sure no plot opened up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -589,7 +661,7 @@ max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, 
 
 [sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(...
     vertices, unit_normal_vectors, unit_vertex_projection_vectors, ...
-    vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, ([]));
+    vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, FigNum=[]);
 
 % Check variable types
 assert(iscell(sphereRadii));
@@ -628,7 +700,7 @@ max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, 
 
 [sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(...
     vertices, unit_normal_vectors, unit_vertex_projection_vectors, ...
-    vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (-1));
+    vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, FigNum=-1);
 
 % Check variable types
 assert(iscell(sphereRadii));

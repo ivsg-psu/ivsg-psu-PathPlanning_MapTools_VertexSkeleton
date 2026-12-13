@@ -13,12 +13,18 @@
 %   %   % splits into two pieces, and flag_keepCollapsed
 %   % * The function never plots and checks no inputs; it accepts fig_num
 %   %   % (empty or -1) only so its calls match the full version
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function now takes CutDistance=..., VertexSkeleton=...,
+%   % KeepCollapsed=... and FigNum=... (VertexSkeleton W006, D020): the
+%   % DEMO's second call and FAST cases 80001 and 80002 use the new form;
+%   % new TEST cases 20006 (old and new forms give the same results, for
+%   % each of the old form's five calls) and 20007 (an input given both
+%   % ways is an error)
 
 % TO-DO:
 %
-% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - The function still takes the old positional fig_num; the calls change
-%   % to FigNum=... when the function moves to Name=Value options (W006)
+% (none)
 
 
 %% Set up the workspace
@@ -65,10 +71,9 @@ test_polytope.vertices = [0 0; 1 0; 1 1; 0 1; 0 0]*5;
 [shrunk_polytopes, cut_distance, vertexSkeleton] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.1);
 
 % The second call reuses the skeleton, which skips the slow step:
-%   cut_distance, vertexSkeleton - the skeleton from the first call
-%   -1                           - the figure number; ignored, since this
-%                                  fast variant never plots
-shrunk_again = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 1, cut_distance, vertexSkeleton, -1);
+%   CutDistance, VertexSkeleton - the skeleton from the first call
+% (There is no FigNum here: this fast variant never plots.)
+shrunk_again = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 1, CutDistance=cut_distance, VertexSkeleton=vertexSkeleton);
 
 % The function does not plot, so the demo draws the results itself
 axesHandle = axes(figHandle);
@@ -262,6 +267,111 @@ end
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
+%% TEST case: Old positional and new Name=Value calls give the same results
+figNum = 20006;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The "H" shape, which splits into two pieces at a cut of about 0.24
+vertices = [5 4; 6 0; 10 0; 10 10; 6 10; 5 6; 4 10; 0 10; 0 0; 4 0; 5 4];
+test_polytope = struct('vertices',vertices);
+test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope, 1);
+edge_cut = 0.5;
+
+% (shrinker, edge_cut): no options at all
+[shrunkNone, cutNone, skeletonNone] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, edge_cut);
+
+% (shrinker, edge_cut, fig_num), with fig_num empty and -1
+[shrunkOld, cutOld, skeletonOld] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, edge_cut, []);
+[shrunkNew, cutNew, skeletonNew] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, edge_cut, FigNum=[]);
+assert(isequal(shrunkOld,shrunkNew,shrunkNone));
+assert(isequal(cutOld,cutNew,cutNone));
+assert(isequal(skeletonOld,skeletonNew,skeletonNone));
+[shrunkOld, cutOld, skeletonOld] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, edge_cut, -1);
+[shrunkNew, cutNew, skeletonNew] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, edge_cut, FigNum=-1);
+assert(isequal(shrunkOld,shrunkNew,shrunkNone));
+assert(isequal(cutOld,cutNew,cutNone));
+assert(isequal(skeletonOld,skeletonNew,skeletonNone));
+
+% (shrinker, edge_cut, cut_distance, vertexSkeleton)
+[shrunkOld, cutOld, skeletonOld] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, edge_cut, cutNone, skeletonNone);
+[shrunkNew, cutNew, skeletonNew] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, edge_cut, CutDistance=cutNone, VertexSkeleton=skeletonNone);
+assert(isequal(shrunkOld,shrunkNew,shrunkNone));
+assert(isequal(cutOld,cutNew,cutNone));
+assert(isequal(skeletonOld,skeletonNew,skeletonNone));
+
+% (shrinker, edge_cut, cut_distance, vertexSkeleton, fig_num), and the
+% mixed call with the skeleton positional and FigNum named
+[shrunkOld, cutOld, skeletonOld] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, edge_cut, cutNone, skeletonNone, -1);
+[shrunkNew, cutNew, skeletonNew] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, edge_cut, CutDistance=cutNone, VertexSkeleton=skeletonNone, FigNum=-1);
+assert(isequal(shrunkOld,shrunkNew,shrunkNone));
+assert(isequal(cutOld,cutNew,cutNone));
+assert(isequal(skeletonOld,skeletonNew,skeletonNone));
+[shrunkNew, cutNew, skeletonNew] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, edge_cut, cutNone, skeletonNone, FigNum=-1);
+assert(isequal(shrunkOld,shrunkNew,shrunkNone));
+assert(isequal(cutOld,cutNew,cutNone));
+assert(isequal(skeletonOld,skeletonNew,skeletonNone));
+
+% A skeleton given positionally (with FigNum named) is really used, not
+% calculated again: a square's skeleton, given with the H shape, changes
+% the answer, and both forms give the same changed answer
+squarePolytope = struct('vertices',[0 0; 1 0; 1 1; 0 1; 0 0]*5);
+[~, squareCut, squareSkeleton] = fcn_VSkel_polytopeShrinkFromEdges_fast(squarePolytope, 0.1);
+shrunkOld = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, edge_cut, squareCut, squareSkeleton, FigNum=-1);
+shrunkNew = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, edge_cut, CutDistance=squareCut, VertexSkeleton=squareSkeleton, FigNum=-1);
+assert(isequal(shrunkOld,shrunkNew));
+assert(~isequal(shrunkOld,shrunkNone));
+
+% (shrinker, edge_cut, cut_distance, vertexSkeleton, flag_keepCollapsed,
+% fig_num): a cut past the end, where the flag changes the answer
+for flagKeep = [0 1]
+    [shrunkOld, cutOld, skeletonOld] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 9, [], [], flagKeep, -1);
+    [shrunkNew, cutNew, skeletonNew] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 9, KeepCollapsed=flagKeep, FigNum=-1);
+    assert(isequal(shrunkOld,shrunkNew));
+    assert(isequal(cutOld,cutNew,cutNone));
+    assert(isequal(skeletonOld,skeletonNew,skeletonNone));
+    assert(length(shrunkNew)==2*flagKeep); % two points with the flag, nothing without
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: An input given both ways is an error
+figNum = 20007;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+test_polytope = struct('vertices',[0 0; 1 0; 1 1; 0 1; 0 0]*5);
+[~, cut_distance, vertexSkeleton] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.1);
+
+% Each call gives one input both ways. The error must be the function's
+% own "given twice" error, not some other one.
+badCalls = {
+    @() fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.1, -1, FigNum=-1)
+    @() fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.1, cut_distance, vertexSkeleton, CutDistance=cut_distance)
+    @() fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.1, cut_distance, vertexSkeleton, VertexSkeleton=vertexSkeleton)
+    @() fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.1, cut_distance, vertexSkeleton, -1, FigNum=-1)
+    @() fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.1, cut_distance, vertexSkeleton, 1, -1, KeepCollapsed=1)
+    };
+for ith_call = 1:length(badCalls)
+    flag_errored = false;
+    errorText = '(no error)';
+    try
+        badCalls{ith_call}();
+    catch ME
+        flag_errored = contains(ME.message,'given twice');
+        errorText = ME.message;
+    end
+    assert(flag_errored, 'Bad call %d did not give the "given twice" error: %s', ith_call, errorText);
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -289,7 +399,7 @@ figure(figNum); close(figNum);
 test_polytope.vertices = [0 0; 1 0; 1 1; 0 1; 0 0]*5;
 test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope);
 
-shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.1, []);
+shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.1, FigNum=[]);
 
 assert(max(abs(shrunk_polytopes.vertices - [0.1 0.1; 4.9 0.1; 4.9 4.9; 0.1 4.9; 0.1 0.1]),[],'all') < 1E-10);
 
@@ -305,7 +415,7 @@ figure(figNum); close(figNum);
 test_polytope.vertices = [0 0; 1 0; 1 1; 0 1; 0 0]*5;
 test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope);
 
-shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.1, -1);
+shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.1, FigNum=-1);
 
 assert(max(abs(shrunk_polytopes.vertices - [0.1 0.1; 4.9 0.1; 4.9 4.9; 0.1 4.9; 0.1 0.1]),[],'all') < 1E-10);
 

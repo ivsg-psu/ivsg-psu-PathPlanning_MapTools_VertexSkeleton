@@ -28,12 +28,16 @@
 %   %   % number like the other cases
 %   % * The commented-out 3D patch example stays commented out, above
 %   %   % TEST case 20003
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function now takes FigNum=... (VertexSkeleton W006, D020): the
+%   % DEMO calls and FAST cases 80001 and 80002 use the new form; new TEST
+%   % cases 20009 (old and new forms give the same results) and 20010 (the
+%   % figure number given both ways is an error)
 
 % TO-DO:
 %
-% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - The function still takes the old positional fig_num; the calls change
-%   % to FigNum=... when the function moves to Name=Value options (W006)
+% (none)
 
 
 %% Set up the workspace
@@ -77,8 +81,8 @@ vertices{2} = [2 2; 3 4; 1 5];
 
 % The call, exactly as you would type it:
 %   vertices - the corners of each polytope, defined above
-%   figNum   - the figure to plot into (omit it for no plot)
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, figNum);
+%   FigNum   - the figure to plot into (omit it for no plot)
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -103,8 +107,8 @@ vertices{2} = [0 0; 1 1; 0 1];
 
 % The call, exactly as you would type it:
 %   vertices - the corners of each polytope, defined above
-%   figNum   - the figure to plot into (omit it for no plot)
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, figNum);
+%   FigNum   - the figure to plot into (omit it for no plot)
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -398,6 +402,56 @@ assert(isequal(size(polytopeStructure.polyPatch.Vertices),[9 3]));
 assert(isequal(size(polytopeStructure.polyPatch.Faces),[9 4]));
 assert(length(polytopeStructure.subPolyPatch)==9);
 
+%% TEST case: Old positional and new Name=Value calls give the same results
+figNum = 20009;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+clear vertices
+vertices{1} = [0 0; 1 0; 1 1];
+vertices{2} = [2 2; 3 4; 1 5];
+
+% No figure number at all, empty, and fast mode, each both ways
+structureNone = fcn_VSkel_polytopeFillStructureFromVertices(vertices);
+structureOld  = fcn_VSkel_polytopeFillStructureFromVertices(vertices, []);
+structureNew  = fcn_VSkel_polytopeFillStructureFromVertices(vertices, FigNum=[]);
+assert(isequal(structureOld,structureNew,structureNone));
+structureOld  = fcn_VSkel_polytopeFillStructureFromVertices(vertices, -1);
+structureNew  = fcn_VSkel_polytopeFillStructureFromVertices(vertices, FigNum=-1);
+assert(isequal(structureOld,structureNew,structureNone));
+
+% With a figure: both forms plot into the figure given
+structureOld = fcn_VSkel_polytopeFillStructureFromVertices(vertices, figNum);
+figHandle = findall(groot,'Type','figure','Number',figNum);
+assert(~isempty(findobj(figHandle,'Type','axes')));
+close(figHandle);
+structureNew = fcn_VSkel_polytopeFillStructureFromVertices(vertices, FigNum=figNum);
+figHandle = findall(groot,'Type','figure','Number',figNum);
+assert(~isempty(findobj(figHandle,'Type','axes')));
+close(figHandle);
+assert(isequal(structureOld,structureNew,structureNone));
+
+%% TEST case: An input given both ways is an error
+figNum = 20010;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The figure number given as the old positional input AND as FigNum. The
+% error must be the function's own "given twice" error, not some other one.
+flag_errored = false;
+try
+    fcn_VSkel_polytopeFillStructureFromVertices([0 0; 1 0; 1 1], figNum, FigNum=figNum);
+catch ME
+    flag_errored = contains(ME.message,'given twice');
+end
+assert(flag_errored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -426,7 +480,7 @@ figure(figNum); close(figNum);
 clear vertices
 vertices{1} = [0 0; 1 0; 1 1];
 vertices{2} = [2 2; 3 4; 1 5];
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, ([]));
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, FigNum=[]);
 
 % Check variable types
 assert(isstruct(polytopeStructure));
@@ -444,7 +498,7 @@ figure(figNum); close(figNum);
 clear vertices
 vertices{1} = [0 0; 1 0; 1 1];
 vertices{2} = [2 2; 3 4; 1 5];
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (-1));
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, FigNum=-1);
 
 % Check variable types
 assert(isstruct(polytopeStructure));

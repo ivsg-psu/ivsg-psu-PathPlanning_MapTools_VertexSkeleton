@@ -40,11 +40,18 @@
 % - added BUG case 90005: 2D arrows take their formatting, and every
 %   % vertex of a structure gets a ghostline (W009)
 
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function takes Name=Value options (VertexSkeleton W006, D020): the
+%   % DEMO calls use FaceVectorsToPlot=, VertexVectorsToPlot=,
+%   % PlotFormatting= and FigNum=; added TEST case 20003 (the old
+%   % positional and new Name=Value calls draw the same plot, and both stop
+%   % without a figure number) and TEST case 20004 (an input given both
+%   % ways is an error)
+
 % TO-DO:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - The function still takes the old positional fig_num; the calls change
-%   % to FigNum=... when the function moves to Name=Value options (W006)
+% - (none)
 
 
 %% Set up the workspace
@@ -70,6 +77,10 @@ close all
 % Anything only the test needs is marked "For automatic testing only".
 % Checks that need captured output (evalc) or hidden setup go in the TEST
 % cases below, never here.
+%
+% h_fig = fcn_VSkel_plotPolytopeDetails(vertices, ...
+%     (FaceVectorsToPlot=faceVectorsToPlot), (VertexVectorsToPlot=vertexVectorsToPlot), ...
+%     (PlotFormatting=plot_formatting), FigNum=figNum)
 
 close all;
 fprintf(1,'Figure: 1XXXXXX: DEMO cases\n');
@@ -99,12 +110,12 @@ plot_formatting.vertices_plot.vertexLabels_flagOn = 1;
 plot_formatting.vertices_plot.faceLabels_flagOn = 1;
 
 % The call, exactly as you would type it:
-%   polytopeStructure  - the polytopes to plot, made above
-%   randomFaceVectors  - one vector per edge, drawn at the edge's middle
-%   randomVertexVectors - one vector per vertex, drawn at the vertex
-%   plot_formatting    - the plot style; fields left out use defaults
-%   figNum             - the figure to plot into
-h_fig = fcn_VSkel_plotPolytopeDetails(polytopeStructure, randomFaceVectors, randomVertexVectors, plot_formatting, figNum);
+%   polytopeStructure                       - the polytopes to plot, made above
+%   FaceVectorsToPlot=randomFaceVectors     - one vector per edge, drawn at the edge's middle
+%   VertexVectorsToPlot=randomVertexVectors - one vector per vertex, drawn at the vertex
+%   PlotFormatting=plot_formatting          - the plot style; fields left out use defaults
+%   FigNum=figNum                           - the figure to plot into
+h_fig = fcn_VSkel_plotPolytopeDetails(polytopeStructure, FaceVectorsToPlot=randomFaceVectors, VertexVectorsToPlot=randomVertexVectors, PlotFormatting=plot_formatting, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -136,12 +147,12 @@ plot_formatting.vertices_plot.vertexLabels_flagOn = 1;
 plot_formatting.vertices_plot.faceLabels_flagOn = 1;
 
 % The call, exactly as you would type it:
-%   polytopeStructure            - the polytope to plot, made above
-%   unit_normal_vectors          - the inward normal of each edge
-%   vector_direction_of_unit_cut - how each vertex moves for a cut of 1
-%   plot_formatting              - the plot style; fields left out use defaults
-%   figNum                       - the figure to plot into
-h_fig = fcn_VSkel_plotPolytopeDetails(polytopeStructure, unit_normal_vectors, vector_direction_of_unit_cut, plot_formatting, figNum);
+%   polytopeStructure                                - the polytope to plot, made above
+%   FaceVectorsToPlot=unit_normal_vectors            - the inward normal of each edge
+%   VertexVectorsToPlot=vector_direction_of_unit_cut - how each vertex moves for a cut of 1
+%   PlotFormatting=plot_formatting                   - the plot style; fields left out use defaults
+%   FigNum=figNum                                    - the figure to plot into
+h_fig = fcn_VSkel_plotPolytopeDetails(polytopeStructure, FaceVectorsToPlot=unit_normal_vectors, VertexVectorsToPlot=vector_direction_of_unit_cut, PlotFormatting=plot_formatting, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -180,12 +191,12 @@ plot_formatting.vertices_plot.vertexLabels_flagOn = 1;
 plot_formatting.vertices_plot.faceLabels_flagOn = 1;
 
 % The call, exactly as you would type it:
-%   polytopeStructure  - the polytopes to plot, made above
-%   randomFaceVectors  - one vector per edge, drawn at the edge's middle
-%   randomVertexVectors - one vector per vertex, drawn at the vertex
-%   plot_formatting    - the plot style; fields left out use defaults
-%   figNum             - the figure to plot into
-h_fig = fcn_VSkel_plotPolytopeDetails(polytopeStructure, randomFaceVectors, randomVertexVectors, plot_formatting, figNum);
+%   polytopeStructure                       - the polytopes to plot, made above
+%   FaceVectorsToPlot=randomFaceVectors     - one vector per edge, drawn at the edge's middle
+%   VertexVectorsToPlot=randomVertexVectors - one vector per vertex, drawn at the vertex
+%   PlotFormatting=plot_formatting          - the plot style; fields left out use defaults
+%   FigNum=figNum                           - the figure to plot into
+h_fig = fcn_VSkel_plotPolytopeDetails(polytopeStructure, FaceVectorsToPlot=randomFaceVectors, VertexVectorsToPlot=randomVertexVectors, PlotFormatting=plot_formatting, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -284,6 +295,99 @@ assert(isequal(h_fig.Number,figNum));
 
 % Make sure plot opened up: this case's figure has axes in it
 assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: Old positional and new Name=Value calls give the same results
+% Each pair of calls draws into the same figure (cleared in between), so
+% the figure handles they give back, and everything drawn, must be equal.
+% Without a figure number, or with -1, the function has no figure to plot
+% into, so every form stops with an error.
+figNum = 20003;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+vertices = [0 0; 2 0; 1 2; 0 1]*5;
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (-1));
+[unit_normal_vectors, ~, vector_direction_of_unit_cut] = ...
+    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,-1);
+plot_formatting = struct;
+plot_formatting.vertices_plot.vertexLabels_flagOn = 1;
+plot_formatting.vertices_plot.faceLabels_flagOn = 1;
+plot_formatting.vertexProjectionGhostLines_flagOn = 1;
+
+% With every optional input
+h_figOld = fcn_VSkel_plotPolytopeDetails(polytopeStructure, unit_normal_vectors, vector_direction_of_unit_cut, plot_formatting, figNum);
+plottedOld = fcn_INTERNAL_plottedData(h_figOld);
+clf(figHandle);
+h_figNew = fcn_VSkel_plotPolytopeDetails(polytopeStructure, FaceVectorsToPlot=unit_normal_vectors, VertexVectorsToPlot=vector_direction_of_unit_cut, PlotFormatting=plot_formatting, FigNum=figNum);
+plottedNew = fcn_INTERNAL_plottedData(h_figNew);
+assert(isequal(h_figOld, h_figNew));
+assert(isequal(plottedOld, plottedNew));
+assert(numel(plottedNew)>4);
+
+% With only the figure number, for a vertex matrix
+closedVertices = [vertices; vertices(1,:)];
+clf(figHandle);
+h_figOld = fcn_VSkel_plotPolytopeDetails(closedVertices, [], [], [], figNum);
+plottedOld = fcn_INTERNAL_plottedData(h_figOld);
+clf(figHandle);
+h_figNew = fcn_VSkel_plotPolytopeDetails(closedVertices, FigNum=figNum);
+plottedNew = fcn_INTERNAL_plottedData(h_figNew);
+assert(isequal(h_figOld, h_figNew));
+assert(isequal(plottedOld, plottedNew));
+assert(~isempty(plottedNew));
+
+% Without a figure number, and with -1: every form stops with an error
+callsWithoutFigure = {
+    @() fcn_VSkel_plotPolytopeDetails(closedVertices)
+    @() fcn_VSkel_plotPolytopeDetails(closedVertices, [], [], [], [])
+    @() fcn_VSkel_plotPolytopeDetails(closedVertices, FigNum=[])
+    @() fcn_VSkel_plotPolytopeDetails(closedVertices, [], [], [], -1)
+    @() fcn_VSkel_plotPolytopeDetails(closedVertices, FigNum=-1)
+    };
+for ith_call = 1:length(callsWithoutFigure)
+    flag_errored = false;
+    try
+        callsWithoutFigure{ith_call}();
+    catch
+        flag_errored = true;
+    end
+    assert(flag_errored);
+end
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+%% TEST case: An input given both ways is an error
+% Each optional input given positionally AND as a Name=Value option
+figNum = 20004;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+closedVertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
+[unit_normal_vectors, ~, vector_direction_of_unit_cut] = ...
+    fcn_VSkel_polytopeFindUnitDirectionVectors(closedVertices,-1);
+plot_formatting = struct;
+plot_formatting.vertices_plot.vertexLabels_flagOn = 1;
+
+callsGivenTwice = {
+    @() fcn_VSkel_plotPolytopeDetails(closedVertices, unit_normal_vectors, [], [], figNum, FaceVectorsToPlot=unit_normal_vectors)
+    @() fcn_VSkel_plotPolytopeDetails(closedVertices, [], vector_direction_of_unit_cut, [], figNum, VertexVectorsToPlot=vector_direction_of_unit_cut)
+    @() fcn_VSkel_plotPolytopeDetails(closedVertices, [], [], plot_formatting, figNum, PlotFormatting=plot_formatting)
+    @() fcn_VSkel_plotPolytopeDetails(closedVertices, [], [], [], figNum, FigNum=figNum)
+    };
+for ith_call = 1:length(callsGivenTwice)
+    flag_errored = false;
+    try
+        callsGivenTwice{ith_call}();
+    catch
+        flag_errored = true;
+    end
+    assert(flag_errored);
+end
+
+% Nothing was drawn
+assert(isempty(findobj(figHandle,'Type','line')));
 
 
 %% Fast Mode Tests
@@ -497,3 +601,26 @@ end
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_plottedData
+function plotted = fcn_INTERNAL_plottedData(figHandle)
+% Lists what is drawn in a figure, in the order it was drawn: the points of
+% every line and patch, the start and length of every arrow, and every
+% text label with its place. Two figures with equal lists show the same
+% plot.
+plotted = {};
+drawnObjects = flipud(findall(figHandle,'Type','line','-or','Type','quiver','-or','Type','text','-or','Type','patch'));
+for ith_object = 1:numel(drawnObjects)
+    thisObject = drawnObjects(ith_object);
+    switch thisObject.Type
+        case 'line'
+            plotted{end+1} = {'line', thisObject.XData, thisObject.YData, thisObject.Color}; %#ok<AGROW>
+        case 'quiver'
+            plotted{end+1} = {'quiver', thisObject.XData, thisObject.YData, thisObject.UData, thisObject.VData, thisObject.Color}; %#ok<AGROW>
+        case 'text'
+            plotted{end+1} = {'text', thisObject.String, thisObject.Position}; %#ok<AGROW>
+        case 'patch'
+            plotted{end+1} = {'patch', thisObject.Vertices, thisObject.Faces}; %#ok<AGROW>
+    end
+end
+end % Ends fcn_INTERNAL_plottedData

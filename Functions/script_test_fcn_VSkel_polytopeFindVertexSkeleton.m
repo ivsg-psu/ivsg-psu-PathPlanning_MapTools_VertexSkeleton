@@ -35,12 +35,17 @@
 %   %   % with explicit handles
 %   % * No case is dropped; the speed loops mark their unused outputs for
 %   %   % the Code Analyzer
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function takes Name=Value options (VertexSkeleton W006, D020): the
+%   % DEMO case and FAST cases 80001 and 80002 use FigNum=...; new TEST
+%   % cases 20016 (the old positional and new Name=Value calls give the
+%   % same results) and 20017 (giving the figure number both ways is an
+%   % error)
 
 % TO-DO:
 %
-% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - The function still takes the old positional fig_num; the calls change
-%   % to FigNum=... when the function moves to Name=Value options (W006)
+% (none)
 
 
 %% Set up the workspace
@@ -82,8 +87,8 @@ vertices = [0 0; 10 0; 5 10; 0 5; 0 0];
 
 % The call, exactly as you would type it:
 %   vertices - the corners of the shape, defined above
-%   figNum   - the figure to plot into (omit it for no plot)
-[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices,figNum);
+%   FigNum   - the figure to plot into (leave it out for no plot)
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -812,6 +817,66 @@ end
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));
 
+% Calling forms: the older positional form and the Name=Value form
+
+%% TEST case: Old positional and new Name=Value calls give the same results
+figNum = 20016;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% A shape that splits, so the skeleton has several depths and pieces
+vertices = [0 0; 3 0; 5 5; 7 0; 10 0; 5 10; 0 5; 0 0];
+
+% Without the optional input
+[cutOld, skeletonOld] = fcn_VSkel_polytopeFindVertexSkeleton(vertices);
+[cutNew, skeletonNew] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=[]);
+assert(isequal(cutOld,cutNew));
+assert(isequal(skeletonOld,skeletonNew));
+
+% Empty figure number, both forms
+[cutOld, skeletonOld] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, []);
+assert(isequal(cutOld,cutNew));
+assert(isequal(skeletonOld,skeletonNew));
+
+% Fast mode, both forms
+[cutOld, skeletonOld] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, -1);
+[cutNew, skeletonNew] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+assert(isequal(cutOld,cutNew));
+assert(isequal(skeletonOld,skeletonNew));
+
+% With a figure, both forms
+[cutOld, skeletonOld] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, figNum);
+[cutNew, skeletonNew] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=figNum);
+assert(isequal(cutOld,cutNew));
+assert(isequal(skeletonOld,skeletonNew));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: An input given both ways is an error
+figNum = 20017;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+vertices = [0 0; 10 0; 5 10; 0 5; 0 0];
+
+% The figure number given both as the positional fig_num and as FigNum
+flagErrored = false;
+try
+    fcn_VSkel_polytopeFindVertexSkeleton(vertices, figNum, FigNum=figNum);
+catch
+    flagErrored = true;
+end
+assert(flagErrored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -837,7 +902,7 @@ fprintf(1,'Figure: %.0f: FAST mode, empty figNum\n',figNum);
 figure(figNum); close(figNum);
 
 vertices = [0 0; 10 0; 5 10; 0 5; 0 0];
-[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices,[]);
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=[]);
 
 % Check variable types
 assert(isnumeric(cut_distance));
@@ -869,7 +934,7 @@ fprintf(1,'Figure: %.0f: FAST mode, figNum=-1\n',figNum);
 figure(figNum); close(figNum);
 
 vertices = [0 0; 10 0; 5 10; 0 5; 0 0];
-[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices,-1);
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
 
 % Check variable types
 assert(isnumeric(cut_distance));

@@ -1,5 +1,5 @@
 function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
-    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,varargin)
+    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure, fig_num, options)
 %% fcn_VSkel_polytopeFindUnitDirectionVectors
 % finds the vector_direction_of_unit_cut to use out of each vertex point,
 % e.g. the direction and distance needed to move each point, given a
@@ -9,7 +9,13 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 %
 % [unit_normal_vectors, unit_vertex_projection_vectors,...
 %     vector_direction_of_unit_cut, flag_vertexIsNonConvex] = ...
-%     fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure, (fig_num))
+%     fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure, (FigNum=figNum))
+%
+% The older positional form (polytopeStructure, fig_num) still works, for
+% existing callers; it will be removed once no caller uses it. Either form
+% takes any of the three kinds of polytopeStructure below.
+%
+% Old input name -> new option name: fig_num -> FigNum
 %
 % INPUTS:
 %
@@ -37,13 +43,11 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 %          contains a patch representation using vertices for just that
 %          face. In 2D, this corresponds to each object.
 %
-%    (OPTIONAL INPUTS)
+%    (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%      fig_num: a figure number to plot results. If set to -1, skips any
+%      FigNum: a figure number to plot results. If set to -1, skips any
 %      input checking or debugging, no figures will be generated, and sets
-%      up code to maximize speed. As well, if given, this forces the
-%      variable types to be displayed as output and as well makes the input
-%      check process verbose.
+%      up code to maximize speed. Default is [] (no plot).
 %
 % OUTPUTS:
 %
@@ -88,6 +92,7 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 % This function was written on 2025_05_02 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
+% IVSG template: function v1.0 (2026-11-29)
 
 % Revision History:
 % 2022_02_13 - S. Brennan
@@ -117,18 +122,47 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 %    % straight wall (B017)
 % -- for a structure, unit_vertex_projection_vectors have length 1; they
 %    % were equal to the cut vectors (W009)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (FigNum last), as in the IVSG template; the
+%   % older positional form still works (VertexSkeleton W006, D020). The
+%   % first input still takes a vertex matrix, a cell array of them, or a
+%   % polytope structure
+% - two unused inputs of fcn_INTERNAL_calcUnitCuts are marked ~, and an
+%   % unused check value is marked, so the Code Analyzer is clean
 
 
 % TO DO
 % -- none
 
+
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call, and the first input can still be a matrix, a cell
+% array, or a structure. The real input checks are in the gated section
+% below, which can be skipped with FigNum=-1 or with the
+% MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+arguments
+    polytopeStructure
+    fig_num = []          % old positional form, kept for existing callers
+    options.FigNum = []   % new Name=Value form; figure to plot in, -1 for fast mode
+end
+
+% Merge the two forms of the figure number. Giving it both ways is an
+% error; otherwise use the one given (an empty one counts as not given).
+if isempty(options.FigNum)
+    figNum = fig_num;
+elseif isempty(fig_num)
+    figNum = options.FigNum;
+else
+    error('The figure number was given twice: give either the positional fig_num or FigNum=..., not both.');
+end
+
 %% Debugging and Input checks
 
-% Check if flag_max_speed set. This occurs if the fig_num variable input
-% argument (varargin) is given a number of -1, which is not a valid figure
-% number.
+% Check if flag_max_speed set. This occurs if the figure number is given a
+% value of -1, which is not a valid figure number.
 flag_max_speed = 0;
-if (nargin==2 && isequal(varargin{end},-1))
+if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -168,12 +202,8 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 if 0==flag_max_speed
     if flag_check_inputs
-        % Are there the right number of inputs?
-        if nargin < 1 || nargin > 2
-            warning('on','backtrace');
-            warning('Incorrect number of inputs given: %.0f ',nargin);
-            error('Incorrect number of input arguments')
-        end
+        % The number of inputs and the option names are checked by the
+        % arguments block above
 
         % Check the polytopeStructure input
         if ~iscell(polytopeStructure) && ~isstruct(polytopeStructure)
@@ -186,18 +216,12 @@ end
 
 % Does user want to show the plots?
 flag_do_plot = 0; % Default is no plotting
-if  2 == nargin && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
-    temp = varargin{end}; % Last argument is always figure number
-    if ~isempty(temp) % Make sure the user is not giving empty input
-        fig_num = temp;
-        flag_do_plot = 1; % Set flag to do plotting
-    end
-else
-    if flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
-        fig = figure;
-        fig_for_debug = fig.Number; %#ok<NASGU>
-        flag_do_plot = 1;
-    end
+if ~isempty(figNum) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
+    flag_do_plot = 1; % Set flag to do plotting
+elseif flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
+    fig = figure;
+    figNum = fig.Number; % the plot at the end draws into figNum
+    flag_do_plot = 1;
 end
 
 
@@ -220,7 +244,7 @@ if isnumeric(polytopeStructure)
         fcn_INTERNAL_findUnitDirectionVectors2D(vertices);
 
     if flag_do_plot
-        fcn_INTERNAL_plot2D(vertices, unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, fig_num);
+        fcn_INTERNAL_plot2D(vertices, unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, figNum);
     end
     if flag_do_debug
         fprintf(1,'ENDING function: %s, in file: %s\n\n',st(1).name,st(1).file);
@@ -242,7 +266,7 @@ if iscell(polytopeStructure)
             fcn_INTERNAL_findUnitDirectionVectors2D(vertices);
 
         if flag_do_plot
-            fcn_INTERNAL_plot2D(vertices, unit_normal_vectors{ith_polytope}, vector_direction_of_unit_cut{ith_polytope}, flag_vertexIsNonConvex{ith_polytope}, fig_num);
+            fcn_INTERNAL_plot2D(vertices, unit_normal_vectors{ith_polytope}, vector_direction_of_unit_cut{ith_polytope}, flag_vertexIsNonConvex{ith_polytope}, figNum);
         end
     end
     if flag_do_debug
@@ -320,7 +344,7 @@ if flag_do_plot
        (unit_normal_vectors), ...  % unit_normal_vectors
        (vector_direction_of_unit_cut), ...  % unit_vertex_projection_vectors
        (plot_formatting),... % plot_formatting
-       (fig_num));  % fig_num
+       (figNum));  % fig_num
 
     allVertices = polytopeStructure.polyPatch.Vertices;
     dimension_of_points = length(allVertices(1,:));
@@ -625,7 +649,9 @@ end
 end % Ends fcn_INTERNAL_calcNormalVectors
 
 %% fcn_INTERNAL_calcUnitCuts
-function vector_direction_of_unit_cut_allVertices = fcn_INTERNAL_calcUnitCuts(allVertices, allEdges, allFaces, unit_normal_vectors_allFaces, facesForEachVertex, facesEachEdge, edgesTouchingEachVertex_intoVertex, edgesTouchingEachVertex_outofVertex)
+function vector_direction_of_unit_cut_allVertices = fcn_INTERNAL_calcUnitCuts(allVertices, ~, allFaces, unit_normal_vectors_allFaces, facesForEachVertex, ~, edgesTouchingEachVertex_intoVertex, edgesTouchingEachVertex_outofVertex)
+% The 2nd input (allEdges) and the 6th (facesEachEdge) are not used now:
+% only the switched-off older 3D code below mentions them
 
 % Is this 2D or 3D?
 dimension_of_points = length(allVertices(1,:));
@@ -859,7 +885,8 @@ else
 
     % Check if the vector solution makes sense - all the dot products
     % should be positive
-    dot_products = sum((ones(Npoints,1)*vector_solution).*Amatrix,2);
+    % (Not acted on yet: nothing is done when one is negative)
+    dot_products = sum((ones(Npoints,1)*vector_solution).*Amatrix,2); %#ok<NASGU>
 end
 
 end % Ends fcn_INTERNAL_calculateUnitCutDirectionGivenFaces

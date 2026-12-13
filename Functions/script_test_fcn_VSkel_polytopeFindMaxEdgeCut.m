@@ -19,12 +19,16 @@
 %   % * Nothing dropped. The checks "length(max_edge_cuts(1,:)) == 1" are
 %   %   % written as isscalar(max_edge_cuts(1,:)), the same check, as the
 %   %   % Code Analyzer asks
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function takes Name=Value options (VertexSkeleton W006, D020): the
+%   % DEMO call and FAST cases 80001, 80002 use FigNum=...; new TEST cases
+%   % 20008 (old and new forms give the same results) and 20009 (the
+%   % figure number given both ways is an error)
 
 % TO-DO:
 %
-% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - The function still takes the old positional fig_num; the calls change
-%   % to FigNum=... when the function moves to Name=Value options (W006)
+% (none)
 
 
 %% Set up the workspace
@@ -73,9 +77,9 @@ vertices = [5 4; 6 0; 10 0; 10 7; 8 8; 10 9; 10 10; 0 10; 0 0; 4 0; 5 4];
 %   vertices                       - the corners of the polytope, above
 %   unit_normal_vectors            - inward unit vector of each edge
 %   unit_vertex_projection_vectors - unit direction each vertex moves
-%   figNum                         - the figure to plot into (omit it for
+%   FigNum=figNum                  - the figure to plot into (omit it for
 %                                    no plot)
-max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, figNum);
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -296,6 +300,69 @@ end
 assert(~isempty(findobj(figHandle,'Type','axes')));
 
 
+% Both forms of the call: 20008 to 20009
+
+%% TEST case: Old positional and new Name=Value calls give the same results
+figNum = 20008;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% One polytope, and a cell array of two polytopes
+vertices = [5 4; 6 0; 10 0; 10 7; 8 8; 10 9; 10 10; 0 10; 0 0; 4 0; 5 4];
+[unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
+    fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
+cellVertices = {[0 0; 10 0; 10 5; 0 5; 0 0], flipud([4 1; 6 1; 6 4; 4 4; 4 1])};
+[cellNormals, cellProjections, ~, ~] = ...
+    fcn_VSkel_polytopeFindUnitDirectionVectors(cellVertices,-1);
+
+% No optional input, fast mode, empty figure number, and a plot
+oldNone  = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors);
+oldFast  = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, -1);
+newFast  = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, FigNum=-1);
+oldEmpty = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, []);
+newEmpty = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, FigNum=[]);
+oldPlot  = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, figNum);
+newPlot  = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, FigNum=figNum);
+oldCell  = fcn_VSkel_polytopeFindMaxEdgeCut(cellVertices, cellNormals, cellProjections, -1);
+newCell  = fcn_VSkel_polytopeFindMaxEdgeCut(cellVertices, cellNormals, cellProjections, FigNum=-1);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% Every output is the same both ways
+assert(isequal(oldFast, newFast));
+assert(isequal(oldEmpty, newEmpty));
+assert(isequal(oldPlot, newPlot));
+assert(isequal(oldNone, newFast));
+assert(isequal(oldCell, newCell));
+assert(iscell(newCell));
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: An input given both ways is an error
+figNum = 20009;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+vertices = [0 0; 1 0; 1 1; 0 1; 0 0]*10;
+[unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
+    fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
+
+% The figure number given as fig_num and as FigNum at once
+flagErrored = false;
+try
+    fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, -1, FigNum=-1);
+catch
+    flagErrored = true;
+end
+assert(flagErrored);
+
+% Make sure no plot opened up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
@@ -323,7 +390,7 @@ vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
 [unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
     fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
 
-max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, ([]));
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, FigNum=[]);
 
 % Check variable types
 assert(length(max_edge_cuts(:,1)) == length(vertices(:,1)));
@@ -345,7 +412,7 @@ vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
 [unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
     fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
 
-max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (-1));
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, FigNum=-1);
 
 % Check variable types
 assert(length(max_edge_cuts(:,1)) == length(vertices(:,1)));

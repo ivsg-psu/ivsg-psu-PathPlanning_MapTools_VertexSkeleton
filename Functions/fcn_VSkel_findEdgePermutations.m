@@ -1,6 +1,6 @@
 function [edge_permutations, edge_not_in_vertex] = ...
-    fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, NE, varargin)
-
+    fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, NE, fig_num, options)
+%% fcn_VSkel_findEdgePermutations
 % Given the edges engaged by each vertex, and the total number of edges to
 % consider, finds all the permutations of edge numbers that need to be
 % checked. Any repeated permutations are removed.
@@ -27,7 +27,15 @@ function [edge_permutations, edge_not_in_vertex] = ...
 %
 % FORMAT:
 %
-% edge_permutations = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, NE, (fig_num))
+% [edge_permutations, edge_not_in_vertex] = ...
+%     fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, NE, (FigNum=figNum))
+%
+% The older positional form (cell_array_edges_in_vertices, NE, fig_num)
+% still works, for existing callers; it will be removed once no caller
+% uses it. Giving the figure number both ways at once is an error.
+%
+% Old name -> new name of the optional inputs:
+%     fig_num -> FigNum
 %
 % INPUTS:
 %
@@ -38,13 +46,12 @@ function [edge_permutations, edge_not_in_vertex] = ...
 %
 %     NE: an integer representing the total number of edges.
 %
-%     (OPTIONAL INPUTS)
+%     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%     fig_num: a figure number to plot results. If set to -1, skips any
-%     input checking or debugging, no figures will be generated, and sets
-%     up code to maximize speed. As well, if given, this forces the
-%     variable types to be displayed as output and as well makes the input
-%     check process verbose.
+%     FigNum: if given (not empty), the results are printed to the
+%     command window; nothing is plotted. If set to -1, skips any input
+%     checking or debugging, and sets up code to maximize speed. Default is
+%     [] (nothing printed). (Old positional name: fig_num.)
 %
 % OUTPUTS:
 %
@@ -65,6 +72,7 @@ function [edge_permutations, edge_not_in_vertex] = ...
 % This function was written on 2025_05_02 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
+% IVSG template: function v1.0 (2026-11-29)
 
 % REVISION HISTORY:
 % 2025_05_18 by Sean Brennan
@@ -74,6 +82,9 @@ function [edge_permutations, edge_not_in_vertex] = ...
 %    header said column, but the code worked only with rows (the form
 %    fcn_VSkel_polytopeFindEnclosedSpheres passes), so a column input
 %    failed at the line "mapping_prime_to_normal_matrix(:,1:2) = ...".
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (FigNum last), as in the IVSG template; the
+%   % older positional form still works (VertexSkeleton W006, D020)
 
 
 
@@ -84,13 +95,35 @@ function [edge_permutations, edge_not_in_vertex] = ...
 % will be the same as vertex 4 which is edges 34 hitting edge 1. They all
 % contain edges 134.
 
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call. The real input checks are in the gated section
+% below, which can be skipped with FigNum=-1 or with the
+% MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+arguments
+    cell_array_edges_in_vertices
+    NE
+    fig_num = []           % old positional form, kept for existing callers
+    options.FigNum = []    % new Name=Value form: [] prints nothing, a number prints the results, -1 for fast mode
+end
+
+% Merge the two forms of the figure number: giving it both ways is an
+% error; otherwise use the one that was given ([] if neither)
+if ~isempty(fig_num) && ~isempty(options.FigNum)
+    error('The figure number was given both as a positional input (fig_num) and as FigNum=...; give it only one way.');
+end
+if isempty(options.FigNum)
+    figNum = fig_num;
+else
+    figNum = options.FigNum;
+end
+
 %% Debugging and Input checks
 
-% Check if flag_max_speed set. This occurs if the fig_num variable input
-% argument (varargin) is given a number of -1, which is not a valid figure
-% number.
+% Check if flag_max_speed set. This occurs if the figure number is given
+% a value of -1, which is not a valid figure number.
 flag_max_speed = 0;
-if (nargin==3 && isequal(varargin{end},-1))
+if isequal(figNum,-1)
     flag_do_debug = 0; %     % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -130,8 +163,8 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 if 0==flag_max_speed
     if flag_check_inputs
-        % Are there the right number of inputs?
-        narginchk(2,3);
+        % The number of inputs and the option names are checked by the
+        % arguments block above
 
         % Check the cell_array_edges_in_vertices input
         assert(iscell(cell_array_edges_in_vertices))
@@ -145,12 +178,8 @@ end
 
 % Does user want to show the plots?
 flag_do_plot = 0; % Default is no plotting
-if  3 == nargin && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
-    temp = varargin{end}; % Last argument is always figure number
-    if ~isempty(temp) % Make sure the user is not giving empty input
-        fig_num = temp; %#ok<NASGU>
-        flag_do_plot = 1; % Set flag to do plotting
-    end
+if ~isempty(figNum) && (0==flag_max_speed) % Only print results if NOT maximizing speed
+    flag_do_plot = 1; % Set flag to do plotting (here: printing)
 else
     if flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
         fig = figure;

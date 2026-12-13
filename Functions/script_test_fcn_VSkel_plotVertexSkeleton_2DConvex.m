@@ -17,12 +17,18 @@
 %   %   % "Advanced examples" section was empty and is now the empty TEST
 %   %   % section. The function only plots, so there are no FAST cases.
 %   % * No BUG cases or fail conditions yet; nothing dropped
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function takes FigNum=... (VertexSkeleton W006, D020): the DEMO
+%   % call uses it; added TEST case 20001 (the old positional and new
+%   % Name=Value calls draw the same plot, and both stop without a figure
+%   % number) and TEST case 20002 (giving the figure number both ways is
+%   % an error)
 
 % TO-DO:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - The function still takes the old positional fig_num; the calls change
-%   % to FigNum=... when the function moves to Name=Value options (W006)
+% - (none)
 
 
 %% Set up the workspace
@@ -49,7 +55,7 @@ close all
 % Checks that need captured output (evalc) or hidden setup go in the TEST
 % cases below, never here.
 %
-% fcn_VSkel_plotVertexSkeleton_2DConvex(vertices, projection_vectors, cut_distance, (fig_num))
+% h_fig = fcn_VSkel_plotVertexSkeleton_2DConvex(vertices, projection_vectors, cut_distance, FigNum=figNum)
 
 close all;
 fprintf(1,'Figure: 1XXXXXX: DEMO cases\n');
@@ -102,8 +108,8 @@ cut_distance = [
 %   verticies          - the vertices at the start of each stage, a cell array
 %   projection_vectors - how each vertex moves for a cut of 1, per stage
 %   cut_distance       - the cut distance at the start of each stage
-%   figNum             - the figure to plot into
-fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, figNum);
+%   FigNum=figNum      - the figure to plot into
+fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -130,8 +136,69 @@ assert(~isempty(findobj(figHandle,'Type','axes')));
 close all;
 fprintf(1,'Figure: 2XXXXXX: TEST cases\n');
 
-%% TEST
-% (none yet)
+%% TEST case: Old positional and new Name=Value calls give the same results
+% Both calls draw into the same figure (cleared in between), so the figure
+% handles they give back, and everything drawn, must be equal. Without a
+% figure number, or with -1, the function has no figure to plot into, so
+% both forms stop with an error.
+figNum = 20001;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The skeleton of DEMO case 10001
+[verticies, projection_vectors, cut_distance] = fcn_INTERNAL_demoSkeleton();
+
+% With the figure number given
+h_figOld = fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, figNum);
+plottedOld = fcn_INTERNAL_plottedData(h_figOld);
+clf(figHandle);
+h_figNew = fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, FigNum=figNum);
+plottedNew = fcn_INTERNAL_plottedData(h_figNew);
+assert(isequal(h_figOld, h_figNew));
+assert(isequal(plottedOld, plottedNew));
+assert(~isempty(plottedNew));
+
+% Without a figure number, and with -1: every form stops with an error
+callsWithoutFigure = {
+    @() fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance)
+    @() fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, [])
+    @() fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, FigNum=[])
+    @() fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, -1)
+    @() fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, FigNum=-1)
+    };
+for ith_call = 1:length(callsWithoutFigure)
+    flag_errored = false;
+    try
+        callsWithoutFigure{ith_call}();
+    catch
+        flag_errored = true;
+    end
+    assert(flag_errored);
+end
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+%% TEST case: An input given both ways is an error
+% The figure number given as the positional fig_num AND as FigNum=...
+figNum = 20002;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The skeleton of DEMO case 10001
+[verticies, projection_vectors, cut_distance] = fcn_INTERNAL_demoSkeleton();
+
+flag_errored = false;
+try
+    fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, figNum, FigNum=figNum);
+catch
+    flag_errored = true;
+end
+assert(flag_errored);
+
+% Nothing was drawn
+assert(isempty(findobj(figHandle,'Type','quiver')));
 
 
 %% Fast Mode Tests
@@ -193,3 +260,36 @@ end
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_plottedData
+function plotted = fcn_INTERNAL_plottedData(figHandle)
+% Lists what is drawn in a figure, in the order it was drawn: the points of
+% every line, the start and length of every arrow, and every text label
+% with its place. Two figures with equal lists show the same plot.
+plotted = {};
+drawnObjects = flipud(findall(figHandle,'Type','line','-or','Type','quiver','-or','Type','text'));
+for ith_object = 1:numel(drawnObjects)
+    thisObject = drawnObjects(ith_object);
+    switch thisObject.Type
+        case 'line'
+            plotted{end+1} = {'line', thisObject.XData, thisObject.YData}; %#ok<AGROW>
+        case 'quiver'
+            plotted{end+1} = {'quiver', thisObject.XData, thisObject.YData, thisObject.UData, thisObject.VData}; %#ok<AGROW>
+        case 'text'
+            plotted{end+1} = {'text', thisObject.String, thisObject.Position}; %#ok<AGROW>
+    end
+end
+end % Ends fcn_INTERNAL_plottedData
+
+%% fcn_INTERNAL_demoSkeleton
+function [verticies, projection_vectors, cut_distance] = fcn_INTERNAL_demoSkeleton()
+% The skeleton of DEMO case 10001 (a four-sided convex shape at three cut
+% distances), for the TEST cases, which cannot see the DEMO's variables
+verticies{1} = [0 0; 10 0; 5 10; 0 5; 0 0];
+verticies{2} = [4.2794 3.5355; 4.0314 4.0314; 3.5355 3.5355; 4.2794 3.5355];
+verticies{3} = [3.9809 3.7200; 3.9809 3.7200];
+projection_vectors{1} = [1 1; -1.6180 1; -0.2740 -1.6882; 1 -0.4142; 1 1];
+projection_vectors{2} = [-1.6180 1; -0.2740 -1.6882; 2.4142 1; -1.6180 1];
+projection_vectors{3} = [0 0; 0 0];
+cut_distance = [0; 3.5355; 3.7200];
+end % Ends fcn_INTERNAL_demoSkeleton

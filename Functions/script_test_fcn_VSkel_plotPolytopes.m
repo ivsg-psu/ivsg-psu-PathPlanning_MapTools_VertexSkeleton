@@ -26,12 +26,19 @@
 %   %   % the function returns, not gcf
 %   % * The function only plots, so there are no FAST cases. No fail
 %   %   % conditions yet; nothing dropped
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function takes Name=Value options (VertexSkeleton W006, D020): the
+%   % DEMO calls use LineSpec=, LineWidth=, Color=, AxisLimits=,
+%   % AxisStyle=, FillInfo= and FigNum=; added TEST case 20005 (the old
+%   % positional and new Name=Value calls draw the same plot, with and
+%   % without the optional inputs) and TEST case 20006 (an input given both
+%   % ways is an error). TEST case 20001 keeps the old form.
 
 % TO-DO:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - The function still takes the old positional fig_num; the calls change
-%   % to FigNum=... when the function moves to Name=Value options (W006)
+% - (none)
 
 
 %% Set up the workspace
@@ -57,6 +64,11 @@ close all
 % Anything only the test needs is marked "For automatic testing only".
 % Checks that need captured output (evalc) or hidden setup go in the TEST
 % cases below, never here.
+%
+% fig = fcn_VSkel_plotPolytopes(polytopes, ...
+%     (LineSpec=lineSpec), (LineWidth=lineWidth), (Color=color), ...
+%     (AxisLimits=axisLimits), (AxisStyle=axisStyle), ...
+%     (FillInfo=fillInfo), (FigNum=figNum))
 
 close all;
 fprintf(1,'Figure: 1XXXXXX: DEMO cases\n');
@@ -72,13 +84,13 @@ clear polytopes;
 polytopes(1).vertices = [0 0; 4 2; 2 4; -1 3; -2 1; 0 0];
 
 % The call, exactly as you would type it:
-%   polytopes  - the polytopes to plot, defined above
-%   figNum     - the figure to plot into
-%   line_spec  - the line style, here a solid line
-%   line_width - the line width
+%   polytopes            - the polytopes to plot, defined above
+%   LineSpec=line_spec   - the line style, here a solid line
+%   LineWidth=line_width - the line width
+%   FigNum=figNum        - the figure to plot into
 line_spec = '-';
 line_width = 3;
-fcn_VSkel_plotPolytopes(polytopes, figNum, line_spec, line_width);
+fcn_VSkel_plotPolytopes(polytopes, LineSpec=line_spec, LineWidth=line_width, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -96,21 +108,19 @@ figHandle = figure(figNum); clf(figHandle);
 clear polytopes;
 polytopes(1).vertices = [0 0; 4 2; 2 4; -1 3; -2 1; 0 0];
 
-% [FIG]=fcn_VSkel_plotPolytopes(POLYTOPES,FIG_NUM,LINE_SPEC,LINE_WIDTH,COLOR)
-% allows the user to specify the input:
-% COLOR: a 1-by-3 vector to specify the RGB plot colors [Red Green Blue],
-% where 0 <= Red,Green,Blue <= 1
+% The Color option is a 1-by-3 vector to specify the RGB plot colors
+% [Red Green Blue], where 0 <= Red,Green,Blue <= 1
 
 % The call, exactly as you would type it:
-%   polytopes   - the polytopes to plot, defined above
-%   figNum      - the figure to plot into
-%   line_spec   - the line style, here a solid line
-%   line_width  - the line width
-%   line_color1 - the line color, [Red Green Blue], here dark red
+%   polytopes            - the polytopes to plot, defined above
+%   LineSpec=line_spec   - the line style, here a solid line
+%   LineWidth=line_width - the line width
+%   Color=line_color1    - the line color, [Red Green Blue], here dark red
+%   FigNum=figNum        - the figure to plot into
 line_spec = '-';
 line_width = 3;
 line_color1 = [0.5 0 0];
-fcn_VSkel_plotPolytopes(polytopes, figNum, line_spec, line_width, line_color1);
+fcn_VSkel_plotPolytopes(polytopes, LineSpec=line_spec, LineWidth=line_width, Color=line_color1, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -128,13 +138,13 @@ clear polytopes;
 polytopes(1).vertices = [0 0; 4 2; 2 4; -1 3; -2 1; 0 0];
 
 % The call, exactly as you would type it:
-%   polytopes  - the polytopes to plot, defined above
-%   figNum     - the figure to plot into
-%   line_spec  - the line style, here a solid line
-%   line_width - the line width, here a wide line
+%   polytopes            - the polytopes to plot, defined above
+%   LineSpec=line_spec   - the line style, here a solid line
+%   LineWidth=line_width - the line width, here a wide line
+%   FigNum=figNum        - the figure to plot into
 line_spec = '-';
 line_width = 7;
-fcn_VSkel_plotPolytopes(polytopes, figNum, line_spec, line_width);
+fcn_VSkel_plotPolytopes(polytopes, LineSpec=line_spec, LineWidth=line_width, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -156,15 +166,15 @@ polytopes(1).vertices = [0 0; 4 2; 2 4; -1 3; -2 1; 0 0];
 % For automatic testing only: save all the figures that are currently open
 oldFigHandles = get(groot, 'Children');
 
-% The call, exactly as you would type it:
-%   polytopes  - the polytopes to plot, defined above
-%   []         - a blank figure number: opens a new figure
-%   line_spec  - the line style, here a solid line
-%   line_width - the line width
+% The call, exactly as you would type it (no FigNum, so it opens a new
+% figure):
+%   polytopes            - the polytopes to plot, defined above
+%   LineSpec=line_spec   - the line style, here a solid line
+%   LineWidth=line_width - the line width
 % The output, fig1, is the new figure.
 line_spec = '-';
 line_width = 3;
-fig1 = fcn_VSkel_plotPolytopes(polytopes, [], line_spec, line_width);
+fig1 = fcn_VSkel_plotPolytopes(polytopes, LineSpec=line_spec, LineWidth=line_width);
 
 sgtitle(fig1, titleString, 'Interpreter','none');
 
@@ -183,15 +193,15 @@ clear polytopes;
 polytopes(1).vertices = [0 0; 4 2; 2 4; -1 3; -2 1; 0 0];
 
 % The call, exactly as you would type it:
-%   polytopes   - the polytopes to plot, defined above
-%   figNum      - the figure to plot into
-%   line_spec   - the line style, here a solid line
-%   line_width  - the line width
-%   axis_limits - the axes' limits, [xstart xend ystart yend]
+%   polytopes              - the polytopes to plot, defined above
+%   LineSpec=line_spec     - the line style, here a solid line
+%   LineWidth=line_width   - the line width
+%   AxisLimits=axis_limits - the axes' limits, [xstart xend ystart yend]
+%   FigNum=figNum          - the figure to plot into
 line_spec = '-';
 line_width = 3;
 axis_limits = [0 1 0 1];
-fig1 = fcn_VSkel_plotPolytopes(polytopes, figNum, line_spec, line_width, axis_limits);
+fig1 = fcn_VSkel_plotPolytopes(polytopes, LineSpec=line_spec, LineWidth=line_width, AxisLimits=axis_limits, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -212,18 +222,18 @@ clear polytopes;
 polytopes(1).vertices = [0 0; 4 2; 2 4; -1 3; -2 1; 0 0];
 
 % The call, exactly as you would type it:
-%   polytopes   - the polytopes to plot, defined above
-%   figNum      - the figure to plot into
-%   line_spec   - the line style, here a solid line
-%   line_width  - the line width
-%   axis_limits - the axes' limits, [xstart xend ystart yend]
-%   axis_style  - the axes' style, such as 'square' or 'equal'
+%   polytopes              - the polytopes to plot, defined above
+%   LineSpec=line_spec     - the line style, here a solid line
+%   LineWidth=line_width   - the line width
+%   AxisLimits=axis_limits - the axes' limits, [xstart xend ystart yend]
+%   AxisStyle=axis_style   - the axes' style, such as 'square' or 'equal'
+%   FigNum=figNum          - the figure to plot into
 line_spec = '-';
 line_width = 3;
 line_color1 = [0 1 0]; %#ok<NASGU> % Green (not passed in this case)
 axis_limits = [-1 10 -1 10];
 axis_style = 'square';
-fig1 = fcn_VSkel_plotPolytopes(polytopes, figNum, line_spec, line_width, axis_limits, axis_style);
+fig1 = fcn_VSkel_plotPolytopes(polytopes, LineSpec=line_spec, LineWidth=line_width, AxisLimits=axis_limits, AxisStyle=axis_style, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -246,20 +256,20 @@ polytopes(1).vertices = [0 0; 4 2; 2 4; -1 3; -2 1; 0 0];
 polytopes(1).cost = 0.4;
 
 % The call, exactly as you would type it:
-%   polytopes   - the polytopes to plot, defined above
-%   figNum      - the figure to plot into
-%   line_spec   - the line style, here a solid line
-%   line_width  - the line width
-%   axis_limits - the axes' limits, [xstart xend ystart yend]
-%   axis_style  - the axes' style, such as 'square' or 'equal'
-%   fill_info   - [fill on (1) or off (0), Red, Green, Blue, opacity]
+%   polytopes              - the polytopes to plot, defined above
+%   LineSpec=line_spec     - the line style, here a solid line
+%   LineWidth=line_width   - the line width
+%   AxisLimits=axis_limits - the axes' limits, [xstart xend ystart yend]
+%   AxisStyle=axis_style   - the axes' style, such as 'square' or 'equal'
+%   FillInfo=fill_info     - [fill on (1) or off (0), Red, Green, Blue, opacity]
+%   FigNum=figNum          - the figure to plot into
 line_spec = '-';
 line_width = 3;
 line_color1 = [0 1 0]; %#ok<NASGU> % Green (not passed in this case)
 axis_limits = [-10 10 -10 10];
 axis_style = 'square';
 fill_info = [1 0 0 1 0.5];
-fig1 = fcn_VSkel_plotPolytopes(polytopes, figNum, line_spec, line_width, axis_limits, axis_style, fill_info);
+fig1 = fcn_VSkel_plotPolytopes(polytopes, LineSpec=line_spec, LineWidth=line_width, AxisLimits=axis_limits, AxisStyle=axis_style, FillInfo=fill_info, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -339,6 +349,110 @@ sgtitle(figHandle2, [titleString ' (2 of 4)'], 'Interpreter','none');
 sgtitle(figHandle3, [titleString ' (3 of 4)'], 'Interpreter','none');
 sgtitle(figHandle4, [titleString ' (4 of 4)'], 'Interpreter','none');
 
+%% TEST case: Old positional and new Name=Value calls give the same results
+% Each pair of calls draws into the same figure (cleared in between), so
+% the figure handles they give back, and everything drawn, must be equal
+% (isequaln: the outline's points have NaN gaps between polytopes):
+% with only the required inputs, and with every optional input. The old
+% form's optional inputs may come in any order. Without a figure number,
+% both forms open a new figure.
+figNum = 20005;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+clear polytopes;
+polytopes(1).vertices = [0 0; 4 2; 2 4; -1 3; -2 1; 0 0];
+polytopes(1).cost = 0.4;
+polytopes(2).vertices = [5 0; 7 0; 7 2; 5 2; 5 0];
+polytopes(2).cost = 0.8;
+
+% Only LINE_SPEC and LINE_WIDTH
+figOld = fcn_VSkel_plotPolytopes(polytopes, figNum, 'r--', 2);
+plottedOld = fcn_INTERNAL_plottedData(figOld);
+clf(figHandle);
+figNew = fcn_VSkel_plotPolytopes(polytopes, LineSpec='r--', LineWidth=2, FigNum=figNum);
+plottedNew = fcn_INTERNAL_plottedData(figNew);
+assert(isequal(figOld, figNew));
+assert(isequaln(plottedOld, plottedNew));
+assert(~isempty(plottedNew));
+
+% Every optional input; the old form's optional inputs in a mixed order
+clf(figHandle);
+figOld = fcn_VSkel_plotPolytopes(polytopes, figNum, '-', 3, 'equal', [1 0 0 1 0.5], [0.5 0 0], [-3 8 -1 5]);
+plottedOld = fcn_INTERNAL_plottedData(figOld);
+clf(figHandle);
+figNew = fcn_VSkel_plotPolytopes(polytopes, LineSpec='-', LineWidth=3, Color=[0.5 0 0], ...
+    AxisLimits=[-3 8 -1 5], AxisStyle='equal', FillInfo=[1 0 0 1 0.5], FigNum=figNum);
+plottedNew = fcn_INTERNAL_plottedData(figNew);
+assert(isequal(figOld, figNew));
+assert(isequaln(plottedOld, plottedNew));
+assert(numel(plottedNew)==4); % two fills, the outline, and the axes
+
+% The old and the new form mixed: positional inputs, then options
+clf(figHandle);
+figNew = fcn_VSkel_plotPolytopes(polytopes, figNum, '-', 3, 'equal', FillInfo=[1 0 0 1 0.5], Color=[0.5 0 0], AxisLimits=[-3 8 -1 5]);
+plottedNew = fcn_INTERNAL_plottedData(figNew);
+assert(isequal(figOld, figNew));
+assert(isequaln(plottedOld, plottedNew));
+
+% The option names may be given as text, in any letter case
+clf(figHandle);
+figNew = fcn_VSkel_plotPolytopes(polytopes, 'linespec', 'r--', 'LINEWIDTH', 2, "FigNum", figNum);
+plottedNew = fcn_INTERNAL_plottedData(figNew);
+clf(figHandle);
+figOld = fcn_VSkel_plotPolytopes(polytopes, figNum, 'r--', 2);
+plottedOld = fcn_INTERNAL_plottedData(figOld);
+assert(isequal(figOld, figNew));
+assert(isequaln(plottedOld, plottedNew));
+
+% Without a figure number: both forms open a new figure, with the same plot
+oldFigHandles = get(groot, 'Children');
+figOld = fcn_VSkel_plotPolytopes(polytopes, [], 'r--', 2);
+figNew = fcn_VSkel_plotPolytopes(polytopes, LineSpec='r--', LineWidth=2);
+assert(~any(oldFigHandles==figOld));
+assert(~any(oldFigHandles==figNew));
+assert(figOld~=figNew);
+assert(isequaln(fcn_INTERNAL_plottedData(figOld), fcn_INTERNAL_plottedData(figNew)));
+close(figOld);
+close(figNew);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+%% TEST case: An input given both ways is an error
+% Each input given in the old positional form AND as a Name=Value option
+figNum = 20006;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+clear polytopes;
+polytopes(1).vertices = [0 0; 4 2; 2 4; -1 3; -2 1; 0 0];
+polytopes(1).cost = 0.4;
+
+callsGivenTwice = {
+    @() fcn_VSkel_plotPolytopes(polytopes, figNum, '-', 2, FigNum=figNum)
+    @() fcn_VSkel_plotPolytopes(polytopes, figNum, '-', 2, LineSpec='-')
+    @() fcn_VSkel_plotPolytopes(polytopes, figNum, '-', 2, LineWidth=2)
+    @() fcn_VSkel_plotPolytopes(polytopes, figNum, '-', 2, [0.5 0 0], Color=[0.5 0 0])
+    @() fcn_VSkel_plotPolytopes(polytopes, figNum, '-', 2, [0 1 0 1], AxisLimits=[0 1 0 1])
+    @() fcn_VSkel_plotPolytopes(polytopes, figNum, '-', 2, 'equal', AxisStyle='equal')
+    @() fcn_VSkel_plotPolytopes(polytopes, figNum, '-', 2, [1 0 0 1 0.5], FillInfo=[1 0 0 1 0.5])
+    @() fcn_VSkel_plotPolytopes(polytopes, 'FigNum', figNum, 'FigNum', figNum)
+    };
+for ith_call = 1:length(callsGivenTwice)
+    flag_errored = false;
+    try
+        callsGivenTwice{ith_call}();
+    catch
+        flag_errored = true;
+    end
+    assert(flag_errored);
+end
+
+% Nothing was drawn
+assert(isempty(findobj(figHandle,'Type','line')));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -399,3 +513,26 @@ end
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_plottedData
+function plotted = fcn_INTERNAL_plottedData(figHandle)
+% Lists what is drawn in a figure, in the order it was drawn: the points,
+% style, color and width of every line, each fill's corners, color and
+% opacity, and the axes' limits and aspect ratio. Two figures with equal
+% lists show the same plot.
+plotted = {};
+drawnObjects = flipud(findall(figHandle,'Type','line','-or','Type','patch'));
+for ith_object = 1:numel(drawnObjects)
+    thisObject = drawnObjects(ith_object);
+    switch thisObject.Type
+        case 'line'
+            plotted{end+1} = {'line', thisObject.XData, thisObject.YData, thisObject.LineStyle, thisObject.Color, thisObject.LineWidth}; %#ok<AGROW>
+        case 'patch'
+            plotted{end+1} = {'patch', thisObject.Vertices, thisObject.FaceColor, thisObject.FaceAlpha}; %#ok<AGROW>
+    end
+end
+axesHandle = findobj(figHandle,'Type','axes');
+if isscalar(axesHandle)
+    plotted{end+1} = {'axes', axesHandle.XLim, axesHandle.YLim, axesHandle.DataAspectRatioMode, axesHandle.PlotBoxAspectRatioMode};
+end
+end % Ends fcn_INTERNAL_plottedData

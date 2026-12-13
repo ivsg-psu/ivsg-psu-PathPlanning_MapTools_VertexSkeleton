@@ -5,7 +5,8 @@ function vertexSkeletonStartingPolytopes = ...
     boundaryEngagedAtMinCut, ...
     indices_repeated, ...
     intersection_points, ...
-    varargin)
+    fig_num, ...
+    options)
 
 %% fcn_VSkel_polytopeMergeIntersectingVertices
 % separates vertices into different polygons based on intersections of
@@ -20,7 +21,14 @@ function vertexSkeletonStartingPolytopes = ...
 %     boundaryEngagedAtMinCut, ...
 %     indices_repeated, ...
 %     intersection_points, ...
-%     (fig_num));
+%     (FigNum=figNum));
+%
+% The older positional form (vertices, flag_vertexIsNonConvex,
+% boundaryEngagedAtMinCut, indices_repeated, intersection_points, fig_num)
+% still works, for existing callers; it will be removed once no caller
+% uses it.
+%
+% Old input name -> new option name: fig_num -> FigNum
 %
 % INPUTS:
 %
@@ -39,13 +47,11 @@ function vertexSkeletonStartingPolytopes = ...
 %     intersection_points: locations of all verticies after the min_cut is
 %     applied
 %
-%     (OPTIONAL INPUTS)
+%     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%     fig_num: a figure number to plot results. If set to -1, skips any
+%     FigNum: a figure number to plot results. If set to -1, skips any
 %     input checking or debugging, no figures will be generated, and sets
-%     up code to maximize speed. As well, if given, this forces the
-%     variable types to be displayed as output and as well makes the input
-%     check process verbose.
+%     up code to maximize speed. Default is [] (no plot).
 %
 % OUTPUTS:
 %
@@ -94,6 +100,7 @@ function vertexSkeletonStartingPolytopes = ...
 % This function was written on 2025_05_03 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
+% IVSG template: function v1.0 (2026-11-29)
 
 % Revision History:
 % 2025_05_03 - S. Brennan
@@ -109,19 +116,49 @@ function vertexSkeletonStartingPolytopes = ...
 %    % point IDs and cut apart wherever a point is visited twice, in place
 %    % of the search through negative-valued vertex numbers (VertexSkeleton
 %    % B009)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (FigNum last), as in the IVSG template; the
+%   % older positional form still works (VertexSkeleton W006, D020)
+% - removed two unused lines in the plotting section (a label offset that
+%   % nothing used), so the Code Analyzer is clean
 
 % To-DO
 % 2025-05-05
 % - need to remove unused arguments (flag_vertexIsNonConvex: only its size is
 % checked since 2026_12_12; vertices gives the size of the shape)
 
+
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call. The real input checks are in the gated section below,
+% which can be skipped with FigNum=-1 or with the
+% MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+arguments
+    vertices
+    flag_vertexIsNonConvex
+    boundaryEngagedAtMinCut
+    indices_repeated
+    intersection_points
+    fig_num = []          % old positional form, kept for existing callers
+    options.FigNum = []   % new Name=Value form; figure to plot in, -1 for fast mode
+end
+
+% Merge the two forms of the figure number. Giving it both ways is an
+% error; otherwise use the one given (an empty one counts as not given).
+if isempty(options.FigNum)
+    figNum = fig_num;
+elseif isempty(fig_num)
+    figNum = options.FigNum;
+else
+    error('The figure number was given twice: give either the positional fig_num or FigNum=..., not both.');
+end
+
 %% Debugging and Input checks
 
-% Check if flag_max_speed set. This occurs if the fig_num variable input
-% argument (varargin) is given a number of -1, which is not a valid figure
-% number.
+% Check if flag_max_speed set. This occurs if the figure number is given a
+% value of -1, which is not a valid figure number.
 flag_max_speed = 0;
-if (nargin==6 && isequal(varargin{end},-1))
+if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -161,8 +198,8 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 if 0==flag_max_speed
     if flag_check_inputs
-        % Are there the right number of inputs?
-        narginchk(5,6);
+        % The number of inputs and the option names are checked by the
+        % arguments block above
 
         % Check the vertices input
         fcn_DebugTools_checkInputsToFunctions(...
@@ -193,18 +230,12 @@ end
 
 % Does user want to show the plots?
 flag_do_plot = 0; % Default is no plotting
-if  6 == nargin && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
-    temp = varargin{end}; % Last argument is always figure number
-    if ~isempty(temp) % Make sure the user is not giving empty input
-        fig_num = temp;
-        flag_do_plot = 1; % Set flag to do plotting
-    end
-else
-    if flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
-        fig = figure;
-        fig_for_debug = fig.Number; %#ok<NASGU>
-        flag_do_plot = 1;
-    end
+if ~isempty(figNum) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
+    flag_do_plot = 1; % Set flag to do plotting
+elseif flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
+    fig = figure;
+    figNum = fig.Number; % the plot at the end draws into figNum
+    flag_do_plot = 1;
 end
 
 
@@ -297,7 +328,7 @@ end
 if flag_do_plot
 
     % check whether the figure already has data
-    temp_h = figure(fig_num);
+    temp_h = figure(figNum);
     flag_rescale_axis = 0;
     if isempty(get(temp_h,'Children'))
         flag_rescale_axis = 1;
@@ -306,8 +337,6 @@ if flag_do_plot
     % Find size of vertex domain
     max_XY = max(vertices);
     min_XY = min(vertices);
-    sizePlot = max(max_XY) - min(min_XY);
-    nudge = sizePlot*0.006;
 
     if flag_rescale_axis
         axis_range_x = max_XY(1,1)-min_XY(1,1);
@@ -323,7 +352,7 @@ if flag_do_plot
         ([]), ...  % faceVectorsToPlot
         ([]), ...  % vertexVectorsToPlot
         ([]),... % plot_formatting
-        (fig_num));  % fig_num
+        (figNum));  % fig_num
 
     colors = get(gca,'ColorOrder');
 
@@ -342,7 +371,7 @@ if flag_do_plot
             ([]), ...  % faceVectorsToPlot
             ([]), ...  % vertexVectorsToPlot
             (plot_formatting),... % plot_formatting
-            (fig_num));  % fig_num
+            (figNum));  % fig_num
 
     end
 

@@ -27,12 +27,16 @@
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - added BUG cases 90001 (a non-convex shape prints nothing, W009) and
 %   % 90002 (a clockwise shape's fields follow its turned vertices, B019)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function now takes IsNonconvex=... and FigNum=... (VertexSkeleton
+%   % W006, D020): the DEMO call and FAST cases 80001 and 80002 use the
+%   % new form; new TEST cases 20002 (old and new forms give the same
+%   % results) and 20003 (an input given both ways is an error)
 
 % TO-DO:
 %
-% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - The function still takes the old positional fig_num; the calls change
-%   % to FigNum=... when the function moves to Name=Value options (W006)
+% (none)
 
 
 %% Set up the workspace
@@ -75,13 +79,14 @@ clear polytopes
 polytopes(1).vertices = [0 0; 4 2; 2 4; 0 0];
 
 % Whether the polytope may be non-convex (0 = it is convex)
-is_nonconvex = 0;
+isNonconvex = 0;
 
 % The call, exactly as you would type it:
-%   polytopes    - the polytope structure, with only vertices filled in
-%   is_nonconvex - 0 for a convex polytope, 1 if it may be non-convex
-%   figNum       - the figure to plot into (omit it for no plot)
-polytopes = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, is_nonconvex, figNum);
+%   polytopes   - the polytope structure, with only vertices filled in
+%   IsNonconvex - 0 for a convex polytope, 1 if it may be non-convex
+%                 (omit it for 0)
+%   FigNum      - the figure to plot into (omit it for no plot)
+polytopes = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, IsNonconvex=isNonconvex, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -134,6 +139,101 @@ sgtitle(figHandle, titleString, 'Interpreter','none');
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));
 
+%% TEST case: Old positional and new Name=Value calls give the same results
+figNum = 20002;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The cost field is a random number, so the random number generator is
+% put back to the same state before each call: then every field, cost
+% included, must match
+rngState = rng;
+
+% A convex triangle, given no options, then empty options, then fast mode
+clear polytopes
+polytopes(1).vertices = [0 0; 4 2; 2 4; 0 0];
+rng(rngState); filledNone = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes);
+rng(rngState); filledOld  = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, [], []);
+rng(rngState); filledNew  = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, IsNonconvex=[], FigNum=[]);
+assert(isequal(filledOld,filledNew,filledNone));
+rng(rngState); filledOld  = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, 0, -1);
+rng(rngState); filledNew  = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, IsNonconvex=0, FigNum=-1);
+assert(isequal(filledOld,filledNew,filledNone));
+
+% A non-convex L shape: allowed with is_nonconvex = 1, both ways
+clear polytopes
+polytopes(1).vertices = [0 0; 4 0; 4 1; 1 1; 1 4; 0 4; 0 0];
+rng(rngState); filledOld = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, 1);
+rng(rngState); filledNew = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, IsNonconvex=1);
+assert(isequal(filledOld,filledNew));
+rng(rngState); filledOld = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, 1, -1);
+rng(rngState); filledNew = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, IsNonconvex=1, FigNum=-1);
+assert(isequal(filledOld,filledNew));
+
+% ... and an error without it, both ways (evalc keeps the printed
+% vertices and angles out of the test output)
+flag_errored = false;
+try
+    evalc('fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, 0, []);');
+catch
+    flag_errored = true;
+end
+assert(flag_errored);
+flag_errored = false;
+try
+    evalc('fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, IsNonconvex=0);');
+catch
+    flag_errored = true;
+end
+assert(flag_errored);
+
+% With a figure: both forms plot into the figure given
+clear polytopes
+polytopes(1).vertices = [0 0; 4 2; 2 4; 0 0];
+rng(rngState); filledOld = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, 0, figNum);
+figHandle = findall(groot,'Type','figure','Number',figNum);
+assert(~isempty(findobj(figHandle,'Type','axes')));
+close(figHandle);
+rng(rngState); filledNew = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, IsNonconvex=0, FigNum=figNum);
+figHandle = findall(groot,'Type','figure','Number',figNum);
+assert(~isempty(findobj(figHandle,'Type','axes')));
+close(figHandle);
+assert(isequal(filledOld,filledNew,filledNone));
+
+%% TEST case: An input given both ways is an error
+figNum = 20003;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+clear polytopes
+polytopes(1).vertices = [0 0; 4 2; 2 4; 0 0];
+
+% The non-convex flag given as the old positional input AND as IsNonconvex.
+% The error must be the function's own "given twice" error, not some
+% other one.
+flag_errored = false;
+try
+    fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, 0, IsNonconvex=0);
+catch ME
+    flag_errored = contains(ME.message,'given twice');
+end
+assert(flag_errored);
+
+% The figure number given as the old positional input AND as FigNum
+flag_errored = false;
+try
+    fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, 0, figNum, FigNum=figNum);
+catch ME
+    flag_errored = contains(ME.message,'given twice');
+end
+assert(flag_errored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -162,7 +262,7 @@ clear polytopes
 polytopes(1).vertices = [0 0; 4 2; 2 4; 0 0];
 is_nonconvex = 0;
 
-polytopes = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, (is_nonconvex), ([]));
+polytopes = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, IsNonconvex=is_nonconvex, FigNum=[]);
 
 assert(isequal(polytopes.vertices,[0,0;4,2;2,4;0,0]));
 assert(isequal(polytopes.xv,[0,4,2]));
@@ -185,7 +285,7 @@ clear polytopes
 polytopes(1).vertices = [0 0; 4 2; 2 4; 0 0];
 is_nonconvex = 0;
 
-polytopes = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, (is_nonconvex), (-1));
+polytopes = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, IsNonconvex=is_nonconvex, FigNum=-1);
 
 assert(isequal(polytopes.vertices,[0,0;4,2;2,4;0,0]));
 assert(isequal(polytopes.xv,[0,4,2]));
@@ -225,7 +325,7 @@ fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figure(figNum); close(figNum);
 
 clear polytopes
-polytopes(1).vertices = [0 0; 4 0; 4 1; 1 1; 1 4; 0 4; 0 0]; % an L shape
+polytopes(1).vertices = [0 0; 4 0; 4 1; 1 1; 1 4; 0 4; 0 0]; %#ok<STRNU> % an L shape (used inside evalc)
 printedText = evalc('fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, 1, []);');
 assert(isempty(printedText));
 

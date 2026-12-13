@@ -22,12 +22,16 @@
 %   %   % right after checking that none had opened.
 %   % * New: TEST cases 20001 and 20002 (a square, both directions), a
 %   %   % speed comparison (80003), and fail conditions
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function now takes FigNum=... (VertexSkeleton W006, D020): the
+%   % DEMO call and FAST cases 80001 and 80002 use the new form; new TEST
+%   % cases 20003 (old and new forms give the same results) and 20004 (the
+%   % figure number given both ways is an error)
 
 % TO-DO:
 %
-% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - The function still takes the old positional fig_num; the calls change
-%   % to FigNum=... when the function moves to Name=Value options (W006)
+% (none)
 
 
 %% Set up the workspace
@@ -71,8 +75,8 @@ vertices = [x, y];
 
 % The call, exactly as you would type it:
 %   vertices - the corners of the shape, defined above
-%   figNum   - the figure to plot into (omit it for no plot)
-[Centroid, Area] = fcn_VSkel_polytopeCentroidAndArea(vertices, figNum);
+%   FigNum   - the figure to plot into (omit it for no plot)
+[Centroid, Area] = fcn_VSkel_polytopeCentroidAndArea(vertices, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -144,6 +148,60 @@ assert(abs(Area - 4)<1E-12);
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
+%% TEST case: Old positional and new Name=Value calls give the same results
+figNum = 20003;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+x = [3; 4; 2; -1; -2; -3; -4; -2; 1; 2; 3];
+y = [1; 2; 2; 3; 2; -1; -2; -3; -3; -2; 1];
+vertices = [x, y];
+
+% No figure number at all, empty, and fast mode, each both ways
+[CentroidNone, AreaNone] = fcn_VSkel_polytopeCentroidAndArea(vertices);
+[CentroidOld,  AreaOld]  = fcn_VSkel_polytopeCentroidAndArea(vertices, []);
+[CentroidNew,  AreaNew]  = fcn_VSkel_polytopeCentroidAndArea(vertices, FigNum=[]);
+assert(isequal(CentroidOld,CentroidNew,CentroidNone));
+assert(isequal(AreaOld,AreaNew,AreaNone));
+
+[CentroidOld, AreaOld] = fcn_VSkel_polytopeCentroidAndArea(vertices, -1);
+[CentroidNew, AreaNew] = fcn_VSkel_polytopeCentroidAndArea(vertices, FigNum=-1);
+assert(isequal(CentroidOld,CentroidNew,CentroidNone));
+assert(isequal(AreaOld,AreaNew,AreaNone));
+
+% With a figure: both forms plot into the figure given
+[CentroidOld, AreaOld] = fcn_VSkel_polytopeCentroidAndArea(vertices, figNum);
+figHandle = findall(groot,'Type','figure','Number',figNum);
+assert(~isempty(findobj(figHandle,'Type','axes')));
+close(figHandle);
+[CentroidNew, AreaNew] = fcn_VSkel_polytopeCentroidAndArea(vertices, FigNum=figNum);
+figHandle = findall(groot,'Type','figure','Number',figNum);
+assert(~isempty(findobj(figHandle,'Type','axes')));
+close(figHandle);
+assert(isequal(CentroidOld,CentroidNew,CentroidNone));
+assert(isequal(AreaOld,AreaNew,AreaNone));
+
+%% TEST case: An input given both ways is an error
+figNum = 20004;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The figure number given as the old positional input AND as FigNum. The
+% error must be the function's own "given twice" error, not some other one.
+flag_errored = false;
+try
+    fcn_VSkel_polytopeCentroidAndArea([0 0; 2 0; 2 2; 0 2; 0 0], figNum, FigNum=figNum);
+catch ME
+    flag_errored = contains(ME.message,'given twice');
+end
+assert(flag_errored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -170,7 +228,7 @@ figure(figNum); close(figNum);
 
 x = [3; 4; 2; -1; -2; -3; -4; -2; 1; 2; 3];
 y = [1; 2; 2; 3; 2; -1; -2; -3; -3; -2; 1];
-[Centroid, Area] = fcn_VSkel_polytopeCentroidAndArea([x, y], []);
+[Centroid, Area] = fcn_VSkel_polytopeCentroidAndArea([x, y], FigNum=[]);
 
 assert(isequal(round(Centroid,4),[-0.1462,-0.2222]));
 assert(isequal(round(Area,4),28.5));
@@ -186,7 +244,7 @@ figure(figNum); close(figNum);
 
 x = [3; 4; 2; -1; -2; -3; -4; -2; 1; 2; 3];
 y = [1; 2; 2; 3; 2; -1; -2; -3; -3; -2; 1];
-[Centroid, Area] = fcn_VSkel_polytopeCentroidAndArea([x, y], -1);
+[Centroid, Area] = fcn_VSkel_polytopeCentroidAndArea([x, y], FigNum=-1);
 
 assert(isequal(round(Centroid,4),[-0.1462,-0.2222]));
 assert(isequal(round(Area,4),28.5));

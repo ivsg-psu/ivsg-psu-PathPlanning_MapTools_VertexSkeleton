@@ -2,7 +2,11 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
     fcn_VSkel_polytopeShrinkFromEdges(...
     shrinker,...
     edge_cut,...
-    varargin)
+    oldInput3,...
+    oldInput4,...
+    oldInput5,...
+    oldInput6,...
+    options)
 % fcn_VSkel_polytopeShrinkFromEdges cuts edges off a polytope
 % Each edge is moved inward by the same distance, edge_cut, so the whole
 % polytope is trimmed exactly the same amount from each edge. As a
@@ -27,16 +31,27 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 %     fcn_VSkel_polytopeShrinkFromEdges(...
 %     shrinker,...
 %     edge_cut,...
-%     (cut_distance, vertexSkeleton),...
-%     (flag_keepCollapsed),...
-%     (fig_num))
+%     (CutDistance=cut_distance, VertexSkeleton=vertexSkeleton),...
+%     (KeepCollapsed=keepCollapsed),...
+%     (FigNum=figNum))
 %
-% The allowed calls are:
+% The older positional form still works, for existing callers; it will
+% be removed once no caller uses it. Its allowed calls are:
 %     (shrinker, edge_cut)
 %     (shrinker, edge_cut, fig_num)
 %     (shrinker, edge_cut, cut_distance, vertexSkeleton)
 %     (shrinker, edge_cut, cut_distance, vertexSkeleton, fig_num)
 %     (shrinker, edge_cut, cut_distance, vertexSkeleton, flag_keepCollapsed, fig_num)
+% Old name -> new name: cut_distance -> CutDistance, vertexSkeleton ->
+% VertexSkeleton, flag_keepCollapsed -> KeepCollapsed, fig_num -> FigNum.
+%
+% How the two forms are told apart: the old form's meaning depends on how
+% many positional inputs are given (the 3rd is fig_num when there are 3,
+% cut_distance when there are 4 or more). So the function counts them
+% with nargin, which in a function with an arguments block counts only
+% the positional inputs, not the Name=Value options. Giving an input both
+% ways at once (for example a positional fig_num and FigNum) is an error.
+% An empty value counts as not given.
 %
 % INPUTS:
 %
@@ -47,19 +62,20 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 %     edge_cut: how far (m) every edge moves inward, measured
 %     perpendicular to the edge.
 %
-%    (OPTIONAL INPUTS)
+%    (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%     cut_distance, vertexSkeleton: the outputs of
+%     CutDistance, VertexSkeleton: the outputs of
 %     fcn_VSkel_polytopeFindVertexSkeleton(shrinker.vertices, -1), or of
 %     an earlier call to this function for the same polytope. Giving them
-%     skips step 1, the slow step. Give both, or [] for both.
+%     skips step 1, the slow step. Give both, or neither.
 %
-%     flag_keepCollapsed: 0 (default) leaves out pieces the cut has gone
+%     KeepCollapsed: 0 (default) leaves out pieces the cut has gone
 %     past (they vanished) and pieces that are only a point or a line
 %     segment, so every output is a true polygon; 1 keeps them as the
 %     point or segment they collapsed to.
 %
-%     fig_num: a figure number to plot results. If set to -1, skips any
+%     FigNum: a figure number to plot results. If empty (the default), no
+%     figure is drawn. If set to -1, skips any
 %     input checking or debugging, no figures will be generated, and sets
 %     up code to maximize speed.
 %
@@ -78,7 +94,7 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 %       mean: centroid xy coordinate of the polytope
 %       area: area of the polytope
 %       max_radius: distance from the mean to the farthest vertex
-%     Points and segments, kept only when flag_keepCollapsed is 1, come
+%     Points and segments, kept only when KeepCollapsed is 1, come
 %     after the polygons and have only the vertices field filled. When
 %     nothing is left, a 0-by-0 structure array with the field vertices.
 %
@@ -102,6 +118,7 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 % This function was written on 2021_08_02 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
+% IVSG template: function v1.0 (2026-11-29)
 
 % Revision History:
 % 2021_08_02 - S. Brennan
@@ -126,18 +143,71 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 %    flag_keepCollapsed.
 % -- The shrinking calculation now lives in one place,
 %    fcn_VSkel_polytopeShrinkFromEdges_fast, which this function calls.
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (CutDistance, VertexSkeleton, KeepCollapsed,
+%   % FigNum last), as in the IVSG template; the older positional form
+%   % still works (VertexSkeleton W006, D020)
 
 % TO DO
 % -- none
 
+
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call. The real input checks are in the gated section
+% below, which can be skipped with FigNum=-1.
+arguments
+    shrinker
+    edge_cut
+    oldInput3 = [] % old positional form: fig_num (3 inputs) or cut_distance (4 or more)
+    oldInput4 = [] % old positional form: vertexSkeleton
+    oldInput5 = [] % old positional form: fig_num (5 inputs) or flag_keepCollapsed (6)
+    oldInput6 = [] % old positional form: fig_num (6 inputs)
+    options.CutDistance = []    % new Name=Value form; skeleton cut distances to reuse
+    options.VertexSkeleton = [] % new Name=Value form; skeleton to reuse
+    options.KeepCollapsed = []  % new Name=Value form; 1 keeps points and segments (default 0)
+    options.FigNum = []         % new Name=Value form; figure to plot in, -1 for fast mode
+end
+
+% Read the old positional form. Its meaning depends on how many positional
+% inputs were given. With an arguments block, nargin counts only the
+% positional inputs (measured 2026-12-13), not the Name=Value options.
+Npositional = nargin;
+old_cut_distance = [];
+old_vertexSkeleton = [];
+old_flag_keepCollapsed = [];
+old_fig_num = [];
+switch Npositional
+    case 3 % (shrinker, edge_cut, fig_num)
+        old_fig_num = oldInput3;
+    case 4 % (shrinker, edge_cut, cut_distance, vertexSkeleton)
+        old_cut_distance = oldInput3;
+        old_vertexSkeleton = oldInput4;
+    case 5 % (shrinker, edge_cut, cut_distance, vertexSkeleton, fig_num)
+        old_cut_distance = oldInput3;
+        old_vertexSkeleton = oldInput4;
+        old_fig_num = oldInput5;
+    case 6 % (shrinker, edge_cut, cut_distance, vertexSkeleton, flag_keepCollapsed, fig_num)
+        old_cut_distance = oldInput3;
+        old_vertexSkeleton = oldInput4;
+        old_flag_keepCollapsed = oldInput5;
+        old_fig_num = oldInput6;
+end
+
+% Merge the two forms of each optional input: giving one both ways is an
+% error; otherwise use the one given, then the default. (An empty value
+% counts as not given.)
+cut_distance       = fcn_INTERNAL_mergeInput(old_cut_distance, options, 'CutDistance', []);
+vertexSkeleton     = fcn_INTERNAL_mergeInput(old_vertexSkeleton, options, 'VertexSkeleton', []);
+flag_keepCollapsed = fcn_INTERNAL_mergeInput(old_flag_keepCollapsed, options, 'KeepCollapsed', 0);
+figNum             = fcn_INTERNAL_mergeInput(old_fig_num, options, 'FigNum', []);
+
 %% Debugging and Input checks
 
-% Check if flag_max_speed set. This occurs if the fig_num variable input
-% argument (varargin) is given a number of -1, which is not a valid figure
-% number. The figure number is the last input when there are 3, 5 or 6
-% inputs.
+% Check if flag_max_speed set. This occurs if the figure number is given
+% a value of -1, which is not a valid figure number.
 flag_max_speed = 0;
-if any(nargin==[3 5 6]) && isequal(varargin{end},-1)
+if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -177,8 +247,8 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 if (0==flag_max_speed)
     if flag_check_inputs
-        % Are there the right number of inputs?
-        narginchk(2,6);
+        % The number of inputs and the option names are checked by the
+        % arguments block above
 
         % Check the shrinker input
         fcn_DebugTools_checkInputsToFunctions(...
@@ -190,8 +260,8 @@ if (0==flag_max_speed)
 
         % The skeleton inputs, if given, must be the new skeleton's
         % outputs (D011, Q017 A: the old cell-array form is not accepted)
-        if nargin>=4 && ~(isempty(varargin{1}) && isempty(varargin{2}))
-            if ~isnumeric(varargin{1}) || ~isstruct(varargin{2}) || ~isfield(varargin{2},'polytope')
+        if ~(isempty(cut_distance) && isempty(vertexSkeleton))
+            if ~isnumeric(cut_distance) || ~isstruct(vertexSkeleton) || ~isfield(vertexSkeleton,'polytope')
                 error(['fcn_VSkel_polytopeShrinkFromEdges: the skeleton inputs must be ' ...
                     '(cut_distance, vertexSkeleton) from fcn_VSkel_polytopeFindVertexSkeleton.']);
             end
@@ -199,32 +269,14 @@ if (0==flag_max_speed)
     end
 end
 
-% Does user want to input skeleton values?
-cut_distance = [];
-vertexSkeleton = [];
-if nargin>=4
-    cut_distance = varargin{1};
-    vertexSkeleton = varargin{2};
-end
-
-% Does the user want to keep collapsed pieces (points and segments)?
-flag_keepCollapsed = 0;
-if nargin==6 && ~isempty(varargin{3})
-    flag_keepCollapsed = varargin{3};
-end
-
 % Does user want to show the plots?
 flag_do_plot = 0; % Default is no plotting
-if  any(nargin==[3 5 6]) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
-    temp = varargin{end}; % Last argument is always figure number
-    if ~isempty(temp) % Make sure the user is not giving empty input
-        fig_num = temp;
-        flag_do_plot = 1; % Set flag to do plotting
-    end
+if ~isempty(figNum) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
+    flag_do_plot = 1; % Set flag to do plotting
 else
     if flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
         fig = figure;
-        fig_num = fig.Number;
+        figNum = fig.Number;
         flag_do_plot = 1;
     end
 end
@@ -245,7 +297,7 @@ if isempty(cut_distance) || isempty(vertexSkeleton)
     if flag_do_plot
         % Plot the skeleton too, into the same figure
         [cut_distance, vertexSkeleton] = ...
-            fcn_VSkel_polytopeFindVertexSkeleton(shrinker.vertices, fig_num);
+            fcn_VSkel_polytopeFindVertexSkeleton(shrinker.vertices, figNum);
     else
         [cut_distance, vertexSkeleton] = ...
             fcn_VSkel_polytopeFindVertexSkeleton(shrinker.vertices, -1);
@@ -290,11 +342,11 @@ end
 
 if flag_do_plot
     % Plot the input shrinker in red
-    fcn_VSkel_plotPolytopes(shrinker,fig_num,'r',2);
+    fcn_VSkel_plotPolytopes(shrinker,figNum,'r',2);
 
     % Get this figure's axes by handle (never gca, which can point to
     % another figure in hidden runs)
-    h_fig = figure(fig_num);
+    h_fig = figure(figNum);
     ah = get(h_fig,'CurrentAxes');
     if isempty(ah)
         ah = axes('Parent',h_fig);
@@ -335,5 +387,21 @@ end % Ends function
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
 
-% (none)
+%% fcn_INTERNAL_mergeInput
+function mergedValue = fcn_INTERNAL_mergeInput(oldValue, options, optionName, defaultValue)
+% Merges one optional input given in the old positional form (oldValue)
+% and the new Name=Value form (the field optionName of options). Giving it
+% both ways is an error; otherwise the one given is used, then the
+% default. An empty value counts as not given.
+mergedValue = defaultValue;
+if isfield(options,optionName) && ~isempty(options.(optionName))
+    if ~isempty(oldValue)
+        error('fcn_VSkel_polytopeShrinkFromEdges: %s was given twice: as an old positional input and as %s. Give only %s.', ...
+            optionName, optionName, optionName);
+    end
+    mergedValue = options.(optionName);
+elseif ~isempty(oldValue)
+    mergedValue = oldValue;
+end
+end % Ends fcn_INTERNAL_mergeInput
 

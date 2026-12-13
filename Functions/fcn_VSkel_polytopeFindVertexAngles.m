@@ -1,7 +1,8 @@
 function [angles, unit_in_vectors, unit_out_vectors] = ...
     fcn_VSkel_polytopeFindVertexAngles(...
     vertices,...
-    varargin)
+    fig_num,...
+    options)
 % fcn_VSkel_polytopeFindVertexAngles finds the angles, in radians, of each
 % vertex relative to each other within a polytope. Note that the 1st angle
 % corresponds to the 1st vertex, which is located at the 1nd point in the
@@ -18,15 +19,21 @@ function [angles, unit_in_vectors, unit_out_vectors] = ...
 % [angles, unit_in_vectors, unit_out_vectors] = ...
 %     fcn_VSkel_polytopeFindVertexAngles(...
 %     vertices,...
-%     (fig_num))
+%     (FigNum=figNum))
+%
+%     The older positional form (vertices, fig_num) still works, for
+%     existing callers; it will be removed once no caller uses it. Giving
+%     the figure number both ways at once is an error.
+%     Old name -> new name: fig_num -> FigNum
 %
 % INPUTS:
 %
 %     vertices: N x 2 vector of vertices, in [x y] format
 %
-%    (OPTIONAL INPUTS)
+%    (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%      fig_num: a figure number to plot results. If set to -1, skips any
+%      FigNum: a figure number to plot results. If empty (the default), no
+%      figure is drawn. If set to -1, skips any
 %      input checking or debugging, no figures will be generated, and sets
 %      up code to maximize speed. As well, if given, this forces the
 %      variable types to be displayed as output and as well makes the input
@@ -52,6 +59,7 @@ function [angles, unit_in_vectors, unit_out_vectors] = ...
 % This function was written on 2021_08_01 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
+% IVSG template: function v1.0 (2026-11-29)
 
 % Revision History:
 % 2021_08_01 - S. Brennan
@@ -63,17 +71,41 @@ function [angles, unit_in_vectors, unit_out_vectors] = ...
 % -- switched input checking to fcn_DebugTools_checkInputsToFunctions
 % 2025_04_29 by Sean Brennan
 % -- copied test script out of MapGen and into VSkel
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (FigNum last), as in the IVSG template; the
+%   % older positional form still works (VertexSkeleton W006, D020)
 
 % TO DO
 % -- (none)
 
+
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call. The real input checks are in the gated section
+% below, which can be skipped with FigNum=-1.
+arguments
+    vertices
+    fig_num = []        % old positional form, kept for existing callers
+    options.FigNum = [] % new Name=Value form; figure to plot in, -1 for fast mode
+end
+
+% Merge the two forms of the figure number: giving it both ways is an
+% error; otherwise use the one given. (An empty value counts as not
+% given.)
+figNum = options.FigNum;
+if ~isempty(fig_num)
+    if ~isempty(figNum)
+        error('The figure number was given twice: as the old positional input and as FigNum. Give only FigNum.');
+    end
+    figNum = fig_num;
+end
+
 %% Debugging and Input checks
 
-% Check if flag_max_speed set. This occurs if the fig_num variable input
-% argument (varargin) is given a number of -1, which is not a valid figure
-% number.
+% Check if flag_max_speed set. This occurs if the figure number is given
+% a value of -1, which is not a valid figure number.
 flag_max_speed = 0;
-if (nargin==2 && isequal(varargin{end},-1))
+if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -114,8 +146,8 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 if (0==flag_max_speed)
     if flag_check_inputs
-        % Are there the right number of inputs?
-        narginchk(1,2);
+        % The number of inputs and the option names are checked by the
+        % arguments block above
 
         % % Check the vertices input
         % fcn_DebugTools_checkInputsToFunctions(...
@@ -126,17 +158,13 @@ end
 
 % Does user want to show the plots?
 flag_do_plot = 0;
-if  (2== nargin) && (0==flag_max_speed)
-    temp = varargin{end};
-    if ~isempty(temp)
-        fig_num = temp;
-        figure(fig_num);
-        flag_do_plot = 1;
-    end
+if ~isempty(figNum) && (0==flag_max_speed)
+    figure(figNum);
+    flag_do_plot = 1;
 else
     if flag_do_debug
         fig = figure;
-        fig_for_debug = fig.Number; %#ok<NASGU>
+        figNum = fig.Number;
         flag_do_plot = 1;
     end
 end
@@ -199,7 +227,7 @@ angles(1:Nangles,1)  = angles_dot.*sign(angles_cross);
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 if flag_do_plot
-    figure(fig_num);
+    figure(figNum);
     clf;
     grid on;
     hold on

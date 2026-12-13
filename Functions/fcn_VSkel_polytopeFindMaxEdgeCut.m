@@ -1,5 +1,4 @@
-function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, varargin)
-
+function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, fig_num, options)
 %% fcn_VSkel_polytopeFindMaxEdgeCut
 % for each edge in a 2D polytope, finds the maximum cut that is possible
 % before the edge disappears. This is done by examining when the vertex
@@ -8,7 +7,15 @@ function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_
 %
 % FORMAT:
 %
-% max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (fig_num))
+% max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (FigNum=figNum))
+%
+% The older positional form (vertices, unit_normal_vectors,
+% unit_vertex_projection_vectors, fig_num) still works, for existing
+% callers; it will be removed once no caller uses it. Giving the figure
+% number both ways at once is an error.
+%
+% Old name -> new name of the optional inputs:
+%     fig_num -> FigNum
 %
 % INPUTS:
 %
@@ -31,13 +38,12 @@ function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_
 %     edge given by vertex M.
 %
 %
-%    (OPTIONAL INPUTS)
+%    (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%      fig_num: a figure number to plot results. If set to -1, skips any
+%      FigNum: a figure number to plot results. If set to -1, skips any
 %      input checking or debugging, no figures will be generated, and sets
-%      up code to maximize speed. As well, if given, this forces the
-%      variable types to be displayed as output and as well makes the input
-%      check process verbose.
+%      up code to maximize speed. Default is [] (no plot). (Old positional
+%      name: fig_num.)
 %
 % OUTPUTS:
 %
@@ -57,6 +63,7 @@ function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_
 % This function was written on 2025_05_04 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
+% IVSG template: function v1.0 (2026-11-29)
 
 % Revision History:
 % 2025_05_04 - S. Brennan
@@ -65,17 +72,43 @@ function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_
 % -- the two calls to fcn_VSkel_plotPolytopeDetails use its five-input
 %    % form, with the ghostline flags in plot_formatting (VertexSkeleton
 %    % B002, D009)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (FigNum last), as in the IVSG template; the
+%   % older positional form still works (VertexSkeleton W006, D020)
 
 % TO DO
 % -- none
 
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call. The real input checks are in the gated section
+% below, which can be skipped with FigNum=-1 or with the
+% MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+arguments
+    vertices
+    unit_normal_vectors
+    unit_vertex_projection_vectors
+    fig_num = []           % old positional form, kept for existing callers
+    options.FigNum = []    % new Name=Value form: figure to plot into; [] for no plot, -1 for fast mode
+end
+
+% Merge the two forms of the figure number: giving it both ways is an
+% error; otherwise use the one that was given ([] if neither)
+if ~isempty(fig_num) && ~isempty(options.FigNum)
+    error('The figure number was given both as a positional input (fig_num) and as FigNum=...; give it only one way.');
+end
+if isempty(options.FigNum)
+    figNum = fig_num;
+else
+    figNum = options.FigNum;
+end
+
 %% Debugging and Input checks
 
-% Check if flag_max_speed set. This occurs if the fig_num variable input
-% argument (varargin) is given a number of -1, which is not a valid figure
-% number.
+% Check if flag_max_speed set. This occurs if the figure number is given
+% a value of -1, which is not a valid figure number.
 flag_max_speed = 0;
-if (nargin==4 && isequal(varargin{end},-1))
+if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -115,8 +148,8 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 if 0==flag_max_speed
     if flag_check_inputs
-        % Are there the right number of inputs?
-        narginchk(3,4);
+        % The number of inputs and the option names are checked by the
+        % arguments block above
 
 
         if ~iscell(vertices)
@@ -141,16 +174,12 @@ end
 
 % Does user want to show the plots?
 flag_do_plot = 0; % Default is no plotting
-if  4 == nargin && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
-    temp = varargin{end}; % Last argument is always figure number
-    if ~isempty(temp) % Make sure the user is not giving empty input
-        fig_num = temp;
-        flag_do_plot = 1; % Set flag to do plotting
-    end
+if ~isempty(figNum) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
+    flag_do_plot = 1; % Set flag to do plotting
 else
     if flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
         fig = figure;
-        fig_for_debug = fig.Number; %#ok<NASGU>
+        figNum = fig.Number;
         flag_do_plot = 1;
     end
 end
@@ -290,7 +319,7 @@ if flag_do_plot
             (valuesToPlot), ...  % faceVectorsToPlot: normals scaled by each edge's max cut
             (unit_vertex_projection_vectors{ith_polytope}), ...  % vertexVectorsToPlot
             (plot_formatting),...  % plot_formatting
-            (fig_num));  % fig_num
+            (figNum));  % fig_num
 
 
     end % Ends loop through polytopes

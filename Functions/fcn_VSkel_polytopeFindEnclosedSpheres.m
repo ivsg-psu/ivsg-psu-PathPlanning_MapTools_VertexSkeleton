@@ -1,13 +1,21 @@
 function [sphereEdgeRadii, definingBoundaries] = ...
-    fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, varargin)
-
+    fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, fig_num, options)
 %% fcn_VSkel_polytopeFindEnclosedSpheres
 % finds the enclosed sphere radii for each vertex point, to each other edge
 %
 % FORMAT:
 %
-% [sphereRadii, definingBoundaries] = ...
-%     fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, flag_vertexIsNonConvex, (fig_num))
+% [sphereEdgeRadii, definingBoundaries] = ...
+%     fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, ...
+%     unit_vertex_projection_vectors, vector_direction_of_unit_cut, ...
+%     flag_vertexIsNonConvex, max_edge_cuts, (FigNum=figNum))
+%
+% The older positional form (..., max_edge_cuts, fig_num) still works, for
+% existing callers; it will be removed once no caller uses it. Giving the
+% figure number both ways at once is an error.
+%
+% Old name -> new name of the optional inputs:
+%     fig_num -> FigNum
 %
 % INPUTS:
 %
@@ -42,13 +50,12 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %     e.g. the projection from each side of the edges meet. If there is not
 %     any intersection, the distance is infinite.
 %
-%     (OPTIONAL INPUTS)
+%     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%     fig_num: a figure number to plot results. If set to -1, skips any
+%     FigNum: a figure number to plot results. If set to -1, skips any
 %     input checking or debugging, no figures will be generated, and sets
-%     up code to maximize speed. As well, if given, this forces the
-%     variable types to be displayed as output and as well makes the input
-%     check process verbose.
+%     up code to maximize speed. Default is [] (no plot). (Old positional
+%     name: fig_num.)
 %
 % OUTPUTS:
 %
@@ -82,6 +89,7 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 % This function was written on 2025_05_02 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
+% IVSG template: function v1.0 (2026-11-29)
 
 % Revision History:
 % 2022_02_13 - S. Brennan
@@ -106,6 +114,9 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %    % B014)
 % -- the table comparing the two methods is printed only when debugging;
 %    % it printed on every call, fast mode included (VertexSkeleton W009)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (FigNum last), as in the IVSG template; the
+%   % older positional form still works (VertexSkeleton W006, D020)
 
 
 
@@ -116,13 +127,39 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 % will be the same as vertex 4 which is edges 34 hitting edge 1. They all
 % contain edges 134.
 
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call. The real input checks are in the gated section
+% below, which can be skipped with FigNum=-1 or with the
+% MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+arguments
+    vertices
+    unit_normal_vectors
+    unit_vertex_projection_vectors
+    vector_direction_of_unit_cut
+    flag_vertexIsNonConvex
+    max_edge_cuts
+    fig_num = []           % old positional form, kept for existing callers
+    options.FigNum = []    % new Name=Value form: figure to plot into; [] for no plot, -1 for fast mode
+end
+
+% Merge the two forms of the figure number: giving it both ways is an
+% error; otherwise use the one that was given ([] if neither)
+if ~isempty(fig_num) && ~isempty(options.FigNum)
+    error('The figure number was given both as a positional input (fig_num) and as FigNum=...; give it only one way.');
+end
+if isempty(options.FigNum)
+    figNum = fig_num;
+else
+    figNum = options.FigNum;
+end
+
 %% Debugging and Input checks
 
-% Check if flag_max_speed set. This occurs if the fig_num variable input
-% argument (varargin) is given a number of -1, which is not a valid figure
-% number.
+% Check if flag_max_speed set. This occurs if the figure number is given
+% a value of -1, which is not a valid figure number.
 flag_max_speed = 0;
-if (nargin==7 && isequal(varargin{end},-1))
+if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -143,9 +180,9 @@ end
 if flag_do_debug
     st = dbstack; %#ok<*UNRCH>
     fprintf(1,'STARTING function: %s, in file: %s\n',st(1).name,st(1).file);
-    debug_fig_num = 999978; %#ok<NASGU>
+    debug_fig_num = 999978;
 else
-    debug_fig_num = []; %#ok<NASGU>
+    debug_fig_num = [];
 end
 
 %% check input arguments?
@@ -162,8 +199,8 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 if 0==flag_max_speed
     if flag_check_inputs
-        % Are there the right number of inputs?
-        narginchk(6,7);
+        % The number of inputs and the option names are checked by the
+        % arguments block above
 
         if ~iscell(vertices)
             % Check the vertices input
@@ -197,16 +234,12 @@ end
 
 % Does user want to show the plots?
 flag_do_plot = 0; % Default is no plotting
-if  7 == nargin && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
-    temp = varargin{end}; % Last argument is always figure number
-    if ~isempty(temp) % Make sure the user is not giving empty input
-        fig_num = temp;
-        flag_do_plot = 1; % Set flag to do plotting
-    end
+if ~isempty(figNum) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
+    flag_do_plot = 1; % Set flag to do plotting
 else
     if flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
         fig = figure;
-        fig_for_debug = fig.Number; %#ok<NASGU>
+        figNum = fig.Number;
         flag_do_plot = 1;
     end
 end
@@ -238,7 +271,7 @@ else
     unit_normal_vectors = {unit_normal_vectors};
     unit_vertex_projection_vectors = {unit_vertex_projection_vectors};
     vector_direction_of_unit_cut = {vector_direction_of_unit_cut};
-    flag_vertexIsNonConvex = {flag_vertexIsNonConvex}; 
+    flag_vertexIsNonConvex = {flag_vertexIsNonConvex}; %#ok<NASGU> % not yet used below
     max_edge_cuts = {max_edge_cuts};
     flag_useCells = 0;
 end
@@ -483,11 +516,11 @@ end % Ends loop through polytopes
 % Save results
 if 0==flag_useCells
     sphereEdgeRadii    = sphereEdgeRadii_allPolytopes{1};
-    sphereEdgeCenters  = sphereEdgeCenters_allPolytopes{1};
+    sphereEdgeCenters  = sphereEdgeCenters_allPolytopes{1}; %#ok<NASGU> % kept for a future output
     definingBoundaries = definingBoundaries_allPolytopes{1};
 else
     sphereEdgeRadii    = sphereEdgeRadii_allPolytopes;
-    sphereEdgeCenters  = sphereEdgeCenters_allPolytopes;
+    sphereEdgeCenters  = sphereEdgeCenters_allPolytopes; %#ok<NASGU> % kept for a future output
     definingBoundaries = definingBoundaries_allPolytopes;
 end
 
@@ -506,7 +539,7 @@ end
 
 if flag_do_plot
     
-    figure(fig_num);
+    figure(figNum);
     clf;
     
     tiledlayout('flow');
@@ -540,7 +573,7 @@ if flag_do_plot
                 (unit_normal_vectors{ith_polytope}), ...  % faceVectorsToPlot
                 ([]), ...  % vertexVectorsToPlot
                 (plot_formatting),...  % plot_formatting
-                (fig_num));  % fig_num
+                (figNum));  % fig_num
 
         end % Ends loop through polytopes
 
@@ -563,7 +596,7 @@ if flag_do_plot
             colorUsed = get(h_fig,'Color');
 
             % Plot the circle boundary in same color
-            fcn_geometry_plotCircle(circleCenter,circleRadius,colorUsed,fig_num);
+            fcn_geometry_plotCircle(circleCenter,circleRadius,colorUsed,figNum);
 
             text(circleCenter(1,1)+nudge, circleCenter(1,2),...
                 sprintf('%.0dto %.0d',thisVertex,circleEdge), 'Color',colorUsed);

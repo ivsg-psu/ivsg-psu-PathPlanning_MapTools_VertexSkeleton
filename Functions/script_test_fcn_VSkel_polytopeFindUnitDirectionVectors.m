@@ -53,12 +53,19 @@
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - added BUG case 90006: a structure's projection vectors have length 1
 %   % (W009)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function takes Name=Value options (VertexSkeleton W006, D020): the
+%   % DEMO case and FAST cases 80001 and 80002 use FigNum=...; new TEST
+%   % cases 20019 (the old positional and new Name=Value calls give the
+%   % same results, for a vertex matrix, a cell array and a structure) and
+%   % 20020 (giving the figure number both ways is an error). BUG case
+%   % 90004's unused projection-vector output is marked for the Code
+%   % Analyzer
 
 % TO-DO:
 %
-% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - The function still takes the old positional fig_num; the calls change
-%   % to FigNum=... when the function moves to Name=Value options (W006)
+% (none)
 
 
 %% Set up the workspace
@@ -105,8 +112,8 @@ polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (-1));
 
 % The call, exactly as you would type it:
 %   polytopeStructure - the polytopes, defined above
-%   figNum            - the figure to plot into (omit it for no plot)
-[unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,figNum);
+%   FigNum            - the figure to plot into (leave it out for no plot)
+[unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure, FigNum=figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -869,6 +876,86 @@ assert(~isempty(findobj(figHandle,'Type','axes')));
 % % Make sure plot opened up
 % assert(~isempty(findobj(figHandle,'Type','axes')));
 
+% Calling forms: the older positional form and the Name=Value form
+
+%% TEST case: Old positional and new Name=Value calls give the same results
+figNum = 20019;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% All three kinds of first input: a closed vertex matrix, a cell array of
+% them, and a polytope structure (two triangles that share vertices, so
+% that some outputs are cell arrays)
+clear vertices
+vertices{1} = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
+vertices{2} = [12 0; 15 0; 15 3; 12 0];
+clear trianglesSharingVertices
+trianglesSharingVertices{1} = [0 0; 1 0; 1 1];
+trianglesSharingVertices{2} = [0 0; 1 1; 0 1];
+firstInputs = {vertices{1}, vertices, fcn_VSkel_polytopeFillStructureFromVertices(trianglesSharingVertices, (-1))};
+
+for ith_input = 1:length(firstInputs)
+    thisInput = firstInputs{ith_input};
+
+    % Without the optional input
+    [normalsOld, projectionsOld, cutsOld, flagsOld] = fcn_VSkel_polytopeFindUnitDirectionVectors(thisInput);
+    [normalsNew, projectionsNew, cutsNew, flagsNew] = fcn_VSkel_polytopeFindUnitDirectionVectors(thisInput, FigNum=[]);
+    assert(isequal(normalsOld,normalsNew));
+    assert(isequal(projectionsOld,projectionsNew));
+    assert(isequal(cutsOld,cutsNew));
+    assert(isequal(flagsOld,flagsNew));
+
+    % Empty figure number, positional form
+    [normalsOld, projectionsOld, cutsOld, flagsOld] = fcn_VSkel_polytopeFindUnitDirectionVectors(thisInput, []);
+    assert(isequal(normalsOld,normalsNew));
+    assert(isequal(projectionsOld,projectionsNew));
+    assert(isequal(cutsOld,cutsNew));
+    assert(isequal(flagsOld,flagsNew));
+
+    % Fast mode, both forms
+    [normalsOld, projectionsOld, cutsOld, flagsOld] = fcn_VSkel_polytopeFindUnitDirectionVectors(thisInput, -1);
+    [normalsNew, projectionsNew, cutsNew, flagsNew] = fcn_VSkel_polytopeFindUnitDirectionVectors(thisInput, FigNum=-1);
+    assert(isequal(normalsOld,normalsNew));
+    assert(isequal(projectionsOld,projectionsNew));
+    assert(isequal(cutsOld,cutsNew));
+    assert(isequal(flagsOld,flagsNew));
+
+    % With a figure, both forms
+    [normalsOld, projectionsOld, cutsOld, flagsOld] = fcn_VSkel_polytopeFindUnitDirectionVectors(thisInput, figNum);
+    [normalsNew, projectionsNew, cutsNew, flagsNew] = fcn_VSkel_polytopeFindUnitDirectionVectors(thisInput, FigNum=figNum);
+    assert(isequal(normalsOld,normalsNew));
+    assert(isequal(projectionsOld,projectionsNew));
+    assert(isequal(cutsOld,cutsNew));
+    assert(isequal(flagsOld,flagsNew));
+end
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: An input given both ways is an error
+figNum = 20020;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
+
+% The figure number given both as the positional fig_num and as FigNum
+flagErrored = false;
+try
+    fcn_VSkel_polytopeFindUnitDirectionVectors(vertices, figNum, FigNum=figNum);
+catch
+    flagErrored = true;
+end
+assert(flagErrored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -899,7 +986,7 @@ Nvertices = length(polytopeStructure.polyPatch.Vertices(:,1));
 
 % Call the function
 [unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
-    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,[]);
+    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure, FigNum=[]);
 
 % Check variable types
 assert(length(unit_normal_vectors(:,1)) == Nvertices);
@@ -926,7 +1013,7 @@ Nvertices = length(polytopeStructure.polyPatch.Vertices(:,1));
 
 % Call the function
 [unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
-    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,-1);
+    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure, FigNum=-1);
 
 % Check variable types
 assert(length(unit_normal_vectors(:,1)) == Nvertices);
@@ -1098,7 +1185,7 @@ polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (-1));
 assert(isequal(polytopeStructure.polyPatch.Vertices,[0 0; 1 0; 1 1; 0 1]));
 
 [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
-    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,figNum);
+    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,figNum); %#ok<ASGLU>
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 

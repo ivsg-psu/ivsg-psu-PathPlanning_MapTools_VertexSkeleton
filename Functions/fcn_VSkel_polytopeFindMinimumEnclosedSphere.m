@@ -2,17 +2,23 @@ function [min_cut, boundaryEngagedAtMinCut, ...
     indices_repeated, intersection_points] = ...
     fcn_VSkel_polytopeFindMinimumEnclosedSphere(vertices, ...
     sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, ...
-    vector_direction_of_unit_cut, varargin)
-
+    vector_direction_of_unit_cut, fig_num, options)
 %% fcn_VSkel_polytopeFindMinimumEnclosedSphere
 % finds the minimum cut possible before a vertex is eliminated
 %
 % FORMAT:
 %
-% [min_cut, indices_repeated] = ...
+% [min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points] = ...
 %     fcn_VSkel_polytopeFindMinimumEnclosedSphere(vertices, ...
 %     sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, ...
-%     vector_direction_of_unit_cut, (fig_num)
+%     vector_direction_of_unit_cut, (FigNum=figNum))
+%
+% The older positional form (..., vector_direction_of_unit_cut, fig_num)
+% still works, for existing callers; it will be removed once no caller
+% uses it. Giving the figure number both ways at once is an error.
+%
+% Old name -> new name of the optional inputs:
+%     fig_num -> FigNum
 %
 % INPUTS:
 %
@@ -45,13 +51,12 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 %     magnitude and diretion of the vertices movement into the nested shape
 %     inside, assuming a unit magnitude cut. 
 %
-%     (OPTIONAL INPUTS)
+%     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%     fig_num: a figure number to plot results. If set to -1, skips any
+%     FigNum: a figure number to plot results. If set to -1, skips any
 %     input checking or debugging, no figures will be generated, and sets
-%     up code to maximize speed. As well, if given, this forces the
-%     variable types to be displayed as output and as well makes the input
-%     check process verbose.
+%     up code to maximize speed. Default is [] (no plot). (Old positional
+%     name: fig_num.)
 %
 % OUTPUTS:
 %
@@ -76,6 +81,7 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 % This function was written on 2025_05_03 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
+% IVSG template: function v1.0 (2026-11-29)
 
 % Revision History:
 % 2022_02_13 - S. Brennan
@@ -91,17 +97,46 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 % -- the call to fcn_VSkel_plotPolytopeDetails uses its five-input form,
 %    % with the ghostline flags in plot_formatting (VertexSkeleton B002,
 %    % D009)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (FigNum last), as in the IVSG template; the
+%   % older positional form still works (VertexSkeleton W006, D020)
 
 % To-DO
 % 2025-05-05 - need to remove unused arguments
 
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call. The real input checks are in the gated section
+% below, which can be skipped with FigNum=-1 or with the
+% MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+arguments
+    vertices
+    sphereRadii
+    definingBoundaries
+    unit_normal_vectors
+    unit_vertex_projection_vectors
+    vector_direction_of_unit_cut
+    fig_num = []           % old positional form, kept for existing callers
+    options.FigNum = []    % new Name=Value form: figure to plot into; [] for no plot, -1 for fast mode
+end
+
+% Merge the two forms of the figure number: giving it both ways is an
+% error; otherwise use the one that was given ([] if neither)
+if ~isempty(fig_num) && ~isempty(options.FigNum)
+    error('The figure number was given both as a positional input (fig_num) and as FigNum=...; give it only one way.');
+end
+if isempty(options.FigNum)
+    figNum = fig_num;
+else
+    figNum = options.FigNum;
+end
+
 %% Debugging and Input checks
 
-% Check if flag_max_speed set. This occurs if the fig_num variable input
-% argument (varargin) is given a number of -1, which is not a valid figure
-% number.
+% Check if flag_max_speed set. This occurs if the figure number is given
+% a value of -1, which is not a valid figure number.
 flag_max_speed = 0;
-if (nargin==7 && isequal(varargin{end},-1))
+if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -141,8 +176,8 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 if 0==flag_max_speed
     if flag_check_inputs
-        % Are there the right number of inputs?
-        narginchk(6,7);
+        % The number of inputs and the option names are checked by the
+        % arguments block above
 
         % Check the vertices input
         fcn_DebugTools_checkInputsToFunctions(...
@@ -174,16 +209,12 @@ end
 
 % Does user want to show the plots?
 flag_do_plot = 0; % Default is no plotting
-if  7 == nargin && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
-    temp = varargin{end}; % Last argument is always figure number
-    if ~isempty(temp) % Make sure the user is not giving empty input
-        fig_num = temp;
-        flag_do_plot = 1; % Set flag to do plotting
-    end
+if ~isempty(figNum) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
+    flag_do_plot = 1; % Set flag to do plotting
 else
     if flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
         fig = figure;
-        fig_for_debug = fig.Number; %#ok<NASGU>
+        figNum = fig.Number;
         flag_do_plot = 1;
     end
 end
@@ -254,7 +285,7 @@ end
 if flag_do_plot
 
     % check whether the figure already has data
-    temp_h = figure(fig_num);
+    temp_h = figure(figNum);
     flag_rescale_axis = 0;
     if isempty(get(temp_h,'Children'))
         flag_rescale_axis = 1;
@@ -285,7 +316,7 @@ if flag_do_plot
         (unit_normal_vectors), ...  % faceVectorsToPlot
         (unit_vertex_projection_vectors), ...  % vertexVectorsToPlot
         (plot_formatting),...  % plot_formatting
-        (fig_num));  % fig_num
+        (figNum));  % fig_num
 
     % Plot the intersection_points
     plot(intersection_points(:,1), intersection_points(:,2),'.','MarkerSize',30);
@@ -303,7 +334,7 @@ if flag_do_plot
         colorUsed = get(h_fig,'Color');
 
         % Plot the circle boundary in same color
-        fcn_geometry_plotCircle(circleCenter,circleRadius,colorUsed,fig_num);
+        fcn_geometry_plotCircle(circleCenter,circleRadius,colorUsed,figNum);
 
         text(circleCenter(1,1)+nudge, circleCenter(1,2)+4*nudge*(this_repeat-1),...
             sprintf('%.0dto %.0d',ith_vertex,circleEdge), 'Color',colorUsed);

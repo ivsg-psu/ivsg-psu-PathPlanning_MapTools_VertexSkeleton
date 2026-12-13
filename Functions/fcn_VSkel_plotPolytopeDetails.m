@@ -1,16 +1,25 @@
-function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, varargin)
+function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vertexVectorsToPlot, userPlotFormatting, fig_num, options)
 
 %% fcn_VSkel_plotPolytopeDetails
 % plots a single poloytpe allowing added user-defined details
 %
 % FORMAT:
 %
-% h_fig =  fcn_VSkel_plotPolytopeDetails(...
-%        polytopeStructure,...
-%        (faceVectorsToPlot), ...  % faceVectorsToPlot
-%        (vertexVectorsToPlot), ...  % vertexVectorsToPlot
-%        (plot_formatting),... % plot_formatting
-%        (fig_num));  % fig_num
+%       h_fig = fcn_VSkel_plotPolytopeDetails(vertices, ...
+%           (FaceVectorsToPlot=faceVectorsToPlot), ...
+%           (VertexVectorsToPlot=vertexVectorsToPlot), ...
+%           (PlotFormatting=plot_formatting), FigNum=figNum)
+%
+%      Optional inputs are given as Name=Value pairs after the required
+%      input, in any order. Any option not given takes its default. The
+%      function only plots, so FigNum is needed.
+%
+%      The older positional form (vertices, faceVectorsToPlot,
+%      vertexVectorsToPlot, plot_formatting, fig_num) still works, for
+%      existing callers; it will be removed once no caller uses it. Old
+%      name -> new name: faceVectorsToPlot -> FaceVectorsToPlot,
+%      vertexVectorsToPlot -> VertexVectorsToPlot, plot_formatting ->
+%      PlotFormatting, fig_num -> FigNum.
 %
 % INPUTS:
 %
@@ -20,20 +29,23 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, varargin)
 %     polytopeStructure formatting (see polytopeFillStructureFromVertices
 %     for details
 %
-%     (OPTIONAL INPUTS)
+%     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%     faceVectorsToPlot: an F-by-2 or F-by-3 matrix of user-defined vectors
+%     FaceVectorsToPlot: an F-by-2 or F-by-3 matrix of user-defined vectors
 %     that are anchored to the midpoint of each face, where F is the number
 %     of faces and 2 or 3 refer to either 2D or 3D points. In 2D, a "face"
 %     is an edge: one vector per edge, anchored at the edge's midpoint, in
 %     the order of the rows of the subPolyPatch faces (for example, the
 %     edge normals from fcn_VSkel_polytopeFindUnitDirectionVectors).
+%     Default is [] (no face vectors).
 %
-%     vertexVectorsToPlot: a V-by-2 or V-by-3 matrix of user-defined
+%     VertexVectorsToPlot: a V-by-2 or V-by-3 matrix of user-defined
 %     vectors that are anchored at each vertex, where V is the number of
-%     verticies and 2 or 3 refer to either 2D or 3D points.
+%     verticies and 2 or 3 refer to either 2D or 3D points. In 2D, it may
+%     be a cell array, one cell per vertex, for vertices that polygons
+%     share. Default is [] (no vertex vectors).
 %
-%     plot_formatting: a structure specifying the plot style. For any
+%     PlotFormatting: a structure specifying the plot style. For any
 %     fields left empty, defaults are used. The defaults are
 %
 %         plot_formatting.vertices_plot.style = '.-';
@@ -71,11 +83,10 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, varargin)
 %         plot_formatting.vertexIsNonConvex_plot.MarkerSize = 20;
 %         plot_formatting.vertexIsNonConvex_plot.Color = [1 0 0];
 %
-%     fig_num: a figure number to plot results. If set to -1, skips any
-%     input checking or debugging, no figures will be generated, and sets
-%     up code to maximize speed. As well, if given, this forces the
-%     variable types to be displayed as output and as well makes the input
-%     check process verbose.
+%     FigNum: a figure number to plot results into. The function only
+%     plots, so a figure number is needed: without one (the default, empty)
+%     or with -1 (fast mode), the function has no figure to plot into and
+%     stops with an error, as it did before the Name=Value form was added.
 %
 % OUTPUTS:
 %
@@ -91,6 +102,7 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, varargin)
 % This function was written on 2025_05_04 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
+% IVSG template: function v1.0 (2026-11-29)
 
 % Revision History:
 % 2025_05_04 - S. Brennan
@@ -124,18 +136,46 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, varargin)
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % -- 2D arrows take their formatting (color, width...), as 3D arrows did;
 %    % a structure's last vertex gets its ghostline (VertexSkeleton W009)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (FaceVectorsToPlot, VertexVectorsToPlot,
+%   % PlotFormatting, FigNum last), as in the IVSG template; the older
+%   % positional form still works (VertexSkeleton W006, D020)
 
 
 % TO DO
 % -- none
 
+
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call. The real input checks are in the gated section below,
+% which can be skipped with the MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS
+% environment variable.
+arguments
+    vertices
+    faceVectorsToPlot = []            % old positional form, kept for existing callers
+    vertexVectorsToPlot = []          % old positional form
+    userPlotFormatting = []           % old positional form (plot_formatting)
+    fig_num = []                      % old positional form
+    options.FaceVectorsToPlot = []    % Vectors drawn at the middle of each face (edge in 2D)
+    options.VertexVectorsToPlot = []  % Vectors drawn at each vertex
+    options.PlotFormatting = []       % Plot style; fields left out use defaults
+    options.FigNum = []               % Figure to plot into
+end
+
+% Merge the two forms: an input given both ways is an error; otherwise use
+% the one given (an empty input counts as not given)
+faceVectorsToPlot   = fcn_INTERNAL_mergeForms(faceVectorsToPlot,   options.FaceVectorsToPlot,   'faceVectorsToPlot',   'FaceVectorsToPlot');
+vertexVectorsToPlot = fcn_INTERNAL_mergeForms(vertexVectorsToPlot, options.VertexVectorsToPlot, 'vertexVectorsToPlot', 'VertexVectorsToPlot');
+userPlotFormatting  = fcn_INTERNAL_mergeForms(userPlotFormatting,  options.PlotFormatting,      'plot_formatting',     'PlotFormatting');
+figNum              = fcn_INTERNAL_mergeForms(fig_num,             options.FigNum,              'fig_num',             'FigNum');
+
 %% Debugging and Input checks
 
-% Check if flag_max_speed set. This occurs if the fig_num variable input
-% argument (varargin) is given a number of -1, which is not a valid figure
-% number.
+% Check if flag_max_speed set. This occurs if the FigNum option is given
+% a value of -1, which is not a valid figure number.
 flag_max_speed = 0;
-if (nargin==5 && isequal(varargin{end},-1))
+if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -175,8 +215,8 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 if 0==flag_max_speed
     if flag_check_inputs
-        % Are there the right number of inputs?
-        narginchk(1,5);
+        % The number of inputs and the option names are checked by the
+        % arguments block above
 
         % Check the vertices input
         if ~isstruct(vertices)
@@ -193,25 +233,8 @@ else
     polytopeStructure = [];
 end
 
-% Does user want to specify faceVectorsToPlot?
-faceVectorsToPlot = [];
-if nargin>=2
-    temp = varargin{1};
-    if ~isempty(temp)
-        faceVectorsToPlot = temp;
-    end
-end
-
-
-% Does user want to specify vertexVectorsToPlot?
-vertexVectorsToPlot = [];
-if nargin>=3
-    temp = varargin{2};
-    if ~isempty(temp)
-        vertexVectorsToPlot = temp;
-    end
-end
-
+% The face vectors and vertex vectors to plot, if any, were merged from
+% the two forms above (empty for none)
 
 
 % Fill in defaults
@@ -255,20 +278,18 @@ plot_formatting.vertexIsNonConvex_plot.MarkerSize = 20;
 plot_formatting.vertexIsNonConvex_plot.Color = [1 0 0];
 
 % Does user want to specify plot_formatting?
-if nargin>=4
-    temp = varargin{3};
-    if ~isempty(temp)
-        plot_formatting = fcn_INTERNAL_copyStructIntoStruct(plot_formatting,temp);
-    end
+if ~isempty(userPlotFormatting)
+    plot_formatting = fcn_INTERNAL_copyStructIntoStruct(plot_formatting,userPlotFormatting);
 end
 
 % Does user want to show the plots?
 flag_do_plot = 1; % Default is ALWAYS plotting
-if  5 == nargin
-    temp = varargin{end}; % Last argument is always figure number
-    if ~isempty(temp) % Make sure the user is not giving empty input
-        fig_num = temp;
-    end
+
+% The function only plots, into the figure given. Without a figure number,
+% or with -1, it has no figure to plot into, so it stops here. (Before
+% 2026_12_13 it stopped too, with a less clear message.)
+if isempty(figNum) || isequal(figNum,-1)
+    error('fcn_VSkel_plotPolytopeDetails only plots, so it needs a figure number: FigNum=figNum.');
 end
 
 
@@ -401,7 +422,7 @@ end
 
 if flag_do_plot
     % check whether the figure already has data
-    h_fig = figure(fig_num);
+    h_fig = figure(figNum);
     flag_rescale_axis = 0; 
     % Rescale when the figure is empty, or holds only a tiled layout that
     % adds tiles as needed. Only a tiled layout has TileArrangement; asking
@@ -577,6 +598,21 @@ end % Ends INTERNAL_fcn_findUnitDirectionVectors
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
+%% fcn_INTERNAL_mergeForms
+function mergedValue = fcn_INTERNAL_mergeForms(positionalValue, optionValue, positionalName, optionName)
+% Merges one input that can be given in the old positional form or as a
+% Name=Value option. Giving it both ways is an error; otherwise the one
+% given is used. An empty input counts as not given.
+if ~isempty(positionalValue) && ~isempty(optionValue)
+    error('The input %s was given twice, as the positional %s and as %s=...; give it one way only.', optionName, positionalName, optionName);
+end
+if isempty(optionValue)
+    mergedValue = positionalValue;
+else
+    mergedValue = optionValue;
+end
+end % Ends fcn_INTERNAL_mergeForms
+
 %% fcn_INTERNAL_copyStructIntoStruct
 function output_struct = fcn_INTERNAL_copyStructIntoStruct(input_struct,temp)
 output_struct = input_struct;
