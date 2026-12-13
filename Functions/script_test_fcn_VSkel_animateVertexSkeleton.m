@@ -18,6 +18,10 @@
 % - new TEST case 20007: a piece with a hole is filled with the hole left
 %   % open (VertexSkeleton W010 part 2)
 
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - added TEST case 20008: a shape with many events still takes about
+%   % 10 s, its pauses shortened together (Q038 A)
+
 % TO-DO:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu
@@ -315,6 +319,31 @@ assert(abs(area(filledShapes.Shape) - (9.5*4.5 - 2.5*3.5))<1E-10);
 
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: A shape with many events still takes about 10 s
+figNum = 20008;
+titleString = sprintf('TEST case: A shape with many events still takes about 10 s');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The showcase warehouse has so many events that 0.6 s and 1.5 s pauses
+% would add up to far more than 10 s. The pauses are then all shortened by
+% one factor, to 60 percent of the total (Sean, Q038 A).
+loops = fcn_VSkel_loadTestShape('showcase warehouse');
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+[~, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FigNum=[]);
+
+assert(abs(sum(frameDelays)-10)<1E-9);
+plainDelay = frameDelays(2);                   % the first frame after the start is an ordinary one
+pauseDelays = frameDelays(1:end-1);
+pauseDelays = pauseDelays(abs(pauseDelays-plainDelay)>1E-12);
+assert(abs(sum(pauseDelays) - 6)<1E-9);       % the pauses take 60 percent of 10 s
+assert(max(pauseDelays) < 1.5);               % shortened from their usual length
+assert(numel(unique(round(pauseDelays,12)))==2); % short and long pauses still differ
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
 
 
 %% Fast Mode Tests

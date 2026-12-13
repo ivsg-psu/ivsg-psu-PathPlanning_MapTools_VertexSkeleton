@@ -45,6 +45,10 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 %      LongPause: how long, in seconds, the animation stops where the
 %      number of pieces changes. Default is 1.5.
 %
+%      (For a shape with many events, all pauses together are allowed at
+%      most 60 percent of TotalSeconds; past that, every pause is
+%      shortened by the same factor.)
+%
 %      EndHold: how long, in seconds, the last frame is shown. The last
 %      event (where the shape finishes) gets this hold, not a pause.
 %      Default is 1.
@@ -69,8 +73,8 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 %      from 0 to the last cut distance, including each event exactly
 %
 %      frameDelays: a K x 1 array of how long, in seconds, each frame is
-%      shown. They add up to TotalSeconds (unless the pauses alone take
-%      longer, when each moving frame gets 0.03 s).
+%      shown. They add up to TotalSeconds (unless there are so many frames
+%      that each moving frame would get less than 0.03 s).
 %
 % DEPENDENCIES:
 %
@@ -103,6 +107,9 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - a piece with holes is filled with its holes left open (through
 %   % polyshape), its outlines drawn on top (VertexSkeleton W010 part 2)
+% - for a shape with many events, the pauses together take at most 60
+%   % percent of TotalSeconds, all shortened by one factor, so the
+%   % animation stays near its length (Sean, Q038 A)
 
 % TO-DO:
 %
@@ -253,6 +260,15 @@ end
 % The last event is where the shape finishes: it gets the end hold only
 if ~isempty(pauses)
     pauses(end) = 0;
+end
+
+% A shape with many events would spend most of its time paused. Allow the
+% pauses at most 60 percent of the total time: if they would take more,
+% shorten all of them by the same factor, so short pauses stay shorter than
+% long ones (Sean, Q038 A, 2026-12-13)
+maxPauseSeconds = 0.6*options.TotalSeconds;
+if sum(pauses) > maxPauseSeconds
+    pauses = pauses*(maxPauseSeconds/sum(pauses));
 end
 
 % The frames: steady steps from 0 to the last cut, plus each event exactly

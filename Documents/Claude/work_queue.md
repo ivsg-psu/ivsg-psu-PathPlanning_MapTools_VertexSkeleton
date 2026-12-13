@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton   (updated 2026-12-13)
-Next IDs: Q038 · S001 · W015 · D022 · T002 · B024 · L002 · R001
+Next IDs: Q039 · S001 · W015 · D023 · T003 · B024 · L002 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now

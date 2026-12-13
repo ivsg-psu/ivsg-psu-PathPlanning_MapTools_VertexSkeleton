@@ -135,3 +135,8 @@ Affects: W002, W005, W006, W007, W009, W010, W012.
 By click, on two findings of the new test shapes: Q036 A, the clean-up at the start of the skeleton removes vertices that lie on a straight wall (to within rounding), so a straight wall is one edge (no false events; a line with such a vertex finishes at the right cut). Q037 A, "the same cut" is decided with a tolerance of 1e-10 times the shape's size, not a fixed 1e-8 (B022, B023: tiny shapes keep their events; in a 10-unit shape, events closer than 1e-9 still merge, documented as expected).  ← Q036, Q037
 Why: recommended options.
 Affects: W010 (clean-up step), B021, B022, B023, `fcn_VSkel_polytopeFindVertexSkeleton`, `fcn_VSkel_polytopeMergeIntersectingVertices`, `fcn_VSkel_polytopeCleanLoops` (new).
+
+## D022 · 2026-12-13 14:00 ET · Sean Brennan
+By click, after the GIFs of the ring, an off-center hole, two holes, a cutaway and the three showcase shapes: T002 A, "Looks right" (the holes behave as expected). Q038 A: when the pauses would take more than 60% of the animation's length, all pauses are shortened by one factor, so busy shapes stay near 10 s.  ← T002, Q038
+Why: Sean's judgement of the GIFs; Q038 the recommended option.
+Affects: W010 (closed), `fcn_VSkel_animateVertexSkeleton`.
