@@ -34,6 +34,15 @@
 %   % cases 20011 (the old positional and new Name=Value calls give the
 %   % same results) and 20012 (giving the figure number both ways is an
 %   % error)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - several loops, shapes with holes (VertexSkeleton W010 part 2): new
+%   % TEST cases 20013 (a ring: a join and a split at the same cut, four
+%   % pieces worked out by hand), 20014 (a hole's tip lands on the outer
+%   % wall: one loop, with two vertices at the point touched), 20015 (two
+%   % holes, one joins, one stays a hole) and 20016 (one loop as a one-cell
+%   % array gives the same loops as a matrix); new local function
+%   % fcn_INTERNAL_mergeInputs
 
 % TO-DO:
 %
@@ -546,6 +555,142 @@ assert(flagErrored);
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
+% Several loops: shapes with holes (VertexSkeleton W010)
+
+%% TEST case: A ring, a join and a split at the same cut
+figNum = 20013;
+titleString = sprintf('TEST case: A ring, a join and a split at the same cut');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The 10 x 5 rectangle with a hole from 4 to 6 in x and 1 to 4 in y
+% (design section 2). Worked out by hand: at a cut of 0.5 the hole's four
+% corners land on the bottom and top walls. Four pieces are left: the 3 x
+% 4 rectangles left and right of the hole, and the line segments where the
+% hole's bottom and top walls met the outer walls.
+loops = {[0 0; 10 0; 10 5; 0 5; 0 0], [4 1; 4 4; 6 4; 6 1; 4 1]};
+[flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points, min_cut] = fcn_INTERNAL_mergeInputs(loops);
+assert(abs(min_cut-0.5)<1E-10);
+
+vertexSkeletonStartingPolytopes = ...
+    fcn_VSkel_polytopeMergeIntersectingVertices( ...
+    loops, ...
+    flag_vertexIsNonConvex,...
+    boundaryEngagedAtMinCut, ...
+    indices_repeated, ...
+    intersection_points, ...
+    FigNum=figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% Each piece is a cell array of closed loops, here one loop each
+expectedLoops = {
+    [0.5 0.5; 3.5 0.5; 3.5 4.5; 0.5 4.5; 0.5 0.5];
+    [9.5 0.5; 9.5 4.5; 6.5 4.5; 6.5 0.5; 9.5 0.5];
+    [3.5 0.5; 6.5 0.5; 3.5 0.5];
+    [3.5 4.5; 6.5 4.5; 3.5 4.5]};
+assert(length(vertexSkeletonStartingPolytopes.polytope)==4);
+for ith_polytope = 1:4
+    theseLoops = vertexSkeletonStartingPolytopes.polytope(ith_polytope).vertices;
+    assert(iscell(theseLoops) && isscalar(theseLoops));
+    assert(isequal(size(theseLoops{1}),size(expectedLoops{ith_polytope})));
+    assert(max(abs(theseLoops{1}-expectedLoops{ith_polytope}),[],'all')<1E-10);
+end
+
+% Make sure the plot was drawn in this figure
+fh = findall(groot,'Type','figure','Number',figNum);
+assert(~isempty(findall(fh,'Type','line')));
+
+%% TEST case: A hole's tip lands on the outer wall: the two loops join into one
+figNum = 20014;
+titleString = sprintf('TEST case: A hole''s tip lands on the outer wall: the two loops join into one');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% A square hole turned 45 degrees, its bottom tip 1 above the bottom wall.
+% Worked out by hand: the tip moves down sqrt(2) per unit of cut and the
+% wall moves up 1, so they meet at a cut of c = 1/(1+sqrt(2)), at (5, c).
+% The loops join into one, in which the point touched is two vertices at
+% one place (rows 2 and 6), which move apart as the walls move on.
+loops = {[0 0; 10 0; 10 8; 0 8; 0 0], [5 1; 4 2; 5 3; 6 2; 5 1]};
+[flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points, min_cut] = fcn_INTERNAL_mergeInputs(loops);
+c = 1/(1+sqrt(2));
+assert(abs(min_cut-c)<1E-10);
+
+vertexSkeletonStartingPolytopes = fcn_VSkel_polytopeMergeIntersectingVertices( ...
+    loops, flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points, FigNum=-1);
+
+assert(isscalar(vertexSkeletonStartingPolytopes.polytope));
+theseLoops = vertexSkeletonStartingPolytopes.polytope(1).vertices;
+assert(iscell(theseLoops) && isscalar(theseLoops));
+expectedLoop = [c c; 5 c; 4-sqrt(2)*c 2; 5 3+sqrt(2)*c; 6+sqrt(2)*c 2; 5 c; 10-c c; 10-c 8-c; c 8-c; c c];
+assert(isequal(size(theseLoops{1}),size(expectedLoop)));
+assert(max(abs(theseLoops{1}-expectedLoop),[],'all')<1E-10);
+
+% Its area: the outer rectangle, less the grown diamond (half-diagonals
+% 1 + sqrt(2)*c)
+thisLoop = theseLoops{1};
+signedLoopArea = 0.5*sum(thisLoop(1:end-1,1).*thisLoop(2:end,2) - thisLoop(2:end,1).*thisLoop(1:end-1,2));
+assert(abs(signedLoopArea - ((10-2*c)*(8-2*c) - 2*(1+sqrt(2)*c)^2))<1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Two holes, one joins the outer wall, the other stays a hole
+figNum = 20015;
+titleString = sprintf('TEST case: Two holes, one joins the outer wall, the other stays a hole');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The turned square hole of the case before, and a square hole 2 from
+% every wall, which nothing touches at the first cut
+loops = {[0 0; 12 0; 12 6; 0 6; 0 0], [3 1; 2 2; 3 3; 4 2; 3 1], [7 2; 7 4; 9 4; 9 2; 7 2]};
+[flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points, min_cut] = fcn_INTERNAL_mergeInputs(loops);
+c = 1/(1+sqrt(2));
+assert(abs(min_cut-c)<1E-10);
+
+vertexSkeletonStartingPolytopes = fcn_VSkel_polytopeMergeIntersectingVertices( ...
+    loops, flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points, FigNum=-1);
+
+% One piece: the outer loop (with the first hole joined to it), then the
+% second hole, grown by c on every side and still clockwise
+assert(isscalar(vertexSkeletonStartingPolytopes.polytope));
+theseLoops = vertexSkeletonStartingPolytopes.polytope(1).vertices;
+assert(iscell(theseLoops) && numel(theseLoops)==2);
+assert(size(theseLoops{1},1)==10);
+assert(max(abs(theseLoops{2} - [7-c 2-c; 7-c 4+c; 9+c 4+c; 9+c 2-c; 7-c 2-c]),[],'all')<1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: One loop given as a one-cell array gives the same loops as a matrix
+figNum = 20016;
+titleString = sprintf('TEST case: One loop given as a one-cell array gives the same loops as a matrix');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The shape of BUG case 90001, which splits into three
+vertices = [0 0; 4 0; 4 1; 8 1; 8 0; 13 0; 13 5; 8 5; 8 2; 4 2; 4 4; 0 4; 0 0];
+[unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (-1));
+[sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (-1));
+[~, boundaryEngagedAtMinCut, indices_repeated, intersection_points] = fcn_VSkel_polytopeFindMinimumEnclosedSphere(vertices, sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, (-1));
+startingAsMatrix = fcn_VSkel_polytopeMergeIntersectingVertices(vertices, flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points, FigNum=-1);
+
+[flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points] = fcn_INTERNAL_mergeInputs({vertices});
+startingAsCell = fcn_VSkel_polytopeMergeIntersectingVertices({vertices}, flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points, FigNum=-1);
+
+assert(length(startingAsCell.polytope)==length(startingAsMatrix.polytope));
+for ith_polytope = 1:length(startingAsMatrix.polytope)
+    assert(isequal(startingAsCell.polytope(ith_polytope).vertices, {startingAsMatrix.polytope(ith_polytope).vertices}));
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -769,3 +914,14 @@ end
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_mergeInputs
+function [flag_vertexIsNonConvex, boundaryEngagedAtMinCut, indices_repeated, intersection_points, min_cut] = fcn_INTERNAL_mergeInputs(loops)
+% The inputs of the merge for a cell array of loops (an outer loop and its
+% holes), from the other VSkel step functions in their cell array form
+[unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = fcn_VSkel_polytopeFindUnitDirectionVectors(loops,-1);
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(loops, unit_normal_vectors, unit_vertex_projection_vectors, FigNum=-1);
+[sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(loops, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, FigNum=-1);
+[min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points] = ...
+    fcn_VSkel_polytopeFindMinimumEnclosedSphere(loops, sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, FigNum=-1);
+end % Ends fcn_INTERNAL_mergeInputs

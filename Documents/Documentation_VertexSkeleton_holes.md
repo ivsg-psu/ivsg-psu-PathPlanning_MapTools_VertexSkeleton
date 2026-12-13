@@ -1,10 +1,10 @@
 # Design: vertex skeletons of 2D shapes with holes (W010)
 
-*How `fcn_VSkel_polytopeFindVertexSkeleton` and the functions it calls would handle a shape with one or more holes. Nothing is coded yet (D013).*
+*How `fcn_VSkel_polytopeFindVertexSkeleton` and the functions it calls handle a shape with one or more holes. Built 2026-12-13 (W010 parts 1 and 2); see the Change log.*
 
 *Words: a **loop** is one closed boundary (a matrix of vertices, first row repeated at the end). A **piece** is one connected region: one outer loop and the holes inside it. A **wall** is an edge of a loop.*
 
-**Status:** DESIGN, drafted by Claude 2026-12-13 10:56; questions answered by Sean 11:00 and 11:10 (D015, D016); not yet built.
+**Status:** BUILT 2026-12-13 13:39 (W010 parts 1 and 2, by helper agents, checked by Claude): full suite 511 sections pass, 0 fail, 0 warnings. Designed by Claude 10:56; questions answered by Sean 11:00, 11:10, 13:05 (D015, D016, D021). Still to come: GIFs of the hole shapes for Sean (section 8 step 5).
 
 ## Review now
 - Nothing waiting. Decisions: sections 6 and 7. Plan: section 8.
@@ -20,7 +20,7 @@ Each event is a cut distance where the shape changes. Shown with the 10 x 5 rect
 1. **Edge collapse** (as now): an edge shrinks to nothing; its two vertices merge. The number of branches changes.
 2. **Split** (as now, B009): a vertex lands on a wall of its own loop; the loop is cut in two, and so is the piece.
 3. **Join** (new): a vertex of one loop lands on a wall of another loop of the same piece (a hole's corner on the outer wall, or on another hole). The two loops become one loop. The number of pieces stays the same, but there is one hole fewer.
-4. A join and a split can happen at the same cut. In the example, at a cut of 0.5 the hole's four corners land on the top and bottom walls at once: the ring becomes two rectangles, left and right, each 3 x 4. Each then shrinks as now: to a line of length 1 at a cut of 2, and to a point at 2.5. (Worked by hand; the radii agree with the hand-worked values in case 2001.)
+4. A join and a split can happen at the same cut. In the example, at a cut of 0.5 the hole's four corners land on the top and bottom walls at once: the ring becomes two rectangles, left and right, each 3 x 4. Each then shrinks as now: to a line of length 1 at a cut of 2, and to a point at 2.5. (Worked by hand; the radii agree with the hand-worked values in case 2001.) Also at 0.5, the 1-wide strips below and above the hole close; by the library's rule for parallel walls each leaves a line segment of length 3, which finishes at 2: so depth 2 has four pieces, not the two this paragraph first said (corrected 13:39, from the build).
 
 ## 3. How each function changes
 1. `fcn_VSkel_polytopeFindUnitDirectionVectors`, `fcn_VSkel_polytopeFindMaxEdgeCut`: no change. Each works loop by loop, and each already takes a cell array of loops (B014).
@@ -172,6 +172,7 @@ Q025 replaces Q024 with this option added.
 
 - 2026-12-13 11:10, Sean, by click (D016): **Q025 A** (replaces Q022 and Q024, which were not answered), **Q026 A**. The whole exchange is above, from Q022 on. Sections 6.3 and 7.
 - 2026-12-13 11:22, Sean's review of the design (D017), and Claude's changes: section 5 (checks against outside tools: image erosion, `polybuffer` round and miter) added, which also fills the gap Claude's renumbering had left at section 5; section 7's note on `polyshape`'s speed and W012; section 8 step 2 (the test-shape helper, first) and step 6 (the README in four sections); later steps renumbered.
+- 2026-12-13 13:39, built (W010 parts 1 and 2): the output form and converters, the test-shape helper (58 named shapes, showcase and grown shapes), the minimum-sphere step over several loops, the join in the merge (two point IDs for the two visits), pieces with holes in the skeleton, the new clean-up function `fcn_VSkel_polytopeCleanLoops` (Q023 error, `polyshape` clean-up with warning, D021's repeated and on-a-wall vertices and clockwise outline), D021's relative tolerance, holes drawn by the plot and animation and kept by the shrink function (`.holes`). Checks: the ring's cuts [0 0.5 2 2.5], the `polybuffer` areas of every hole and clean-up shape in the helper plus 10 random ones. Section 2.4 corrected (four pieces at depth 2). Not done: the image-erosion and round-`polybuffer` checks of section 5 and the code coverage report of section 8 step 2 (left for later; the mitered `polybuffer` check covers every shape).
 - 2026-12-13 11:29, Sean's note on the test-shape helper (D018): named shapes built on purpose for each event, a catalogue of eleven kinds of event, and a code coverage report to find code no case reaches (section 8 step 2).
 
 ## Sources

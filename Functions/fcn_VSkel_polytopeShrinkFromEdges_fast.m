@@ -65,7 +65,10 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 %
 %     shrinker: the polytope to shrink, a structure whose vertices field
 %     is filled: an (M+1)-by-2 matrix, counter-clockwise, first row
-%     repeated at the end.
+%     repeated at the end. A polytope with holes also has the field holes:
+%     a cell array of closed loops, each running clockwise, inside the
+%     outer loop (VertexSkeleton D015). Without a holes field (or with an
+%     empty one) the polytope has no holes.
 %
 %     edge_cut: how far (m) every edge moves inward, measured
 %     perpendicular to the edge. Zero or more.
@@ -90,7 +93,12 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 %     left after the cut, with only the vertices field filled. A point is
 %     a 2-by-2 matrix (the point twice); a segment is 3-by-2 (closed).
 %     When nothing is left, a 0-by-0 structure array with the field
-%     vertices.
+%     vertices. If any piece left has holes, every piece also has the
+%     field holes: a 1-by-H cell array of the piece's holes, each a closed
+%     clockwise loop (an empty cell array for a piece without holes); the
+%     vertices field is then the piece's outer loop. A hole that has joined
+%     the outline is no longer a hole: it is part of the outer loop. When
+%     no piece has holes, there is no holes field, as before.
 %
 %     cut_distance, vertexSkeleton: the skeleton used (the outputs of
 %     fcn_VSkel_polytopeFindVertexSkeleton), to pass back in on the next
@@ -140,11 +148,15 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 %   % its own output, shrunk_polytopes, keeps the closed-loop vertices
 %   % field, made by chaining the faces with
 %   % fcn_VSkel_polytopeLoopsFromFaces
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - shapes with holes (VertexSkeleton W010 part 2): a shrinker may give
+%   % its holes in a field holes; a piece left with holes keeps its outer
+%   % loop in vertices and its holes in a new field holes, a cell array of
+%   % closed clockwise loops (the field is there only when some piece has
+%   % holes)
 
 % TO DO
-% -- a piece with a hole (not made by the skeleton yet, W010) would come
-%    out with a cell array of loops in its vertices field; decide its
-%    output form when holes are built
+% -- none
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -211,8 +223,15 @@ fcn_INTERNAL_mergeInput(old_fig_num, options, 'FigNum', []);
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %% STEP 1. Calculate the vertex skeleton, unless the user gave it
+% A shrinker with holes gives them in its holes field, a cell array of
+% closed clockwise loops; the skeleton is then found for the outer loop
+% and its holes together (VertexSkeleton W010)
 if isempty(cut_distance) || isempty(vertexSkeleton)
-    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(shrinker.vertices, -1);
+    if isfield(shrinker,'holes') && ~isempty(shrinker.holes)
+        [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([{shrinker.vertices}, reshape(shrinker.holes,1,[])], -1);
+    else
+        [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(shrinker.vertices, -1);
+    end
 end
 
 %% STEP 2. Find the depth the cut falls in, and the residual cut
@@ -263,7 +282,25 @@ for ith_piece = 1:length(pieces)
     % end (a point is 2 rows, a segment 3)
     this_cut = min(residual_cut, this_piece.min_cut);
     movedVertices = this_piece.Vertices + this_piece.vector_direction_of_unit_cut*this_cut;
-    shrunk_polytopes(end+1).vertices = fcn_INTERNAL_closedLoop(movedVertices, this_piece.Faces); %#ok<AGROW>
+    pieceLoops = fcn_INTERNAL_closedLoop(movedVertices, this_piece.Faces);
+    if iscell(pieceLoops)
+        % A piece with holes: the outer loop (its first loop) in vertices,
+        % the holes in the field holes
+        shrunk_polytopes(end+1).vertices = pieceLoops{1}; %#ok<AGROW>
+        shrunk_polytopes(end).holes = reshape(pieceLoops(2:end),1,[]);
+    else
+        shrunk_polytopes(end+1).vertices = pieceLoops; %#ok<AGROW>
+    end
+end
+
+% If any piece has holes, every piece has the field holes: an empty cell
+% array for the pieces without
+if isfield(shrunk_polytopes,'holes')
+    for ith_piece = 1:length(shrunk_polytopes)
+        if isempty(shrunk_polytopes(ith_piece).holes)
+            shrunk_polytopes(ith_piece).holes = cell(1,0);
+        end
+    end
 end
 
 end % Ends function
@@ -302,8 +339,8 @@ end % Ends fcn_INTERNAL_mergeInput
 function closedVertices = fcn_INTERNAL_closedLoop(pieceVertices, pieceFaces)
 % Turns one piece of the skeleton (Vertices and Faces) back into the
 % closed-loop form of this function's output: the vertices in order, the
-% first repeated at the end. A piece with more than one loop (a hole;
-% not made by the skeleton yet, W010) gives a cell array of its loops.
+% first repeated at the end. A piece with more than one loop (one with
+% holes) gives a cell array of its loops, the outer loop first.
 pieceLoops = fcn_VSkel_polytopeLoopsFromFaces(pieceVertices, pieceFaces, FigNum=-1);
 if isscalar(pieceLoops)
     closedVertices = pieceLoops{1};

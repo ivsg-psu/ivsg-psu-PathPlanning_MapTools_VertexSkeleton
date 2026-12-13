@@ -27,6 +27,12 @@
 %   % DEMO call and FAST cases 80001, 80002 use FigNum=...; new TEST cases
 %   % 20012 (old and new forms give the same results) and 20013 (the
 %   % figure number given both ways is an error)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - several loops (VertexSkeleton W010 part 2): new TEST cases 20014 (a
+%   % ring: the smallest cut over the outer loop and the hole, and which
+%   % vertex lands on which edge) and 20015 (one loop: the new fifth output
+%   % touchingInfo, and a one-cell array gives the same as a matrix)
 
 % TO-DO:
 %
@@ -588,6 +594,81 @@ catch
     flagErrored = true;
 end
 assert(flagErrored);
+
+% Make sure no plot opened up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+% Several loops: a shape with a hole (VertexSkeleton W010)
+
+%% TEST case: A ring, the smallest cut over the outer loop and the hole
+figNum = 20014;
+titleString = sprintf('TEST case: A ring, the smallest cut over the outer loop and the hole');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The 10 x 5 rectangle with a hole from 4 to 6 in x and 1 to 4 in y
+% (design section 2): the hole's corners land on the bottom and top walls
+% at a cut of 0.5, worked out by hand
+loops = {[0 0; 10 0; 10 5; 0 5; 0 0], [4 1; 4 4; 6 4; 6 1; 4 1]};
+[unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = fcn_VSkel_polytopeFindUnitDirectionVectors(loops,-1);
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(loops, unit_normal_vectors, unit_vertex_projection_vectors, FigNum=-1);
+[sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(loops, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, FigNum=-1);
+
+[min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points, touchingInfo] = ...
+    fcn_VSkel_polytopeFindMinimumEnclosedSphere(loops, ...
+    sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, ...
+    vector_direction_of_unit_cut, FigNum=figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% The smallest cut, and which vertices touch which edges. Vertices and
+% edges of both loops are numbered one after the other: the hole's
+% corners are vertices 5 to 8; the bottom wall is edge 1, the top wall 3
+assert(abs(min_cut-0.5)<1E-10);
+assert(isequal(indices_repeated, (5:8)'));
+assert(isequal(boundaryEngagedAtMinCut, [1; 3; 3; 1]));
+assert(isequal(touchingInfo, [2 1 1 1; 2 2 1 3; 2 3 1 3; 2 4 1 1]));
+
+% Where each loop is at that cut: one cell per loop
+assert(iscell(intersection_points) && numel(intersection_points)==2);
+assert(max(abs(intersection_points{1} - [0.5 0.5; 9.5 0.5; 9.5 4.5; 0.5 4.5; 0.5 0.5]),[],'all')<1E-10);
+assert(max(abs(intersection_points{2} - [3.5 0.5; 3.5 4.5; 6.5 4.5; 6.5 0.5; 3.5 0.5]),[],'all')<1E-10);
+
+% Make sure plot opened up: this case's figure has axes in it
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: One loop, the fifth output gives loop 1 and the same numbers
+figNum = 20015;
+titleString = sprintf('TEST case: One loop, the fifth output gives loop 1 and the same numbers');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+vertices = [5 4; 6 0; 10 0; 10 10; 6 10; 5 6; 4 10; 0 10; 0 0; 4 0; 5 4];
+[unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (-1));
+[sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (-1));
+allInputs = {vertices, sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut};
+
+% Four outputs, and five: the first four are the same
+outFour = cell(1,4); outFive = cell(1,5);
+[outFour{:}] = fcn_VSkel_polytopeFindMinimumEnclosedSphere(allInputs{:}, FigNum=-1);
+[outFive{:}] = fcn_VSkel_polytopeFindMinimumEnclosedSphere(allInputs{:}, FigNum=-1);
+assert(isequal(outFour, outFive(1:4)));
+Ntouching = length(outFive{3});
+assert(isequal(outFive{5}, [ones(Ntouching,1) outFive{3} ones(Ntouching,1) outFive{2}]));
+
+% The same loop given as a one-cell array gives the same cut and numbers
+[unit_normal_vectorsC, unit_vertex_projection_vectorsC, vector_direction_of_unit_cutC, flag_vertexIsNonConvexC]  = fcn_VSkel_polytopeFindUnitDirectionVectors({vertices},-1);
+max_edge_cutsC = fcn_VSkel_polytopeFindMaxEdgeCut({vertices}, unit_normal_vectorsC, unit_vertex_projection_vectorsC, FigNum=-1);
+[sphereRadiiC, definingBoundariesC] = fcn_VSkel_polytopeFindEnclosedSpheres({vertices}, unit_normal_vectorsC, unit_vertex_projection_vectorsC, vector_direction_of_unit_cutC, flag_vertexIsNonConvexC, max_edge_cutsC, FigNum=-1);
+outCell = cell(1,5);
+[outCell{:}] = fcn_VSkel_polytopeFindMinimumEnclosedSphere({vertices}, sphereRadiiC, definingBoundariesC, unit_normal_vectorsC, unit_vertex_projection_vectorsC, vector_direction_of_unit_cutC, FigNum=-1);
+assert(isequal(outCell{1}, outFive{1}));
+assert(isequal(outCell{2}, outFive{2}));
+assert(isequal(outCell{3}, outFive{3}));
+assert(isequal(outCell{4}{1}, outFive{4}));
+assert(isequal(outCell{5}, outFive{5}));
 
 % Make sure no plot opened up
 figHandles = get(groot, 'Children');

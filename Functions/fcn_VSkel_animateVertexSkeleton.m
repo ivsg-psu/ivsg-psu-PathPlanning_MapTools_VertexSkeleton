@@ -99,13 +99,15 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 %   % vector_direction_of_unit_cut, in place of the closed-loop vertices
 %   % field; outlines are drawn by chaining the faces into loops with
 %   % fcn_VSkel_polytopeLoopsFromFaces (VertexSkeleton W010, Q025 A, D016)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - a piece with holes is filled with its holes left open (through
+%   % polyshape), its outlines drawn on top (VertexSkeleton W010 part 2)
 
 % TO-DO:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu
 % - 2D only; 3D shapes are not drawn
-% - a piece with a hole is filled as if the hole were not there (each loop
-%   % is filled on its own); to be fixed when holes are built (W010)
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -418,6 +420,19 @@ for ith_polytope = 1:length(vertexSkeleton(thisDepth).polytope)
 
     % Chain the edges into closed loops, to draw each outline in order
     movedLoops = fcn_VSkel_polytopeLoopsFromFaces(movedVertices, thisPolytope.Faces, FigNum=-1);
+
+    % A piece with holes (more than one loop with area) is filled with its
+    % holes left open, then its outlines are drawn on top
+    flagHasArea = cellfun(@(thisLoop) length(thisLoop(:,1))>3, movedLoops);
+    if sum(flagHasArea)>1 && ~strcmp(faceColor,'none')
+        fcn_INTERNAL_fillWithHoles(axesHandle, movedLoops(flagHasArea), faceColor);
+        for ith_loop = 1:numel(movedLoops)
+            thisLoop = movedLoops{ith_loop};
+            plot(axesHandle,thisLoop(:,1),thisLoop(:,2),'.-','Color',edgeColor,'LineWidth',lineWidth,'MarkerSize',4*lineWidth);
+        end
+        continue
+    end
+
     for ith_loop = 1:numel(movedLoops)
         thisLoop = movedLoops{ith_loop};
         if length(thisLoop(:,1))>3 && ~strcmp(faceColor,'none')
@@ -428,6 +443,29 @@ for ith_polytope = 1:length(vertexSkeleton(thisDepth).polytope)
     end
 end
 end % Ends fcn_INTERNAL_drawShape
+
+%% fcn_INTERNAL_fillWithHoles
+function fcn_INTERNAL_fillWithHoles(axesHandle, loopsWithArea, faceColor)
+% Fills a piece with holes: its counter-clockwise loops (outer) minus its
+% clockwise loops (holes), using polyshape, with no edge lines. polyshape
+% warns when it tidies a loop (for example, two vertices at one place where
+% a hole has joined the outline); that is expected here, so its warning is
+% switched off, and back as it was at the end.
+warningState = warning('off','MATLAB:polyshape:repairedBySimplify');
+restoreWarnings = onCleanup(@() warning(warningState));
+outerShape = polyshape();
+holeShape  = polyshape();
+for ith_loop = 1:numel(loopsWithArea)
+    openLoop = loopsWithArea{ith_loop}(1:end-1,:);
+    signedArea = 0.5*sum(openLoop(:,1).*openLoop([2:end 1],2) - openLoop([2:end 1],1).*openLoop(:,2));
+    if signedArea>0
+        outerShape = union(outerShape, polyshape(openLoop));
+    else
+        holeShape = union(holeShape, polyshape(openLoop));
+    end
+end
+plot(axesHandle, subtract(outerShape, holeShape), 'FaceColor', faceColor, 'FaceAlpha', 1, 'EdgeColor', 'none');
+end % Ends fcn_INTERNAL_fillWithHoles
 
 %% fcn_INTERNAL_drawSkeleton
 function fcn_INTERNAL_drawSkeleton(axesHandle, vertexSkeleton, cut_distance, thisCut)

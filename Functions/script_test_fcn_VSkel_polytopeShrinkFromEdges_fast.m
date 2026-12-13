@@ -21,6 +21,10 @@
 %   % new TEST cases 20006 (old and new forms give the same results, for
 %   % each of the old form's five calls) and 20007 (an input given both
 %   % ways is an error)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20008: a polytope with a hole, given and returned in the
+%   % field holes (VertexSkeleton W010 part 2)
 
 % TO-DO:
 %
@@ -367,6 +371,48 @@ for ith_call = 1:length(badCalls)
     end
     assert(flag_errored, 'Bad call %d did not give the "given twice" error: %s', ith_call, errorText);
 end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A polytope with a hole: the holes field
+figNum = 20008;
+titleString = sprintf('TEST case: A polytope with a hole: the holes field');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The ring of the design's section 2: a 10 x 5 rectangle with a hole from
+% 4 to 6 in x and 1 to 4 in y, clockwise (VertexSkeleton W010). The hole
+% joins the outline at a cut of 0.5, leaving two 3 x 4 rectangles.
+test_polytope = struct('vertices',[0 0; 10 0; 10 5; 0 5; 0 0], 'holes',{{[4 1; 4 4; 6 4; 6 1; 4 1]}});
+
+% Cut by 0.25: one piece, the outer loop shrunk and the hole grown by 0.25
+[shrunk_polytopes, cut_distance, vertexSkeleton] = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.25);
+assert(isscalar(shrunk_polytopes));
+assert(isequal(sort(fieldnames(shrunk_polytopes)),{'holes';'vertices'}));
+assert(max(abs(shrunk_polytopes(1).vertices - [0.25 0.25; 9.75 0.25; 9.75 4.75; 0.25 4.75; 0.25 0.25]),[],'all')<1E-10);
+assert(iscell(shrunk_polytopes(1).holes) && isscalar(shrunk_polytopes(1).holes));
+assert(max(abs(shrunk_polytopes(1).holes{1} - [3.75 0.75; 3.75 4.25; 6.25 4.25; 6.25 0.75; 3.75 0.75]),[],'all')<1E-10);
+
+% Cut by 1 (the skeleton given back): two 2 x 3 rectangles, no holes, so
+% no holes field, as for any polytope without holes
+shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 1, CutDistance=cut_distance, VertexSkeleton=vertexSkeleton);
+assert(length(shrunk_polytopes)==2);
+assert(isequal(fieldnames(shrunk_polytopes),{'vertices'}));
+for ith_piece = 1:2
+    theseVertices = shrunk_polytopes(ith_piece).vertices;
+    assert(abs(polyarea(theseVertices(:,1),theseVertices(:,2)) - 6)<1E-10);
+end
+
+% Two holes, of which only one joins the outline by the cut: every piece
+% has the holes field, and the piece keeps the other hole
+test_polytope = struct('vertices',[0 0; 12 0; 12 6; 0 6; 0 0], ...
+    'holes',{{[3 1; 2 2; 3 3; 4 2; 3 1], [7 2; 7 4; 9 4; 9 2; 7 2]}});
+shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.5);
+assert(isscalar(shrunk_polytopes));
+assert(isscalar(shrunk_polytopes(1).holes));
+assert(max(abs(shrunk_polytopes(1).holes{1} - [6.5 1.5; 6.5 4.5; 9.5 4.5; 9.5 1.5; 6.5 1.5]),[],'all')<1E-10);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

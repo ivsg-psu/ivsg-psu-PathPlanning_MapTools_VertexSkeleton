@@ -34,6 +34,10 @@
 %   % vector_direction_of_unit_cut, one row per vertex (VertexSkeleton
 %   % W010, Q025 A, D016); new TEST case 20003 draws a real skeleton that
 %   % splits into several pieces
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20004: a shape with a hole, the hole drawn with its
+%   % piece (VertexSkeleton W010 part 2)
 
 % TO-DO:
 %
@@ -231,6 +235,32 @@ for ith_depth = 1:length(cut_distance)
     end
 end
 assert(length(findall(h_fig,'Type','text'))==Nvertices);
+
+%% TEST case: A shape with a hole: the hole is drawn with its piece
+figNum = 20004;
+titleString = sprintf('TEST case: A shape with a hole: the hole is drawn with its piece');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The ring of the design's section 2: a 10 x 5 rectangle with a hole from
+% 4 to 6 in x and 1 to 4 in y (VertexSkeleton W010)
+loops = {[0 0; 10 0; 10 5; 0 5; 0 0], [4 1; 4 4; 6 4; 6 1; 4 1]};
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+h_fig = fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, FigNum=figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% One set of arrows per piece at each depth
+Npieces = sum(arrayfun(@(oneDepth) length(oneDepth.polytope), vertexSkeleton));
+assert(isequal(h_fig.Number,figNum));
+assert(length(findall(h_fig,'Type','quiver'))==Npieces);
+
+% The first two outlines drawn are the outer loop and the hole, closed, in
+% the same colour
+drawnLines = flipud(findall(h_fig,'Type','line'));
+assert(isequal([drawnLines(1).XData(:) drawnLines(1).YData(:)], loops{1}));
+assert(isequal([drawnLines(2).XData(:) drawnLines(2).YData(:)], loops{2}));
+assert(isequal(drawnLines(1).Color, drawnLines(2).Color));
 
 
 %% Fast Mode Tests

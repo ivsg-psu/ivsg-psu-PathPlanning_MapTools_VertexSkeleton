@@ -13,6 +13,10 @@
 %   % (VertexSkeleton W010, Q025 A, D016): new TEST case 20006 (the old
 %   % closed-loop form is an error that says so) and a fail condition for
 %   % it
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20007: a piece with a hole is filled with the hole left
+%   % open (VertexSkeleton W010 part 2)
 
 % TO-DO:
 %
@@ -277,6 +281,40 @@ assert(flag_errored);
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
+
+%% TEST case: A piece with a hole is filled with the hole left open
+figNum = 20007;
+titleString = sprintf('TEST case: A piece with a hole is filled with the hole left open');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The first stage of the ring of the design's section 2 (a 10 x 5
+% rectangle with a hole from 4 to 6 in x and 1 to 4 in y), and the same
+% piece moved by a cut of 0.25, given as a second stage so that the last
+% frame shows the piece with its hole (VertexSkeleton W010)
+loops = {[0 0; 10 0; 10 5; 0 5; 0 0], [4 1; 4 4; 6 4; 6 1; 4 1]};
+[~, ringSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+firstPiece = ringSkeleton(1).polytope(1);
+clear vertexSkeleton
+vertexSkeleton(1).polytope(1) = struct('Vertices',firstPiece.Vertices, 'Faces',firstPiece.Faces, ...
+    'vector_direction_of_unit_cut',firstPiece.vector_direction_of_unit_cut);
+vertexSkeleton(2).polytope(1) = struct('Vertices',firstPiece.Vertices + 0.25*firstPiece.vector_direction_of_unit_cut, ...
+    'Faces',firstPiece.Faces, 'vector_direction_of_unit_cut',firstPiece.vector_direction_of_unit_cut);
+cut_distance = [0; 0.25];
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Nframes=4, FigNum=figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% The last frame is filled as one shape with one hole: the outer loop
+% shrunk by 0.25 on each side (9.5 x 4.5) minus the hole grown by 0.25
+% (2.5 x 3.5)
+filledShapes = findall(figHandle,'Type','polygon');
+assert(isscalar(filledShapes));
+assert(filledShapes.Shape.NumHoles==1);
+assert(abs(area(filledShapes.Shape) - (9.5*4.5 - 2.5*3.5))<1E-10);
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
 
 %% Fast Mode Tests

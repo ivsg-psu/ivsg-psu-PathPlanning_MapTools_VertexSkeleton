@@ -52,6 +52,26 @@
 %   % fcn_VSkel_polytopeLoopsFromFaces; BUG case 90001 also checks that
 %   % the last piece is a point (one vertex, no edge); new TEST case 20018
 %   % checks the output form
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - shapes with holes (VertexSkeleton W010 part 2, D015, D016):
+%   % * TEST case 20015 is now the ring of the design's section 2, with its
+%   %   % cut distances and pieces worked out by hand; the old "enclosing"
+%   %   % case (a counter-clockwise rectangle inside another) is an error
+%   %   % now (Q023 A): it moved to the fail conditions, and TEST case 20020
+%   %   % checks the error
+%   % * new TEST case 20019: shapes with holes, the area left at each cut
+%   %   % against polybuffer (as BUG case 90002)
+%   % * new TEST case 20021: a hole that crosses the outline is cleaned up,
+%   %   % with the warning VSkel:holeNotInside (Q026 A)
+%   % * new TEST case 20022: every shape of fcn_VSkel_loadTestShape with
+%   %   % holes (or needing the clean-up), and 10 random shapes with
+%   %   % holes, against polybuffer
+%   % * new BUG cases 90003 (a repeated vertex and a clockwise loop,
+%   %   % B021, Q036 A) and 90004 (tolerances that scale with the shape,
+%   %   % B022, B023, Q037 A), with shapes from fcn_VSkel_loadTestShape
+%   % * new local functions fcn_INTERNAL_signedArea and
+%   %   % fcn_INTERNAL_polyshapeFromLoops
 
 % TO-DO:
 %
@@ -813,17 +833,29 @@ end
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));
 
-% Basic testing examples: enclosing 2D polytopes
+% Basic testing examples: shapes with holes (VertexSkeleton W010)
 
-%% TEST case: A rectangle inside a wide rectangle
+%% TEST case: A ring, the 10 x 5 rectangle with a hole (design section 2)
+% (This case replaces the old "enclosing" case, a counter-clockwise
+% rectangle inside another, which is now an error: see TEST case 20020 and
+% the fail conditions; Q023 A.)
+% Worked out by hand: the hole runs from 4 to 6 in x and from 1 to 4 in y,
+% clockwise. Its corners move outward 1 in x and 1 in y per unit of cut, so
+% at a cut of 0.5 all four land on the bottom and top walls at once (a join
+% and a split at the same cut). What is left: two 3 x 4 rectangles, from
+% 0.5 to 3.5 and from 6.5 to 9.5 in x, and 0.5 to 4.5 in y, and two line
+% segments of length 3 where the hole's bottom and top walls met the outer
+% walls (as the neck of BUG case 90001 leaves a line). The rectangles become
+% lines of length 1 at 0.5 + 1.5 = 2, and points at 2 + 0.5 = 2.5; the two
+% line segments become points at 0.5 + 1.5 = 2.
 figNum = 20015;
-titleString = sprintf('TEST case: A rectangle inside a wide rectangle');
+titleString = sprintf('TEST case: A ring, the 10 x 5 rectangle with a hole (design section 2)');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figHandle = figure(figNum); clf(figHandle);
 
 clear vertices
-vertices{1} = [0 0; 10 0; 10 5; 0 5; 0 0];
-vertices{2} = [2 2; 8 2; 8 3; 2 3; 2 2];
+vertices{1} = [0 0; 10 0; 10 5; 0 5; 0 0];   % outer loop, counter-clockwise
+vertices{2} = [4 1; 4 4; 6 4; 6 1; 4 1];     % hole, clockwise
 [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices,figNum);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
@@ -831,23 +863,41 @@ sgtitle(figHandle, titleString, 'Interpreter','none');
 % Check variable types
 assert(isnumeric(cut_distance));
 assert(isstruct(vertexSkeleton));
-
-% Check variable sizes
 assert(length(vertexSkeleton)==length(cut_distance));
 
-for ith_depth = 1:length(cut_distance)
-    for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
-        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
+% The cut distances, worked out by hand
+assert(isequal(size(cut_distance),[4 1]));
+assert(max(abs(cut_distance - [0; 0.5; 2; 2.5]))<1E-10);
 
+% Depth 1: one piece, the outer loop and the hole: 8 vertices, 8 edges
+assert(length(vertexSkeleton(1).polytope)==1);
+firstPiece = vertexSkeleton(1).polytope(1);
+assert(isequal(firstPiece.Vertices, [0 0; 10 0; 10 5; 0 5; 4 1; 4 4; 6 4; 6 1]));
+assert(isequal(firstPiece.Faces, [1 2; 2 3; 3 4; 4 1; 5 6; 6 7; 7 8; 8 5]));
+assert(max(abs(firstPiece.vector_direction_of_unit_cut - [1 1; -1 1; -1 -1; 1 -1; -1 -1; -1 1; 1 1; 1 -1]),[],'all')<1E-10);
+
+% Depth 2: two 3 x 4 rectangles without holes, and two line segments
+piecesWithArea = [];
+for ith_polytope = 1:length(vertexSkeleton(2).polytope)
+    piece = vertexSkeleton(2).polytope(ith_polytope);
+    if size(piece.Vertices,1)>2
+        piecesWithArea = [piecesWithArea; ith_polytope]; %#ok<AGROW>
     end
 end
+assert(length(piecesWithArea)==2);
+assert(length(vertexSkeleton(2).polytope)==4);
+leftEdges = zeros(2,1);
+for ith_piece = 1:2
+    piece = vertexSkeleton(2).polytope(piecesWithArea(ith_piece));
+    pieceLoops = fcn_VSkel_polytopeLoopsFromFaces(piece.Vertices, piece.Faces, FigNum=-1);
+    assert(numel(pieceLoops)==1);  % no hole left
+    assert(size(piece.Vertices,1)==4);
+    assert(abs(fcn_INTERNAL_signedArea(piece, 0) - 12)<1E-10);
+    assert(max(abs([min(piece.Vertices(:,2)) max(piece.Vertices(:,2))] - [0.5 4.5]))<1E-10);
+    assert(abs(max(piece.Vertices(:,1)) - min(piece.Vertices(:,1)) - 3)<1E-10);
+    leftEdges(ith_piece) = min(piece.Vertices(:,1));
+end
+assert(max(abs(sort(leftEdges) - [0.5; 6.5]))<1E-10);
 
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));
@@ -955,6 +1005,177 @@ for ith_depth = 1:length(cut_distance)
         assert(isequal(facesAgain, piece.Faces));
     end
 end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+% Shapes with holes (VertexSkeleton W010)
+
+%% TEST case: Shapes with holes, the area left at each cut against polybuffer
+% As BUG case 90002, for shapes with holes (design section 4.1): at 3 cuts
+% between each pair of cut distances, the area of all pieces (the signed
+% area of their edges, so holes count as negative) must equal the area
+% MATLAB's polybuffer leaves, with mitered corners.
+figNum = 20019;
+titleString = sprintf('TEST case: Shapes with holes, the area left at each cut against polybuffer');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Each shape: its name, then its loops (closed): the outer loop
+% counter-clockwise first, then the holes, clockwise
+shapesWithHoles = {
+    'ring (design section 2)',     {[0 0; 10 0; 10 5; 0 5; 0 0], [4 1; 4 4; 6 4; 6 1; 4 1]};
+    'hole off center',             {[0 0; 12 0; 12 7; 0 7; 0 0], [4 1; 4 2.5; 7 2.5; 7 1; 4 1]};
+    'two holes',                   {[0 0; 14 0; 14 6; 0 6; 0 0], [3 2; 3 4; 5 4; 5 2; 3 2], [8 1.5; 8 4; 11 4; 11 1.5; 8 1.5]};
+    'hole in an L',                {[0 0; 10 0; 10 4; 4 4; 4 10; 0 10; 0 0], [1.5 1; 1.5 2.5; 3 2.5; 3 1; 1.5 1]};
+    'hole with a sharp corner',    {[0 0; 10 0; 10 6; 0 6; 0 0], [4 2; 5 4.5; 6 2; 4 2]};
+    'diamond hole, tip to a wall', {[0 0; 10 0; 10 8; 0 8; 0 0], [5 1; 3 4; 5 7.5; 7 4; 5 1]}};
+
+for ith_shape = 1:length(shapesWithHoles(:,1))
+    theseLoops = shapesWithHoles{ith_shape,2};
+    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(theseLoops,-1);
+    assert(length(vertexSkeleton)==length(cut_distance));
+    assert(length(cut_distance)>=2);
+
+    % The shape, as a polyshape: the outer loop minus the holes
+    shapeToBuffer = fcn_INTERNAL_polyshapeFromLoops(theseLoops);
+
+    % Test 3 cuts between each pair of cut distances
+    for ith_depth = 1:length(cut_distance)-1
+        for fraction = [0.1 0.5 0.9]
+            cutSinceDepth = fraction*(cut_distance(ith_depth+1)-cut_distance(ith_depth));
+
+            % Add up the signed areas of all pieces of this depth
+            areaSkeleton = 0;
+            for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
+                areaSkeleton = areaSkeleton + fcn_INTERNAL_signedArea(vertexSkeleton(ith_depth).polytope(ith_polytope), cutSinceDepth);
+            end
+
+            areaPolybuffer = area(polybuffer(shapeToBuffer,-(cut_distance(ith_depth)+cutSinceDepth),'JointType','miter','MiterLimit',50));
+            assert(abs(areaSkeleton-areaPolybuffer)<1E-5, ...
+                'Shape "%s", depth %.0d: area %.6f, polybuffer gives %.6f', ...
+                shapesWithHoles{ith_shape,1}, ith_depth, areaSkeleton, areaPolybuffer);
+        end
+    end
+
+    % At the end, nothing is left with area
+    areaAtEnd = 0;
+    for ith_polytope = 1:length(vertexSkeleton(end).polytope)
+        areaAtEnd = areaAtEnd + fcn_INTERNAL_signedArea(vertexSkeleton(end).polytope(ith_polytope), 0);
+    end
+    assert(abs(areaAtEnd)<1E-8);
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A counter-clockwise loop inside another is an error (Q023 A)
+figNum = 20020;
+titleString = sprintf('TEST case: A counter-clockwise loop inside another is an error (Q023 A)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The old "enclosing" case: the inner rectangle runs counter-clockwise, so
+% it is not a hole (holes run clockwise)
+clear vertices
+vertices{1} = [0 0; 10 0; 10 5; 0 5; 0 0];
+vertices{2} = [2 2; 8 2; 8 3; 2 3; 2 2];
+errorIdentifier = '';
+errorMessage = '';
+try
+    fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+catch thisError
+    errorIdentifier = thisError.identifier;
+    errorMessage = thisError.message;
+end
+assert(strcmp(errorIdentifier,'VSkel:holeWrongDirection'));
+assert(contains(errorMessage,'clockwise'));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A hole that crosses the outline is cleaned up, with a warning (Q026 A)
+figNum = 20021;
+titleString = sprintf('TEST case: A hole that crosses the outline is cleaned up, with a warning (Q026 A)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% A cutaway: the "hole" crosses the bottom wall, so it is really a notch
+clear vertices
+vertices{1} = [0 0; 10 0; 10 6; 0 6; 0 0];
+vertices{2} = [4 -1; 4 3; 6 3; 6 -1; 4 -1];
+lastwarn('');
+warningState = warning('off','VSkel:holeNotInside'); % keep the test output clean
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+[~, warningIdentifier] = lastwarn;
+warning(warningState);
+assert(strcmp(warningIdentifier,'VSkel:holeNotInside'));
+
+% The shape is now a U: one loop, no hole, area 60 - 2*3 = 54
+firstPiece = vertexSkeleton(1).polytope(1);
+assert(length(vertexSkeleton(1).polytope)==1);
+assert(numel(fcn_VSkel_polytopeLoopsFromFaces(firstPiece.Vertices, firstPiece.Faces, FigNum=-1))==1);
+assert(abs(fcn_INTERNAL_signedArea(firstPiece, 0) - 54)<1E-10);
+
+% The area left at each cut agrees with polybuffer
+shapeToBuffer = fcn_INTERNAL_polyshapeFromLoops(vertices);
+for ith_depth = 1:length(cut_distance)-1
+    cutSinceDepth = 0.5*(cut_distance(ith_depth+1)-cut_distance(ith_depth));
+    areaSkeleton = 0;
+    for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
+        areaSkeleton = areaSkeleton + fcn_INTERNAL_signedArea(vertexSkeleton(ith_depth).polytope(ith_polytope), cutSinceDepth);
+    end
+    areaPolybuffer = area(polybuffer(shapeToBuffer,-(cut_distance(ith_depth)+cutSinceDepth),'JointType','miter','MiterLimit',50));
+    assert(abs(areaSkeleton-areaPolybuffer)<1E-5);
+end
+
+% Ordinary inputs give no such warning
+lastwarn('');
+fcn_VSkel_polytopeFindVertexSkeleton({[0 0; 10 0; 10 5; 0 5; 0 0], [4 1; 4 4; 6 4; 6 1; 4 1]}, FigNum=-1);
+[~, warningIdentifier] = lastwarn;
+assert(~strcmp(warningIdentifier,'VSkel:holeNotInside'));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Every test shape with holes, and random ones, against polybuffer
+% The shapes of fcn_VSkel_loadTestShape that have holes or need the
+% clean-up, and random shapes with holes (seeds 1 to 10): the area left at
+% 3 cuts between each pair of cut distances must equal polybuffer's
+figNum = 20022;
+titleString = sprintf('TEST case: Every test shape with holes, and random ones, against polybuffer');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+[shapeNames, shapeInfos] = fcn_VSkel_loadTestShape('list');
+shapesToRun = shapeNames([shapeInfos.HasHoles] | [shapeInfos.IsCleanupCase]);
+shapesToRun = [shapesToRun(:), num2cell(ones(numel(shapesToRun),1))];
+shapesToRun = [shapesToRun; repmat({'random with holes'},10,1), num2cell((1:10)')];
+
+warningState = warning('off','VSkel:holeNotInside'); % some shapes need the clean-up
+for ith_shape = 1:length(shapesToRun(:,1))
+    theseLoops = fcn_VSkel_loadTestShape(shapesToRun{ith_shape,1}, Seed=shapesToRun{ith_shape,2}, FigNum=-1);
+    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(theseLoops,-1);
+    shapeToBuffer = fcn_INTERNAL_polyshapeFromLoops(theseLoops);
+    for ith_depth = 1:length(cut_distance)-1
+        for fraction = [0.1 0.5 0.9]
+            cutSinceDepth = fraction*(cut_distance(ith_depth+1)-cut_distance(ith_depth));
+            areaSkeleton = 0;
+            for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
+                areaSkeleton = areaSkeleton + fcn_INTERNAL_signedArea(vertexSkeleton(ith_depth).polytope(ith_polytope), cutSinceDepth);
+            end
+            areaPolybuffer = area(polybuffer(shapeToBuffer,-(cut_distance(ith_depth)+cutSinceDepth),'JointType','miter','MiterLimit',50));
+            assert(abs(areaSkeleton-areaPolybuffer)<1E-5, ...
+                'Shape "%s" (seed %.0f), depth %.0d: area %.6f, polybuffer gives %.6f', ...
+                shapesToRun{ith_shape,1}, shapesToRun{ith_shape,2}, ith_depth, areaSkeleton, areaPolybuffer);
+        end
+    end
+end
+warning(warningState);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
@@ -1201,10 +1422,75 @@ end
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
+%% BUG case 90003: a repeated vertex, and a loop given clockwise (VertexSkeleton B021, Q036 A)
+% Both used to stop with "Input matrix must not contain NaN or Inf
+% values" (in rank). The repeated vertex is now dropped, and the clockwise
+% loop turned counter-clockwise with a warning, so both give the cuts of
+% the shape without the fault, worked out by hand in
+% fcn_VSkel_loadTestShape ('square, one corner cut': 3 and 5)
+figNum = 90003;
+titleString = sprintf('BUG case: a repeated vertex, and a loop given clockwise (VertexSkeleton B021, Q036 A)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+warningState = warning('off','VSkel:loopClockwise'); % keep the test output clean
+for shapeName = {'repeated vertex','clockwise input','square, one corner cut'}
+    [theseLoops, shapeInfo] = fcn_VSkel_loadTestShape(shapeName{1}, FigNum=-1);
+    lastwarn('');
+    cut_distance = fcn_VSkel_polytopeFindVertexSkeleton(theseLoops{1}, FigNum=-1);
+    [~, warningIdentifier] = lastwarn;
+    assert(isequal(size(cut_distance),size(shapeInfo.ExpectedCuts)), 'Shape "%s": %s', shapeName{1}, mat2str(cut_distance'));
+    assert(max(abs(cut_distance - shapeInfo.ExpectedCuts))<1E-10, 'Shape "%s": %s', shapeName{1}, mat2str(cut_distance'));
+    assert(strcmp(warningIdentifier,'VSkel:loopClockwise')==strcmp(shapeName{1},'clockwise input'));
+end
+warning(warningState);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% BUG case 90004: tolerances that grow and shrink with the shape (VertexSkeleton B022, B023, Q037 A)
+% Two events are one when their cuts differ by at most 1e-10 times the
+% shape's size. The two rooms scaled by 1e-6 lost their last event with a
+% fixed tolerance of 1E-8 (B022); scaled by 1e5 they must also keep all
+% four cuts. Two rooms of size about 12 whose events are 1e-9 apart: these
+% stay one event, as Sean expects for a shape this size (B023).
+figNum = 90004;
+titleString = sprintf('BUG case: tolerances that grow and shrink with the shape (VertexSkeleton B022, B023, Q037 A)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+for shapeName = {'small coordinates, scaled','large coordinates, scaled','large coordinates, shifted'}
+    [theseLoops, shapeInfo] = fcn_VSkel_loadTestShape(shapeName{1}, FigNum=-1);
+    cut_distance = fcn_VSkel_polytopeFindVertexSkeleton(theseLoops{1}, FigNum=-1);
+    assert(isequal(size(cut_distance),size(shapeInfo.ExpectedCuts)), 'Shape "%s": %s', shapeName{1}, mat2str(cut_distance'));
+    assert(max(abs(cut_distance - shapeInfo.ExpectedCuts))<=1E-9*max(shapeInfo.ExpectedCuts), 'Shape "%s": %s', shapeName{1}, mat2str(cut_distance'));
+end
+
+theseLoops = fcn_VSkel_loadTestShape('two rooms, 1e-9 apart', FigNum=-1);
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(theseLoops{1}, FigNum=-1);
+assert(isequal(size(cut_distance),[4 1]));
+assert(max(abs(cut_distance - [0; 0.5; 2; 3]))<1E-8);
+
+% The same pieces as the two rooms of BUG case 90001: at depth 3, the two
+% rooms' points and the neck's line
+assert(isequal(arrayfun(@(onePiece) size(onePiece.Vertices,1), vertexSkeleton(3).polytope), [1 2 1]));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 %% Fail conditions
 if 1==0
 
-    % (none yet)
+    %% FAIL case: a counter-clockwise loop inside another (the old
+    % "enclosing" case, old 5001 and TEST 20015): an error that says the
+    % inner loop runs the wrong way for a hole (Q023 A; checked by TEST
+    % case 20020)
+    clear vertices
+    vertices{1} = [0 0; 10 0; 10 5; 0 5; 0 0];
+    vertices{2} = [2 2; 8 2; 8 3; 2 3; 2 2];
+    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices);
 
 end
 
@@ -1220,3 +1506,39 @@ end
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_signedArea
+function pieceArea = fcn_INTERNAL_signedArea(piece, cutSinceDepth)
+% The area of one piece of a vertex skeleton, after its vertices have
+% moved by cutSinceDepth: half the sum, over its edges, of
+% (x_start*y_end - x_end*y_start). Edges of outer loops (counter-clockwise)
+% add area, edges of holes (clockwise) take it away; points and line
+% segments give 0.
+movedVertices = piece.Vertices + piece.vector_direction_of_unit_cut*cutSinceDepth;
+if isempty(piece.Faces)
+    pieceArea = 0;
+    return
+end
+startPoints = movedVertices(piece.Faces(:,1),:);
+endPoints   = movedVertices(piece.Faces(:,2),:);
+pieceArea = 0.5*sum(startPoints(:,1).*endPoints(:,2) - endPoints(:,1).*startPoints(:,2));
+end % Ends fcn_INTERNAL_signedArea
+
+%% fcn_INTERNAL_polyshapeFromLoops
+function shapeAsPolyshape = fcn_INTERNAL_polyshapeFromLoops(loops)
+% A polyshape of closed loops: the union of the counter-clockwise loops
+% minus the union of the clockwise ones (the holes). The repeated last row
+% of each loop is left out, as polyshape wants.
+shapeAsPolyshape = polyshape();
+holesAsPolyshape = polyshape();
+for ith_loop = 1:numel(loops)
+    openLoop = loops{ith_loop}(1:end-1,:);
+    signedLoopArea = 0.5*sum(openLoop(:,1).*openLoop([2:end 1],2) - openLoop([2:end 1],1).*openLoop(:,2));
+    if signedLoopArea>0
+        shapeAsPolyshape = union(shapeAsPolyshape, polyshape(openLoop));
+    else
+        holesAsPolyshape = union(holesAsPolyshape, polyshape(openLoop));
+    end
+end
+shapeAsPolyshape = subtract(shapeAsPolyshape, holesAsPolyshape);
+end % Ends fcn_INTERNAL_polyshapeFromLoops

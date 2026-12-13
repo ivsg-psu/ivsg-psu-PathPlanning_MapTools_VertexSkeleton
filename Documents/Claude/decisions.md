@@ -130,3 +130,8 @@ Before sharing the repo with a newer student (Sean, 12:01: "Sean is trying to sh
 - Q035 A: order W009, W006, W010 (test-shape helper first), W007, W002 last; each item a commit, the full suite after each; hold at 95% weekly usage (L001).  ← Q028-Q035
 Why: Sean's choices (Q030 B over the recommended A; the rest recommended or Sean's first option).
 Affects: W002, W005, W006, W007, W009, W010, W012.
+
+## D021 · 2026-12-13 13:05 ET · Sean Brennan
+By click, on two findings of the new test shapes: Q036 A, the clean-up at the start of the skeleton removes vertices that lie on a straight wall (to within rounding), so a straight wall is one edge (no false events; a line with such a vertex finishes at the right cut). Q037 A, "the same cut" is decided with a tolerance of 1e-10 times the shape's size, not a fixed 1e-8 (B022, B023: tiny shapes keep their events; in a 10-unit shape, events closer than 1e-9 still merge, documented as expected).  ← Q036, Q037
+Why: recommended options.
+Affects: W010 (clean-up step), B021, B022, B023, `fcn_VSkel_polytopeFindVertexSkeleton`, `fcn_VSkel_polytopeMergeIntersectingVertices`, `fcn_VSkel_polytopeCleanLoops` (new).

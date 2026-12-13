@@ -64,5 +64,7 @@ Goal, in order (Sean, 2026-12-11): first show and complete vertex skeleton opera
 - Depth index: which stage of the skeleton (between two merge events) a set of polytopes belongs to (E: inferred from the demo's comment "depths of 0 to <1").
 
 ## Gotchas
-- `fcn_VSkel_polytopeFindVertexSkeleton` shrinks each polygon of a cell array on its own: a hole and the wall around it never meet (W010, 2026-12-12).
+- `fcn_VSkel_polytopeFindVertexSkeleton` takes holes as clockwise loops in the cell array, and cleans its input first (`fcn_VSkel_polytopeCleanLoops`: repeated vertices and vertices on a straight wall removed, a clockwise outline turned, holes not inside cut away with a warning); each output piece is `Vertices` + `Faces` (W010, D015-D016, D021).
+- Where two parallel walls meet, the code leaves a line segment that shrinks to its middle over further cut (the neck of the dumbbell, the strips beside the ring's hole), so a skeleton has more pieces than the area alone suggests.
+- Test shapes for any new case: `fcn_VSkel_loadTestShape` (one EDIT HERE list; `'list'` gives the names).
 - Known code problems are also in the demo's TO-DO block, above.

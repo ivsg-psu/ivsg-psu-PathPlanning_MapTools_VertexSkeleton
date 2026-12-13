@@ -16,8 +16,37 @@ function [cut_distance, vertexSkeleton] = ...
 % INPUTS:
 %
 %     vertices: a m+1-by-2 matrix of xy points with row1 = rowm+1, where m is
-%         the number of the individual polytope vertices. A cell array of
-%         such matrices gives several polytopes, each shrunk on its own.
+%         the number of the individual polytope vertices. Before the
+%         skeleton is found, repeated vertices (an edge of length 0) are
+%         dropped and vertices on a straight wall are removed, so a
+%         straight wall is one edge; a loop given clockwise is turned
+%         counter-clockwise, with a warning (identifier
+%         'VSkel:loopClockwise') (Q036 A). A loop with none of these is
+%         used as given.
+%
+%         SHAPES WITH HOLES (VertexSkeleton W010, D015): vertices may also
+%         be a cell array of such closed loops. Outer loops run
+%         counter-clockwise and holes clockwise; each hole belongs to the
+%         outer loop it lies inside, and the loops may be given in any
+%         order. Each outer loop with its holes is one piece, shrunk
+%         together, so a hole's corner can land on the wall around it.
+%         Separate outer loops never meet (walls only move inward), so
+%         they are shrunk side by side, as before. For example, the 10 x 5
+%         rectangle with a hole from 4 to 6 in x and 1 to 4 in y:
+%            vertices = {[0 0; 10 0; 10 5; 0 5; 0 0], [4 1; 4 4; 6 4; 6 1; 4 1]};
+%         Before the skeleton is found, the loops are checked by
+%         fcn_VSkel_polytopeCleanLoops:
+%           - a counter-clockwise loop inside an outer loop is an ERROR
+%             (identifier 'VSkel:holeWrongDirection'): a hole must run
+%             clockwise (Q023 A);
+%           - a hole that is not wholly inside the shape (it crosses or
+%             touches the outline, cuts right through, lies outside, or
+%             overlaps another hole), or outer loops that overlap, are
+%             CLEANED UP with polyshape (the outer loops joined, minus the
+%             holes) and the code goes on, with a WARNING naming each loop
+%             that caused it (identifier 'VSkel:holeNotInside'; turn it off
+%             with warning('off','VSkel:holeNotInside')) (Q026 A). Ordinary
+%             inputs pass untouched.
 %
 %    (OPTIONAL INPUTS, given as Name=Value pairs)
 %
@@ -57,7 +86,8 @@ function [cut_distance, vertexSkeleton] = ...
 %
 %        Faces: an E-by-2 matrix of vertex numbers (rows of Vertices),
 %        one row per edge, [start end], with the inside of the piece on
-%        the left of the edge. A hole would just be more edges. A piece
+%        the left of the edge. A hole is just more edges (running
+%        clockwise, so the inside is still on their left). A piece
 %        that has shrunk to a point has one vertex and Faces =
 %        zeros(0,2); a line segment from a to b has Vertices [a; b] and
 %        Faces [1 2; 2 1].
@@ -75,19 +105,31 @@ function [cut_distance, vertexSkeleton] = ...
 %        P.Vertices                      % [0 0; 10 0; 10 5; 0 5; 4 1; 4 4; 6 4; 6 1]
 %        P.Faces                         % [1 2; 2 3; 3 4; 4 1; 5 6; 6 7; 7 8; 8 5]
 %        P.vector_direction_of_unit_cut  % [1 1; -1 1; -1 -1; 1 -1; -1 -1; -1 1; 1 1; 1 -1]
-%     (Holes are not handled by the skeleton yet: VertexSkeleton W010.)
-%     To get the closed loops of a piece, in order, use
+%     At a cut of 0.5 the hole's corners land on the bottom and top walls:
+%     the hole joins the outline and the shape splits, so depth 2 has
+%     four pieces: the 3 x 4 rectangles left and right of the hole, and
+%     the two line segments where the hole's bottom and top walls met the
+%     outer walls (as where two parallel walls of one loop meet). A hole
+%     only grows; it ends by joining the outline or another hole, which
+%     leaves its piece with one hole fewer. Where it joins, two vertices
+%     sit at one place, and move apart as the walls move on.
+%     To get the closed loops of a piece, in order (outer loop first), use
 %        loops = fcn_VSkel_polytopeLoopsFromFaces(P.Vertices, P.Faces);
 %
 %     The following fields are also kept, for debugging only. They refer
-%     to the closed-loop form used inside this function (one closed loop
-%     per piece, its first vertex repeated at the end), so they have one
-%     row more than Vertices:
+%     to the closed-loop form used inside this function (each loop closed,
+%     its first vertex repeated at the end), so they have one row more
+%     than Vertices for each loop of the piece:
 %        unit_vertex_projection_vectors: the unit direction each vertex moves
 %        flag_vertexIsNonConvex: 1 where the vertex is not convex
-%        boundaries{1}: the vertex numbers of the loop, in order
+%        boundaries{k}: for a piece without holes, boundaries{1} is the
+%           vertex numbers of its loop, in order; for a piece with holes,
+%           boundaries{k} is the rows of loop k in the fields above, the
+%           loops stacked one after the other (outer loop first)
 %        boundaryEngagedAtMinCut, indices_repeated, intersection_points:
-%           where vertices land at the end of this stage
+%           where vertices land at the end of this stage (for a piece with
+%           holes, vertices and edges of all loops are numbered one after
+%           the other, as in fcn_VSkel_polytopeFindMinimumEnclosedSphere)
 %        min_cut: how much further this piece can be cut before it changes
 %
 %
@@ -100,6 +142,7 @@ function [cut_distance, vertexSkeleton] = ...
 %     fcn_VSkel_polytopeFindMinimumEnclosedSphere
 %     fcn_VSkel_polytopeMergeIntersectingVertices
 %     fcn_VSkel_polytopeFacesFromLoops
+%     fcn_VSkel_polytopeCleanLoops
 %     fcn_VSkel_plotVertexSkeleton
 %
 %
@@ -135,6 +178,25 @@ function [cut_distance, vertexSkeleton] = ...
 %   % lower-case vertices field (a closed loop) is gone, so code that
 %   % still reads it fails at once (VertexSkeleton W010, Q025 A, D016).
 %   % The calculation inside still works on closed loops
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - shapes with holes (VertexSkeleton W010 part 2, D015, D016): a cell
+%   % array of loops is checked and grouped into pieces by
+%   % fcn_VSkel_polytopeCleanLoops (a counter-clockwise loop inside an
+%   % outer loop is an error, Q023 A; a hole not wholly inside the shape is
+%   % cleaned up with a warning, Q026 A); each piece with holes goes
+%   % through the step functions with all its loops at once, and its joins
+%   % and splits are done by fcn_VSkel_polytopeMergeIntersectingVertices.
+%   % Pieces without holes are worked out exactly as before
+% - every input goes through fcn_VSkel_polytopeCleanLoops, which also
+%   % drops repeated vertices and vertices on a straight wall, and turns a
+%   % single clockwise loop counter-clockwise with a warning
+%   % (VertexSkeleton Q036 A, D021, B021)
+% - pieces change "at the same cut" when their cuts differ by at most
+%   % 1e-10 times the shape's size, in place of a fixed 1E-8; a depth
+%   % whose event comes that close after the event that started it lasts
+%   % no time, and is replaced by what its event leaves; finished points
+%   % are never flagged as collapsing again (VertexSkeleton Q037 A, D021,
+%   % B022, B023)
 
 
 % TO DO
@@ -240,13 +302,40 @@ end
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% Did the user pass one polytope, or many? If just one, convert to cell
-% array
-if iscell(vertices)
-    working_polytopes = vertices;
+% Did the user pass one polytope, or many? Each entry of working_polytopes
+% is one piece (one connected region): a matrix (one closed loop), or a
+% cell array of closed loops (an outer loop, then its holes)
+if iscell(vertices) && isempty(vertices)
+    error('The vertices input is an empty cell array: give at least one closed loop.');
 else
-    working_polytopes = {vertices};  % The vertices we are now using are the starting vertices
+    % Check the loops and tidy them (Q036 A: repeated vertices and
+    % vertices on a straight wall are removed, and one loop given
+    % clockwise is turned counter-clockwise, with a warning). With several
+    % loops, a counter-clockwise loop inside an outer loop is an error
+    % (Q023 A), a hole not wholly inside the shape is cleaned up (with a
+    % warning, Q026 A), and the loops are grouped into pieces: each outer
+    % loop with the holes inside it (D015). Loops with none of these
+    % problems come through unchanged.
+    [cleanLoops, loopInfo] = fcn_VSkel_polytopeCleanLoops(vertices, FigNum=-1);
+    Npieces = max([loopInfo.PieceOfLoop; 0]);
+    working_polytopes = cell(1,Npieces);
+    for ith_piece = 1:Npieces
+        loopsOfThisPiece = cleanLoops(loopInfo.PieceOfLoop==ith_piece);
+        if isscalar(loopsOfThisPiece)
+            working_polytopes{ith_piece} = loopsOfThisPiece{1}; % one loop: a matrix, as before
+        else
+            working_polytopes{ith_piece} = loopsOfThisPiece;
+        end
+    end
 end
+
+% Two pieces change "at the same cut" if their cuts differ by less than
+% this: 1e-10 times the size of the shape, the largest extent of its
+% vertices (Q037 A), so that the rule is the same for large and small
+% shapes
+allInputVertices = vertcat(cleanLoops{:});
+shapeSize = max(max(allInputVertices,[],1) - min(allInputVertices,[],1));
+sameCutTolerance = 1E-10*shapeSize;
 
 % Initialize results
 depth_index = 1; % Initialize iterations to 1
@@ -273,6 +362,11 @@ while 0 == flag_stop_loop
     % keeps only one row per vertex
     loopCutVectors = cell(Npolytopes,1);
 
+    % For pieces with holes, the flags and the places at the cut of each
+    % loop (cell arrays, one cell per loop), kept for the merge
+    loopFlagsNonConvex   = cell(Npolytopes,1);
+    loopIntersections    = cell(Npolytopes,1);
+
     % Save the current iteration's cut_distance
     cut_distance(depth_index,1) = total_cut; %#ok<AGROW>
 
@@ -282,6 +376,23 @@ while 0 == flag_stop_loop
 
     for polytope_index = 1:Npolytopes
         thisPolytope = working_polytopes{polytope_index};
+
+        % A piece with holes: all its loops go through the same steps
+        % together, so that a hole's corner can land on the wall around
+        % it (VertexSkeleton W010)
+        if iscell(thisPolytope)
+            pieceResults = fcn_INTERNAL_findPieceWithHoles(thisPolytope, debug_fig_num);
+            loopCutVectors{polytope_index}     = pieceResults.loopCutVectors;
+            loopFlagsNonConvex{polytope_index} = pieceResults.loopFlagsNonConvex;
+            loopIntersections{polytope_index}  = pieceResults.loopIntersections;
+            maxCutDistancesEachPolytope(polytope_index,1) = pieceResults.min_cut;
+            for thisField = {'Vertices','Faces','vector_direction_of_unit_cut', ...
+                    'unit_vertex_projection_vectors','flag_vertexIsNonConvex','boundaries', ...
+                    'boundaryEngagedAtMinCut','indices_repeated','intersection_points','min_cut'}
+                vertexSkeleton(depth_index).polytope(polytope_index).(thisField{1}) = pieceResults.(thisField{1});
+            end
+            continue
+        end
 
         %%%%%%
         % Find the unit vectors that point inward from each vertex point.
@@ -357,8 +468,16 @@ while 0 == flag_stop_loop
         % polytopes, e.g. the ones where vertices are re-arranging
         overall_minCut = min(maxCutDistancesEachPolytope(flagsPolytopeIsDone==0));
 
-        indicesOfPolytopesCollapsing = abs(maxCutDistancesEachPolytope - overall_minCut)<1E-8;
+        % (Only pieces still shrinking: a finished point has a cut of 0,
+        % which a very small overall_minCut could otherwise match)
+        indicesOfPolytopesCollapsing = (flagsPolytopeIsDone==0) & ...
+            abs(maxCutDistancesEachPolytope - overall_minCut)<=sameCutTolerance;
         flagsPolytopeIsDone(indicesOfPolytopesCollapsing) = -1; % Flag the indicies of collapsing ones
+
+        % Does this event come at the same cut as the one that started this
+        % depth (Q037 A)? Then this depth lasted no time, and is replaced
+        % below by what this event leaves (VertexSkeleton B023)
+        flagReplaceThisDepth = depth_index>1 && overall_minCut<=sameCutTolerance;
 
         % Initialize polytopes remaining
         polytopesRemaining = cell(1,1);
@@ -367,11 +486,47 @@ while 0 == flag_stop_loop
         % Loop through all the polytopes, moving vertices
         for polytope_index = 1:Npolytopes
 
+            % A finished piece (a point) is listed only at the depth after
+            % it finished. If this depth is to be replaced, it is carried
+            % into the replacement, so that it is still listed once
+            if flagsPolytopeIsDone(polytope_index)==1 && flagReplaceThisDepth
+                NpolytpoesRemaining = NpolytpoesRemaining + 1;
+                polytopesRemaining{NpolytpoesRemaining} = working_polytopes{polytope_index};
+            end
+
             % Only need to move vertices if the polytope is NOT done. Polytopes
             % that are done are flagged as "1" values. "0" values mean
             % polytopes that have their vertices move, but none of the vertices
             % collapse. "-1" means the vertices collapse.
-            if flagsPolytopeIsDone(polytope_index)<1
+            if flagsPolytopeIsDone(polytope_index)<1 && iscell(working_polytopes{polytope_index})
+                % A piece with holes: merge where vertices land on walls
+                % (joins and splits), or else move every loop inward
+                loopsOfThisPiece = working_polytopes{polytope_index};
+                if flagsPolytopeIsDone(polytope_index)<0
+                    vertexSkeletonStartingPolytopes = ...
+                        fcn_VSkel_polytopeMergeIntersectingVertices( ...
+                        loopsOfThisPiece, ...
+                        loopFlagsNonConvex{polytope_index},...
+                        vertexSkeleton(depth_index).polytope(polytope_index).boundaryEngagedAtMinCut, ...
+                        vertexSkeleton(depth_index).polytope(polytope_index).indices_repeated, ...
+                        loopIntersections{polytope_index}, ...
+                        (debug_fig_num));
+                    for ith_addedPolytope = 1:length(vertexSkeletonStartingPolytopes.polytope)
+                        loopsOfNewPiece = vertexSkeletonStartingPolytopes.polytope(ith_addedPolytope).vertices;
+                        NpolytpoesRemaining = NpolytpoesRemaining + 1;
+                        if isscalar(loopsOfNewPiece)
+                            polytopesRemaining{NpolytpoesRemaining} = loopsOfNewPiece{1}; % one loop: a matrix
+                        else
+                            polytopesRemaining{NpolytpoesRemaining} = loopsOfNewPiece(:);
+                        end
+                    end
+                else
+                    NpolytpoesRemaining = NpolytpoesRemaining + 1;
+                    polytopesRemaining{NpolytpoesRemaining} = cellfun(@(thisLoop, theseCuts) thisLoop + theseCuts*overall_minCut, ...
+                        loopsOfThisPiece(:), loopCutVectors{polytope_index}(:), 'UniformOutput', false);
+                end
+
+            elseif flagsPolytopeIsDone(polytope_index)<1
                 % The closed loop of this piece, and its cut vectors
                 vertices                     = working_polytopes{polytope_index};
                 vector_direction_of_unit_cut = loopCutVectors{polytope_index};
@@ -424,8 +579,16 @@ while 0 == flag_stop_loop
 
         end
 
-        % Increment the depth_index count
-        depth_index = depth_index+1;
+        % Increment the depth_index count. But if this event comes at the
+        % same cut as the one that started this depth (closer than
+        % sameCutTolerance, Q037 A), this depth lasted no time: it is
+        % replaced by what this event leaves, so that two events at the
+        % same cut are one depth (VertexSkeleton B023)
+        if flagReplaceThisDepth
+            vertexSkeleton(depth_index).polytope = vertexSkeleton(depth_index).polytope([]);
+        else
+            depth_index = depth_index+1;
+        end
         working_polytopes = polytopesRemaining;
         total_cut = total_cut + overall_minCut;
     end % Ends check to see if all flags are zero
@@ -466,4 +629,49 @@ end % ends fucntion fcn_VSkel_polytopeFindVertexSkeleton
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
+
+%% fcn_INTERNAL_findPieceWithHoles
+function pieceResults = fcn_INTERNAL_findPieceWithHoles(loopsOfPiece, debug_fig_num)
+% One stage of the skeleton for a piece with holes: its loops (outer loop
+% first, then holes; a cell array of closed loops) go through the step
+% functions together, in their cell array form, so that a vertex of one
+% loop can land on an edge of another. Returns the piece's fields for the
+% skeleton, and the cell arrays the merge needs.
+
+% The directions each edge and vertex move, loop by loop
+[unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex] = ...
+    fcn_VSkel_polytopeFindUnitDirectionVectors(loopsOfPiece, debug_fig_num);
+
+% The largest cut each edge allows, the spheres that fit at each vertex
+% (against the edges of all loops), and the smallest cut over all loops
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(loopsOfPiece, unit_normal_vectors, unit_vertex_projection_vectors, (debug_fig_num));
+[sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(loopsOfPiece, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (debug_fig_num));
+[min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points] = ...
+    fcn_VSkel_polytopeFindMinimumEnclosedSphere(loopsOfPiece, sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, (debug_fig_num));
+
+% The piece as vertices and faces (Q025 A): the loops one after the other,
+% each vertex once (no repeated last row), and one cut vector per vertex
+[pieceResults.Vertices, pieceResults.Faces] = fcn_VSkel_polytopeFacesFromLoops(loopsOfPiece, FigNum=-1);
+cutsEachLoop = cellfun(@(theseCuts) theseCuts(1:end-1,:), vector_direction_of_unit_cut(:), 'UniformOutput', false);
+pieceResults.vector_direction_of_unit_cut = vertcat(cutsEachLoop{:});
+
+% The debugging fields: the closed loops stacked one after the other, so
+% they have one row more than Vertices per loop; boundaries{k} gives the
+% rows of loop k in this stacking
+pieceResults.unit_vertex_projection_vectors = vertcat(unit_vertex_projection_vectors{:});
+pieceResults.flag_vertexIsNonConvex         = vertcat(flag_vertexIsNonConvex{:});
+NrowsEachLoop = cellfun(@(thisLoop) length(thisLoop(:,1)), loopsOfPiece(:));
+firstRowEachLoop = cumsum([1; NrowsEachLoop(1:end-1)]);
+pieceResults.boundaries = arrayfun(@(firstRow, Nrows) (firstRow:(firstRow+Nrows-1))', ...
+    firstRowEachLoop', NrowsEachLoop', 'UniformOutput', false);
+pieceResults.boundaryEngagedAtMinCut = boundaryEngagedAtMinCut;
+pieceResults.indices_repeated        = indices_repeated;
+pieceResults.intersection_points     = vertcat(intersection_points{:});
+pieceResults.min_cut                 = min_cut;
+
+% Kept for moving the loops and for the merge
+pieceResults.loopCutVectors     = vector_direction_of_unit_cut;
+pieceResults.loopFlagsNonConvex = flag_vertexIsNonConvex;
+pieceResults.loopIntersections  = intersection_points;
+end % Ends fcn_INTERNAL_findPieceWithHoles
 

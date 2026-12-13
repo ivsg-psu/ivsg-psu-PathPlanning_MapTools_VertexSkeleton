@@ -1,5 +1,5 @@
 function [min_cut, boundaryEngagedAtMinCut, ...
-    indices_repeated, intersection_points] = ...
+    indices_repeated, intersection_points, touchingInfo] = ...
     fcn_VSkel_polytopeFindMinimumEnclosedSphere(vertices, ...
     sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, ...
     vector_direction_of_unit_cut, fig_num, options)
@@ -8,10 +8,13 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 %
 % FORMAT:
 %
-% [min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points] = ...
+% [min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points, touchingInfo] = ...
 %     fcn_VSkel_polytopeFindMinimumEnclosedSphere(vertices, ...
 %     sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, ...
 %     vector_direction_of_unit_cut, (FigNum=figNum))
+%
+% The last output, touchingInfo, may be left off: the first four are as
+% they were before it was added.
 %
 % The older positional form (..., vector_direction_of_unit_cut, fig_num)
 % still works, for existing callers; it will be removed once no caller
@@ -49,7 +52,14 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 %     vector_direction_of_unit_cut: a cell array of dimension M, where each
 %     index 1:M stores a N x 2 array of the vectors that define the
 %     magnitude and diretion of the vertices movement into the nested shape
-%     inside, assuming a unit magnitude cut. 
+%     inside, assuming a unit magnitude cut.
+%
+%     SEVERAL LOOPS: vertices may also be a cell array of closed loops, all
+%     of one piece (an outer loop, counter-clockwise, then its holes,
+%     clockwise). The other inputs are then cell arrays with one cell per
+%     loop, as fcn_VSkel_polytopeFindUnitDirectionVectors and
+%     fcn_VSkel_polytopeFindEnclosedSpheres give them for a cell array. The
+%     smallest cut is then found over all loops (VertexSkeleton W010).
 %
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
@@ -70,6 +80,28 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 %
 %     intersection_points: locations of all verticies after the min_cut is
 %     applied
+%
+%     touchingInfo: a K-by-4 matrix, one row per vertex in
+%     indices_repeated: [vertexLoop vertexNumber edgeLoop edgeNumber], the
+%     loop the vertex belongs to and its number in that loop, and the loop
+%     whose edge it lands on and that edge's number in its loop (edge k of
+%     a loop runs from its vertex k to vertex k+1). For one loop, the loops
+%     are all 1 and the numbers are indices_repeated and
+%     boundaryEngagedAtMinCut.
+%
+%     With SEVERAL LOOPS (a cell array input):
+%        min_cut is the smallest cut over all loops;
+%        indices_repeated and boundaryEngagedAtMinCut number the vertices
+%        and edges of all loops one after the other, loop 1 first, as
+%        fcn_VSkel_polytopeFindEnclosedSpheres numbers them: with 4
+%        vertices in loop 1, vertex 1 of loop 2 is vertex 5, and edge k
+%        starts at vertex k. touchingInfo gives the same as loop numbers
+%        and numbers within each loop;
+%        intersection_points is a cell array, each loop moved by min_cut.
+%     For example, for the 10 x 5 rectangle with a hole from 4 to 6 in x
+%     and 1 to 4 in y, min_cut is 0.5, and the hole's corners (vertices 5
+%     to 8) land on the bottom wall (edge 1) and the top wall (edge 3):
+%        touchingInfo = [2 1 1 1; 2 2 1 3; 2 3 1 3; 2 4 1 1]
 %
 % DEPENDENCIES:
 %
@@ -100,6 +132,12 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - takes Name=Value options (FigNum last), as in the IVSG template; the
 %   % older positional form still works (VertexSkeleton W006, D020)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes a cell array of loops (an outer loop and its holes) and finds the
+%   % smallest cut over all of them; new fifth output touchingInfo gives,
+%   % for each vertex that touches, its loop and number and the loop and
+%   % edge it lands on. One loop gives what it gave before (VertexSkeleton
+%   % W010 part 2)
 
 % To-DO
 % 2025-05-05 - need to remove unused arguments
@@ -175,7 +213,18 @@ end
 % See: http://patorjk.com/software/taag/#p=display&f=Big&t=Inputs
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 if 0==flag_max_speed
-    if flag_check_inputs
+    if flag_check_inputs && iscell(vertices)
+        % Several loops: every other input must have one cell per loop
+        Nloops = length(vertices);
+        assert(iscell(sphereRadii) && length(sphereRadii)==Nloops, 'sphereRadii must have one cell per loop when vertices is a cell array.');
+        assert(iscell(definingBoundaries) && length(definingBoundaries)==Nloops, 'definingBoundaries must have one cell per loop when vertices is a cell array.');
+        assert(iscell(unit_normal_vectors) && length(unit_normal_vectors)==Nloops, 'unit_normal_vectors must have one cell per loop when vertices is a cell array.');
+        assert(iscell(unit_vertex_projection_vectors) && length(unit_vertex_projection_vectors)==Nloops, 'unit_vertex_projection_vectors must have one cell per loop when vertices is a cell array.');
+        assert(iscell(vector_direction_of_unit_cut) && length(vector_direction_of_unit_cut)==Nloops, 'vector_direction_of_unit_cut must have one cell per loop when vertices is a cell array.');
+        for ith_loop = 1:Nloops
+            fcn_DebugTools_checkInputsToFunctions(vertices{ith_loop}, '2column_of_numbers');
+        end
+    elseif flag_check_inputs
         % The number of inputs and the option names are checked by the
         % arguments block above
 
@@ -230,6 +279,20 @@ end
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+% Several loops (a cell array): find the smallest cut over all of them
+if iscell(vertices)
+    [min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points, touchingInfo] = ...
+        fcn_INTERNAL_findMinimumOverLoops(vertices, sphereRadii, definingBoundaries, vector_direction_of_unit_cut);
+
+    if flag_do_plot
+        fcn_INTERNAL_plotLoops(vertices, unit_normal_vectors, unit_vertex_projection_vectors, intersection_points, figNum);
+    end
+    if flag_do_debug
+        fprintf(1,'ENDING function: %s, in file: %s\n\n',st(1).name,st(1).file);
+    end
+    return
+end
+
 % Is this 2D or 3D?
 dimension_of_points = length(vertices(1,:));
 NumUniqueVerticies = length(vertices(:,1))-1;
@@ -262,6 +325,10 @@ if 2==dimension_of_points
 
     % Set boundaryEngagedAtMinCut
     boundaryEngagedAtMinCut = boundariesEngagedAtMinCut(indices_repeated);
+
+    % The same, as loop and vertex numbers (one loop here)
+    Ntouching = length(indices_repeated);
+    touchingInfo = [ones(Ntouching,1) indices_repeated ones(Ntouching,1) boundaryEngagedAtMinCut];
 
 else
     warning('on','backtrace');
@@ -367,3 +434,83 @@ end % Ends INTERNAL_fcn_findUnitDirectionVectors
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
+
+%% fcn_INTERNAL_findMinimumOverLoops
+function [min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points, touchingInfo] = ...
+    fcn_INTERNAL_findMinimumOverLoops(vertices, sphereRadii, definingBoundaries, vector_direction_of_unit_cut)
+% The cell array form: several closed loops of one piece (an outer loop and
+% its holes). The vertices of all loops are numbered one after the other
+% (loop 1 first), as fcn_VSkel_polytopeFindEnclosedSpheres numbers them, and
+% so are the edges: edge k starts at vertex k. The smallest cut is found
+% over all vertices of all loops, with the same rule for "the same cut" as
+% for one loop, so that the decision is the same in every loop.
+
+Nloops = length(vertices);
+
+% How many vertices each loop has (its rows minus the repeated last one),
+% and the number of its first vertex in the numbering of all loops
+NverticesEachLoop = cellfun(@(thisLoop) length(thisLoop(:,1))-1, vertices(:));
+firstVertexEachLoop = cumsum([1; NverticesEachLoop(1:end-1)]);
+NverticesTotal = sum(NverticesEachLoop);
+
+% For each vertex of each loop, the smallest sphere radius and the edge
+% that stops it
+minCutsEachVertex = inf(NverticesTotal,1);
+boundariesEngagedAtMinCut = zeros(NverticesTotal,1);
+for ith_loop = 1:Nloops
+    for ith_vertex = 1:NverticesEachLoop(ith_loop)
+        this_vertex_radii = sphereRadii{ith_loop}{ith_vertex};
+        this_vertex_edges = definingBoundaries{ith_loop}{ith_vertex};
+        if ~isempty(this_vertex_radii) && ~all(isnan(this_vertex_radii))
+            [this_vertex_min_cut, this_vertex_min_cut_index] = min(this_vertex_radii);
+            allNumber = firstVertexEachLoop(ith_loop) + ith_vertex - 1;
+            minCutsEachVertex(allNumber,1) = this_vertex_min_cut;
+            boundariesEngagedAtMinCut(allNumber,1) = this_vertex_edges(this_vertex_min_cut_index,1);
+        end
+    end
+end
+
+% The smallest cut over all loops, and every vertex that reaches it
+min_cut = min(minCutsEachVertex);
+indices_repeated = find(minCutsEachVertex<(min_cut+1E5*eps));
+boundaryEngagedAtMinCut = boundariesEngagedAtMinCut(indices_repeated);
+
+% Where every vertex of every loop is at that cut
+intersection_points = cell(size(vertices));
+for ith_loop = 1:Nloops
+    intersection_points{ith_loop} = vertices{ith_loop} + vector_direction_of_unit_cut{ith_loop}*min_cut;
+end
+
+% The same touching vertices, as loop and vertex numbers, with the loop and
+% edge number each lands on
+loopOfEachNumber = repelem((1:Nloops)', NverticesEachLoop);
+loopOfEachNumber = loopOfEachNumber(:); % a column, also for one loop
+vertexLoops = loopOfEachNumber(indices_repeated);
+edgeLoops   = loopOfEachNumber(boundaryEngagedAtMinCut);
+vertexLoops = vertexLoops(:);
+edgeLoops   = edgeLoops(:);
+touchingInfo = [vertexLoops, indices_repeated - firstVertexEachLoop(vertexLoops) + 1, ...
+    edgeLoops, boundaryEngagedAtMinCut - firstVertexEachLoop(edgeLoops) + 1];
+
+end % Ends fcn_INTERNAL_findMinimumOverLoops
+
+%% fcn_INTERNAL_plotLoops
+function fcn_INTERNAL_plotLoops(vertices, unit_normal_vectors, unit_vertex_projection_vectors, intersection_points, figNum)
+% Plots each loop with its vectors, and where its vertices are at the
+% smallest cut (large dots)
+figHandle = figure(figNum);
+axesHandle = gca(figHandle);
+hold(axesHandle,'on');
+plot_formatting = struct;
+plot_formatting.edgeGhostLines_flagOn = 1;
+plot_formatting.vertexProjectionGhostLines_flagOn = 1;
+for ith_loop = 1:length(vertices)
+    fcn_VSkel_plotPolytopeDetails(...
+        vertices{ith_loop},...
+        (unit_normal_vectors{ith_loop}), ...  % faceVectorsToPlot
+        (unit_vertex_projection_vectors{ith_loop}), ...  % vertexVectorsToPlot
+        (plot_formatting),...  % plot_formatting
+        (figNum));  % fig_num
+    plot(axesHandle, intersection_points{ith_loop}(:,1), intersection_points{ith_loop}(:,2),'.','MarkerSize',30);
+end
+end % Ends fcn_INTERNAL_plotLoops
