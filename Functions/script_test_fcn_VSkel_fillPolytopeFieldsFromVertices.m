@@ -24,6 +24,10 @@
 %   % * The header's file names were spelled "Verticies"; now they match
 %   %   % the file. The old header's last separator line is dropped.
 
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - added BUG cases 90001 (a non-convex shape prints nothing, W009) and
+%   % 90002 (a clockwise shape's fields follow its turned vertices, B019)
+
 % TO-DO:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu
@@ -212,8 +216,42 @@ assert(~any(figHandles==figNum));
 
 % close all;
 
-%% BUG
-% (none yet)
+%% BUG case 90001: a non-convex shape prints nothing (VertexSkeleton W009)
+% With is_nonconvex = 1, a non-convex shape is allowed, so the function
+% must not print its vertices and angles (it did, on every call).
+figNum = 90001;
+titleString = sprintf('BUG case 90001: a non-convex shape prints nothing');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+clear polytopes
+polytopes(1).vertices = [0 0; 4 0; 4 1; 1 1; 1 4; 0 4; 0 0]; % an L shape
+printedText = evalc('fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, 1, []);');
+assert(isempty(printedText));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% BUG case 90002: a clockwise shape's fields follow its turned vertices (VertexSkeleton B019)
+% The function turns a clockwise shape counter-clockwise; xv and yv must
+% then list the turned vertices (they listed the input's).
+figNum = 90002;
+titleString = sprintf('BUG case 90002: a clockwise shape''s fields follow its turned vertices');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+clear polytopes
+polytopes(1).vertices = [0 0; 0 1; 1 1; 1 0; 0 0]; % a unit square, clockwise
+filledPolytopes = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, 0, []);
+assert(isequal(filledPolytopes(1).vertices, [0 0; 1 0; 1 1; 0 1; 0 0]));
+assert(isequal(filledPolytopes(1).xv, [0 1 1 0]));
+assert(isequal(filledPolytopes(1).yv, [0 0 1 1]));
+assert(abs(filledPolytopes(1).area - 1)<1E-12);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
 
 %% Fail conditions
 if 1==0

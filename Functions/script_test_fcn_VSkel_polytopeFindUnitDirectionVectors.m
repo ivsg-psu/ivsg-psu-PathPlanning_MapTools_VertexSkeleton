@@ -50,6 +50,10 @@
 %   % * No case is dropped; the speed loops mark their unused outputs for
 %   %   % the Code Analyzer
 
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - added BUG case 90006: a structure's projection vectors have length 1
+%   % (W009)
+
 % TO-DO:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu
@@ -1123,6 +1127,33 @@ polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices([0 0; 2 0; 4 0; 
     fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,-1);
 assert(max(abs(vector_direction_of_unit_cut - [1 1; 0 1; -1 1; -1 -1; 1 -1]),[],'all')<1E-10);
 assert(~any(flag_vertexIsNonConvex));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% BUG case 90006: a structure's projection vectors have length 1 (VertexSkeleton W009)
+% For a structure, unit_vertex_projection_vectors were the cut vectors
+% themselves (length sqrt(2) at a square's corner).
+figNum = 90006;
+titleString = sprintf('BUG case 90006: a structure''s projection vectors have length 1');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% A square, and two triangles that share vertices (cell-array output)
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices([0 0; 2 0; 2 2; 0 2; 0 0], (-1));
+[~, unit_vertex_projection_vectors, vector_direction_of_unit_cut] = fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,-1);
+assert(max(abs(sum(unit_vertex_projection_vectors.^2,2) - 1))<1E-12);
+assert(max(abs(unit_vertex_projection_vectors(1,:) - [1 1]/sqrt(2)))<1E-12);
+assert(max(abs(vector_direction_of_unit_cut(1,:) - [1 1]))<1E-12); % the cut vectors are unchanged
+
+clear vertices
+vertices{1} = [0 0; 1 0; 1 1];
+vertices{2} = [0 0; 1 1; 0 1];
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (-1));
+[~, unit_vertex_projection_vectors] = fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,-1);
+allProjections = vertcat(unit_vertex_projection_vectors{:});
+assert(max(abs(sum(allProjections.^2,2) - 1))<1E-12);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

@@ -121,6 +121,9 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, varargin)
 % -- in 2D, vertex vectors can be a cell array, as for polygons that share
 %    % vertices (VertexSkeleton B015)
 % -- a structure with only one vertex can be plotted (VertexSkeleton B016)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- 2D arrows take their formatting (color, width...), as 3D arrows did;
+%    % a structure's last vertex gets its ghostline (VertexSkeleton W009)
 
 
 % TO DO
@@ -366,7 +369,14 @@ if plot_formatting.edgeGhostLines_flagOn == 1 || plot_formatting.vertexProjectio
     if ~iscell(INTERNAL_vector_direction_of_unit_cut)
         lengths = sum(INTERNAL_vector_direction_of_unit_cut.^2,2).^0.5;
         INTERNAL_unit_vertex_vectors = INTERNAL_vector_direction_of_unit_cut./lengths;
-        ghostLineStarts = vertices(1:end-1,:);
+        if isempty(polytopeStructure)
+            % A closed vertex matrix: the last row repeats the first
+            ghostLineStarts = vertices(1:end-1,:);
+        else
+            % A structure lists each vertex once, so every row has a
+            % ghostline (VertexSkeleton W009: the last vertex had none)
+            ghostLineStarts = vertices;
+        end
     else
         % Polygons share vertices: one ghostline per vertex and direction
         % (VertexSkeleton B015)
@@ -652,6 +662,12 @@ if 2==dimension_of_points
         [vertices, vectors] = fcn_INTERNAL_listOneRowPerVector(vertices, vectors);
     end
     h_quiver = quiver(vertices(:,1),vertices(:,2), vectors(:,1), vectors(:,2), 0);
+    % Apply the formatting, as in 3D (VertexSkeleton W009: 2D arrows
+    % ignored it)
+    assert(mod(length(varargin),2)==0);
+    for ith_argument = 1:length(varargin)/2
+        set(h_quiver,varargin{2*ith_argument-1},varargin{2*ith_argument});
+    end
 else
     if ~iscell(vectors)
         h_quiver = quiver3(vertices(:,1),vertices(:,2), vertices(:,3), vectors(:,1), vectors(:,2), vectors(:,3), 0);

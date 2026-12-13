@@ -36,6 +36,10 @@
 %   %   % text. The function only plots, so there are no FAST cases.
 %   % * No fail conditions yet; nothing dropped
 
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - added BUG case 90005: 2D arrows take their formatting, and every
+%   % vertex of a structure gets a ghostline (W009)
+
 % TO-DO:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu
@@ -439,6 +443,40 @@ assert(isequal(h_fig.Number,figNum));
 quiverHandles = findall(h_fig,'Type','quiver');
 assert(isscalar(quiverHandles));
 assert(numel(quiverHandles.XData)==6);
+
+%% BUG case 90005: 2D arrows take their formatting; every vertex of a structure gets a ghostline (VertexSkeleton W009)
+% The 2D arrows ignored their color and width, and a structure's last
+% vertex had no ghostline.
+figNum = 90005;
+titleString = sprintf('BUG case 90005: 2D arrow formatting, and a ghostline for every vertex');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices([0 0; 2 0; 2 2; 0 2; 0 0], (-1));
+[unit_normal_vectors, ~, vector_direction_of_unit_cut] = fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,-1);
+
+plot_formatting = struct;
+plot_formatting.vertexProjectionGhostLines_flagOn = 1;
+plot_formatting.vertexProjectionGhostLines_plot.Color = [0.1 0.2 0.3]; % a color no other line uses
+plot_formatting.faceVectorsToPlot_plot.Color = [1 0 0];
+plot_formatting.faceVectorsToPlot_plot.LineWidth = 4;
+h_fig = fcn_VSkel_plotPolytopeDetails(polytopeStructure, unit_normal_vectors, vector_direction_of_unit_cut, plot_formatting, figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% The face arrows are red and 4 wide
+quiverHandles = findall(h_fig,'Type','quiver');
+isFaceArrow = arrayfun(@(oneQuiver) isequal(oneQuiver.Color,[1 0 0]), quiverHandles);
+assert(nnz(isFaceArrow)==1);
+assert(quiverHandles(isFaceArrow).LineWidth==4);
+
+% One ghostline per vertex: 4 for the square
+lineHandles = findall(h_fig,'Type','line');
+isGhostLine = arrayfun(@(oneLine) isequal(oneLine.Color,[0.1 0.2 0.3]), lineHandles);
+assert(nnz(isGhostLine)==4);
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
 %% Fail conditions
 if 1==0

@@ -71,6 +71,11 @@ function [ ...
 % function to correct this
 % 2025_04_29 by Sean Brennan
 % -- copied test script out of MapGen and into VSkel
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- a non-convex polytope's vertices and angles are printed only when that
+%    % is an error or when debugging, no longer on every call (W009)
+% -- for a clockwise input, xv, yv, distances, mean and area now come from
+%    % the vertices after they are turned counter-clockwise (B019)
 
 % TO DO
 % -- none
@@ -200,13 +205,18 @@ for ith_poly = 1:num_poly
         elseif all(angles<=0)
             filled_polytopes(ith_poly).vertices = flipud(filled_polytopes(ith_poly).vertices);
         else
-            fprintf(1,'Verticies:\n');
-            for ith_vertex = 1:length(filled_polytopes(ith_poly).vertices)
-                fprintf(1,'%.2f %.2f\n',filled_polytopes(ith_poly).vertices(ith_vertex,1),filled_polytopes(ith_poly).vertices(ith_vertex,2))
-            end
-            fprintf(1,'\nAngles:\n');
-            for ith_angle = 1:length(angles)
-                fprintf(1,'%.2f\n',angles(ith_angle));
+            % The angles have mixed signs: the polytope is not convex. Print
+            % its vertices and angles only when that is an error (below) or
+            % when debugging, not on every call (VertexSkeleton W009)
+            if flag_do_debug || ~is_nonconvex
+                fprintf(1,'Verticies:\n');
+                for ith_vertex = 1:length(filled_polytopes(ith_poly).vertices)
+                    fprintf(1,'%.2f %.2f\n',filled_polytopes(ith_poly).vertices(ith_vertex,1),filled_polytopes(ith_poly).vertices(ith_vertex,2))
+                end
+                fprintf(1,'\nAngles:\n');
+                for ith_angle = 1:length(angles)
+                    fprintf(1,'%.2f\n',angles(ith_angle));
+                end
             end
             if ~is_nonconvex
                 error('All vertices must be organized counter-clockwise, e.g. with positive cross-products. This error will get thrown for nonconvex obstacles.  Did you mean intentionally create nonconvex obstalces? If so you must pass the "is_nonconvex" flag to fcn_VSkel_fillPolytopeFieldsFromVertices to turn off this error.');
@@ -214,16 +224,19 @@ for ith_poly = 1:num_poly
         end
     end
 
-    % adjust polytopes
-    filled_polytopes(ith_poly).xv        = (polytopes(ith_poly).vertices(1:end-1,1)');
-    filled_polytopes(ith_poly).yv        = (polytopes(ith_poly).vertices(1:end-1,2)');
+    % adjust polytopes. These use the vertices as fixed above (turned
+    % counter-clockwise if they were clockwise), not the input's
+    % (VertexSkeleton B019)
+    theseVertices = filled_polytopes(ith_poly).vertices;
+    filled_polytopes(ith_poly).xv        = (theseVertices(1:end-1,1)');
+    filled_polytopes(ith_poly).yv        = (theseVertices(1:end-1,2)');
     filled_polytopes(ith_poly).distances = ...
-        sum((polytopes(ith_poly).vertices(1:end-1,:) - ...
-        polytopes(ith_poly).vertices(2:end,:)).^2,2).^0.5;
+        sum((theseVertices(1:end-1,:) - ...
+        theseVertices(2:end,:)).^2,2).^0.5;
 
     % Calculate the mean and area
     [filled_polytopes(ith_poly).mean,filled_polytopes(ith_poly).area] = ...
-        fcn_VSkel_polytopeCentroidAndArea(polytopes(ith_poly).vertices);
+        fcn_VSkel_polytopeCentroidAndArea(theseVertices);
 
     % Find max radius
     radii = sum(...

@@ -115,6 +115,8 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 % -- a 2D structure works when polygons share vertices (VertexSkeleton
 %    % B015), when it is only one point (B016), and when a vertex lies on a
 %    % straight wall (B017)
+% -- for a structure, unit_vertex_projection_vectors have length 1; they
+%    % were equal to the cut vectors (W009)
 
 
 % TO DO
@@ -276,7 +278,14 @@ end
 % Calculate the vector cut directions from unit vector
 vector_direction_of_unit_cut_allVertices = fcn_INTERNAL_calcUnitCuts(allVertices, allEdges, allFaces, unit_normal_vectors_allFaces, facesForEachVertex, facesEachEdge, edgesTouchingEachVertex_intoVertex, edgesTouchingEachVertex_outofVertex);
 
-unit_vertex_projection_vectors  = vector_direction_of_unit_cut_allVertices;
+% The unit projection vectors point the same way as the cut vectors, but
+% have length 1 (VertexSkeleton W009: they were the cut vectors themselves)
+if iscell(vector_direction_of_unit_cut_allVertices)
+    unit_vertex_projection_vectors = cellfun(@(theseCuts) theseCuts./sum(theseCuts.^2,2).^0.5, ...
+        vector_direction_of_unit_cut_allVertices, 'UniformOutput', false);
+else
+    unit_vertex_projection_vectors = vector_direction_of_unit_cut_allVertices./sum(vector_direction_of_unit_cut_allVertices.^2,2).^0.5;
+end
 
 % Calculate if the vertex is convex
 flag_vertexIsNonConvex_allPolys = fcn_INTERNAL_calcNonConvexVertex(edgesTouchingEachVertex_intoVertex, edgesTouchingEachVertex_outofVertex, unit_normal_vectors_allFaces);

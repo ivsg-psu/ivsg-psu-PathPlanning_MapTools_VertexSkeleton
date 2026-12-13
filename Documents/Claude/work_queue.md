@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton   (updated 2026-12-13)
-Next IDs: Q036 · S001 · W013 · D021 · T002 · B019 · L002 · R001
+Next IDs: Q036 · S001 · W013 · D021 · T002 · B020 · L002 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -15,7 +15,6 @@ Next IDs: Q036 · S001 · W013 · D021 · T002 · B019 · L002 · R001
 - [ ] W002 (Sean light) Correct README.md's content for VertexSkeleton (it describes BreakDataIntoLaps), keeping its layout and voice (KIT-D050); list the Laps files in Images/ and Releases/ for Sean to remove. Its explanation of the code in four sections (Sean, D017): shrinking convex polytopes; non-convex polytopes; polytopes with holes; the clean-up of wrong inputs into one of those three, exposing the choices of the W010 design — done when: README describes the fcn_VSkel_* functions in those sections and Sean has the removal list — links: Q002, D003, D017, W010 design section 8 step 6
 ### Low
 - [ ] W007 (Sean light) Rewrite `DemoScripts/script_demo_VSkel_shrinkFromEdges.m` to the template's demo rules (one narrating figure, goal/steps/summary, at least 2 s per step; Templates `Documents/Documentation_Templates_DemoScripts.md` §3); its asserts move to the test script of `fcn_VSkel_polytopeShrinkFromEdges` — done when: Sean judges the demo from the menu — links: D005
-- [ ] W009 (Unattended) Small faults seen during W008, none of which fails a test: `fcn_VSkel_polytopeFindEnclosedSpheres` prints its comparison tables even in fast mode (line 443); `fcn_VSkel_fillPolytopeFieldsFromVertices` prints for every non-convex shape; `fcn_VSkel_polytopeFindUnitDirectionVectors` gives a structure's `unit_vertex_projection_vectors` equal to the cut vectors, so not unit length (line 279); `fcn_VSkel_plotPolytopeDetails` ignores the arrow formatting in 2D and draws no ghost line for a structure's last vertex — done when: each is fixed with a test case — links: W008
 ### Someday
 - [ ] W012 (Unattended) A faster clean-up of wrong polygon inputs than MATLAB's `polyshape` (Sean, D017: "exceptionally slow compared to hand-coded equivalents"): hand-coded union and subtraction for the W010 clean-up step (design section 7), behind the same internal function — done when: it gives the same results as `polyshape` on the test-shape helper's shapes and is measured faster — links: D016, D017, W010
 - [ ] W005 (Blocked) Extend the vertex skeleton to 3D and perhaps higher dimensions, possibly in a new repository — done when: Sean scopes it — links: D004. Blocked: 2D must be complete and very well done first (Sean).
@@ -113,6 +112,9 @@ Next IDs: Q036 · S001 · W013 · D021 · T002 · B019 · L002 · R001
 - B018 Two test cases did not match the functions they test: plotVertexSkeleton case 1001 (inputs from before 2025-05-15) and FillStructure case 2005 (checked normal vectors the function does not give)   (found 2026-12-11, W008)
   Fix: the cases were corrected; 2005 now checks hand-counted sizes. The functions did not change. Status: **closed 2026-12-12 05:51**.
 
+- B019 `fcn_VSkel_fillPolytopeFieldsFromVertices` fills `xv`, `yv`, `distances`, `mean` and `area` from the input's vertices even after turning a clockwise shape counter-clockwise   (found 2026-12-13 12:08 by Claude, reading for W009)
+  Symptom: for a clockwise square, `vertices` is turned but `xv`/`yv` keep the clockwise order. Fix: those fields use the turned vertices. Guard: BUG case 90002 in its test script. Status: **closed 2026-12-13 12:12**.
+
 ## Parked / Someday
 - 
 
@@ -121,6 +123,7 @@ Next IDs: Q036 · S001 · W013 · D021 · T002 · B019 · L002 · R001
 - L001 (Sean, 2026-12-13 11:34) "For the runs, please keep an eye out on the weekly usage. I think we'll be okay, but if the usage gets beyond 95%, please hold. This is the main repo doing work, but there's one other agent that's also active, but should be lightly so. They also have same instruction about holding at 95% for week quota" → proposed layer: global (check the weekly limit with the usage tool before and during large or parallel runs; hold at 95%)
 
 ## Done (last two weeks)
+- [x] W009 Small faults fixed, each with a BUG case: no printing unless debugging (FindEnclosedSpheres, fillPolytopeFields); unit-length projection vectors for structures; 2D arrows take their formatting and every structure vertex gets a ghostline (plotPolytopeDetails); also B019. Full suite 358 sections pass / 0 fail / 0 warnings (branch `claude/2026-12-13-VertexSkeleton-W009-smallFaults`, 2026-12-13 12:12; D020)
 - [x] W003 Migration toward the IVSG template finished: all 18 test scripts on test-script template v1.2 (17 restructured, `_fast` new), the `plotPolytopes` header example fixed; full suite 355 sections pass / 0 fail / 0 warnings, demo runs; the README stays W002 (branch `claude/2026-12-13-VertexSkeleton-W003-testLayout`, 2026-12-13 11:57; D013, D019; migration design section 6)
 - [x] W011 New function `fcn_VSkel_animateVertexSkeleton` (animated GIF of a 2D shape shrinking: about 10 s, 0.6 s pause where the number of branches changes, 1.5 s where the number of pieces changes, ghost outlines), in the template's form (Name=Value options); its test script 18 of 18; full suite 259 pass / 0 fail (branch `claude/2026-12-13-VertexSkeleton-W011-animation`, 2026-12-13 10:55; D014)
 - [x] W008 Test failures that predate the migration fixed: 241 pass / 0 fail, no warnings (baseline 91 / 125); B001-B018 closed. No 3D test fails either; the unfinished 3D case 3009 in `script_test_fcn_VSkel_polytopeFindUnitDirectionVectors.m` has been commented out since 2025-10-02 (branch `claude/2026-12-11-VertexSkeleton-W008-fix2D`, 2026-12-12; D007)

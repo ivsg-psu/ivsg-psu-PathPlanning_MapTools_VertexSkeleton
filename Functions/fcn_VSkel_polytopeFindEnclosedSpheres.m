@@ -104,6 +104,8 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %    % against the edges of all polytopes, and the vectors of the second
 %    % and later polytopes are no longer read one row off (VertexSkeleton
 %    % B014)
+% -- the table comparing the two methods is printed only when debugging;
+%    % it printed on every call, fast mode included (VertexSkeleton W009)
 
 
 
@@ -440,13 +442,18 @@ for ith_polytope = 1:Npolytopes
 
             this_solution = edge_solutions(permutation_indices,:);
 
-            fprintf(1,'\n\nVERTEX: %.0d\n',ith_vertex);
-            fprintf(1,'Permutation method versus projection method:')            
-            table_data = [constrainingEdge, sorted_edgesConstrainingRadii, this_solution(:,3), sorted_radiiFromVertexToEdge, this_solution(:,1), sorted_sphereEdgeCenterArray(:,1), this_solution(:,2), sorted_sphereEdgeCenterArray(:,2)];
-            header_strings = [{'Perm Indx'}, {'Proj Indx'},{'Perm R'},{'Proj R'},{'Perm Cx'},{'Proj Cx'},{'Perm Cy'},{'Proj Cy'}]; % Headers for each column
-            formatter_strings = [{'%.0d'},{'%.0d'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'}]; % How should each column be printed?
-            N_chars = [10, 10, 10, 10, 10, 10, 10, 10]; % Specify spaces for each column
-            fcn_DebugTools_debugPrintTableToNCharacters(table_data, header_strings, formatter_strings,N_chars);
+            % Print the two methods side by side, when debugging only
+            % (VertexSkeleton W009: this printed on every call, fast mode
+            % included)
+            if flag_do_debug
+                fprintf(1,'\n\nVERTEX: %.0d\n',ith_vertex);
+                fprintf(1,'Permutation method versus projection method:')
+                table_data = [constrainingEdge, sorted_edgesConstrainingRadii, this_solution(:,3), sorted_radiiFromVertexToEdge, this_solution(:,1), sorted_sphereEdgeCenterArray(:,1), this_solution(:,2), sorted_sphereEdgeCenterArray(:,2)];
+                header_strings = [{'Perm Indx'}, {'Proj Indx'},{'Perm R'},{'Proj R'},{'Perm Cx'},{'Proj Cx'},{'Perm Cy'},{'Proj Cy'}]; % Headers for each column
+                formatter_strings = [{'%.0d'},{'%.0d'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'}]; % How should each column be printed?
+                N_chars = [10, 10, 10, 10, 10, 10, 10, 10]; % Specify spaces for each column
+                fcn_DebugTools_debugPrintTableToNCharacters(table_data, header_strings, formatter_strings,N_chars);
+            end
 
             % Save matricies to cell arrays for this vertex
             sphereEdgeRadii_thisPoly{ith_vertex}     = radiiFromVertexToEdge;
