@@ -62,6 +62,13 @@
 %   % ..._2DConvex.m to match its function name (D007); the TO-DO below
 %   % uses the new name. Functions/script_test_all_functions.m removed:
 %   % the "Check if repo is ready for release" section below does its job
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - The demo menu's line for script_demo_VSkel_shrinkFromEdges describes
+%   % its rewritten content (a floor plan and a shape with a hole, about
+%   % 30 s; VertexSkeleton W007). Since this release the library also
+%   % handles holes, takes Name=Value options, and makes animated GIFs
+%   % (W010, W006, W011)
 
 % TO-DO:
 %
@@ -209,7 +216,7 @@ flagShowDemoMenu = true;
 % EDIT HERE: the demos, one row each: the script's name (in DemoScripts),
 % its title, and about how long it takes. This is the only list of demos.
 demoList = {
-	'script_demo_VSkel_shrinkFromEdges', 'Shrink a polytope with a vertical wall inward from its edges', 'about 10 s';
+	'script_demo_VSkel_shrinkFromEdges', 'Shrink a floor plan and a shape with a hole, moving every wall inward', 'about 30 s';
 	};
 
 if flagShowDemoMenu
