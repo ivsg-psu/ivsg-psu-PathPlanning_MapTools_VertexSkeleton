@@ -203,7 +203,7 @@ The change to the mathematics is small, because every step of the skeleton is a 
   <figcaption>The weighted rectangle shrinking (the title's "cut distance" is the time t; wall i has moved wᵢ·t).</figcaption>
 </pre>
 
-Status: a prototype for convex shapes, outside the library (in the developer's scratch area), checked two ways: with all weights 1 it gives the library's events exactly, and its shrunk shapes match a weighted erosion of a pixel image (a pixel is kept at time t if it is at least wᵢ·t inside every wall i) to within the pixel size. Bringing it into the library, for non-convex shapes and holes, is future work. Be aware of what the literature (below) found: with unequal weights, the skeleton of a non-convex shape may have cycles and crossings, and its events need more care.
+Status: `fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=w)` computes it for one loop, convex or not, and returns the same output form as `fcn_VSkel_polytopeFindVertexSkeleton`, so the plot, animation and pruning functions work on it unchanged. It is checked three ways: with all weights 1 it gives exactly the library's skeleton on every single-loop test shape; with random weights every edge lies on its wall's moved line and the area shrinks at the rate the weights predict (dA/dt = −Σ wᵢ·lengthᵢ); and a first prototype matched a weighted erosion of a pixel image. Not yet supported, each with a clear error: holes, and two parallel walls with different weights that come to lie on one line, where the weighted skeleton is not uniquely defined. The literature (below) also warns that with unequal weights a non-convex skeleton may have cycles and crossings; that is not yet studied here.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
 
@@ -256,6 +256,8 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 * `fcn_VSkel_polytopeCleanLoops` - cleans up the input (section 4).
 * `fcn_VSkel_animateVertexSkeleton` - an animated GIF of the shrinking (the animations above).
 * `fcn_VSkel_plotVertexSkeleton` - plots a skeleton.
+* `fcn_VSkel_polytopeFindWeightedSkeleton` - the weighted straight skeleton: each wall moves at its own speed (section 5).
+* `fcn_VSkel_pruneVertexSkeleton` - removes dead-end branches of a skeleton, leaving its middle corridors, for example the walkway around the pillars of a warehouse.
 * `fcn_VSkel_loadTestShape` - named test shapes, each made to cause particular events, and random shapes from a seed. `fcn_VSkel_loadTestShape('list')` lists them.
 
 **The steps of the skeleton** (called by `fcn_VSkel_polytopeFindVertexSkeleton`; useful for understanding or debugging it)
@@ -327,7 +329,7 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
 
 * **Faster clean-up:** MATLAB's `polyshape`, used by the clean-up when a hole is not wholly inside, is slow; a hand-coded replacement is planned.
 * **More outside checks:** comparing the skeleton against image erosion and against `polybuffer` with round corners, and a code coverage report to find code no test reaches.
-* **Weighted walls in the library:** bring the weighted straight skeleton prototype (section 5) into the library for non-convex shapes and holes, mindful of the cycles and crossings found by Biedl et al. (Background, item 13).
+* **Weighted walls, the rest:** holes and parallel walls of different weights in `fcn_VSkel_polytopeFindWeightedSkeleton`, mindful of the cycles and crossings found by Biedl et al. (Background, item 13).
 * **3D and higher dimensions:** the output form (`Vertices` + `Faces`) is chosen so that the same fields carry over to polyhedra; this work starts once 2D is complete, possibly in a separate repository.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
