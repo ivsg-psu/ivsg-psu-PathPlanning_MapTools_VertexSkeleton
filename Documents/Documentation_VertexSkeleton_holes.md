@@ -67,6 +67,20 @@ Speed (Sean, 11:22): "Sean has had some pretty significant frustration with this
 ## 8. Plan
 1. ~~Sean answers the open questions.~~ Done 11:10 (D015, D016; section 6, 7).
 2. **First: a test-shape helper** (Sean, 11:22: "Sean likes the idea of creating a wide range of test cases and indeed a helper function to save and generate these might be useful. As well, this should be one of the first tasks"). A function, for example `fcn_VSkel_loadTestShape`, that gives a shape by name (the dumbbell, the comb, the ring, a cutaway...) from one EDIT HERE list, and makes random shapes of a chosen kind (convex, right-angled, sharp-tipped, with holes) from a seed, so a failure can be repeated. Every test script and the outside checks of section 5 draw their shapes from it, so a shape that once broke the code is kept and reused everywhere.
+   - **(User to Claude)** 11:28: "be sure to include cases that cause challenging situations, for example: vertex collisions with each other, with edges, degenerate cases, etc. ... randomly generated shapes ... would not, for example, frequently generate vertex-to-vertex collisions when eroding non-convex objects. ... the test cases are used to validate the code, but in some particular circumstances, the test cases themselves are motivated by sections of code that would otherwise not be run."
+   - **(Claude to user)** 11:29. So the named shapes come first and are built on purpose, one or more per event the code must handle, each listing the event, the function and part of the code it is meant to reach, and its cut distances worked out by hand where possible. Random shapes only add volume. The catalogue to start from:
+     1. Edge collapse: one corner lost (goofy shape); all corners at once (square, regular hexagon).
+     2. Parallel walls meeting: the shape becomes a line (rectangle, the neck of the dumbbell).
+     3. A sharp inward tip landing on a wall (dumbbell; split).
+     4. Two inward tips meeting each other, vertex on vertex (test case 4003).
+     5. A tip landing exactly on the end of a wall, at the moment that wall vanishes.
+     6. Several splits at the same cut (comb, plus, T).
+     7. Two vertices landing on one spot of a straight wall (off-center neck, B009's NaN), and a vertex in the middle of a straight wall (B017).
+     8. Two separate pieces finishing at the same cut (two equal rooms).
+     9. Events very close together but not equal (1e-9 apart), and events equal only to rounding, to test the tolerances.
+     10. Degenerate inputs: a repeated vertex (an edge of length 0), three vertices in a line, a very thin spike, a triangle, a single point, a single line, clockwise input, very large and very small coordinates.
+     11. Holes: a join (hole corner on the outer wall), a join and a split at the same cut (the ring of section 2), a hole's corner landing on an outer corner, two holes meeting, and the five cases of section 7.
+   - **Finding code no case reaches:** MATLAB's own code coverage report (`matlab.unittest.plugins.CodeCoveragePlugin`, part of MATLAB) is run on the whole suite; any line of a `fcn_VSkel_*` function that no test runs is listed, and either gets a case built for it or is found to be dead code. The report is repeated after each step of the build.
 3. Claude writes the failing test cases of section 4, the outside checks of section 5, and the five cases of section 7.
 4. Builds, in order: the output form (section 6.3) for today's shapes, with every reader changed and the suite passing again; then section 3 items 3 (minimum sphere), 4 (merge), 5 (skeleton), 6 (drawing); then the clean-up of section 7; each step a commit with its tests.
 5. GIFs of the ring, the off-center hole, two holes and a cutaway, for Sean to judge.
@@ -156,6 +170,7 @@ Q025 replaces Q024 with this option added.
 
 - 2026-12-13 11:10, Sean, by click (D016): **Q025 A** (replaces Q022 and Q024, which were not answered), **Q026 A**. The whole exchange is above, from Q022 on. Sections 6.3 and 7.
 - 2026-12-13 11:22, Sean's review of the design (D017), and Claude's changes: section 5 (checks against outside tools: image erosion, `polybuffer` round and miter) added, which also fills the gap Claude's renumbering had left at section 5; section 7's note on `polyshape`'s speed and W012; section 8 step 2 (the test-shape helper, first) and step 6 (the README in four sections); later steps renumbered.
+- 2026-12-13 11:29, Sean's note on the test-shape helper (D018): named shapes built on purpose for each event, a catalogue of eleven kinds of event, and a code coverage report to find code no case reaches (section 8 step 2).
 
 ## Sources
 - `Documents/Claude/work_queue.md`: W010, B009, B014.
