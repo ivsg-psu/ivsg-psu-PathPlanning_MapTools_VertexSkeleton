@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton   (updated 2026-12-13)
-Next IDs: Q036 · S001 · W014 · D021 · T002 · B021 · L002 · R001
+Next IDs: Q036 · S001 · W014 · D021 · T002 · B024 · L002 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -117,6 +117,13 @@ Next IDs: Q036 · S001 · W014 · D021 · T002 · B021 · L002 · R001
 
 - B020 `fcn_VSkel_polytopeCentroidAndArea` gives a wrong centroid for a clockwise shape   (found 2026-12-13 by the W006 agent)
   Symptom: when the signed area is below 0 it returns the mean of the corners, which is right only for symmetric shapes (the TEST case's square passes by luck); with a figure number it errors on unset `Cx`, `Cy`. Expected: the same centroid in either direction. Repro: a clockwise four-sided shape, `flipud([0 0; 4 0; 4 2; 0 6; 0 0])`: area 16, centroid (5/3, 13/6); the old code gave (2, 2). (Corrected 12:48: the triangle first given here cannot show the fault, since a triangle's centroid is the mean of its corners.) Fix: the centroid divides by the signed area, so direction no longer matters; the plot draws the Centroid output. Guard: BUG cases 90001, 90002 in its test script. Status: **closed 2026-12-13 12:48** (job C of W010 part 1).
+
+- B021 `fcn_VSkel_polytopeFindVertexSkeleton` errors on a repeated vertex (an edge of length 0) and on a clockwise outer loop   (found 2026-12-13 13:03 by the test-shape helper, TEST 20007 of `script_test_fcn_VSkel_loadTestShape.m`)
+  Symptom: "Input matrix must not contain NaN or Inf values" inside `rank`. Shapes: `repeated vertex`, `clockwise input` in `fcn_VSkel_loadTestShape`. Status: open; to fix after W010 part 2 (the same files are being changed), likely in the clean-up step (drop repeated vertices; a clockwise outer loop turned, with a warning).
+- B022 The skeleton's tolerances do not scale with the shape   (found 2026-12-13 13:03, same test)
+  Symptom: `small coordinates, scaled` (the two rooms scaled by 1e-6) loses its last event at 3e-6; a fixed tolerance does not shrink with the shape. Status: open; after W010 part 2.
+- B023 Two events 1e-9 apart come back as one   (found 2026-12-13 13:03, same test)
+  Symptom: `two rooms, 1e-9 apart` gives one event at 2 instead of 2 and 2+1e-9. May be the intended tolerance (1E-8); to decide with B022 (a tolerance relative to the shape size).
 
 ## Parked / Someday
 - 
