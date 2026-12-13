@@ -203,6 +203,24 @@ The change to the mathematics is small, because every step of the skeleton is a 
   <figcaption>The weighted rectangle shrinking (the title's "cut distance" is the time t; wall i has moved wᵢ·t).</figcaption>
 </pre>
 
+**Seeing the weights.** `fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Weights=w, WeightColors='blues')` colors each wall by its weight: light blue for the lowest to dark blue for the highest, or, with `WeightColors='greenred'`, green to red (two schemes, since some readers cannot tell green from red). An edge keeps its wall's color through every join and split, because it always lies on its wall's line; each corner's path takes the average color of the walls that define it; a color bar gives the lowest and highest weight.
+
+<pre align="center">
+  <img src="./Images/VSkel_weightColors_twoRooms.png" alt="two rooms with a weighted corridor wall, in both color schemes" width="720" height="480">
+  <figcaption>Two rooms joined by a corridor whose bottom wall has weight 3, in both color schemes. The corridor closes nearer its top wall, and the paths of the weighted wall's corners take the in-between color.</figcaption>
+</pre>
+
+<pre align="center">
+  <img src="./Images/VSkel_weightColors_floorPlan.png" alt="the floor plan with three weight levels, in both color schemes" width="720" height="480">
+  <figcaption>The floor plan with one wall of weight 3, two of weight 2 and the rest 1.</figcaption>
+</pre>
+
+<pre align="center">
+  <img src="./Images/VSkel_weightColors_floorPlan_blues.gif" alt="the weighted floor plan shrinking, blue colors" width="480" height="360">
+  <img src="./Images/VSkel_weightColors_twoRooms_greenred.gif" alt="the weighted two rooms shrinking, green to red colors" width="480" height="360">
+  <figcaption>The same shapes shrinking: the floor plan in blues, the two rooms in green to red.</figcaption>
+</pre>
+
 Status: `fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=w)` computes it for one loop, convex or not, and returns the same output form as `fcn_VSkel_polytopeFindVertexSkeleton`, so the plot, animation and pruning functions work on it unchanged. It is checked three ways: with all weights 1 it gives exactly the library's skeleton on every single-loop test shape; with random weights every edge lies on its wall's moved line and the area shrinks at the rate the weights predict (dA/dt = −Σ wᵢ·lengthᵢ); and a first prototype matched a weighted erosion of a pixel image. Not yet supported, each with a clear error: holes, and two parallel walls with different weights that come to lie on one line, where the weighted skeleton is not uniquely defined. The literature (below) also warns that with unequal weights a non-convex skeleton may have cycles and crossings; that is not yet studied here.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>

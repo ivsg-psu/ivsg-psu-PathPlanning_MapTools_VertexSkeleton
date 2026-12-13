@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton   (updated 2026-12-13)
-Next IDs: Q039 · S001 · W018 · D024 · T003 · B024 · L002 · R001
+Next IDs: Q039 · S001 · W019 · D024 · T003 · B024 · L002 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -134,6 +134,7 @@ Next IDs: Q039 · S001 · W018 · D024 · T003 · B024 · L002 · R001
 
 ## Done (last two weeks)
 - [x] W015 Weighted straight skeleton: prototype (rectangle with a dangerous wall), then `fcn_VSkel_polytopeFindWeightedSkeleton` for one loop, convex or not; weights 1 equal the library on all 41 single-loop test shapes; random weights pass the exact checks (edges on moved lines, dA/dt); README sections "5. The weighted straight skeleton" and "Background and Literature" (17 checked references). Full suite 568 pass / 0 fail / 0 warnings (branch `claude/2026-12-13-VertexSkeleton-W015-weighted`, 2026-12-13 15:30; D023); rest is W017
+- [x] W018 Weight colors: `wallIndex` per face in the weighted skeleton; animator options `Weights`, `WeightColors` ('blues', 'greenred'); edges in their wall's color, paths in the average of their walls' colors; examples in the README section 5 (Sean, 17:20 and 17:52; 2026-12-13 17:52; full suite 577 pass)
 - [x] W016 `fcn_VSkel_pruneVertexSkeleton`: dead-end branches removed, the warehouse walkway shown to Sean (2026-12-13 15:12; D023)
 - [x] W002 README rewritten for VertexSkeleton in the IVSG layout: about, installation, directories, dependencies, "How the shrinking works" in four sections (convex, non-convex, holes, clean-up) each with an animated GIF made by the library (`Images/VSkel_*.gif`), the functions by group, usage with a worked example (run as written: it works), Future work (D017, D020); the Laps images listed for Sean to remove (2026-12-13 14:15)
 - [x] W007 Demo `script_demo_VSkel_shrinkFromEdges` rewritten to the template's demo rules: one narrating figure, goal, setup, steps, summary, 2.5 s per step, nothing printed; the showcase floor plan and the ring (a hole); its old checks were already in the shrink test script (2026-12-13 14:08; T003 for Sean to judge)
