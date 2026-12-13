@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton   (updated 2026-12-12)
-Next IDs: Q021 · S001 · W012 · D015 · T002 · B019 · L001 · R001
+Next IDs: Q027 · S001 · W012 · D017 · T002 · B019 · L001 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -10,7 +10,7 @@ Next IDs: Q021 · S001 · W012 · D015 · T002 · B019 · L001 · R001
 ### High
 - [ ] W003 (Sean heavy) Migrate VertexSkeleton toward the IVSG template (Templates repo, `C:\Users\snb10\Desktop\GitHubRepos\IVSG\Errata\MATLAB\Templates`; skill `repo-migration`): after W004, the test scripts' layout, `DemoScripts/`, the broken calls in `fcn_VSkel_plotPolytopes.m` (survey S10) — done when: survey and change list agreed with Sean, then migrated on a claude/ branch; may absorb W002 (the template says rewrite the README keeping its section headings) — links: D004, Sean's ASIDE 2026-12-11 10:45
 ### Medium
-- [ ] W010 (Sean light) NEXT (D013: before W003). Skeleton of a 2D shape with a hole: `fcn_VSkel_polytopeFindVertexSkeleton` (loop at line 225) shrinks each polygon of a cell array on its own, so a hole and the wall around it never meet; only `fcn_VSkel_polytopeFindEnclosedSpheres` tests across polygons (B014). Needs a design first: how polygons that meet are joined into one — done when: a rectangle with a hole matches `polybuffer` at every cut, as the shapes of BUG case 90002 do — links: B014, Q019, D004 (2D complete before 3D)
+- [ ] W010 (Sean light) Design done 2026-12-13 11:10 (`Documents/Documentation_VertexSkeleton_holes.md`; D015, D016: input a cell of loops with holes clockwise, output `Vertices`+`Faces`, holes not inside cleaned up with a warning); the build waits for Sean's call (plan in its section 8). Skeleton of a 2D shape with a hole: `fcn_VSkel_polytopeFindVertexSkeleton` (loop at line 225) shrinks each polygon of a cell array on its own, so a hole and the wall around it never meet; only `fcn_VSkel_polytopeFindEnclosedSpheres` tests across polygons (B014). Needs a design first: how polygons that meet are joined into one — done when: a rectangle with a hole matches `polybuffer` at every cut, as the shapes of BUG case 90002 do — links: B014, Q019, D004 (2D complete before 3D)
 - [ ] W006 (Sean light) Convert the `fcn_VSkel_*` functions to the template's calling convention (Name=Value options, `FigNum` last), as both-form functions that still accept the old positional inputs, every caller listed first (skill `matlab-ivsg-style` SHOULD 1, KIT-D031; a migration must not do it on the side) — done when: each converted function's test script passes with both forms — links: D004, `Documents/Documentation_VertexSkeleton_templateMigration.md` S9
 - [ ] W002 (Sean light) Correct README.md's content for VertexSkeleton (it describes BreakDataIntoLaps), keeping its layout and voice (KIT-D050); list the Laps files in Images/ and Releases/ for Sean to remove — done when: README describes the fcn_VSkel_* functions and Sean has the removal list — links: Q002, D003
 ### Low

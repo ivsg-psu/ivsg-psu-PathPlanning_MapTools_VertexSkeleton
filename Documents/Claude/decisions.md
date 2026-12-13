@@ -90,3 +90,15 @@ Affects: W010, W003, `Documents/Documentation_VertexSkeleton_templateMigration.m
 Before W010: "can Claude create a simple visualizer that outputs an animated gif of an object shrinking? When the shrink process hits any change in the number of branches, please pause the gif slightly. When the shrink process hits any change that changes the number of objects, please pause significantly. ... Generally, an object animation should be about 10 seconds. Intermediate "levels" of the shrinking process can show up as very light "ghost" outlines that seek to show where the object used to be, as steps." After three example GIFs (10 s, pauses 0.6 s and 1.5 s, 1 s end hold), 10:49: "Timing is right".
 Why: Sean's request.
 Affects: W011 (new function `fcn_VSkel_animateVertexSkeleton`).
+
+## D015 · 2026-12-13 11:00 ET · Sean Brennan
+By click: Q021 A, holes are given to `fcn_VSkel_polytopeFindVertexSkeleton` in the cell array of closed loops, outer loops counter-clockwise and holes clockwise, grouped by where they lie; Q023 A, a counter-clockwise loop inside another is an error, and test case 5001 moves to the fail conditions, replaced by a ring. Q022 not yet answered: Sean asked for "a function call and example, with explanation that goes into deeper detail on the differences (a paragraph)".  ← Q021, Q023
+Why: recommended options.
+Affects: W010, `Documents/Documentation_VertexSkeleton_holes.md` section 6.
+
+## D016 · 2026-12-13 11:10 ET · Sean Brennan
+By click, after Sean's factors in his words: "Currently, there's no outside repos that use this code. But there soon will be. ... we have all the flexibility to define the arguments right now"; "we are wanting to extend this into 3D and perhaps even higher dimensions. That might shape the choice of the variable representations in this 2D case so that compatibility with higher dimensional representations is fairly obvious"; "if a hole is defined that cuts into a polytope representation but is not completely contained within the polytope ... We probably don't want to always fail out if this common issue occurs."
+Q025 A: each piece of `vertexSkeleton` is stored as `Vertices` (one row per vertex), `Faces` (2D: one row per edge `[start end]`, inside on its left; 3D: one row per polygon) and `vector_direction_of_unit_cut` (one row per vertex); holes are just more faces. Replaces Q022 and Q024 (not answered).
+Q026 A: a hole not wholly inside the shape is cleaned up with `polyshape` (shape = outer loops minus holes) and the code goes on, with a warning (identifier `VSkel:holeNotInside`) naming each loop changed.  ← Q025, Q026
+Why: recommended options; the form carries over to 3D (D004).
+Affects: W010, every reader of `vertexSkeleton`, `Documents/Documentation_VertexSkeleton_holes.md` sections 6.3 and 7.
