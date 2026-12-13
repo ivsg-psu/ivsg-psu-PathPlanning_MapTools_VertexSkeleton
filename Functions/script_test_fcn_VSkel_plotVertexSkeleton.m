@@ -27,6 +27,13 @@
 %   % call uses it; added TEST case 20001 (the old positional and new
 %   % Name=Value calls draw the same plot) and TEST case 20002 (giving the
 %   % figure number both ways is an error)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the hand-built skeleton of DEMO case 10001 (and of the TEST cases) is
+%   % in the skeleton's new form: Vertices, Faces and
+%   % vector_direction_of_unit_cut, one row per vertex (VertexSkeleton
+%   % W010, Q025 A, D016); new TEST case 20003 draws a real skeleton that
+%   % splits into several pieces
 
 % TO-DO:
 %
@@ -69,51 +76,31 @@ titleString = sprintf('DEMO case: BASIC example');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figHandle = figure(figNum); clf(figHandle);
 
-% The skeleton of a four-sided shape: its vertices and the direction each
-% vertex moves for a cut of 1, at each of three cut distances
-clear verticies projection_vectors cut_distance
-verticies{1} = [
-     0     0
-    10     0
-     5    10
-     0     5
-     0     0];
-verticies{2} = [
-    4.2794    3.5355
-    4.0314    4.0314
-    3.5355    3.5355
-    4.2794    3.5355];
-verticies{3} = [
-    3.9809    3.7200
-    3.9809    3.7200];
-projection_vectors{1} = [
-    1.0000    1.0000
-    -1.6180    1.0000
-    -0.2740   -1.6882
-    1.0000   -0.4142
-    1.0000    1.0000];
-projection_vectors{2} = [
-    -1.6180    1.0000
-    -0.2740   -1.6882
-    2.4142    1.0000
-    -1.6180    1.0000];
-projection_vectors{3} = [
-    0     0
-    0     0];
+% The skeleton of a four-sided shape at each of three cut distances. At
+% each cut distance the shape is one piece, given by:
+%   Vertices - its corners, one row per corner (x, y)
+%   Faces    - its edges, one row per edge: [start corner, end corner],
+%              with the inside of the shape on the left
+%   vector_direction_of_unit_cut - how far, and which way, each corner
+%              moves for a cut of 1
+clear vertexSkeleton cut_distance
 
-cut_distance = [
-    0
-    3.5355
-    3.7200];
+% Cut distance 0: the four-sided shape
+vertexSkeleton(1).polytope(1).Vertices = [0 0; 10 0; 5 10; 0 5];
+vertexSkeleton(1).polytope(1).Faces    = [1 2; 2 3; 3 4; 4 1];
+vertexSkeleton(1).polytope(1).vector_direction_of_unit_cut = [1 1; -1.6180 1; -0.2740 -1.6882; 1 -0.4142];
 
+% Cut distance 3.5355: one edge has vanished, leaving a triangle
+vertexSkeleton(2).polytope(1).Vertices = [4.2794 3.5355; 4.0314 4.0314; 3.5355 3.5355];
+vertexSkeleton(2).polytope(1).Faces    = [1 2; 2 3; 3 1];
+vertexSkeleton(2).polytope(1).vector_direction_of_unit_cut = [-1.6180 1; -0.2740 -1.6882; 2.4142 1];
 
-% Put the numbers into the vertexSkeleton structure: one entry per cut
-% distance, each with one polytope
-clear vertexSkeleton
-for ith_depth = 1:length(cut_distance)
-    vertexSkeleton(ith_depth).polytope(1).vertices = verticies{ith_depth}; %#ok<SAGROW>
-    vertexSkeleton(ith_depth).polytope(1).vector_direction_of_unit_cut = projection_vectors{ith_depth}; %#ok<SAGROW>
-end
+% Cut distance 3.7200: the triangle has shrunk to a point (no edges)
+vertexSkeleton(3).polytope(1).Vertices = [3.9809 3.7200];
+vertexSkeleton(3).polytope(1).Faces    = zeros(0,2);
+vertexSkeleton(3).polytope(1).vector_direction_of_unit_cut = [0 0];
+
+cut_distance = [0; 3.5355; 3.7200];
 
 % The call, exactly as you would type it:
 %   cut_distance   - the cut distance at the start of each stage
@@ -214,6 +201,37 @@ assert(flag_errored);
 % Nothing was drawn
 assert(isempty(findobj(figHandle,'Type','quiver')));
 
+%% TEST case: A real skeleton that splits into several pieces
+figNum = 20003;
+titleString = sprintf('TEST case: A real skeleton that splits into several pieces');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% Two rooms joined by a neck: 1 piece, then 3 (two rooms and the neck's
+% line), then 3 (two points and the line), then 1 point
+vertices = [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+h_fig = fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, FigNum=figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% One set of arrows per piece at each depth: 1 + 3 + 3 + 1
+assert(isequal(h_fig.Number,figNum));
+assert(length(findall(h_fig,'Type','quiver'))==8);
+
+% The first outline drawn is the shape given, closed
+drawnLines = flipud(findall(h_fig,'Type','line'));
+assert(isequal([drawnLines(1).XData(:) drawnLines(1).YData(:)], vertices));
+
+% One vertex number per vertex of every piece, at every depth
+Nvertices = 0;
+for ith_depth = 1:length(cut_distance)
+    for ith_piece = 1:length(vertexSkeleton(ith_depth).polytope)
+        Nvertices = Nvertices + size(vertexSkeleton(ith_depth).polytope(ith_piece).Vertices,1);
+    end
+end
+assert(length(findall(h_fig,'Type','text'))==Nvertices);
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -299,16 +317,20 @@ end % Ends fcn_INTERNAL_plottedData
 function [cut_distance, vertexSkeleton] = fcn_INTERNAL_demoSkeleton()
 % The skeleton of DEMO case 10001 (a four-sided shape at three cut
 % distances), for the TEST cases, which cannot see the DEMO's variables
-verticies{1} = [0 0; 10 0; 5 10; 0 5; 0 0];
-verticies{2} = [4.2794 3.5355; 4.0314 4.0314; 3.5355 3.5355; 4.2794 3.5355];
-verticies{3} = [3.9809 3.7200; 3.9809 3.7200];
-projection_vectors{1} = [1 1; -1.6180 1; -0.2740 -1.6882; 1 -0.4142; 1 1];
-projection_vectors{2} = [-1.6180 1; -0.2740 -1.6882; 2.4142 1; -1.6180 1];
-projection_vectors{3} = [0 0; 0 0];
+pieceVertices{1} = [0 0; 10 0; 5 10; 0 5];
+pieceVertices{2} = [4.2794 3.5355; 4.0314 4.0314; 3.5355 3.5355];
+pieceVertices{3} = [3.9809 3.7200];
+pieceFaces{1} = [1 2; 2 3; 3 4; 4 1];
+pieceFaces{2} = [1 2; 2 3; 3 1];
+pieceFaces{3} = zeros(0,2);
+projection_vectors{1} = [1 1; -1.6180 1; -0.2740 -1.6882; 1 -0.4142];
+projection_vectors{2} = [-1.6180 1; -0.2740 -1.6882; 2.4142 1];
+projection_vectors{3} = [0 0];
 cut_distance = [0; 3.5355; 3.7200];
 vertexSkeleton = struct('polytope',cell(1,length(cut_distance)));
 for ith_depth = 1:length(cut_distance)
-    vertexSkeleton(ith_depth).polytope(1).vertices = verticies{ith_depth};
+    vertexSkeleton(ith_depth).polytope(1).Vertices = pieceVertices{ith_depth};
+    vertexSkeleton(ith_depth).polytope(1).Faces    = pieceFaces{ith_depth};
     vertexSkeleton(ith_depth).polytope(1).vector_direction_of_unit_cut = projection_vectors{ith_depth};
 end
 end % Ends fcn_INTERNAL_demoSkeleton

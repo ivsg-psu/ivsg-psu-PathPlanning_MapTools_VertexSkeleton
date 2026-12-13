@@ -147,6 +147,11 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 % - takes Name=Value options (CutDistance, VertexSkeleton, KeepCollapsed,
 %   % FigNum last), as in the IVSG template; the older positional form
 %   % still works (VertexSkeleton W006, D020)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - a given skeleton must be in its new form (Vertices, Faces and
+%   % vector_direction_of_unit_cut); the input check says so
+%   % (VertexSkeleton W010, Q025 A, D016). The output, shrunk_polytopes,
+%   % keeps its closed-loop vertices field
 
 % TO DO
 % -- none
@@ -264,6 +269,12 @@ if (0==flag_max_speed)
             if ~isnumeric(cut_distance) || ~isstruct(vertexSkeleton) || ~isfield(vertexSkeleton,'polytope')
                 error(['fcn_VSkel_polytopeShrinkFromEdges: the skeleton inputs must be ' ...
                     '(cut_distance, vertexSkeleton) from fcn_VSkel_polytopeFindVertexSkeleton.']);
+            end
+            % Each piece must be in the skeleton's form: Vertices and
+            % Faces, not the older closed-loop vertices field (W010)
+            if ~all(isfield(vertexSkeleton(1).polytope,{'Vertices','Faces','vector_direction_of_unit_cut'}))
+                error(['fcn_VSkel_polytopeShrinkFromEdges: each vertexSkeleton(depth).polytope(k) must have the ' ...
+                    'fields Vertices, Faces and vector_direction_of_unit_cut, as given by fcn_VSkel_polytopeFindVertexSkeleton.']);
             end
         end
     end

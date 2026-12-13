@@ -84,9 +84,10 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vert
 %         plot_formatting.vertexIsNonConvex_plot.Color = [1 0 0];
 %
 %     FigNum: a figure number to plot results into. The function only
-%     plots, so a figure number is needed: without one (the default, empty)
-%     or with -1 (fast mode), the function has no figure to plot into and
-%     stops with an error, as it did before the Name=Value form was added.
+%     plots, so a figure number is needed: without one (the default,
+%     empty) it has no figure to plot into and stops with an error. With
+%     -1 (fast mode) it skips the input checks and plots into the current
+%     figure (making one if none is open); fast mode is never an error.
 %
 % OUTPUTS:
 %
@@ -140,6 +141,9 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vert
 % - takes Name=Value options (FaceVectorsToPlot, VertexVectorsToPlot,
 %   % PlotFormatting, FigNum last), as in the IVSG template; the older
 %   % positional form still works (VertexSkeleton W006, D020)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - fast mode (FigNum=-1) skips the input checks and plots into the current
+%   % figure; it stopped with an error (VertexSkeleton W013)
 
 
 % TO DO
@@ -285,11 +289,12 @@ end
 % Does user want to show the plots?
 flag_do_plot = 1; % Default is ALWAYS plotting
 
-% The function only plots, into the figure given. Without a figure number,
-% or with -1, it has no figure to plot into, so it stops here. (Before
-% 2026_12_13 it stopped too, with a less clear message.)
-if isempty(figNum) || isequal(figNum,-1)
-    error('fcn_VSkel_plotPolytopeDetails only plots, so it needs a figure number: FigNum=figNum.');
+% The function only plots: into the figure given, or in fast mode (-1)
+% into the current figure. Without a figure number it has no figure to
+% plot into, so it stops here. (Before 2026_12_13 fast mode stopped too;
+% VertexSkeleton W013.)
+if isempty(figNum)
+    error('fcn_VSkel_plotPolytopeDetails only plots, so it needs a figure number: FigNum=figNum (or FigNum=-1 for the current figure).');
 end
 
 
@@ -421,8 +426,15 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 if flag_do_plot
+    % The figure to plot into: the one given, or in fast mode the current
+    % figure (gcf makes one if none is open; VertexSkeleton W013)
+    if 1==flag_max_speed
+        h_fig = gcf;
+    else
+        h_fig = figure(figNum);
+    end
+
     % check whether the figure already has data
-    h_fig = figure(figNum);
     flag_rescale_axis = 0; 
     % Rescale when the figure is empty, or holds only a tiled layout that
     % adds tiles as needed. Only a tiled layout has TileArrangement; asking

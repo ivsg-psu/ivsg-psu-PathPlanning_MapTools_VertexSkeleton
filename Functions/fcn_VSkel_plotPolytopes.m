@@ -13,7 +13,8 @@ function [fig] = fcn_VSkel_plotPolytopes(polytopes,varargin)
 %      input, in any order. Any option not given takes its default:
 %      LineSpec '-', LineWidth 1, no Color (the LineSpec's color, or
 %      MATLAB's next color), no AxisLimits or AxisStyle (MATLAB chooses),
-%      FillInfo [0 0 0 0 0] (no fill), FigNum [] (a new figure).
+%      FillInfo [0 0 0 0 0] (no fill), FigNum [] (a new figure; -1 is
+%      fast mode, which plots into the current figure: see FIG_NUM below).
 %
 %      The older positional form still works, for existing callers; it
 %      will be removed once no caller uses it:
@@ -37,7 +38,9 @@ function [fig] = fcn_VSkel_plotPolytopes(polytopes,varargin)
 %      both ways (for example FIG_NUM and FigNum=...) is an error.
 %
 % returns:
-% a figure with the polytopes plotted as specified
+% FIG: the handle of the figure the polytopes were plotted into, as
+% specified (also when FIG_NUM is an axes handle: then it is the figure
+% that holds those axes)
 %
 % with inputs:
 % POLYTOPES: a 1-by-n seven field structure, where n <= number of polytopes
@@ -52,7 +55,14 @@ function [fig] = fcn_VSkel_plotPolytopes(polytopes,varargin)
 %   area: area of the polytope
 %   max_radius: distance from the mean to the farthest vertex
 %
-% FIG_NUM: figure number to plot the values on
+% FIG_NUM (FigNum): where to plot. It may be
+%   - empty (the default): plots into a new figure;
+%   - a figure number or figure handle: plots into that figure, over
+%     anything already in it;
+%   - an axes handle: plots into those axes, over anything already in them;
+%   - -1 (fast mode): skips the input checks and plots into the current
+%     figure (making one if none is open). The function only plots, so
+%     fast mode still plots; it is never an error.
 %
 % LINE_SPEC: a string, line specifications such as color, 'r', and line or
 % point type, '--'
@@ -126,6 +136,14 @@ function [fig] = fcn_VSkel_plotPolytopes(polytopes,varargin)
 %   % AxisStyle, FillInfo, FigNum last), as in the IVSG template; the older
 %   % positional form still works (VertexSkeleton W006, D020). The header
 %   % says how the two forms are told apart.
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - fast mode (FigNum=-1) skips the input checks and plots into the current
+%   % figure; it called figure(-1) and stopped with an error
+%   % (VertexSkeleton W013)
+% - gives back the figure handle also when given an axes handle, and no
+%   % longer brings that figure forward (W013)
+% - every plotting call names its axes; the axis limits and style are set
+%   % only when given
 
 % TO DO
 % -- none
@@ -268,18 +286,29 @@ end
 
 
 %% open figures
-if isempty(fig_num)
+% Find the figure and the axes to plot into. Every case gives back the
+% figure, also when an axes handle is given (before 2026_12_13 that case
+% gave back nothing; VertexSkeleton W013).
+if 1==flag_max_speed
+    % Fast mode (FigNum=-1): plot into the current figure, making one if
+    % none is open. (Before 2026_12_13 this called figure(-1) and stopped
+    % with an error; VertexSkeleton W013.)
+    fig = gcf;
+    axesHandle = fcn_INTERNAL_currentAxes(fig);
+elseif isempty(fig_num)
     fig = figure; % create new figure with next default index
+    axesHandle = fcn_INTERNAL_currentAxes(fig);
+elseif isgraphics(fig_num,'axes')
+    % The handle is an axes: plot into it, not into a new figure. Make it
+    % the current axes of its figure without bringing the figure forward.
+    axesHandle = fig_num;
+    fig = ancestor(axesHandle,'figure');
+    set(fig,'CurrentAxes',axesHandle);
 else
-    % check to see that the handle is an axis. If so, use it and don't just
-    % go to a new figure
-    if isgraphics(fig_num,'axes')
-        axes(fig_num);
-    else
-        fig = figure(fig_num); % open specific figure
-    end
+    fig = figure(fig_num); % open specific figure
+    axesHandle = fcn_INTERNAL_currentAxes(fig);
 end
-hold on % allow multiple plot calls
+hold(axesHandle,'on'); % allow multiple plot calls
 
 %% determine color and axis values
 % (found above, from either form)
@@ -325,7 +354,7 @@ end
 % Plot polytope as filled object, using 'fill'
 if fill_info(1) == 1
     for polys = 1:size(polytopes,2)
-        filler = fill(polytopes(polys).vertices(:,1)',polytopes(polys).vertices(:,2)',fill_info(2:4));
+        filler = fill(axesHandle,polytopes(polys).vertices(:,1)',polytopes(polys).vertices(:,2)',fill_info(2:4));
         filler.FaceAlpha = polytopes(polys).cost;
     end
 end
@@ -340,14 +369,22 @@ end
 
 % Plot polytope edges depending on line style
 if plots == 1 % basic plot
-    plot(polytope_plot_data_x,polytope_plot_data_y,line_spec,'linewidth',line_width)
+    plot(axesHandle,polytope_plot_data_x,polytope_plot_data_y,line_spec,'linewidth',line_width)
 else
-    plot(polytope_plot_data_x,polytope_plot_data_y,line_spec,'Color',color,'linewidth',line_width)
+    plot(axesHandle,polytope_plot_data_x,polytope_plot_data_y,line_spec,'Color',color,'linewidth',line_width)
 end
 
+% Axis limits and style, only if given (otherwise MATLAB chooses)
+if ~isempty(axis_limits)
+    axis(axesHandle,axis_limits);
+end
+if ~isempty(axis_style)
+    axis(axesHandle,axis_style);
+end
 
-axis(axis_limits);
-axis(axis_style);
+if flag_do_debug
+    fprintf(1,'ENDING function: %s, in file: %s\n\n',st(1).name,st(1).file);
+end
 
 end % Ends main function
 
@@ -599,6 +636,16 @@ if (ischar(oneInput) && (isrow(oneInput) || isempty(oneInput))) || (isstring(one
     flag_isOptionName = any(strcmpi(char(oneInput), optionNames));
 end
 end % Ends fcn_INTERNAL_isOptionName
+
+%% fcn_INTERNAL_currentAxes
+function axesHandle = fcn_INTERNAL_currentAxes(figHandle)
+% The figure's current axes, so that a second call plots over the first;
+% if the figure has no axes yet, new axes are made in it
+axesHandle = get(figHandle,'CurrentAxes');
+if isempty(axesHandle)
+    axesHandle = axes(figHandle);
+end
+end % Ends fcn_INTERNAL_currentAxes
 
 %% fcn_INTERNAL_mergeForms
 function mergedValue = fcn_INTERNAL_mergeForms(positionalValue, optionValue, positionalName, optionName)

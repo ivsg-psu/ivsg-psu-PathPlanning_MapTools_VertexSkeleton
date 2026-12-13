@@ -28,6 +28,13 @@
 %   % DEMO call and FAST cases 80001 and 80002 use the new form; new TEST
 %   % cases 20003 (old and new forms give the same results) and 20004 (the
 %   % figure number given both ways is an error)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - added BUG cases 90001 (a clockwise triangle, with and without a
+%   % figure, and a clockwise four-sided shape whose centroid is not the
+%   % mean of its corners) and 90002 (a shape with no area, with a
+%   % figure) for VertexSkeleton B020; the speed loops of FAST case 80003
+%   % keep no outputs (~), as only their time is used
 
 % TO-DO:
 %
@@ -266,14 +273,14 @@ y = [1; 2; 2; 3; 2; -1; -2; -3; -3; -2; 1];
 % Normal mode
 tic;
 for ith_test = 1:Niterations
-    [Centroid, Area] = fcn_VSkel_polytopeCentroidAndArea([x, y], []);
+    [~, ~] = fcn_VSkel_polytopeCentroidAndArea([x, y], []); % both outputs asked for, only the time is kept
 end
 slow_method = toc;
 
 % Fast mode, figNum=-1
 tic;
 for ith_test = 1:Niterations
-    [Centroid, Area] = fcn_VSkel_polytopeCentroidAndArea([x, y], -1);
+    [~, ~] = fcn_VSkel_polytopeCentroidAndArea([x, y], -1); % both outputs asked for, only the time is kept
 end
 fast_method = toc;
 
@@ -310,8 +317,85 @@ fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',Y(1),Y(2))
 
 % close all;
 
-%% BUG
-% (none yet)
+%% BUG case 90001: a clockwise shape that is not symmetric (VertexSkeleton B020)
+% The centroid was the mean of the corners whenever the corners went
+% clockwise, which is right only for symmetric shapes, and with a figure
+% number the function stopped on unset Cx, Cy. Worked by hand:
+%  * A right triangle with legs 4 (along x) and 2 (along y) has area
+%    4*2/2 = 4 and centroid ((0+4+0)/3, (0+0+2)/3) = (4/3, 2/3). For a
+%    triangle the mean of the corners IS the centroid, so this shape
+%    guards only the figure error, not the wrong centroid.
+%  * The four-sided shape (0,0), (4,0), (4,2), (0,6) guards the centroid:
+%    it is a 4 by 2 rectangle (area 8, centroid (2,1)) plus the triangle
+%    (0,2), (4,2), (0,6) (area 4*4/2 = 8, centroid (4/3, 10/3)), so its
+%    area is 16 and its centroid ((2+4/3)/2, (1+10/3)/2) = (5/3, 13/6).
+%    The mean of its corners, the old answer, is (2, 2): wrong.
+figNum = 90001;
+titleString = sprintf('BUG case 90001: a clockwise shape that is not symmetric (VertexSkeleton B020)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+clockwiseTriangle = flipud([0 0; 4 0; 0 2; 0 0]);
+
+% Without a figure
+[Centroid, Area] = fcn_VSkel_polytopeCentroidAndArea(clockwiseTriangle);
+assert(max(abs(Centroid - [4/3 2/3]))<1E-12);
+assert(abs(Area - 4)<1E-12);
+
+% The same triangle counter-clockwise gives the same results
+[CentroidCCW, AreaCCW] = fcn_VSkel_polytopeCentroidAndArea(flipud(clockwiseTriangle));
+assert(max(abs(CentroidCCW - Centroid))<1E-12);
+assert(abs(AreaCCW - Area)<1E-12);
+
+% The four-sided shape, clockwise: the centroid, not the mean of corners
+clockwiseQuad = flipud([0 0; 4 0; 4 2; 0 6; 0 0]);
+[Centroid, Area] = fcn_VSkel_polytopeCentroidAndArea(clockwiseQuad);
+assert(max(abs(Centroid - [5/3 13/6]))<1E-12);
+assert(abs(Area - 16)<1E-12);
+
+% ... and the same results counter-clockwise
+[CentroidCCW, AreaCCW] = fcn_VSkel_polytopeCentroidAndArea(flipud(clockwiseQuad));
+assert(max(abs(CentroidCCW - Centroid))<1E-12);
+assert(abs(AreaCCW - Area)<1E-12);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+% With a figure: no error, the same results, and the centroid is drawn
+[Centroid, Area] = fcn_VSkel_polytopeCentroidAndArea(clockwiseTriangle, FigNum=figNum);
+assert(max(abs(Centroid - [4/3 2/3]))<1E-12);
+assert(abs(Area - 4)<1E-12);
+
+figHandle = findall(groot,'Type','figure','Number',figNum);
+sgtitle(figHandle, titleString, 'Interpreter','none');
+lineHandles = findall(figHandle,'Type','line');
+flag_centroidDrawn = false;
+for ith_line = 1:numel(lineHandles)
+    if isscalar(lineHandles(ith_line).XData) && ...
+            abs(lineHandles(ith_line).XData - 4/3)<1E-12 && abs(lineHandles(ith_line).YData - 2/3)<1E-12
+        flag_centroidDrawn = true;
+    end
+end
+assert(flag_centroidDrawn);
+
+%% BUG case 90002: a shape with no area, with a figure (VertexSkeleton B020)
+% A line traced out and back has no area, so the centroid is the mean of
+% its corners. With a figure number the plot used Cx, Cy, which are not set
+% for such a shape, and stopped with an error.
+figNum = 90002;
+titleString = sprintf('BUG case 90002: a shape with no area, with a figure (VertexSkeleton B020)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The corners (0,0) and (2,0), then back to the start: their mean is (1,0)
+[Centroid, Area] = fcn_VSkel_polytopeCentroidAndArea([0 0; 2 0; 0 0], FigNum=figNum);
+assert(max(abs(Centroid - [1 0]))<1E-12);
+assert(Area==0);
+
+figHandle = findall(groot,'Type','figure','Number',figNum);
+sgtitle(figHandle, titleString, 'Interpreter','none');
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
 %% Fail conditions
 if 1==0

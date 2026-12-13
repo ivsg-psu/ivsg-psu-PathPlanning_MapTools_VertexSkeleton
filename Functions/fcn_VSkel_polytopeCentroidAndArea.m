@@ -89,6 +89,11 @@ options ...
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - takes Name=Value options (FigNum last), as in the IVSG template; the
 %   % older positional form still works (VertexSkeleton W006, D020)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the centroid is right for clockwise shapes too: the formula divides by
+%   % the signed area, whose sign cancels; only a shape with no area uses
+%   % the mean of its corners. The plot uses the Centroid output, so a
+%   % figure number no longer errors on unset Cx, Cy (VertexSkeleton B020)
 
 % TO DO
 % -- none
@@ -205,13 +210,19 @@ yi = vertices(1:end-1,2);
 xip1 = vertices(2:end,1); 
 yip1 = vertices(2:end,2);
 
-% signed area
-A = sum(xi.*yip1 - xip1.*yi)/2; 
+% signed area: positive when the corners go counter-clockwise, negative
+% when they go clockwise
+A = sum(xi.*yip1 - xip1.*yi)/2;
 
-% Centroid calculation
-if A>0
+% Centroid calculation. The sums below change sign with the direction of
+% the corners, just as A does, so dividing by the signed A gives the same
+% centroid for either direction (VertexSkeleton B020: before 2026_12_13 a
+% clockwise shape got the mean of its corners instead). Only a shape with
+% no area at all (a point, or a line traced back and forth) uses the mean
+% of its corners, to avoid dividing by zero.
+if A~=0
     Cx = sum((xi+xip1).*(xi.*yip1 - xip1.*yi))/(6*A); % centroid x coordinate
-    Cy = sum((yi+yip1).*(xi.*yip1 - xip1.*yi))/(6*A); % centroid x coordinate
+    Cy = sum((yi+yip1).*(xi.*yip1 - xip1.*yi))/(6*A); % centroid y coordinate
     Centroid = [Cx, Cy];
 else
     Centroid = [mean(xi) mean(yi)];
@@ -234,15 +245,18 @@ Area = abs(A); % unsigned area
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 if flag_do_plot
-    figure(figNum)
-    clf;
-    hold on
-    
-    plot(vertices(:,1),vertices(:,2),'b-','linewidth',2);
-    
-    plot(Cx,Cy,'go','Markersize',10);
-    
-end % Ends the flag_do_plot if statement    
+    figHandle = figure(figNum);
+    clf(figHandle);
+    axesHandle = axes(figHandle);
+    hold(axesHandle,'on');
+
+    plot(axesHandle,vertices(:,1),vertices(:,2),'b-','linewidth',2);
+
+    % The centroid, from the output (Cx and Cy are not set for a shape
+    % with no area; VertexSkeleton B020)
+    plot(axesHandle,Centroid(1),Centroid(2),'go','Markersize',10);
+
+end % Ends the flag_do_plot if statement
 
 if flag_do_debug
     fprintf(1,'ENDING function: %s, in file: %s\n\n',st(1).name,st(1).file);

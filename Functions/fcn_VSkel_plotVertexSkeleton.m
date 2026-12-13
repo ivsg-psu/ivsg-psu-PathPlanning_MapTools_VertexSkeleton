@@ -32,15 +32,21 @@ function [h_fig] = ...
 %     Therefore, the depth_index for these vertices is 1.
 %
 %     The subfields are indexed by the polytope_index, which counts the
-%     number of active polytopes at this given cut depth:
+%     pieces of the shape at this cut depth:
 %
 %        vertexSkeleton(depth_index).polytope(polytope_index).SUBFIELDS
-% 
-%     where required subfields are as follows:
 %
-%        vertexSkeleton(depth_index).polytope(polytope_index).vertices                       = [1 2; 3 4; 5 6; 1 2]; % for 2D, the 1st and last points are same, so this is of size N+1 if there are N unique vertices 
-%        vertexSkeleton(depth_index).polytope(polytope_index).vector_direction_of_unit_cut   = [1 2; 3 4; 5 6]       % same number of rows as vertices;
+%     where the required subfields are (as given by
+%     fcn_VSkel_polytopeFindVertexSkeleton; see its header):
 %
+%        Vertices: V-by-2, one row per vertex (first vertex not repeated)
+%        Faces: E-by-2, one row per edge, [start end] vertex numbers,
+%           inside on the left; zeros(0,2) for a point
+%        vector_direction_of_unit_cut: V-by-2, one row per vertex
+%
+%     For example, a triangle: Vertices = [0 0; 1 0; 0 1], Faces = [1 2;
+%     2 3; 3 1], vector_direction_of_unit_cut = [1 1; -2.41 1; 1 -2.41]
+%     (rounded).
 %
 %    (OPTIONAL INPUTS, given as Name=Value pairs)
 %
@@ -57,6 +63,7 @@ function [h_fig] = ...
 % DEPENDENCIES:
 %
 %     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_polytopeLoopsFromFaces
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_plotVertexSkeleton
@@ -79,6 +86,12 @@ function [h_fig] = ...
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - takes Name=Value options (FigNum last), as in the IVSG template; the
 %   % older positional form still works (VertexSkeleton W006, D020)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - reads the skeleton's new form, Vertices, Faces and
+%   % vector_direction_of_unit_cut, in place of the closed-loop vertices
+%   % field; each piece's outline is drawn by chaining its faces into
+%   % loops with fcn_VSkel_polytopeLoopsFromFaces (VertexSkeleton W010,
+%   % Q025 A, D016)
 
 % TO DO
 % -- none
@@ -206,7 +219,7 @@ NoriginalPoloytopes = length(vertexSkeleton(1).polytope);
 all_original_vertices = [];
 for ith_polytope = 1:NoriginalPoloytopes
     % Grab the original vertices
-    original_vertices = vertexSkeleton(1).polytope(ith_polytope).vertices;
+    original_vertices = vertexSkeleton(1).polytope(ith_polytope).Vertices;
 
     % Save vertices
     all_original_vertices = [all_original_vertices; original_vertices]; %#ok<AGROW>
@@ -253,17 +266,27 @@ for ith_contraction = 1:Ncontractions
     last_color = zeros(Npolytopes,3);
     for ith_polytope = 1:Npolytopes
 
-        % Grab the starting_points
-        starting_points = vertexSkeleton(ith_contraction).polytope(ith_polytope).vertices;
+        % Grab the starting_points: one row per vertex
+        starting_points = vertexSkeleton(ith_contraction).polytope(ith_polytope).Vertices;
 
-        % Plot the starting_points
-        h_plot = plot(starting_points(:,1),starting_points(:,2),'.-','Linewidth',0.5, 'MarkerSize',20);
-        last_color(ith_polytope,:) = get(h_plot,'Color');
+        % Plot the outline: the faces (edges) chained into closed loops,
+        % all loops of a piece in the piece's colour
+        outlineLoops = fcn_VSkel_polytopeLoopsFromFaces(starting_points, ...
+            vertexSkeleton(ith_contraction).polytope(ith_polytope).Faces, FigNum=-1);
+        for ith_loop = 1:numel(outlineLoops)
+            thisLoop = outlineLoops{ith_loop};
+            if 1==ith_loop
+                h_plot = plot(thisLoop(:,1),thisLoop(:,2),'.-','Linewidth',0.5, 'MarkerSize',20);
+                last_color(ith_polytope,:) = get(h_plot,'Color');
+            else
+                plot(thisLoop(:,1),thisLoop(:,2),'.-','Linewidth',0.5, 'MarkerSize',20, 'Color',last_color(ith_polytope,:));
+            end
+        end
 
 
         % Number the original vertices with labels, nudging a litte so they don't
         % land right on top of the points
-        for ith_vertex = 1:(length(starting_points(:,1))-1)
+        for ith_vertex = 1:length(starting_points(:,1))
             text(starting_points(ith_vertex,1)+nudge,starting_points(ith_vertex,2),...
                 sprintf('%.0d',ith_vertex), 'Color',last_color(ith_polytope,:));
         end

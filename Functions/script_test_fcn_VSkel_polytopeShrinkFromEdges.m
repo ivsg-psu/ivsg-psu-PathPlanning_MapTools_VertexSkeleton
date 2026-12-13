@@ -45,6 +45,10 @@
 %   % cases 20004 (old and new forms give the same results, for each of
 %   % the old form's five calls) and 20005 (an input given both ways is an
 %   % error)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20006: a skeleton in the old closed-loop form (before
+%   % Vertices and Faces, VertexSkeleton W010, D016) is an error
 
 % TO-DO:
 %
@@ -550,6 +554,33 @@ for ith_call = 1:length(badCalls)
     end
     assert(flag_errored, 'Bad call %d did not give the "given twice" error: %s', ith_call, errorText);
 end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A skeleton in the old closed-loop form is an error
+figNum = 20006;
+titleString = sprintf('TEST case: A skeleton in the old closed-loop form is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The skeleton's pieces are now Vertices, Faces and cut vectors (W010). A
+% skeleton with the old lower-case vertices field (closed loops) is
+% refused with a message that names the fields needed.
+vertices = [0 0; 1 0; 1 1; 0 1; 0 0]*5;
+test_polytope = struct('vertices',vertices);
+test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope);
+oldSkeleton = struct('polytope',struct('vertices',vertices, ...
+    'vector_direction_of_unit_cut',[1 1; -1 1; -1 -1; 1 -1; 1 1], 'min_cut',2.5));
+flag_errored = false;
+try
+    fcn_VSkel_polytopeShrinkFromEdges(test_polytope, 0.1, CutDistance=0, VertexSkeleton=oldSkeleton);
+catch ME
+    flag_errored = true;
+    assert(contains(ME.message,'Vertices, Faces and vector_direction_of_unit_cut'));
+end
+assert(flag_errored);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

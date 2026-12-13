@@ -99,6 +99,7 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 % DEPENDENCIES:
 %
 %     fcn_VSkel_polytopeFindVertexSkeleton
+%     fcn_VSkel_polytopeLoopsFromFaces
 %
 % EXAMPLES:
 %
@@ -133,9 +134,17 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 % - takes Name=Value options (CutDistance, VertexSkeleton, KeepCollapsed,
 %   % FigNum last), as in the IVSG template; the older positional form
 %   % still works (VertexSkeleton W006, D020)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - reads the skeleton's new form, Vertices, Faces and
+%   % vector_direction_of_unit_cut (VertexSkeleton W010, Q025 A, D016);
+%   % its own output, shrunk_polytopes, keeps the closed-loop vertices
+%   % field, made by chaining the faces with
+%   % fcn_VSkel_polytopeLoopsFromFaces
 
 % TO DO
-% -- none
+% -- a piece with a hole (not made by the skeleton yet, W010) would come
+%    out with a cell array of loops in its vertices field; decide its
+%    output form when holes are built
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -222,13 +231,14 @@ shrunk_polytopes = struct('vertices',{});
 
 % With the flag on, keep the points that collapsed at earlier depths. The
 % skeleton lists each such point once, at the depth after it collapsed,
-% and does not carry it to later depths.
+% and does not carry it to later depths. A point is a piece with one
+% vertex and no edges; it is returned as the closed loop [a; a].
 if flag_keepCollapsed
     for ith_depth = 1:(depth-1)
         for ith_piece = 1:length(vertexSkeleton(ith_depth).polytope)
-            these_vertices = vertexSkeleton(ith_depth).polytope(ith_piece).vertices;
-            if size(these_vertices,1) <= 2
-                shrunk_polytopes(end+1).vertices = these_vertices; %#ok<AGROW>
+            this_piece = vertexSkeleton(ith_depth).polytope(ith_piece);
+            if size(this_piece.Vertices,1) <= 1
+                shrunk_polytopes(end+1).vertices = fcn_INTERNAL_closedLoop(this_piece.Vertices, this_piece.Faces); %#ok<AGROW>
             end
         end
     end
@@ -241,17 +251,19 @@ for ith_piece = 1:length(pieces)
     % Has the cut gone past the point where this piece vanishes?
     flag_vanished = residual_cut > (this_piece.min_cut + tolerance);
 
-    % Is this piece only a point (2 rows) or a segment (3 rows), no area?
-    flag_hasNoArea = size(this_piece.vertices,1) <= 3;
+    % Is this piece only a point (1 vertex) or a segment (2), no area?
+    flag_hasNoArea = size(this_piece.Vertices,1) <= 2;
 
     if (flag_vanished || flag_hasNoArea) && ~flag_keepCollapsed
         continue; % Left out (Q015 A, Q016 A)
     end
 
-    % A vanished piece stops where it collapsed: at its own min_cut
+    % A vanished piece stops where it collapsed: at its own min_cut. The
+    % output keeps the closed-loop form: the first vertex repeated at the
+    % end (a point is 2 rows, a segment 3)
     this_cut = min(residual_cut, this_piece.min_cut);
-    shrunk_polytopes(end+1).vertices = ...
-        this_piece.vertices + this_piece.vector_direction_of_unit_cut*this_cut; %#ok<AGROW>
+    movedVertices = this_piece.Vertices + this_piece.vector_direction_of_unit_cut*this_cut;
+    shrunk_polytopes(end+1).vertices = fcn_INTERNAL_closedLoop(movedVertices, this_piece.Faces); %#ok<AGROW>
 end
 
 end % Ends function
@@ -285,3 +297,17 @@ elseif ~isempty(oldValue)
     mergedValue = oldValue;
 end
 end % Ends fcn_INTERNAL_mergeInput
+
+%% fcn_INTERNAL_closedLoop
+function closedVertices = fcn_INTERNAL_closedLoop(pieceVertices, pieceFaces)
+% Turns one piece of the skeleton (Vertices and Faces) back into the
+% closed-loop form of this function's output: the vertices in order, the
+% first repeated at the end. A piece with more than one loop (a hole;
+% not made by the skeleton yet, W010) gives a cell array of its loops.
+pieceLoops = fcn_VSkel_polytopeLoopsFromFaces(pieceVertices, pieceFaces, FigNum=-1);
+if isscalar(pieceLoops)
+    closedVertices = pieceLoops{1};
+else
+    closedVertices = pieceLoops;
+end
+end % Ends fcn_INTERNAL_closedLoop

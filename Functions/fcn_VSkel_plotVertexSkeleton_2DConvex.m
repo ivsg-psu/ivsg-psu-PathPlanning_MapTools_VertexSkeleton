@@ -35,10 +35,10 @@ function [h_fig] = ...
 %    (OPTIONAL INPUTS, given as Name=Value pairs)
 %
 %     FigNum: a figure number to plot results into. The function only
-%     plots, so a figure number is needed: without one (the default, empty)
-%     or with -1 (fast mode, which skips the input checks), the function
-%     has no figure to plot into and stops with an error, as it did before
-%     the Name=Value form was added.
+%     plots, so a figure number is needed: without one (the default,
+%     empty) it has no figure to plot into and stops with an error. With
+%     -1 (fast mode) it skips the input checks and plots into the current
+%     figure (making one if none is open); fast mode is never an error.
 %
 % OUTPUTS:
 %
@@ -67,6 +67,9 @@ function [h_fig] = ...
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - takes Name=Value options (FigNum last), as in the IVSG template; the
 %   % older positional form still works (VertexSkeleton W006, D020)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - fast mode (FigNum=-1) skips the input checks and plots into the current
+%   % figure; it stopped with an error (VertexSkeleton W013)
 
 % TO DO
 % -- none
@@ -151,25 +154,13 @@ if (0==flag_max_speed)
 end
 
 
-% Does user want to show the plots?
-flag_do_plot = 0; % Default is no plotting
-plotFigNum = []; % The figure to plot into; none yet
-if ~isempty(figNum) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
-    plotFigNum = figNum;
-    flag_do_plot = 1; % Set flag to do plotting
-else
-    if flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
-        fig = figure;
-        fig_for_debug = fig.Number; %#ok<NASGU>
-        flag_do_plot = 1;
-    end
-end
-
-% The function only plots, into the figure given. Without a figure number
-% (or with -1) it has no figure to plot into, so it stops here. (Before
-% 2026_12_13 it stopped too, with a less clear message.)
-if isempty(plotFigNum)
-    error('fcn_VSkel_plotVertexSkeleton_2DConvex only plots, so it needs a figure number: FigNum=figNum.');
+% Does user want to show the plots? The function only plots: into the
+% figure given, or in fast mode (-1) into the current figure. Without a
+% figure number it has no figure to plot into, so it stops here. (Before
+% 2026_12_13 fast mode stopped too; VertexSkeleton W013.)
+flag_do_plot = 1; % This function always plots
+if isempty(figNum)
+    error('fcn_VSkel_plotVertexSkeleton_2DConvex only plots, so it needs a figure number: FigNum=figNum (or FigNum=-1 for the current figure).');
 end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -182,7 +173,13 @@ end
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-h_fig = figure(plotFigNum);
+% The figure to plot into: the one given, or in fast mode the current
+% figure (gcf makes one if none is open; VertexSkeleton W013)
+if 1==flag_max_speed
+    h_fig = gcf;
+else
+    h_fig = figure(figNum);
+end
 grid on
 grid minor
 hold on

@@ -25,8 +25,10 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 %
 %      vertexSkeleton: the skeleton structure, with one entry per cut
 %      distance, as given by fcn_VSkel_polytopeFindVertexSkeleton. Each
-%      vertexSkeleton(depth).polytope(k) needs the fields vertices (closed:
-%      the first row repeated at the end) and vector_direction_of_unit_cut.
+%      vertexSkeleton(depth).polytope(k) needs the fields Vertices (one
+%      row per vertex), Faces (one row per edge, [start end], inside on
+%      the left; zeros(0,2) for a point) and vector_direction_of_unit_cut
+%      (one row per vertex).
 %
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
@@ -73,6 +75,7 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 % DEPENDENCIES:
 %
 %      fcn_DebugTools_checkInputsToFunctions
+%      fcn_VSkel_polytopeLoopsFromFaces
 %
 % EXAMPLES:
 %
@@ -90,11 +93,19 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 % - wrote the code. The timing (10 s, pauses of 0.6 s and 1.5 s, 1 s at
 %   % the end) was approved from three example GIFs (VertexSkeleton W011,
 %   % D014)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - reads the skeleton's new form, Vertices, Faces and
+%   % vector_direction_of_unit_cut, in place of the closed-loop vertices
+%   % field; outlines are drawn by chaining the faces into loops with
+%   % fcn_VSkel_polytopeLoopsFromFaces (VertexSkeleton W010, Q025 A, D016)
 
 % TO-DO:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu
 % - 2D only; 3D shapes are not drawn
+% - a piece with a hole is filled as if the hole were not there (each loop
+%   % is filled on its own); to be fixed when holes are built (W010)
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -171,6 +182,9 @@ if 0==flag_max_speed
         if ~isstruct(vertexSkeleton) || ~isfield(vertexSkeleton,'polytope') || length(vertexSkeleton)~=length(cut_distance)
             error('vertexSkeleton must be a structure with a polytope field and one entry per cut distance.');
         end
+        if ~all(isfield(vertexSkeleton(1).polytope,{'Vertices','Faces','vector_direction_of_unit_cut'}))
+            error('Each vertexSkeleton(depth).polytope(k) must have the fields Vertices, Faces and vector_direction_of_unit_cut, as given by fcn_VSkel_polytopeFindVertexSkeleton.');
+        end
 
         % Check the GifFile option
         if ~(ischar(options.GifFile) || isstring(options.GifFile))
@@ -218,9 +232,9 @@ end
 Ndepths = length(cut_distance);
 maxCut  = cut_distance(end);
 
-% Count the branches and the pieces at each depth. A piece of 2 rows is a
-% point that has finished shrinking: it is not counted, and has no
-% branches. A line segment (3 rows) has 2 branches, one at each end.
+% Count the branches and the pieces at each depth. A piece with no edges
+% is a point that has finished shrinking: it is not counted, and has no
+% branches. A line segment (2 vertices) has 2 branches, one at each end.
 [Nbranches, Npieces] = fcn_INTERNAL_countBranchesAndPieces(vertexSkeleton);
 
 % The pause at each event, that is, at each cut distance after the first
@@ -278,7 +292,7 @@ if flag_save_gif || flag_do_plots
 
     % The axis stays the same in every frame: the original shape, plus a
     % small margin
-    allVertices = vertcat(vertexSkeleton(1).polytope.vertices);
+    allVertices = vertcat(vertexSkeleton(1).polytope.Vertices);
     margin = 0.05*max(max(allVertices,[],1)-min(allVertices,[],1));
     axisLimits = [min(allVertices(:,1))-margin max(allVertices(:,1))+margin min(allVertices(:,2))-margin max(allVertices(:,2))+margin];
 
@@ -294,8 +308,11 @@ if flag_save_gif || flag_do_plots
 
         % The original shape and the earlier ghosts, very light
         for ith_polytope = 1:length(vertexSkeleton(1).polytope)
-            originalVertices = vertexSkeleton(1).polytope(ith_polytope).vertices;
-            plot(axesHandle,originalVertices(:,1),originalVertices(:,2),'-','Color',ghostColor,'LineWidth',1);
+            originalPiece = vertexSkeleton(1).polytope(ith_polytope);
+            originalLoops = fcn_VSkel_polytopeLoopsFromFaces(originalPiece.Vertices, originalPiece.Faces, FigNum=-1);
+            for ith_loop = 1:numel(originalLoops)
+                plot(axesHandle,originalLoops{ith_loop}(:,1),originalLoops{ith_loop}(:,2),'-','Color',ghostColor,'LineWidth',1);
+            end
         end
         for thisGhostCut = ghostCuts(ghostCuts<thisCut-1E-9)'
             fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, thisGhostCut, ghostColor, 'none', 0.75);
@@ -374,16 +391,16 @@ end % Ends main function
 %% fcn_INTERNAL_countBranchesAndPieces
 function [Nbranches, Npieces] = fcn_INTERNAL_countBranchesAndPieces(vertexSkeleton)
 % Counts, at each depth, the pieces still shrinking and their moving
-% vertices (branches). A finished point (2 rows) counts as neither.
+% vertices (branches). A finished point (no edges) counts as neither.
 Ndepths = length(vertexSkeleton);
 Nbranches = zeros(Ndepths,1);
 Npieces   = zeros(Ndepths,1);
 for ith_depth = 1:Ndepths
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nrows = size(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices,1);
-        if Nrows>2
+        thisPiece = vertexSkeleton(ith_depth).polytope(ith_polytope);
+        if ~isempty(thisPiece.Faces)
             Npieces(ith_depth)   = Npieces(ith_depth) + 1;
-            Nbranches(ith_depth) = Nbranches(ith_depth) + Nrows - 1;
+            Nbranches(ith_depth) = Nbranches(ith_depth) + size(thisPiece.Vertices,1);
         end
     end
 end
@@ -391,17 +408,23 @@ end % Ends fcn_INTERNAL_countBranchesAndPieces
 
 %% fcn_INTERNAL_drawShape
 function fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, thisCut, edgeColor, faceColor, lineWidth)
-% Draws every piece of the shape at the cut distance thisCut. Pieces with
+% Draws every piece of the shape at the cut distance thisCut. Loops with
 % area are filled with faceColor (unless it is 'none'); line segments and
 % points are drawn as lines and dots.
 thisDepth = find(cut_distance<=thisCut+1E-9,1,'last');
 for ith_polytope = 1:length(vertexSkeleton(thisDepth).polytope)
     thisPolytope = vertexSkeleton(thisDepth).polytope(ith_polytope);
-    movedVertices = thisPolytope.vertices + thisPolytope.vector_direction_of_unit_cut*(thisCut-cut_distance(thisDepth));
-    if length(movedVertices(:,1))>3 && ~strcmp(faceColor,'none')
-        patch(axesHandle,movedVertices(:,1),movedVertices(:,2),faceColor,'EdgeColor',edgeColor,'LineWidth',lineWidth);
-    else
-        plot(axesHandle,movedVertices(:,1),movedVertices(:,2),'.-','Color',edgeColor,'LineWidth',lineWidth,'MarkerSize',4*lineWidth);
+    movedVertices = thisPolytope.Vertices + thisPolytope.vector_direction_of_unit_cut*(thisCut-cut_distance(thisDepth));
+
+    % Chain the edges into closed loops, to draw each outline in order
+    movedLoops = fcn_VSkel_polytopeLoopsFromFaces(movedVertices, thisPolytope.Faces, FigNum=-1);
+    for ith_loop = 1:numel(movedLoops)
+        thisLoop = movedLoops{ith_loop};
+        if length(thisLoop(:,1))>3 && ~strcmp(faceColor,'none')
+            patch(axesHandle,thisLoop(:,1),thisLoop(:,2),faceColor,'EdgeColor',edgeColor,'LineWidth',lineWidth);
+        else
+            plot(axesHandle,thisLoop(:,1),thisLoop(:,2),'.-','Color',edgeColor,'LineWidth',lineWidth,'MarkerSize',4*lineWidth);
+        end
     end
 end
 end % Ends fcn_INTERNAL_drawShape
@@ -417,10 +440,10 @@ for ith_depth = 1:length(cut_distance)-1
     stepThisDepth = min(thisCut,cut_distance(ith_depth+1)) - cut_distance(ith_depth);
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
         thisPolytope = vertexSkeleton(ith_depth).polytope(ith_polytope);
-        pathEnds = thisPolytope.vertices + thisPolytope.vector_direction_of_unit_cut*stepThisDepth;
-        for ith_vertex = 1:length(thisPolytope.vertices(:,1))
-            plot(axesHandle,[thisPolytope.vertices(ith_vertex,1) pathEnds(ith_vertex,1)], ...
-                [thisPolytope.vertices(ith_vertex,2) pathEnds(ith_vertex,2)],'-','Color',[0.9 0.4 0.1],'LineWidth',1);
+        pathEnds = thisPolytope.Vertices + thisPolytope.vector_direction_of_unit_cut*stepThisDepth;
+        for ith_vertex = 1:length(thisPolytope.Vertices(:,1))
+            plot(axesHandle,[thisPolytope.Vertices(ith_vertex,1) pathEnds(ith_vertex,1)], ...
+                [thisPolytope.Vertices(ith_vertex,2) pathEnds(ith_vertex,2)],'-','Color',[0.9 0.4 0.1],'LineWidth',1);
         end
     end
 end

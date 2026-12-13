@@ -24,6 +24,13 @@
 %   % Name=Value calls draw the same plot, and both stop without a figure
 %   % number) and TEST case 20002 (giving the figure number both ways is
 %   % an error)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - fast mode (FigNum=-1) now plots into the current figure
+%   % (VertexSkeleton W013): TEST case 20001 no longer expects -1 to be an
+%   % error; new FAST cases 80001 (no figure number is an error) and 80002
+%   % (fast mode draws the same plot as normal mode), and BUG case 90001
+%   % (both forms of fast mode run and draw)
 
 % TO-DO:
 %
@@ -139,8 +146,9 @@ fprintf(1,'Figure: 2XXXXXX: TEST cases\n');
 %% TEST case: Old positional and new Name=Value calls give the same results
 % Both calls draw into the same figure (cleared in between), so the figure
 % handles they give back, and everything drawn, must be equal. Without a
-% figure number, or with -1, the function has no figure to plot into, so
-% both forms stop with an error.
+% figure number the function has no figure to plot into, so every form
+% stops with an error. (Fast mode, -1, plots into the current figure: FAST
+% case 80002.)
 figNum = 20001;
 titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
@@ -159,13 +167,11 @@ assert(isequal(h_figOld, h_figNew));
 assert(isequal(plottedOld, plottedNew));
 assert(~isempty(plottedNew));
 
-% Without a figure number, and with -1: every form stops with an error
+% Without a figure number: every form stops with an error
 callsWithoutFigure = {
     @() fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance)
     @() fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, [])
     @() fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, FigNum=[])
-    @() fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, -1)
-    @() fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, FigNum=-1)
     };
 for ith_call = 1:length(callsWithoutFigure)
     flag_errored = false;
@@ -219,7 +225,51 @@ assert(isempty(findobj(figHandle,'Type','quiver')));
 close all;
 fprintf(1,'Figure: 8XXXXXX: FAST mode cases\n');
 
-% None - cannot do fast mode on plotting routines
+% The function only plots, so fast mode (FigNum=-1) skips the input checks
+% and plots into the current figure; with no figure number it stops with
+% an error.
+
+%% Basic example - NO FIGURE
+figNum = 80001;
+fprintf(1,'Figure: %.0f: FAST mode, empty figNum\n',figNum);
+figure(figNum); close(figNum);
+
+[verticies, projection_vectors, cut_distance] = fcn_INTERNAL_demoSkeleton();
+
+% With no figure number there is nothing to plot into: an error, and no
+% figure is opened
+oldFigHandles = get(groot, 'Children');
+flag_errored = false;
+try
+    fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, FigNum=[]);
+catch ME
+    flag_errored = contains(ME.message,'needs a figure number');
+end
+assert(flag_errored);
+assert(isequal(get(groot, 'Children'), oldFigHandles));
+
+%% Basic fast mode - FAST MODE plots into the current figure
+figNum = 80002;
+fprintf(1,'Figure: %.0f: FAST mode, figNum=-1\n',figNum);
+figHandle = figure(figNum); clf(figHandle);
+
+[verticies, projection_vectors, cut_distance] = fcn_INTERNAL_demoSkeleton();
+
+% Normal mode, into this figure, to compare with
+h_figNormal = fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, FigNum=figNum);
+plottedNormal = fcn_INTERNAL_plottedData(h_figNormal);
+
+% Fast mode, into the current figure (made current by its handle, which
+% does not bring it forward)
+clf(figHandle);
+set(groot,'CurrentFigure',figHandle);
+h_figFast = fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, FigNum=-1);
+plottedFast = fcn_INTERNAL_plottedData(h_figFast);
+
+% The same figure, with the same plot
+assert(isequal(h_figFast, figHandle));
+assert(isequal(plottedFast, plottedNormal));
+assert(~isempty(plottedFast));
 
 
 %% BUG cases
@@ -238,13 +288,36 @@ fprintf(1,'Figure: 8XXXXXX: FAST mode cases\n');
 
 % close all;
 
-%% BUG
-% (none yet)
+%% BUG case 90001: fast mode stopped with an error (VertexSkeleton W013)
+% Before 2026_12_13, FigNum=-1 (and the old positional -1) stopped with
+% "needs a figure number". Now fast mode plots into the current figure.
+figNum = 90001;
+titleString = sprintf('BUG case 90001: fast mode stopped with an error (VertexSkeleton W013)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+[verticies, projection_vectors, cut_distance] = fcn_INTERNAL_demoSkeleton();
+
+% Both forms of fast mode run, and draw arrows into the current figure
+set(groot,'CurrentFigure',figHandle);
+h_figOld = fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, -1);
+assert(isequal(h_figOld, figHandle));
+assert(~isempty(findall(figHandle,'Type','quiver')));
+
+clf(figHandle);
+set(groot,'CurrentFigure',figHandle);
+h_figNew = fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance, FigNum=-1);
+assert(isequal(h_figNew, figHandle));
+assert(~isempty(findall(figHandle,'Type','quiver')));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 %% Fail conditions
 if 1==0
 
-    % (none yet)
+    %% Fails because there is no figure number: the function only plots
+    [verticies, projection_vectors, cut_distance] = fcn_INTERNAL_demoSkeleton();
+    fcn_VSkel_plotVertexSkeleton_2DConvex(verticies, projection_vectors, cut_distance);
 
 end
 

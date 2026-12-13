@@ -42,6 +42,16 @@
 %   % cases 20016 (the old positional and new Name=Value calls give the
 %   % same results) and 20017 (giving the figure number both ways is an
 %   % error)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the skeleton's pieces are now Vertices, Faces and
+%   % vector_direction_of_unit_cut (VertexSkeleton W010, Q025 A, D016):
+%   % the field checks of every case read Vertices (the debugging fields
+%   % keep one row more, for the closed loop); the nested-cut plots and
+%   % BUG case 90002's areas chain the faces into loops with
+%   % fcn_VSkel_polytopeLoopsFromFaces; BUG case 90001 also checks that
+%   % the last piece is a point (one vertex, no edge); new TEST case 20018
+%   % checks the output form
 
 % TO-DO:
 %
@@ -102,11 +112,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1); %#ok<*ISCL>
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -132,15 +143,18 @@ if 1==1
         shape_index = find(cut_distance<=cut,1,'last');
 
         % Grab vertices to start from, cut to start from
-        starting_vertices = vertexSkeleton(shape_index).polytope(1).vertices;
+        starting_vertices = vertexSkeleton(shape_index).polytope(1).Vertices;
         new_projection_vectors = vertexSkeleton(shape_index).polytope(1).vector_direction_of_unit_cut;
         starting_cut      = cut_distance(shape_index);
 
         % Calculate projection distance
         projection_distance = cut - starting_cut;
 
-        % Determine final vertices
+        % Determine final vertices, chained by the faces into a closed
+        % loop for plotting
         final_vertices = starting_vertices + new_projection_vectors*projection_distance;
+        final_loops = fcn_VSkel_polytopeLoopsFromFaces(final_vertices, vertexSkeleton(shape_index).polytope(1).Faces, FigNum=-1);
+        final_vertices = vertcat(final_loops{:});
 
         % Plot results
         plot(nestedAxes,final_vertices(:,1),final_vertices(:,2),'.-','Linewidth',2,'Markersize',20);
@@ -187,11 +201,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -221,11 +236,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -255,11 +271,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -291,11 +308,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -325,11 +343,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -359,11 +378,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -393,11 +413,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -429,11 +450,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -473,11 +495,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -506,15 +529,18 @@ if 1==1
         shape_index = find(cut_distance<=cut,1,'last');
 
         % Grab vertices to start from, cut to start from
-        starting_vertices = vertexSkeleton(shape_index).polytope(1).vertices;
+        starting_vertices = vertexSkeleton(shape_index).polytope(1).Vertices;
         new_projection_vectors = vertexSkeleton(shape_index).polytope(1).vector_direction_of_unit_cut;
         starting_cut      = cut_distance(shape_index);
 
         % Calculate projection distance
         projection_distance = cut - starting_cut;
 
-        % Determine final vertices
+        % Determine final vertices, chained by the faces into a closed
+        % loop for plotting
         final_vertices = starting_vertices + new_projection_vectors*projection_distance;
+        final_loops = fcn_VSkel_polytopeLoopsFromFaces(final_vertices, vertexSkeleton(shape_index).polytope(1).Faces, FigNum=-1);
+        final_vertices = vertcat(final_loops{:});
 
         % Find the plotting color
 
@@ -566,11 +592,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -601,15 +628,18 @@ if 1==1
         Npolys = length(vertexSkeleton(shape_index).polytope);
         for ith_polytope = 1:Npolys
             % Grab vertices to start from, cut to start from
-            starting_vertices = vertexSkeleton(shape_index).polytope(ith_polytope).vertices;
+            starting_vertices = vertexSkeleton(shape_index).polytope(ith_polytope).Vertices;
             new_projection_vectors = vertexSkeleton(shape_index).polytope(ith_polytope).vector_direction_of_unit_cut;
             starting_cut      = cut_distance(shape_index);
 
             % Calculate projection distance
             projection_distance = cut - starting_cut;
 
-            % Determine final vertices
+            % Determine final vertices, chained by the faces into a
+            % closed loop for plotting
             final_vertices = starting_vertices + new_projection_vectors*projection_distance;
+            final_loops = fcn_VSkel_polytopeLoopsFromFaces(final_vertices, vertexSkeleton(shape_index).polytope(ith_polytope).Faces, FigNum=-1);
+            final_vertices = vertcat(final_loops{:});
 
             % Find the plotting color
 
@@ -660,11 +690,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -695,11 +726,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -730,11 +762,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -765,11 +798,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -803,11 +837,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -877,6 +912,54 @@ assert(flagErrored);
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
+% The output form: vertices and faces
+
+%% TEST case: Each piece is given as Vertices, Faces and cut vectors
+figNum = 20018;
+titleString = sprintf('TEST case: Each piece is given as Vertices, Faces and cut vectors');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% A shape that splits, then shrinks to points (Q025 A, D016)
+vertices = [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+
+% The old lower-case vertices field is gone, so old code fails loudly
+assert(~isfield(vertexSkeleton(1).polytope,'vertices'));
+
+% The first depth is the shape given: each vertex once, edges in order
+firstPiece = vertexSkeleton(1).polytope(1);
+assert(isequal(firstPiece.Vertices, vertices(1:end-1,:)));
+assert(isequal(firstPiece.Faces, [(1:12)' [2:12 1]']));
+
+for ith_depth = 1:length(cut_distance)
+    for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
+        piece = vertexSkeleton(ith_depth).polytope(ith_polytope);
+
+        % One cut vector per vertex; Faces name rows of Vertices
+        assert(isequal(size(piece.vector_direction_of_unit_cut), size(piece.Vertices)));
+        assert(size(piece.Faces,2)==2);
+        assert(all(piece.Faces(:)>=1 & piece.Faces(:)<=size(piece.Vertices,1)));
+
+        % A point has no edge; anything else has one edge per vertex
+        if size(piece.Vertices,1)==1
+            assert(isempty(piece.Faces));
+        else
+            assert(size(piece.Faces,1)==size(piece.Vertices,1));
+        end
+
+        % The faces chain into closed loops, and back to the same faces
+        pieceLoops = fcn_VSkel_polytopeLoopsFromFaces(piece.Vertices, piece.Faces);
+        [verticesAgain, facesAgain] = fcn_VSkel_polytopeFacesFromLoops(pieceLoops);
+        assert(isequal(verticesAgain, piece.Vertices));
+        assert(isequal(facesAgain, piece.Faces));
+    end
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -913,11 +996,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -945,11 +1029,12 @@ assert(length(vertexSkeleton)==length(cut_distance));
 
 for ith_depth = 1:length(cut_distance)
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).vertices(:,1));
+        Nvertices = length(vertexSkeleton(ith_depth).polytope(ith_polytope).Vertices(:,1));
+        NloopRows = Nvertices + 1; % the debugging fields use the closed loop (first vertex repeated)
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).vector_direction_of_unit_cut(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==Nvertices);
-        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==Nvertices);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).unit_vertex_projection_vectors(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).flag_vertexIsNonConvex(:,1))==NloopRows);
+        assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).intersection_points(:,1))==NloopRows);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).min_cut(:,1))==1);
         assert(length(vertexSkeleton(ith_depth).polytope(ith_polytope).indices_repeated(:,1))==length(vertexSkeleton(ith_depth).polytope(ith_polytope).boundaryEngagedAtMinCut(:,1)));
 
@@ -1043,7 +1128,9 @@ assert(length(vertexSkeleton(1).polytope)==1);
 assert(length(vertexSkeleton(2).polytope)==3);
 assert(length(vertexSkeleton(3).polytope)==3);
 assert(length(vertexSkeleton(4).polytope)==1);
-assert(max(abs(vertexSkeleton(4).polytope(1).vertices(1,:) - [6 2]))<1E-10);
+assert(max(abs(vertexSkeleton(4).polytope(1).Vertices(1,:) - [6 2]))<1E-10);
+assert(isequal(size(vertexSkeleton(4).polytope(1).Vertices),[1 2]));  % a point: one vertex,
+assert(isequal(size(vertexSkeleton(4).polytope(1).Faces),[0 2]));     % and no edge
 
 % Make sure the plot was drawn in this figure (found by its number, not by
 % gcf, which can move in hidden runs)
@@ -1093,9 +1180,12 @@ for ith_shape = 1:length(shapesToTest(:,1))
             areaSkeleton = 0;
             for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
                 thisPolytope = vertexSkeleton(ith_depth).polytope(ith_polytope);
-                if length(thisPolytope.vertices(:,1))>3 % points and line segments have no area
-                    movedVertices = thisPolytope.vertices + thisPolytope.vector_direction_of_unit_cut*cutSinceDepth;
-                    areaSkeleton = areaSkeleton + polyarea(movedVertices(:,1),movedVertices(:,2));
+                if length(thisPolytope.Vertices(:,1))>2 % points and line segments have no area
+                    movedVertices = thisPolytope.Vertices + thisPolytope.vector_direction_of_unit_cut*cutSinceDepth;
+                    movedLoops = fcn_VSkel_polytopeLoopsFromFaces(movedVertices, thisPolytope.Faces, FigNum=-1);
+                    for ith_loop = 1:numel(movedLoops)
+                        areaSkeleton = areaSkeleton + polyarea(movedLoops{ith_loop}(:,1),movedLoops{ith_loop}(:,2));
+                    end
                 end
             end
 

@@ -43,37 +43,65 @@ function [cut_distance, vertexSkeleton] = ...
 %     Therefore, the depth_index for these vertices is 1.
 %
 %     The subfields are indexed by the polytope_index, which counts the
-%     number of active polytopes at this given cut depth:
+%     pieces (separate regions) of the shape at this cut depth:
 %
 %        vertexSkeleton(depth_index).polytope(polytope_index).SUBFIELDS
-% 
-%     where required subfields are as follows:
 %
-%        vertexSkeleton(depth_index).polytope(polytope_index).vertices                       = [1 2; 3 4; 5 6; 1 2]; % for 2D, the 1st and last points are same, so this is of size N+1 if there are N unique vertices 
-%        vertexSkeleton(depth_index).polytope(polytope_index).vector_direction_of_unit_cut   = [1 2; 3 4; 5 6]       % same number of rows as vertices;
+%     Each piece is given as a list of vertices and a list of faces (in
+%     2D a face is an edge), the form MATLAB's patch uses, which carries
+%     over to 3D (Q025 A, D016). Its main fields are:
 %
-%     the following are also generated, but are optional:
-%        vertexSkeleton(depth_index).polytope(polytope_index).unit_vertex_projection_vectors = [1 2; 3 4; 5 6];      % same number of rows as vertices; 
-%        vertexSkeleton(depth_index).polytope(polytope_index).flag_vertexIsNonConvex         = [0; 0; 0; 0];         % same number of rows as vertices;
-%        vertexSkeleton(depth_index).polytope(polytope_index).boundaries{boundary_index}     = [1 2];                % boundaries are defined, row-wise, as sequences of vertex IDs (rows in vertices list). Here, vertex 1 is connected to 2 as boundary 1. In 3D, the number of rows can be large but must start/end on same last point .
-%        vertexSkeleton(depth_index).polytope(polytope_index).unit_normal_vector{edge_index} = [1 2];                % normal vector to the boundary, so will be a [1xD] where D is the dimension;
+%        Vertices: a V-by-2 matrix, one row per vertex (the first vertex
+%        is NOT repeated at the end). Two vertices may sit at the same
+%        place; they stay separate rows.
 %
-% TO DO: UPDATE:
-% vertexSkeleton(depth_index).polytope(polytope_index).unit_vertex_projection_vectors = unit_vertex_projection_vectors;
-% vertexSkeleton(depth_index).polytope(polytope_index).flag_vertexIsNonConvex         = flag_vertexIsNonConvex;
-% vertexSkeleton(depth_index).polytope(polytope_index).boundaries{boundary_index}     = [];  % which vertices form each boundary
-% vertexSkeleton(depth_index).polytope(polytope_index).boundaryEngagedAtMinCut        = boundaryEngagedAtMinCut;   % For each boundary, the unit normal vectors
-% vertexSkeleton(depth_index).polytope(polytope_index).indices_repeated               = indices_repeated;   % For each boundary, the unit normal vectors
-% vertexSkeleton(depth_index).polytope(polytope_index).intersection_points            = intersection_points;   % For each boundary, the unit normal vectors
+%        Faces: an E-by-2 matrix of vertex numbers (rows of Vertices),
+%        one row per edge, [start end], with the inside of the piece on
+%        the left of the edge. A hole would just be more edges. A piece
+%        that has shrunk to a point has one vertex and Faces =
+%        zeros(0,2); a line segment from a to b has Vertices [a; b] and
+%        Faces [1 2; 2 1].
+%
+%        vector_direction_of_unit_cut: a V-by-2 matrix, one row per row
+%        of Vertices: how far, and in which direction, each vertex moves
+%        for a cut of 1. So, at a cut c between cut_distance(depth_index)
+%        and the next cut distance, the vertices are at
+%           Vertices + vector_direction_of_unit_cut*(c - cut_distance(depth_index))
+%        joined by the same Faces.
+%
+%     For example, the 10 x 5 rectangle with a hole from 4 to 6 in x and
+%     1 to 4 in y would be stored as
+%        P = vertexSkeleton(1).polytope(1);
+%        P.Vertices                      % [0 0; 10 0; 10 5; 0 5; 4 1; 4 4; 6 4; 6 1]
+%        P.Faces                         % [1 2; 2 3; 3 4; 4 1; 5 6; 6 7; 7 8; 8 5]
+%        P.vector_direction_of_unit_cut  % [1 1; -1 1; -1 -1; 1 -1; -1 -1; -1 1; 1 1; 1 -1]
+%     (Holes are not handled by the skeleton yet: VertexSkeleton W010.)
+%     To get the closed loops of a piece, in order, use
+%        loops = fcn_VSkel_polytopeLoopsFromFaces(P.Vertices, P.Faces);
+%
+%     The following fields are also kept, for debugging only. They refer
+%     to the closed-loop form used inside this function (one closed loop
+%     per piece, its first vertex repeated at the end), so they have one
+%     row more than Vertices:
+%        unit_vertex_projection_vectors: the unit direction each vertex moves
+%        flag_vertexIsNonConvex: 1 where the vertex is not convex
+%        boundaries{1}: the vertex numbers of the loop, in order
+%        boundaryEngagedAtMinCut, indices_repeated, intersection_points:
+%           where vertices land at the end of this stage
+%        min_cut: how much further this piece can be cut before it changes
 %
 %
 % DEPENDENCIES:
 %
 %     fcn_DebugTools_checkInputsToFunctions
-%     INTERNAL_fcn_findUnitDirectionVectors
-%     fcn_VSkel_polytopeFindVertexAngles
+%     fcn_VSkel_polytopeFindUnitDirectionVectors
+%     fcn_VSkel_polytopeFindMaxEdgeCut
+%     fcn_VSkel_polytopeFindEnclosedSpheres
+%     fcn_VSkel_polytopeFindMinimumEnclosedSphere
+%     fcn_VSkel_polytopeMergeIntersectingVertices
+%     fcn_VSkel_polytopeFacesFromLoops
 %     fcn_VSkel_plotVertexSkeleton
-%     
+%
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_polytopeFindVertexSkeleton
@@ -101,6 +129,12 @@ function [cut_distance, vertexSkeleton] = ...
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - takes Name=Value options (FigNum last), as in the IVSG template; the
 %   % older positional form still works (VertexSkeleton W006, D020)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - each piece of vertexSkeleton is now given as Vertices, Faces and
+%   % vector_direction_of_unit_cut (one row per vertex); the old
+%   % lower-case vertices field (a closed loop) is gone, so code that
+%   % still reads it fails at once (VertexSkeleton W010, Q025 A, D016).
+%   % The calculation inside still works on closed loops
 
 
 % TO DO
@@ -220,7 +254,8 @@ flag_stop_loop = 0;  % Set stop flag to 0 (e.g. "keep going!")
 total_cut = 0;  % The total cut distance is set to zero
 vertexSkeleton = struct;
 vertexSkeleton(1).polytope(1) = struct;
-vertexSkeleton(1).polytope(1).vertices = []; 
+vertexSkeleton(1).polytope(1).Vertices = zeros(0,2);
+vertexSkeleton(1).polytope(1).Faces = zeros(0,2);
 
 
 % Loop until the stop flag is set, e.g. loop "inward" to calculate the
@@ -233,10 +268,12 @@ while 0 == flag_stop_loop
     flagsPolytopeIsDone = zeros(Npolytopes,1);
     maxCutDistancesEachPolytope = inf(Npolytopes,1);
 
-    % Save the current iteration's vertices and cut_distance
-    for polytope_index = 1:Npolytopes
-        vertexSkeleton(depth_index).polytope(polytope_index).vertices{polytope_index} = working_polytopes{polytope_index};
-    end
+    % The cut vectors of each closed loop (one row per row of the loop),
+    % kept here for moving the loops at the end of this stage; the output
+    % keeps only one row per vertex
+    loopCutVectors = cell(Npolytopes,1);
+
+    % Save the current iteration's cut_distance
     cut_distance(depth_index,1) = total_cut; %#ok<AGROW>
 
 
@@ -252,10 +289,16 @@ while 0 == flag_stop_loop
         % error('replace the function below');
         [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,debug_fig_num);
 
-        % Save the results into the projection vectors for this cut
-        vertexSkeleton(depth_index).polytope(polytope_index).vertices = vertices;
-        vertexSkeleton(depth_index).polytope(polytope_index).vector_direction_of_unit_cut   = vector_direction_of_unit_cut;
-        
+        % Save this piece as vertices and faces (Q025 A): each vertex
+        % once, without the repeated last row of the closed loop, and its
+        % cut vector, one row per vertex
+        [pieceVertices, pieceFaces] = fcn_VSkel_polytopeFacesFromLoops(vertices, FigNum=-1);
+        loopCutVectors{polytope_index} = vector_direction_of_unit_cut;
+        vertexSkeleton(depth_index).polytope(polytope_index).Vertices = pieceVertices;
+        vertexSkeleton(depth_index).polytope(polytope_index).Faces    = pieceFaces;
+        vertexSkeleton(depth_index).polytope(polytope_index).vector_direction_of_unit_cut = ...
+            vector_direction_of_unit_cut(1:size(pieceVertices,1),:);
+
 
         % Check how many vertices we have. If only 2, then this polytope is
         % done shrinking
@@ -329,8 +372,9 @@ while 0 == flag_stop_loop
             % polytopes that have their vertices move, but none of the vertices
             % collapse. "-1" means the vertices collapse.
             if flagsPolytopeIsDone(polytope_index)<1
-                vertices                     = vertexSkeleton(depth_index).polytope(polytope_index).vertices;
-                vector_direction_of_unit_cut = vertexSkeleton(depth_index).polytope(polytope_index).vector_direction_of_unit_cut;
+                % The closed loop of this piece, and its cut vectors
+                vertices                     = working_polytopes{polytope_index};
+                vector_direction_of_unit_cut = loopCutVectors{polytope_index};
                 flag_vertexIsNonConvex       = vertexSkeleton(depth_index).polytope(polytope_index).flag_vertexIsNonConvex;
                 boundaryEngagedAtMinCut      = vertexSkeleton(depth_index).polytope(polytope_index).boundaryEngagedAtMinCut;
                 indices_repeated             = vertexSkeleton(depth_index).polytope(polytope_index).indices_repeated ;

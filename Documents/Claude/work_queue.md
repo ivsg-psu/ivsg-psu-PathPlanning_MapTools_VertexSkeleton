@@ -116,14 +116,14 @@ Next IDs: Q036 · S001 · W014 · D021 · T002 · B021 · L002 · R001
   Symptom: for a clockwise square, `vertices` is turned but `xv`/`yv` keep the clockwise order. Fix: those fields use the turned vertices. Guard: BUG case 90002 in its test script. Status: **closed 2026-12-13 12:12**.
 
 - B020 `fcn_VSkel_polytopeCentroidAndArea` gives a wrong centroid for a clockwise shape   (found 2026-12-13 by the W006 agent)
-  Symptom: when the signed area is below 0 it returns the mean of the corners, which is right only for symmetric shapes (the TEST case's square passes by luck); with a figure number it errors on unset `Cx`, `Cy`. Expected: the same centroid in either direction. Repro: a clockwise non-symmetric shape, e.g. `flipud([0 0; 4 0; 0 2; 0 0])` (centroid (4/3, 2/3)). Status: open, inside the cleanup (D020).
+  Symptom: when the signed area is below 0 it returns the mean of the corners, which is right only for symmetric shapes (the TEST case's square passes by luck); with a figure number it errors on unset `Cx`, `Cy`. Expected: the same centroid in either direction. Repro: a clockwise four-sided shape, `flipud([0 0; 4 0; 4 2; 0 6; 0 0])`: area 16, centroid (5/3, 13/6); the old code gave (2, 2). (Corrected 12:48: the triangle first given here cannot show the fault, since a triangle's centroid is the mean of its corners.) Fix: the centroid divides by the signed area, so direction no longer matters; the plot draws the Centroid output. Guard: BUG cases 90001, 90002 in its test script. Status: **closed 2026-12-13 12:48** (job C of W010 part 1).
 
 ## Parked / Someday
 - 
 
 ## Rules learned (to place into the kit)
 *`L### (<who>, YYYY-MM-DD HH:MM) "<their words>" → proposed layer: global / skill / project`*
-- L001 (Sean, 2026-12-13 11:34) "For the runs, please keep an eye out on the weekly usage. I think we'll be okay, but if the usage gets beyond 95%, please hold. This is the main repo doing work, but there's one other agent that's also active, but should be lightly so. They also have same instruction about holding at 95% for week quota" → proposed layer: global (check the weekly limit with the usage tool before and during large or parallel runs; hold at 95%)
+- L001 (Sean, 2026-12-13 11:34) "For the runs, please keep an eye out on the weekly usage. I think we'll be okay, but if the usage gets beyond 95%, please hold. This is the main repo doing work, but there's one other agent that's also active, but should be lightly so. They also have same instruction about holding at 95% for week quota" → proposed layer: global (check the weekly limit with the usage tool before and during large or parallel runs; hold at 95%). Changed by Sean 2026-12-13 12:39 for today: "Since this is the only item for Sean today, go ahead and put the hold limit at 99 percent instead of 95 percent, for the usage."
 
 ## Done (last two weeks)
 - [x] W006 All 18 `fcn_VSkel_*` functions take Name=Value options (`FigNum` last) and still accept the old positional calls; each test script checks both forms give the same results and that an input given both ways is an error; fast-mode cost at most 1.83x on the smallest function (microseconds), about equal elsewhere. Full suite 398 sections pass / 0 fail / 0 warnings, demo runs (branch `claude/2026-12-13-VertexSkeleton-W006-nameValue`, 2026-12-13 12:38; D020)

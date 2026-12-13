@@ -34,6 +34,14 @@
 %   % positional and new Name=Value calls draw the same plot, with and
 %   % without the optional inputs) and TEST case 20006 (an input given both
 %   % ways is an error). TEST case 20001 keeps the old form.
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - fast mode (FigNum=-1) now plots into the current figure, and an axes
+%   % handle gives back its figure (VertexSkeleton W013): new FAST cases
+%   % 80001 (no figure number opens a new figure) and 80002 (fast mode
+%   % draws the same plot as normal mode), BUG cases 90001 (both forms of
+%   % fast mode run and draw) and 90002 (an axes handle gives back the
+%   % figure, and only those axes are drawn into)
 
 % TO-DO:
 %
@@ -472,7 +480,53 @@ assert(isempty(findobj(figHandle,'Type','line')));
 close all;
 fprintf(1,'Figure: 8XXXXXX: FAST mode cases\n');
 
-% None - cannot do fast mode on plotting routines
+% The function only plots, so fast mode (FigNum=-1) skips the input checks
+% and plots into the current figure; with no figure number it plots into a
+% new figure.
+
+%% Basic example - NO FIGURE
+figNum = 80001;
+fprintf(1,'Figure: %.0f: FAST mode, empty figNum\n',figNum);
+figure(figNum); close(figNum);
+
+clear polytopes;
+polytopes(1).vertices = [0 0; 4 2; 2 4; -1 3; -2 1; 0 0];
+
+% With no figure number, the plot goes into a new figure
+oldFigHandles = get(groot, 'Children');
+fig = fcn_VSkel_plotPolytopes(polytopes, LineSpec='r-', LineWidth=2, FigNum=[]);
+assert(~any(oldFigHandles==fig));
+assert(~isempty(findobj(fig,'Type','line')));
+close(fig);
+
+%% Basic fast mode - FAST MODE plots into the current figure
+figNum = 80002;
+fprintf(1,'Figure: %.0f: FAST mode, figNum=-1\n',figNum);
+figHandle = figure(figNum); clf(figHandle);
+
+clear polytopes;
+polytopes(1).vertices = [0 0; 4 2; 2 4; -1 3; -2 1; 0 0];
+polytopes(1).cost = 0.4;
+polytopes(2).vertices = [5 0; 7 0; 7 2; 5 2; 5 0];
+polytopes(2).cost = 0.8;
+
+% Normal mode, into this figure, to compare with
+figNormal = fcn_VSkel_plotPolytopes(polytopes, LineSpec='-', LineWidth=3, Color=[0.5 0 0], ...
+    AxisLimits=[-3 8 -1 5], AxisStyle='equal', FillInfo=[1 0 0 1 0.5], FigNum=figNum);
+plottedNormal = fcn_INTERNAL_plottedData(figNormal);
+
+% Fast mode, into the current figure (made current by its handle, which
+% does not bring it forward). No figure(-1) is called.
+clf(figHandle);
+set(groot,'CurrentFigure',figHandle);
+figFast = fcn_VSkel_plotPolytopes(polytopes, LineSpec='-', LineWidth=3, Color=[0.5 0 0], ...
+    AxisLimits=[-3 8 -1 5], AxisStyle='equal', FillInfo=[1 0 0 1 0.5], FigNum=-1);
+plottedFast = fcn_INTERNAL_plottedData(figFast);
+
+% The same figure, with the same plot
+assert(isequal(figFast, figHandle));
+assert(isequaln(plottedFast, plottedNormal));
+assert(numel(plottedFast)==4); % two fills, the outline, and the axes
 
 
 %% BUG cases
@@ -491,8 +545,62 @@ fprintf(1,'Figure: 8XXXXXX: FAST mode cases\n');
 
 % close all;
 
-%% BUG
-% (none yet)
+%% BUG case 90001: fast mode called figure(-1) and stopped (VertexSkeleton W013)
+% Before 2026_12_13, FigNum=-1 (and the old positional -1) reached
+% figure(-1), which is an error. Now fast mode plots into the current
+% figure.
+figNum = 90001;
+titleString = sprintf('BUG case 90001: fast mode called figure(-1) and stopped (VertexSkeleton W013)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+clear polytopes;
+polytopes(1).vertices = [0 0; 1 0; 1 1; 0 1; 0 0];
+
+% Both forms of fast mode run, and draw the square into the current figure
+set(groot,'CurrentFigure',figHandle);
+figOld = fcn_VSkel_plotPolytopes(polytopes, -1, 'b-', 2);
+assert(isequal(figOld, figHandle));
+assert(~isempty(findall(figHandle,'Type','line')));
+
+clf(figHandle);
+set(groot,'CurrentFigure',figHandle);
+figNew = fcn_VSkel_plotPolytopes(polytopes, LineSpec='b-', LineWidth=2, FigNum=-1);
+assert(isequal(figNew, figHandle));
+assert(~isempty(findall(figHandle,'Type','line')));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+%% BUG case 90002: an axes handle gave back no figure handle (VertexSkeleton W013)
+% Given an axes handle in place of a figure number, the function plotted
+% into those axes but its output, fig, was never set, so asking for it was
+% an error. Now it gives back the figure that holds the axes, and plots
+% only into the axes given.
+figNum = 90002;
+titleString = sprintf('BUG case 90002: an axes handle gave back no figure handle (VertexSkeleton W013)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% Two side-by-side axes; plot into the first one only
+axesLeft  = subplot(1,2,1,'Parent',figHandle);
+axesRight = subplot(1,2,2,'Parent',figHandle);
+
+clear polytopes;
+polytopes(1).vertices = [0 0; 1 0; 1 1; 0 1; 0 0];
+
+% Old positional form, then the Name=Value form
+figOld = fcn_VSkel_plotPolytopes(polytopes, axesLeft, 'b-', 2);
+figNew = fcn_VSkel_plotPolytopes(polytopes, LineSpec='r--', LineWidth=1, FigNum=axesLeft);
+
+% Both give back the figure that holds the axes
+assert(isequal(figOld, figHandle));
+assert(isequal(figNew, figHandle));
+
+% Both outlines are in the left axes; nothing is in the right axes
+assert(numel(findobj(axesLeft,'Type','line'))==2);
+assert(isempty(findobj(axesRight,'Type','line')));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 %% Fail conditions
 if 1==0

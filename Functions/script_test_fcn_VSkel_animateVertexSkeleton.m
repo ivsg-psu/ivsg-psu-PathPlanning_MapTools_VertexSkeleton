@@ -7,6 +7,12 @@
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write of the code (VertexSkeleton W011, D014)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the skeleton is now given as Vertices, Faces and cut vectors
+%   % (VertexSkeleton W010, Q025 A, D016): new TEST case 20006 (the old
+%   % closed-loop form is an error that says so) and a fail condition for
+%   % it
 
 % TO-DO:
 %
@@ -249,6 +255,29 @@ assert(abs(sum(frameDelays)-10)<1E-10);
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
+%% TEST case: A skeleton in the old closed-loop form is an error
+figNum = 20006;
+titleString = sprintf('TEST case: A skeleton in the old closed-loop form is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The old form had a lower-case vertices field holding a closed loop; the
+% skeleton now gives Vertices, Faces and vector_direction_of_unit_cut
+oldSkeleton = struct('polytope',struct('vertices',[0 0; 1 0; 1 1; 0 0], ...
+    'vector_direction_of_unit_cut',[1 2.4; -2.4 -1; 1 -1; 1 2.4]));
+flag_errored = false;
+try
+    fcn_VSkel_animateVertexSkeleton(0, oldSkeleton);
+catch ME
+    flag_errored = true;
+    assert(contains(ME.message,'Vertices, Faces and vector_direction_of_unit_cut'));
+end
+assert(flag_errored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -361,6 +390,11 @@ fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',Y(1),Y(2))
 
 %% Fail conditions
 if 1==0
+
+    %% Fails because the skeleton is in the old form (a lower-case vertices field, closed loops)
+    oldSkeleton(1).polytope(1).vertices = [0 0; 1 0; 1 1; 0 0];
+    oldSkeleton(1).polytope(1).vector_direction_of_unit_cut = [1 2.4; -2.4 -1; 1 -1; 1 2.4];
+    fcn_VSkel_animateVertexSkeleton(0, oldSkeleton);
 
     %% Fails because vertexSkeleton has a different number of entries than cut_distance
     [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 1 0; 1 1; 0 0], -1);
