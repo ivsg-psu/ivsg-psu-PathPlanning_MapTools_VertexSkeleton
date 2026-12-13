@@ -1,13 +1,21 @@
 function [sphereEdgeRadii, definingBoundaries] = ...
-    fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, varargin)
-
+    fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, fig_num, options)
 %% fcn_VSkel_polytopeFindEnclosedSpheres
 % finds the enclosed sphere radii for each vertex point, to each other edge
 %
 % FORMAT:
 %
-% [sphereRadii, definingBoundaries] = ...
-%     fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, flag_vertexIsNonConvex, (fig_num))
+% [sphereEdgeRadii, definingBoundaries] = ...
+%     fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, ...
+%     unit_vertex_projection_vectors, vector_direction_of_unit_cut, ...
+%     flag_vertexIsNonConvex, max_edge_cuts, (FigNum=figNum))
+%
+% The older positional form (..., max_edge_cuts, fig_num) still works, for
+% existing callers; it will be removed once no caller uses it. Giving the
+% figure number both ways at once is an error.
+%
+% Old name -> new name of the optional inputs:
+%     fig_num -> FigNum
 %
 % INPUTS:
 %
@@ -42,13 +50,12 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %     e.g. the projection from each side of the edges meet. If there is not
 %     any intersection, the distance is infinite.
 %
-%     (OPTIONAL INPUTS)
+%     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%     fig_num: a figure number to plot results. If set to -1, skips any
+%     FigNum: a figure number to plot results. If set to -1, skips any
 %     input checking or debugging, no figures will be generated, and sets
-%     up code to maximize speed. As well, if given, this forces the
-%     variable types to be displayed as output and as well makes the input
-%     check process verbose.
+%     up code to maximize speed. Default is [] (no plot). (Old positional
+%     name: fig_num.)
 %
 % OUTPUTS:
 %
@@ -65,6 +72,13 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %     e.g. vertex 2's 3rd sphereRadii edge interaction ID will be in cell
 %     array 2, in the 3rd row.
 %
+%     If vertices is a cell array of polytopes, each output has one cell per
+%     polytope, holding the cell array described above. Each vertex is then
+%     tested against the edges of all polytopes (for example, a corner of a
+%     hole against the wall around it), so M is the total number of edges
+%     minus 2. Edge numbers continue from one polytope to the next: with 4
+%     edges in the first polytope, edge 1 of the second is edge 5.
+%
 % DEPENDENCIES:
 %
 %     fcn_DebugTools_checkInputsToFunctions
@@ -75,6 +89,7 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 % This function was written on 2025_05_02 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
+% IVSG template: function v1.0 (2026-11-29)
 
 % Revision History:
 % 2022_02_13 - S. Brennan
@@ -86,6 +101,22 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 % 2025_05_02 by Sean Brennan
 % -- pulled code out of polytopeFindVertexSkeleton to allow stand-alone
 % testings
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- the two calls to fcn_VSkel_plotPolytopeDetails use its five-input
+%    % form, with the ghostline and non-convex flags in plot_formatting
+%    % (VertexSkeleton B002, D009)
+% -- the call to fcn_VSkel_findEdgePermutations passes debug_fig_num;
+%    % fig_num exists only when plotting (VertexSkeleton B004)
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- several polytopes (cell array input) work: each vertex is tested
+%    % against the edges of all polytopes, and the vectors of the second
+%    % and later polytopes are no longer read one row off (VertexSkeleton
+%    % B014)
+% -- the table comparing the two methods is printed only when debugging;
+%    % it printed on every call, fast mode included (VertexSkeleton W009)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (FigNum last), as in the IVSG template; the
+%   % older positional form still works (VertexSkeleton W006, D020)
 
 
 
@@ -96,13 +127,39 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 % will be the same as vertex 4 which is edges 34 hitting edge 1. They all
 % contain edges 134.
 
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call. The real input checks are in the gated section
+% below, which can be skipped with FigNum=-1 or with the
+% MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+arguments
+    vertices
+    unit_normal_vectors
+    unit_vertex_projection_vectors
+    vector_direction_of_unit_cut
+    flag_vertexIsNonConvex
+    max_edge_cuts
+    fig_num = []           % old positional form, kept for existing callers
+    options.FigNum = []    % new Name=Value form: figure to plot into; [] for no plot, -1 for fast mode
+end
+
+% Merge the two forms of the figure number: giving it both ways is an
+% error; otherwise use the one that was given ([] if neither)
+if ~isempty(fig_num) && ~isempty(options.FigNum)
+    error('The figure number was given both as a positional input (fig_num) and as FigNum=...; give it only one way.');
+end
+if isempty(options.FigNum)
+    figNum = fig_num;
+else
+    figNum = options.FigNum;
+end
+
 %% Debugging and Input checks
 
-% Check if flag_max_speed set. This occurs if the fig_num variable input
-% argument (varargin) is given a number of -1, which is not a valid figure
-% number.
+% Check if flag_max_speed set. This occurs if the figure number is given
+% a value of -1, which is not a valid figure number.
 flag_max_speed = 0;
-if (nargin==7 && isequal(varargin{end},-1))
+if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -123,9 +180,9 @@ end
 if flag_do_debug
     st = dbstack; %#ok<*UNRCH>
     fprintf(1,'STARTING function: %s, in file: %s\n',st(1).name,st(1).file);
-    debug_fig_num = 999978; %#ok<NASGU>
+    debug_fig_num = 999978;
 else
-    debug_fig_num = []; %#ok<NASGU>
+    debug_fig_num = [];
 end
 
 %% check input arguments?
@@ -142,8 +199,8 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 if 0==flag_max_speed
     if flag_check_inputs
-        % Are there the right number of inputs?
-        narginchk(6,7);
+        % The number of inputs and the option names are checked by the
+        % arguments block above
 
         if ~iscell(vertices)
             % Check the vertices input
@@ -177,16 +234,12 @@ end
 
 % Does user want to show the plots?
 flag_do_plot = 0; % Default is no plotting
-if  7 == nargin && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
-    temp = varargin{end}; % Last argument is always figure number
-    if ~isempty(temp) % Make sure the user is not giving empty input
-        fig_num = temp;
-        flag_do_plot = 1; % Set flag to do plotting
-    end
+if ~isempty(figNum) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
+    flag_do_plot = 1; % Set flag to do plotting
 else
     if flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
         fig = figure;
-        fig_for_debug = fig.Number; %#ok<NASGU>
+        figNum = fig.Number;
         flag_do_plot = 1;
     end
 end
@@ -218,7 +271,7 @@ else
     unit_normal_vectors = {unit_normal_vectors};
     unit_vertex_projection_vectors = {unit_vertex_projection_vectors};
     vector_direction_of_unit_cut = {vector_direction_of_unit_cut};
-    flag_vertexIsNonConvex = {flag_vertexIsNonConvex}; 
+    flag_vertexIsNonConvex = {flag_vertexIsNonConvex}; %#ok<NASGU> % not yet used below
     max_edge_cuts = {max_edge_cuts};
     flag_useCells = 0;
 end
@@ -261,7 +314,12 @@ for ith_polytope = 1:Npolytopes
     all_vertex_polyIDs = [all_vertex_polyIDs; ones(NuniqueVerticesThisPolytope,1)*ith_polytope]; %#ok<AGROW>
     thisPolyVertexNumbering = (1:NuniqueVerticesThisPolytope)';
     all_vertex_vertexIDs = [all_vertex_vertexIDs; thisPolyVertexNumbering]; %#ok<AGROW>
-    all_vector_direction_of_unit_cut = [all_vector_direction_of_unit_cut; vector_direction_of_unit_cut{ith_polytope}]; %#ok<AGROW>
+
+    % The rows kept from each polytope's vectors are its unique vertices and
+    % edges, so that row numbers match the vertex and edge numbering below,
+    % which continues from one polytope to the next (VertexSkeleton B014)
+    rowsToKeep = 1:NuniqueVerticesThisPolytope;
+    all_vector_direction_of_unit_cut = [all_vector_direction_of_unit_cut; vector_direction_of_unit_cut{ith_polytope}(rowsToKeep,:)]; %#ok<AGROW>
 
     %%%%%
     % Fill in edge definitions and edge normals
@@ -274,8 +332,8 @@ for ith_polytope = 1:Npolytopes
             cell_array_edges_in_vertices{ith_vertex + previous_vertex_offset,1} = [previousEdge(ith_vertex,1) nextEdge(ith_vertex,1)]+previous_vertex_offset;
             cell_array_vertices_in_edges{ith_vertex + previous_vertex_offset,1} = [thisVertex(ith_vertex,1) nextVertex(ith_vertex,1)]+previous_vertex_offset;
         end
-        all_edge_normals = [all_edge_normals; unit_normal_vectors{ith_polytope}]; %#ok<AGROW>
-        all_max_edge_cuts = [all_max_edge_cuts; max_edge_cuts{ith_polytope}];
+        all_edge_normals = [all_edge_normals; unit_normal_vectors{ith_polytope}(rowsToKeep,:)]; %#ok<AGROW>
+        all_max_edge_cuts = [all_max_edge_cuts; max_edge_cuts{ith_polytope}(rowsToKeep,:)]; %#ok<AGROW>
     else
         error('3D case not yet coded for filling in edges');
     end
@@ -284,7 +342,7 @@ for ith_polytope = 1:Npolytopes
 end % Ends loop through polytopes
 %%%%%%%%%%%%%%%%%%%%%
 
-[edge_permutations, edge_not_in_vertex] = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, length(cell_array_vertices_in_edges), (fig_num));
+[edge_permutations, edge_not_in_vertex] = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, length(cell_array_vertices_in_edges), (debug_fig_num));
 
 % For each of the permutations, solve for distances and centers
 edge_solutions = zeros(length(edge_permutations(:,1)),3);
@@ -341,8 +399,22 @@ sphereEdgeRadii_allPolytopes    = cell(Npolytopes, 1);
 sphereEdgeCenters_allPolytopes  = cell(Npolytopes, 1);
 definingBoundaries_allPolytopes = cell(Npolytopes, 1);
 
+% List every edge of every polytope: a vertex can be stopped by an edge of
+% another polytope, for example the wall around a hole
+verticesOfEachEdge = vertcat(cell_array_vertices_in_edges{:});
+all_edges.startPoints         = all_vertex_positions(verticesOfEachEdge(:,1),:);
+all_edges.endPoints           = all_vertex_positions(verticesOfEachEdge(:,2),:);
+all_edges.normals             = all_edge_normals;
+all_edges.cutDirectionsStart  = all_vector_direction_of_unit_cut(verticesOfEachEdge(:,1),:);
+all_edges.cutDirectionsEnd    = all_vector_direction_of_unit_cut(verticesOfEachEdge(:,2),:);
+all_edges.maxCuts             = all_max_edge_cuts;
+NedgesTotal = length(all_edge_normals(:,1));
 
 for ith_polytope = 1:Npolytopes
+
+    % The first vertex and edge of this polytope have this number, minus 1,
+    % in the lists of all vertices and edges
+    this_vertex_offset = find(all_vertex_polyIDs==ith_polytope,1) - 1;
 
     thisPolytopeVertices = vertices{ith_polytope};
     NumUniqueVerticies = length(thisPolytopeVertices(:,1))-1;
@@ -359,9 +431,22 @@ for ith_polytope = 1:Npolytopes
         % of this vertex.
         for ith_vertex = 1:NumUniqueVerticies
 
+            % The edges to test start with the edge ahead of this vertex's
+            % edge (which is the one to the right of the vertex), and move
+            % up until the one before this vertex, to the left. This omits
+            % the 2 edges that meet at the vertex. For example, if there
+            % are 4 edges, edge 5 is really edge 1, edge 6 is really edge
+            % 2, etc. The mod function winds the numbering back.
+            edgesToTest = (ith_vertex:(ith_vertex+NumUniqueVerticies-3))';
+            edgesToTest = mod(edgesToTest,NumUniqueVerticies)+1 + this_vertex_offset;
+
+            % Then all edges of the other polytopes, if there are any
+            edgesOtherPolytopes = find(all_vertex_polyIDs(1:NedgesTotal)~=ith_polytope);
+            edgesToTest = [edgesToTest; edgesOtherPolytopes]; %#ok<AGROW>
+
             % Find which edges are intersecting with the current vertex
             [radiiFromVertexToEdge, sphereEdgeCenterArray, edgesConstrainingRadii] = ...
-                fcn_INTERNAL_checkVertexProjectionsOntoEdges(thisPolytopeVertices, ith_vertex, unit_normal_vectors{ith_polytope}, unit_vertex_projection_vectors{ith_polytope}, vector_direction_of_unit_cut{ith_polytope}, max_edge_cuts{ith_polytope});
+                fcn_INTERNAL_checkVertexProjectionsOntoEdges(thisPolytopeVertices, ith_vertex, unit_normal_vectors{ith_polytope}, unit_vertex_projection_vectors{ith_polytope}, edgesToTest, all_edges);
 
             % sort results so we can compare them next
             [sorted_edgesConstrainingRadii, index_sorted_order] = sort(edgesConstrainingRadii);
@@ -371,7 +456,7 @@ for ith_polytope = 1:Npolytopes
             %%%%
             % Compare to linear matrix solution
             % Find edges for this vertex
-            edgesThisVertex = cell_array_edges_in_vertices{ith_vertex}; % Which edges are in this vertex?
+            edgesThisVertex = cell_array_edges_in_vertices{ith_vertex + this_vertex_offset}; % Which edges are in this vertex?
 
             % Find matching permutation
             flag_hasFirstIndex = edge_permutations==edgesThisVertex(1,1);
@@ -390,13 +475,18 @@ for ith_polytope = 1:Npolytopes
 
             this_solution = edge_solutions(permutation_indices,:);
 
-            fprintf(1,'\n\nVERTEX: %.0d\n',ith_vertex);
-            fprintf(1,'Permutation method versus projection method:')            
-            table_data = [constrainingEdge, sorted_edgesConstrainingRadii, this_solution(:,3), sorted_radiiFromVertexToEdge, this_solution(:,1), sorted_sphereEdgeCenterArray(:,1), this_solution(:,2), sorted_sphereEdgeCenterArray(:,2)];
-            header_strings = [{'Perm Indx'}, {'Proj Indx'},{'Perm R'},{'Proj R'},{'Perm Cx'},{'Proj Cx'},{'Perm Cy'},{'Proj Cy'}]; % Headers for each column
-            formatter_strings = [{'%.0d'},{'%.0d'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'}]; % How should each column be printed?
-            N_chars = [10, 10, 10, 10, 10, 10, 10, 10]; % Specify spaces for each column
-            fcn_DebugTools_debugPrintTableToNCharacters(table_data, header_strings, formatter_strings,N_chars);
+            % Print the two methods side by side, when debugging only
+            % (VertexSkeleton W009: this printed on every call, fast mode
+            % included)
+            if flag_do_debug
+                fprintf(1,'\n\nVERTEX: %.0d\n',ith_vertex);
+                fprintf(1,'Permutation method versus projection method:')
+                table_data = [constrainingEdge, sorted_edgesConstrainingRadii, this_solution(:,3), sorted_radiiFromVertexToEdge, this_solution(:,1), sorted_sphereEdgeCenterArray(:,1), this_solution(:,2), sorted_sphereEdgeCenterArray(:,2)];
+                header_strings = [{'Perm Indx'}, {'Proj Indx'},{'Perm R'},{'Proj R'},{'Perm Cx'},{'Proj Cx'},{'Perm Cy'},{'Proj Cy'}]; % Headers for each column
+                formatter_strings = [{'%.0d'},{'%.0d'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'}]; % How should each column be printed?
+                N_chars = [10, 10, 10, 10, 10, 10, 10, 10]; % Specify spaces for each column
+                fcn_DebugTools_debugPrintTableToNCharacters(table_data, header_strings, formatter_strings,N_chars);
+            end
 
             % Save matricies to cell arrays for this vertex
             sphereEdgeRadii_thisPoly{ith_vertex}     = radiiFromVertexToEdge;
@@ -426,11 +516,11 @@ end % Ends loop through polytopes
 % Save results
 if 0==flag_useCells
     sphereEdgeRadii    = sphereEdgeRadii_allPolytopes{1};
-    sphereEdgeCenters  = sphereEdgeCenters_allPolytopes{1};
+    sphereEdgeCenters  = sphereEdgeCenters_allPolytopes{1}; %#ok<NASGU> % kept for a future output
     definingBoundaries = definingBoundaries_allPolytopes{1};
 else
     sphereEdgeRadii    = sphereEdgeRadii_allPolytopes;
-    sphereEdgeCenters  = sphereEdgeCenters_allPolytopes;
+    sphereEdgeCenters  = sphereEdgeCenters_allPolytopes; %#ok<NASGU> % kept for a future output
     definingBoundaries = definingBoundaries_allPolytopes;
 end
 
@@ -449,7 +539,7 @@ end
 
 if flag_do_plot
     
-    figure(fig_num);
+    figure(figNum);
     clf;
     
     tiledlayout('flow');
@@ -471,18 +561,19 @@ if flag_do_plot
      
         nexttile;
 
-        % Plot all the polytopes
+        % Plot all the polytopes, with edge and vertex ghostlines and the
+        % non-convex vertices marked
+        plot_formatting = struct;
+        plot_formatting.edgeGhostLines_flagOn = 1;
+        plot_formatting.vertexProjectionGhostLines_flagOn = 1;
+        plot_formatting.vertexIsNonConvex_flagOn = 1;
         for ith_polytope = 1:Npolytopes
             fcn_VSkel_plotPolytopeDetails(...
                 vertices{ith_polytope},...
-                (unit_normal_vectors{ith_polytope}), ...  % unit_normal_vectors
-                ([]), ...  % unit_vertex_projection_vectors
-                ([]), ... % vector_direction_of_unit_cut
-                (flag_vertexIsNonConvex{ith_polytope}),...  % flag_vertexIsNonConvex
-                (1),...  % flag_plotEdgeGhostlines
-                (1),...  % flag_plotVertexProjectionGhostlines
-                ([]),...  % plot_formatting
-                (fig_num));  % fig_num
+                (unit_normal_vectors{ith_polytope}), ...  % faceVectorsToPlot
+                ([]), ...  % vertexVectorsToPlot
+                (plot_formatting),...  % plot_formatting
+                (figNum));  % fig_num
 
         end % Ends loop through polytopes
 
@@ -505,7 +596,7 @@ if flag_do_plot
             colorUsed = get(h_fig,'Color');
 
             % Plot the circle boundary in same color
-            fcn_geometry_plotCircle(circleCenter,circleRadius,colorUsed,fig_num);
+            fcn_geometry_plotCircle(circleCenter,circleRadius,colorUsed,figNum);
 
             text(circleCenter(1,1)+nudge, circleCenter(1,2),...
                 sprintf('%.0dto %.0d',thisVertex,circleEdge), 'Color',colorUsed);
@@ -539,10 +630,12 @@ end % Ends INTERNAL_fcn_findUnitDirectionVectors
 
 %% fcn_INTERNAL_checkVertexProjectionsOntoEdges
 function [radiiFromVertexToEdge, sphereCenterArray, edgesConstrainingRadii] = ...
-            fcn_INTERNAL_checkVertexProjectionsOntoEdges(vertices, ith_vertex, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, max_edge_cuts)
+            fcn_INTERNAL_checkVertexProjectionsOntoEdges(vertices, ith_vertex, unit_normal_vectors, unit_vertex_projection_vectors, edgesToTest, all_edges)
 
 % This function loops through edges and checks to see if the test vertex,
-% given by vertexPoint, would ever be tangent to each edge. 
+% given by vertexPoint, would ever be tangent to each edge. The vertices and
+% vectors are those of the vertex's own polytope; edgesToTest are row
+% numbers in all_edges, which lists the edges of all polytopes.
 
 flag_do_debug = 0;
 debug_fig_num = 67676;
@@ -550,23 +643,12 @@ debug_fig_num = 67676;
 vertexPoint = vertices(ith_vertex,:);
 vertexNormal = unit_normal_vectors(ith_vertex,:);
 vertexProjection = unit_vertex_projection_vectors(ith_vertex,:);
-NumUniqueVerticies = length(vertices(:,1))-1;
+NedgesToTest = length(edgesToTest);
 
 % Initialize arrays for outputs
-radiiFromVertexToEdge  = zeros(NumUniqueVerticies-2,1);
-edgesConstrainingRadii = zeros(NumUniqueVerticies-2,1);
-sphereCenterArray      = zeros(NumUniqueVerticies-2,2);
-
-% The edges tested start with the edge ahead of this vertex's edge (which is the one
-% to the right of the vertex), and move up until the one before
-% this vertex, to the left. This will omit 2 verticies. Including
-% the 2 omitted, and the one we are on, we go up by
-% NumUniqueVerticies - 3. We convert number back into real edge
-% numbering. For example, if there are 4 edges, edge 5 is really
-% edge 1, edge 6 is really edge 2, etc. The mod function winds the
-% for-loop numbering back into real edge numbering.
-edgesToTest = (ith_vertex:(ith_vertex+NumUniqueVerticies-3))';
-edgesToTest = mod(edgesToTest,NumUniqueVerticies)+1;
+radiiFromVertexToEdge  = zeros(NedgesToTest,1);
+edgesConstrainingRadii = zeros(NedgesToTest,1);
+sphereCenterArray      = zeros(NedgesToTest,2);
 
 % % What is the maximum vertex distance? This is the most the vertex can move
 % % before its edge disappears. It will be the minimum of all the edges to
@@ -577,16 +659,16 @@ edgesToTest = mod(edgesToTest,NumUniqueVerticies)+1;
 % Loop through non-participating edges.
 for ith_edge = 1:length(edgesToTest)
     current_edge   = edgesToTest(ith_edge,1);
-    edgePointStart = vertices(current_edge,:);
-    edgePointEnd   = vertices(current_edge+1,:);
-    edgeNormal     = unit_normal_vectors(current_edge,:);
-    edge_vector_direction_of_unit_cut_start = vector_direction_of_unit_cut(current_edge,:);
-    edge_vector_direction_of_unit_cut_end   = vector_direction_of_unit_cut(current_edge+1,:);
+    edgePointStart = all_edges.startPoints(current_edge,:);
+    edgePointEnd   = all_edges.endPoints(current_edge,:);
+    edgeNormal     = all_edges.normals(current_edge,:);
+    edge_vector_direction_of_unit_cut_start = all_edges.cutDirectionsStart(current_edge,:);
+    edge_vector_direction_of_unit_cut_end   = all_edges.cutDirectionsEnd(current_edge,:);
 
     % Keep the minimum of the current vertex allowable cut distance, and the
     % test edge's minimum distance.
     % maxAllowableDistance = min(maxAllowableVertexDistance,max_edge_cuts(current_edge));
-    maxAllowableDistance = max_edge_cuts(current_edge);
+    maxAllowableDistance = all_edges.maxCuts(current_edge);
 
 
     % For debugging
@@ -594,15 +676,14 @@ for ith_edge = 1:length(edgesToTest)
         figure(debug_fig_num);
         clf;
 
+        plot_formatting = struct;
+        plot_formatting.edgeGhostLines_flagOn = 1;
+        plot_formatting.vertexProjectionGhostLines_flagOn = 1;
         fcn_VSkel_plotPolytopeDetails(...
             vertices,...
-            (unit_normal_vectors), ...  % unit_normal_vectors
-            (unit_vertex_projection_vectors), ...  % unit_vertex_projection_vectors
-            ([]), ... % vector_direction_of_unit_cut
-            ([]),...  % flag_vertexIsNonConvex
-            (1),...  % flag_plotEdgeGhostlines
-            (1),...  % flag_plotVertexProjectionGhostlines
-            ([]),...  % plot_formatting
+            (unit_normal_vectors), ...  % faceVectorsToPlot
+            (unit_vertex_projection_vectors), ...  % vertexVectorsToPlot
+            (plot_formatting),...  % plot_formatting
             (debug_fig_num));  % fig_num
 
         goodAxis = axis;

@@ -1,0 +1,142 @@
+# Decisions: VertexSkeleton
+<!-- Kit v0.9. Append-only: add entries at the bottom; never edit an old one. To change a decision, add a new entry that says "supersedes D###". Decisions in the words of the person who made them. -->
+
+## Entry format
+
+```
+## D### · YYYY-MM-DD HH:MM ET · <who decided>
+<What was decided.>  ← <Q-ID or S-ID it answers, if any>
+Why: <reason>
+Affects: <W-IDs, files, skills>
+```
+
+---
+
+## D001 · 2026-12-11 · Sean Brennan (sbrennan@psu.edu)
+Set up this repo from Claude_BrennanStarterKit with profiles core, matlab.
+Why: uniform behavior across projects.
+Affects: CLAUDE.md, .claude/, Documents/Claude/.
+
+## D002 · 2026-12-11 10:43 ET · Sean Brennan
+"A. Claude drafts": Claude drafts CLAUDE.md's blank sections (Purpose, Commands, Layout, Conventions, Glossary) from the code; Sean reviews the diff.  ← Q001
+Why: recommended option, chosen by click.
+Affects: W001, CLAUDE.md.
+
+## D003 · 2026-12-11 10:43 ET · Sean Brennan
+"A. Open a W-item": correct README.md's content for VertexSkeleton (it still describes BreakDataIntoLaps), keeping its layout and voice (KIT-D050); list the Laps files in Images/ and Releases/ for Sean to remove.  ← Q002
+Why: recommended option, chosen by click.
+Affects: W002, README.md, Images/, Releases/.
+
+## D004 · 2026-12-11 10:51 ET · Sean Brennan
+Review of Claude's CLAUDE.md draft (message of 10:50), in Sean's words where quoted:  ← Q003 (approved with changes), Q004, Q005
+- Never open: "there is no items to add for the never open section for this repo."  (Q005: A)
+- Git: "The Git mode is indeed branch mode, and it is limited to file sizes of 20 megabytes."
+- Purpose: "generally correct". Add: "the goal of this library ... is to demonstrate first the capability of vertex skeleton operations in 2D and complete that. Once that is very well done, the plan is to extend this into 3D and perhaps even higher dimensions. That 3D work may itself extend into a new repository."
+- Demo: "make sure to look at the template on how this demo is set up. Our first item is actually going to be to update this demo file. Once that is updated, it will automatically install the utilities folder."
+- Root `script_test_fcn_VSkel_all_stdout.txt`: "we can delete the standard out.txt file. And Sean will do that."
+- Units: "meters, kilograms, and seconds."  (Q004: B, extended)
+- fig_num: "The function representation in terms of fig_num is not consistent anymore with the template. So see the template about these details."
+- "the rest of this looks good."
+Why: Sean's review of the draft.
+Affects: CLAUDE.md, W001 (closed), W004 (new, first item), W003.
+
+## D005 · 2026-12-11 11:00 ET · Sean Brennan
+W004 template migration of the demo, by click: Q006 A, approve change list CL1–CL6; Q007 A, move the old demo body as it is into `DemoScripts/script_demo_VSkel_shrinkFromEdges.m`, rewriting it to the demo rules is its own W-item (W007); Q008 A, `ExpectedRelease = '2025b'`. Also (ASIDE, 11:00): "Releases folder has been deleted. Releases for the code now handed by GitHub" (CL6 done by Sean).  ← Q006, Q007, Q008
+Why: recommended options.
+Affects: W004, W007, `Documents/Documentation_VertexSkeleton_templateMigration.md`.
+
+## D006 · 2026-12-11 11:10 ET · Sean Brennan
+"Let's wait on the merge until we finish most of the work on the templates. Let's keep individual items on separate branches, and then we'll squash merge when we have a fairly complete and finished list."
+So: each W-item gets its own `claude/` branch, stacked on the previous one while earlier ones are unmerged; MRG1 (W004) waits; one merge request is posted when the template work is fairly complete.
+Why: Sean's choice.
+Affects: W003 (branch `claude/2026-12-11-VertexSkeleton-W003-migration`, from W004's branch), W006, W007, W002.
+
+## D007 · 2026-12-11 11:16 ET · Sean Brennan
+By click: Q009 A, fix the 2D test failures first (new W008, skill `debugging`, one cause at a time), then W003 restructures the test scripts; Q010 B, rename the function to `fcn_VSkel_polytopeFindVertexSkeleton_2DConvex` (its file name; the code inside already uses 2DConvex) and every caller; Q011 A, remove `Functions/script_test_all_functions.m` (`git rm`) in W003's commit.  ← Q009, Q010, Q011
+Why: Q009 and Q011 recommended options; Q010 Sean's choice over the recommended test-script rename.
+Affects: W003, W008, `Documents/Documentation_VertexSkeleton_templateMigration.md` S13-S20.
+
+## D008 · 2026-12-11 11:24 ET · Sean Brennan
+By click: Q012 A, `fcn_VSkel_polytopeFindUnitDirectionVectors` becomes a both-form function: a vertex matrix input runs the 2D code of commit d183829 (N+1-row outputs, as the 2D chain expects); a polytope structure input runs the newer code. No caller changes.  ← Q012
+Why: recommended option; fixes the 2D chain now (Sean: 2D first) and keeps the 3D path for later.
+Affects: W008, B001.
+
+## D009 · 2026-12-11 11:29 ET · Sean Brennan
+By click: Q013 B, the 7 old nine-input calls to `fcn_VSkel_plotPolytopeDetails` (FindEnclosedSpheres, FindMaxEdgeCut, FindMinimumEnclosedSphere, MergeIntersectingVertices) are changed to its five-input form (flags moved into `plot_formatting`), and its vertex-matrix input path is fixed. One plotting function serves both.  ← Q013
+Why: Sean's choice over the recommended both-form (Q013 A).
+Affects: W008, B002.
+
+## D010 · 2026-12-11 11:37 ET · Sean Brennan
+By click: Q014 B, `fcn_VSkel_polytopeShrinkFromEdges` and `_fast` move to the non-convex skeleton (`[cut_distance, vertexSkeleton]` from `fcn_VSkel_polytopeFindVertexSkeleton`) and return several polytopes when a shape splits; their outputs change.  ← Q014
+Why: Sean's choice over the recommended interim call to `..._2DConvex` (Q014 A).
+Affects: W008, B008, `Documents/Documentation_VertexSkeleton_shrinkFromEdges.md`.
+
+## D011 · 2026-12-11 11:42 ET · Sean Brennan
+In Sean's words, Q015: "(A) but a flag input allows (B) behavior optionally"; Q016: "(A) with (B) behavior set by an optional input flag"; Q017: "A. Drop it".  ← Q015, Q016, Q017
+Meaning, as Claude applies it: by default a piece the cut goes past, and a piece that is only a point or line segment, are left out of the output; one optional input `flag_keepCollapsed` (default 0) keeps both, at the point or segment they collapsed to. The old 2DConvex skeleton input is no longer accepted. (E: Claude read the two flags as one, since both keep collapsed pieces; to be split if Sean meant two.)
+Affects: W008, B008, `Documents/Documentation_VertexSkeleton_shrinkFromEdges.md` section 3.
+
+## D012 · 2026-12-11 12:38 ET · Sean Brennan
+By click: Q018 A, "Face = edge in 2D". In `fcn_VSkel_plotPolytopeDetails`, the `faceVectorsToPlot` of a 2D structure are one per edge, anchored at edge midpoints (as the code and every library caller already do); the two test cases that gave one per polygon are fixed, and the function counts edges rather than vertices.  ← Q018
+Why: Claude's recommendation; matches the code and the callers, which pass edge normals.
+Affects: W008, B012.
+
+## D013 · 2026-12-13 10:36 ET · Sean Brennan
+"Q019 Yes": Claude writes a short design for 2D shapes with holes (W010) before the test-script migration (W003); nothing is coded yet. Also Q020 A (by click, 10:34): W003 restructures one small test script (polytopeCentroidAndArea) as a sample for Sean, then the other 16 the same way; the calls are converted later, in W006.  ← Q019, Q020
+Why: Sean's choice; Q020 the recommended option.
+Affects: W010, W003, `Documents/Documentation_VertexSkeleton_templateMigration.md` section 6.
+
+## D014 · 2026-12-13 10:36 ET · Sean Brennan
+Before W010: "can Claude create a simple visualizer that outputs an animated gif of an object shrinking? When the shrink process hits any change in the number of branches, please pause the gif slightly. When the shrink process hits any change that changes the number of objects, please pause significantly. ... Generally, an object animation should be about 10 seconds. Intermediate "levels" of the shrinking process can show up as very light "ghost" outlines that seek to show where the object used to be, as steps." After three example GIFs (10 s, pauses 0.6 s and 1.5 s, 1 s end hold), 10:49: "Timing is right".
+Why: Sean's request.
+Affects: W011 (new function `fcn_VSkel_animateVertexSkeleton`).
+
+## D015 · 2026-12-13 11:00 ET · Sean Brennan
+By click: Q021 A, holes are given to `fcn_VSkel_polytopeFindVertexSkeleton` in the cell array of closed loops, outer loops counter-clockwise and holes clockwise, grouped by where they lie; Q023 A, a counter-clockwise loop inside another is an error, and test case 5001 moves to the fail conditions, replaced by a ring. Q022 not yet answered: Sean asked for "a function call and example, with explanation that goes into deeper detail on the differences (a paragraph)".  ← Q021, Q023
+Why: recommended options.
+Affects: W010, `Documents/Documentation_VertexSkeleton_holes.md` section 6.
+
+## D016 · 2026-12-13 11:10 ET · Sean Brennan
+By click, after Sean's factors in his words: "Currently, there's no outside repos that use this code. But there soon will be. ... we have all the flexibility to define the arguments right now"; "we are wanting to extend this into 3D and perhaps even higher dimensions. That might shape the choice of the variable representations in this 2D case so that compatibility with higher dimensional representations is fairly obvious"; "if a hole is defined that cuts into a polytope representation but is not completely contained within the polytope ... We probably don't want to always fail out if this common issue occurs."
+Q025 A: each piece of `vertexSkeleton` is stored as `Vertices` (one row per vertex), `Faces` (2D: one row per edge `[start end]`, inside on its left; 3D: one row per polygon) and `vector_direction_of_unit_cut` (one row per vertex); holes are just more faces. Replaces Q022 and Q024 (not answered).
+Q026 A: a hole not wholly inside the shape is cleaned up with `polyshape` (shape = outer loops minus holes) and the code goes on, with a warning (identifier `VSkel:holeNotInside`) naming each loop changed.  ← Q025, Q026
+Why: recommended options; the form carries over to 3D (D004).
+Affects: W010, every reader of `vertexSkeleton`, `Documents/Documentation_VertexSkeleton_holes.md` sections 6.3 and 7.
+
+## D017 · 2026-12-13 11:22 ET · Sean Brennan
+Review of the W010 design, in Sean's words: (1) "another way that we can check if the methodology is correct is we can use an erosion tool. And treat the polytope essentially as an image ... it does give outside validation that the fundamentals of the technique are working ... should [we] add a testing item somewhere around section 4 against external tools that are similar, such as this?" (2) on `polyshape`: "Sean has had some pretty significant frustration with this tool because it is exceptionally slow compared to hand-coded equivalents. Perhaps we should add as a someday item to come back to this particular test to investigate ways of speeding up polytope cleanup operations". (3) "Sean likes the idea of creating a wide range of test cases and indeed a helper function to save and generate these might be useful. As well, this should be one of the first tasks". (4) "Overall, the plan looks good." (5) "we should update the repos README according to some of the explicit and inferred choices being made in this plan ... first present convex polytope shrinkage Then another section on non-convex polytope shrinkage, and then finally a section of polytope shrinkage with holes ... a section after that that talks about the cleanup process".
+So: design section 5 (outside checks), W012 (Someday: faster clean-up than `polyshape`), plan step 2 (test-shape helper, first), W002 widened to the four README sections.
+Affects: W010, W012, W002, `Documents/Documentation_VertexSkeleton_holes.md` sections 5, 7, 8.
+
+## D018 · 2026-12-13 11:28 ET · Sean Brennan
+On the test-shape helper: "be sure to include cases that cause challenging situations, for example: vertex collisions with each other, with edges, degenerate cases, etc. This requires some insight in terms of how the functions work. ... randomly generated shapes ... would not, for example, frequently generate vertex-to-vertex collisions when eroding non-convex objects. ... the test cases are used to validate the code, but in some particular circumstances, the test cases themselves are motivated by sections of code that would otherwise not be run."
+So: the helper's named shapes are built on purpose, one or more per event the code handles (catalogue in the design, section 8 step 2), random shapes only add volume, and a code coverage report finds code no case reaches.
+Affects: W010 (test-shape helper), every test script.
+
+## D019 · 2026-12-13 11:30 ET · Sean Brennan
+"Q027 - Yes, it looks right. Go on the others please." The sample `script_test_fcn_VSkel_polytopeCentroidAndArea.m` (commit bba0152) is the pattern for the other 16 test scripts.  ← Q027
+Why: Sean's review of the sample.
+Affects: W003, every `Functions/script_test_fcn_VSkel_*.m`.
+
+## D020 · 2026-12-13 12:06 ET · Sean Brennan
+Before sharing the repo with a newer student (Sean, 12:01: "Sean is trying to share this repo in more or less completely cleaned up form back to one of his team members. The member is a newer student who may have some struggles doing these cleanups himself. And so the goal here is to make sure that the repo is as tight as we can get it before that share."), by click:
+- Q028 A: Claude builds the holes design (W010) now, before the share.
+- Q029 A: the README (W002) is written now in four sections (convex, non-convex, holes, clean-up), holes and clean-up marked as planned until built; the Laps files in Images/ listed for Sean to remove.
+- Q030 B: all `fcn_VSkel_*` functions move to Name=Value options (W006), old positional calls still working.
+- Q031 A: the demo (W007) is rewritten to the template's demo rules, with the new animation function.
+- Q032 A: all W009 small faults fixed now, each with a test case.
+- Q033 A: W012 and W005 stay Someday items and are named in a short "Future work" section of the README.
+- Q034 B: Claude pushes the newest branch now as a backup, again when the cleanup is done; the merge request comes at the end.
+- Q035 A: order W009, W006, W010 (test-shape helper first), W007, W002 last; each item a commit, the full suite after each; hold at 95% weekly usage (L001).  ← Q028-Q035
+Why: Sean's choices (Q030 B over the recommended A; the rest recommended or Sean's first option).
+Affects: W002, W005, W006, W007, W009, W010, W012.
+
+## D021 · 2026-12-13 13:05 ET · Sean Brennan
+By click, on two findings of the new test shapes: Q036 A, the clean-up at the start of the skeleton removes vertices that lie on a straight wall (to within rounding), so a straight wall is one edge (no false events; a line with such a vertex finishes at the right cut). Q037 A, "the same cut" is decided with a tolerance of 1e-10 times the shape's size, not a fixed 1e-8 (B022, B023: tiny shapes keep their events; in a 10-unit shape, events closer than 1e-9 still merge, documented as expected).  ← Q036, Q037
+Why: recommended options.
+Affects: W010 (clean-up step), B021, B022, B023, `fcn_VSkel_polytopeFindVertexSkeleton`, `fcn_VSkel_polytopeMergeIntersectingVertices`, `fcn_VSkel_polytopeCleanLoops` (new).
+
+## D022 · 2026-12-13 14:00 ET · Sean Brennan
+By click, after the GIFs of the ring, an off-center hole, two holes, a cutaway and the three showcase shapes: T002 A, "Looks right" (the holes behave as expected). Q038 A: when the pauses would take more than 60% of the animation's length, all pauses are shortened by one factor, so busy shapes stay near 10 s.  ← T002, Q038
+Why: Sean's judgement of the GIFs; Q038 the recommended option.
+Affects: W010 (closed), `fcn_VSkel_animateVertexSkeleton`.

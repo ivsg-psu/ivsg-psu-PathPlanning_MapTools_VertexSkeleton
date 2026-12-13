@@ -1,36 +1,85 @@
-% script_test_fcn_VSkel_polytopeFindVertexSkeleton_2DConvex
-% Tests function: fcn_VSkel_polytopeFindVertexSkeleton_2DConvex
+% script_test_fcn_VSkel_polytopeFindVertexSkeleton_2DConvex.m
+% tests fcn_VSkel_polytopeFindVertexSkeleton_2DConvex.m
+%
+% IVSG template: test script v1.2 (2026-12-12)
 
 % REVISION HISTORY:
-% 2022_02_15
-% -- first written by S. Brennan
+%
+% 2022_02_15 by Sean Brennan
+% - first written by S. Brennan
+%
 % 2025_04_29 by Sean Brennan
-% -- updated main script for VSkel library implementation
+% - updated main script for VSkel library implementation
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - moved to test script template v1.2 (VertexSkeleton W003, D019): DEMO,
+%   % TEST, FAST, BUG and fail sections; 5-digit figure numbers; plots
+%   % checked in the case's own figure, not gcf
+%   % * The "Demonstration Examples" case (old figure 9001) is DEMO 10001,
+%   %   % with its "if 1==0" plot of nested cuts kept, still switched off.
+%   %   % The six plotting "Basic testing examples" (1001-1006) are TEST
+%   %   % 20001-20006; the random-polytope case keeps its second figure
+%   %   % (old 1106), now 20106. The two no-figure cases (1007, 1008) are
+%   %   % FAST 80001 (empty fig_num) and 80002 (fig_num=-1).
+%   % * No BUG cases or fail conditions yet; nothing dropped
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function takes Name=Value options (VertexSkeleton W006, D020): the
+%   % DEMO case and FAST cases 80001 and 80002 use FigNum=...; new TEST
+%   % cases 20007 (the old positional and new Name=Value calls give the
+%   % same results) and 20008 (giving the figure number both ways is an
+%   % error)
+
+% TO-DO:
+%
+% (none)
+
+
+%% Set up the workspace
+close all
+
+%% Code demos start here
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%   _____                              ____   __    _____          _
+%  |  __ \                            / __ \ / _|  / ____|        | |
+%  | |  | | ___ _ __ ___   ___  ___  | |  | | |_  | |     ___   __| | ___
+%  | |  | |/ _ \ '_ ` _ \ / _ \/ __| | |  | |  _| | |    / _ \ / _` |/ _ \
+%  | |__| |  __/ | | | | | (_) \__ \ | |__| | |   | |___| (_) | (_| |  __/
+%  |_____/ \___|_| |_| |_|\___/|___/  \____/|_|    \_____\___/ \__,_|\___|
+%
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Demos%20Of%20Code
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 1
+%
+% Each DEMO case is written to be copied: the call is on its own line,
+% exactly as a person would type it, with a comment explaining each input.
+% Anything only the test needs is marked "For automatic testing only".
+% Checks that need captured output (evalc) or hidden setup go in the TEST
+% cases below, never here.
 
 close all;
+fprintf(1,'Figure: 1XXXXXX: DEMO cases\n');
 
+%% DEMO case: Vertex skeleton of a convex shape with a vertical wall
+figNum = 10001;
+titleString = sprintf('DEMO case: Vertex skeleton of a convex shape with a vertical wall');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
-%% Demonstration Examples
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%  _____                                 _             _   _               ______                           _
-% |  __ \                               | |           | | (_)             |  ____|                         | |
-% | |  | | ___ _ __ ___   ___  _ __  ___| |_ _ __ __ _| |_ _  ___  _ __   | |__  __  ____ _ _ __ ___  _ __ | | ___  ___
-% | |  | |/ _ \ '_ ` _ \ / _ \| '_ \/ __| __| '__/ _` | __| |/ _ \| '_ \  |  __| \ \/ / _` | '_ ` _ \| '_ \| |/ _ \/ __|
-% | |__| |  __/ | | | | | (_) | | | \__ \ |_| | | (_| | |_| | (_) | | | | | |____ >  < (_| | | | | | | |_) | |  __/\__ \
-% |_____/ \___|_| |_| |_|\___/|_| |_|___/\__|_|  \__,_|\__|_|\___/|_| |_| |______/_/\_\__,_|_| |_| |_| .__/|_|\___||___/
-%                                                                                                    | |
-%                                                                                                    |_|
-% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Demonstration%20Examples
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-%% Demonstration case 1: non-normal wall shrinking
-fig_num = 9001;
-figure(fig_num);
-clf;
-
+% The shape: its corners in order (counter-clockwise), one row per corner,
+% columns x and y, with the first corner repeated at the end to close it
 vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
-[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices,fig_num);
 
+% The call, exactly as you would type it:
+%   vertices - the corners of the convex shape, defined above
+%   FigNum   - the figure to plot into (leave it out for no plot)
+[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, FigNum=figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% For automatic testing only: check the results
 % Check variable types
 assert(iscell(new_vertices));
 assert(iscell(new_projection_vectors));
@@ -43,10 +92,11 @@ assert(length(new_projection_vectors)==num_nested);
 assert(isscalar(cut_distance(1,:)));
 assert(length(cut_distance(:,1))==num_nested);
 
-% Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+% Make sure plot opened up: this case's figure has axes in it. (Do not
+% check gcf: in hidden runs MATLAB can make an earlier figure current.)
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-% Make a plot of nested cuts?
+% Make a plot of nested cuts? (switched off)
 if 1==0
     figure(4747);
     grid on
@@ -74,28 +124,35 @@ if 1==0
     end
 end
 
-%% Basic testing examples
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  ____            _        _______        _   _                ______                           _
-% |  _ \          (_)      |__   __|      | | (_)              |  ____|                         | |
-% | |_) | __ _ ___ _  ___     | | ___  ___| |_ _ _ __   __ _   | |__  __  ____ _ _ __ ___  _ __ | | ___  ___
-% |  _ < / _` / __| |/ __|    | |/ _ \/ __| __| | '_ \ / _` |  |  __| \ \/ / _` | '_ ` _ \| '_ \| |/ _ \/ __|
-% | |_) | (_| \__ \ | (__     | |  __/\__ \ |_| | | | | (_| |  | |____ >  < (_| | | | | | | |_) | |  __/\__ \
-% |____/ \__,_|___/_|\___|    |_|\___||___/\__|_|_| |_|\__, |  |______/_/\_\__,_|_| |_| |_| .__/|_|\___||___/
-%                                                       __/ |                             | |
-%                                                      |___/                              |_|
-% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Basic%20Testing%20%20Examples
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-%% Basic example of vertex calculation - non-normal wall shrinking
-fig_num = 1001;
-figure(fig_num);
-clf;
+%% Check assertions for basic path operations and function testing
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                              _   _
+%      /\                     | | (_)
+%     /  \   ___ ___  ___ _ __| |_ _  ___  _ __  ___
+%    / /\ \ / __/ __|/ _ \ '__| __| |/ _ \| '_ \/ __|
+%   / ____ \\__ \__ \  __/ |  | |_| | (_) | | | \__ \
+%  /_/    \_\___/___/\___|_|   \__|_|\___/|_| |_|___/
+%
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Assertions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 2
+
+close all;
+fprintf(1,'Figure: 2XXXXXX: TEST cases\n');
+
+%% TEST case: Non-normal wall shrinking
+figNum = 20001;
+titleString = sprintf('TEST case: Non-normal wall shrinking');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 % this polytope has a vertical wall
 vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
-[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices,fig_num); %#ok<*ASGLU>
+[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices,figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(iscell(new_vertices));
@@ -109,18 +166,19 @@ assert(length(new_projection_vectors)==num_nested);
 assert(isscalar(cut_distance(1,:)));
 assert(length(cut_distance(:,1))==num_nested);
 
-% Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+% Make sure plot opened up: this case's figure has axes in it
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-
-%% Example case 2: square - will have 2 nested solutions
-fig_num = 1002;
-figure(fig_num);
-clf;
+%% TEST case: Square - will have 2 nested solutions
+figNum = 20002;
+titleString = sprintf('TEST case: Square - will have 2 nested solutions');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 vertices = [0 0; 1 0; 1 1; 0 1; 0 0]*10;
-[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices,fig_num);
+[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices,figNum);
 
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % assert that final vertices are within 5% error of having the same x
 % position
@@ -147,17 +205,19 @@ assert(length(new_projection_vectors)==num_nested);
 assert(isscalar(cut_distance(1,:)));
 assert(length(cut_distance(:,1))==num_nested);
 
-% Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+% Make sure plot opened up: this case's figure has axes in it
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-%% Example case 3: wide rectangle
-fig_num = 1003;
-figure(fig_num);
-clf;
+%% TEST case: Wide rectangle
+figNum = 20003;
+titleString = sprintf('TEST case: Wide rectangle');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 vertices = [0 0; 1 0; 1 0.5; 0 0.5; 0 0]*10;
-[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices,fig_num);
+[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices,figNum);
 
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % assert that final vertices are within 5% error of having the same x
 % position
@@ -172,7 +232,6 @@ assert(vertical_error <= error_tolerance,['Expected and actual final points are:
     expected_final_vertices(1,1), expected_final_vertices(1,2),...
     final_vertices(1,1),final_vertices(1,2),vertical_error,error_tolerance);
 
-
 % Check variable types
 assert(iscell(new_vertices));
 assert(iscell(new_projection_vectors));
@@ -185,16 +244,19 @@ assert(length(new_projection_vectors)==num_nested);
 assert(isscalar(cut_distance(1,:)));
 assert(length(cut_distance(:,1))==num_nested);
 
-% Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+% Make sure plot opened up: this case's figure has axes in it
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-%% Example case 4: tall rectangle
-fig_num = 1004;
-figure(fig_num);
-clf;
+%% TEST case: Tall rectangle
+figNum = 20004;
+titleString = sprintf('TEST case: Tall rectangle');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 vertices = [0 0; 0.5 0; 0.5 1; 0 1; 0 0]*10;
-[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices,fig_num);
+[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices,figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % assert that final vertices are within 5% error of having the same x
 % position
@@ -209,7 +271,6 @@ assert(vertical_error <= error_tolerance,['Expected and actual final points are:
     expected_final_vertices(1,1), expected_final_vertices(1,2),...
     final_vertices(1,1),final_vertices(1,2),vertical_error,error_tolerance);
 
-
 % Check variable types
 assert(iscell(new_vertices));
 assert(iscell(new_projection_vectors));
@@ -222,16 +283,19 @@ assert(length(new_projection_vectors)==num_nested);
 assert(isscalar(cut_distance(1,:)));
 assert(length(cut_distance(:,1))==num_nested);
 
-% Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+% Make sure plot opened up: this case's figure has axes in it
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-%% Example case 5: goofy polytope
-fig_num = 1005;
-figure(fig_num);
-clf;
+%% TEST case: Goofy polytope
+figNum = 20005;
+titleString = sprintf('TEST case: Goofy polytope');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 vertices = [0 0; 10 0; 5 15; 4 17; 1 13; 0 5; 0 0];
-[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices,fig_num);
+[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices,figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(iscell(new_vertices));
@@ -245,13 +309,14 @@ assert(length(new_projection_vectors)==num_nested);
 assert(isscalar(cut_distance(1,:)));
 assert(length(cut_distance(:,1))==num_nested);
 
-% Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+% Make sure plot opened up: this case's figure has axes in it
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-%% Random polytope calculation
-fig_num = 1006;
-figure(fig_num);
-clf;
+%% TEST case: Random polytope calculation
+figNum = 20006;
+titleString = sprintf('TEST case: Random polytope calculation');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 rng(1); % Set the random number generator
 
@@ -264,7 +329,9 @@ rand_poly = 1+floor(rand*Npolys);
 shrinker = polytopes(rand_poly);
 
 % Do skeleton calculation
-[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(shrinker.vertices,fig_num);
+[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(shrinker.vertices,figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(iscell(new_vertices));
@@ -278,85 +345,205 @@ assert(length(new_projection_vectors)==num_nested);
 assert(isscalar(cut_distance(1,:)));
 assert(length(cut_distance(:,1))==num_nested);
 
-% Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+% Make sure plot opened up: this case's figure has axes in it
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-fig_num = 1106;
-figure(fig_num); 
-clf;
-axis equal;
-hold on;
+% A second figure for this case: the shape at many cuts, found from the
+% skeleton by hand
+secondFigHandle = figure(20106); clf(secondFigHandle);
+secondAxesHandle = axes(secondFigHandle);
+axis(secondAxesHandle, 'equal');
+hold(secondAxesHandle, 'on');
 
-% for edge_cut = edge_cut_step:edge_cut_step:(shrinker.max_radius+edge_cut_step)
 edge_cut_step = 0.002;
 for cut = edge_cut_step:edge_cut_step:(shrinker.max_radius+edge_cut_step)
-    
+
     % Find the shape that is less than or equal to the cut
     shape_index = find(cut_distance<=cut,1,'last');
-    
+
     % Grab vertices to start from, cut to start from
     starting_vertices = new_vertices{shape_index};
     starting_cut = cut_distance(shape_index);
-    
+
     % Calculate projection distance
     projection_distance = cut - starting_cut;
-    
+
     % Determine final vertices
     final_vertices = starting_vertices + new_projection_vectors{shape_index}*projection_distance;
-    
+
     % Plot results
-    plot(final_vertices(:,1),final_vertices(:,2),'.-','Linewidth',2,'Markersize',20);
+    plot(secondAxesHandle, final_vertices(:,1),final_vertices(:,2),'.-','Linewidth',2,'Markersize',20);
+end
+sgtitle(secondFigHandle, [titleString ': the shape at many cuts'], 'Interpreter','none');
+
+% Calling forms: the older positional form and the Name=Value form
+
+%% TEST case: Old positional and new Name=Value calls give the same results
+figNum = 20007;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+vertices = [0 0; 10 0; 5 15; 4 17; 1 13; 0 5; 0 0];
+
+% Without the optional input
+[verticesOld, vectorsOld, cutOld] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices);
+[verticesNew, vectorsNew, cutNew] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, FigNum=[]);
+assert(isequal(verticesOld,verticesNew));
+assert(isequal(vectorsOld,vectorsNew));
+assert(isequal(cutOld,cutNew));
+
+% Empty figure number, positional form
+[verticesOld, vectorsOld, cutOld] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, []);
+assert(isequal(verticesOld,verticesNew));
+assert(isequal(vectorsOld,vectorsNew));
+assert(isequal(cutOld,cutNew));
+
+% Fast mode, both forms
+[verticesOld, vectorsOld, cutOld] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, -1);
+[verticesNew, vectorsNew, cutNew] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, FigNum=-1);
+assert(isequal(verticesOld,verticesNew));
+assert(isequal(vectorsOld,vectorsNew));
+assert(isequal(cutOld,cutNew));
+
+% With a figure, both forms
+[verticesOld, vectorsOld, cutOld] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, figNum);
+[verticesNew, vectorsNew, cutNew] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, FigNum=figNum);
+assert(isequal(verticesOld,verticesNew));
+assert(isequal(vectorsOld,vectorsNew));
+assert(isequal(cutOld,cutNew));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% Make sure plot opened up: this case's figure has axes in it
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: An input given both ways is an error
+figNum = 20008;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
+
+% The figure number given both as the positional fig_num and as FigNum
+flagErrored = false;
+try
+    fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, figNum, FigNum=figNum);
+catch
+    flagErrored = true;
+end
+assert(flagErrored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+
+%% Fast Mode Tests
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ______        _     __  __           _        _______        _
+% |  ____|      | |   |  \/  |         | |      |__   __|      | |
+% | |__ __ _ ___| |_  | \  / | ___   __| | ___     | | ___  ___| |_ ___
+% |  __/ _` / __| __| | |\/| |/ _ \ / _` |/ _ \    | |/ _ \/ __| __/ __|
+% | | | (_| \__ \ |_  | |  | | (_) | (_| |  __/    | |  __/\__ \ |_\__ \
+% |_|  \__,_|___/\__| |_|  |_|\___/ \__,_|\___|    |_|\___||___/\__|___/
+%
+%
+% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Fast%20Mode%20Tests
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 8
+
+close all;
+fprintf(1,'Figure: 8XXXXXX: FAST mode cases\n');
+
+%% Basic example - NO FIGURE
+figNum = 80001;
+fprintf(1,'Figure: %.0f: FAST mode, empty figNum\n',figNum);
+figure(figNum); close(figNum);
+
+% this polytope has a vertical wall
+vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
+[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, FigNum=[]);
+
+% Check variable types
+assert(iscell(new_vertices));
+assert(iscell(new_projection_vectors));
+assert(isnumeric(cut_distance));
+
+% Check variable sizes
+num_nested = 3; % This is the number of nested figures within the vertex skeleton
+assert(length(new_vertices)==num_nested);
+assert(length(new_projection_vectors)==num_nested);
+assert(isscalar(cut_distance(1,:)));
+assert(length(cut_distance(:,1))==num_nested);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% Basic fast mode - NO FIGURE, FAST MODE
+figNum = 80002;
+fprintf(1,'Figure: %.0f: FAST mode, figNum=-1\n',figNum);
+figure(figNum); close(figNum);
+
+% this polytope has a vertical wall
+vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
+[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, FigNum=-1);
+
+% Check variable types
+assert(iscell(new_vertices));
+assert(iscell(new_projection_vectors));
+assert(isnumeric(cut_distance));
+
+% Check variable sizes
+num_nested = 3; % This is the number of nested figures within the vertex skeleton
+assert(length(new_vertices)==num_nested);
+assert(length(new_projection_vectors)==num_nested);
+assert(isscalar(cut_distance(1,:)));
+assert(length(cut_distance(:,1))==num_nested);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+
+%% BUG cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ____  _    _  _____
+% |  _ \| |  | |/ ____|
+% | |_) | |  | | |  __    ___ __ _ ___  ___  ___
+% |  _ <| |  | | | |_ |  / __/ _` / __|/ _ \/ __|
+% | |_) | |__| | |__| | | (_| (_| \__ \  __/\__ \
+% |____/ \____/ \_____|  \___\__,_|___/\___||___/
+%
+% See: http://patorjk.com/software/taag/#p=display&v=0&f=Big&t=BUG%20cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% All bug case figures start with the number 9
+
+% close all;
+
+%% BUG
+% (none yet)
+
+%% Fail conditions
+if 1==0
+
+    % (none yet)
+
 end
 
 
-%% Basic example of vertex calculation - non-normal wall shrinking, NO FIGURE
-fig_num = 1007;
-figure(fig_num);
-close(fig_num);
-
-% this polytope has a vertical wall
-vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
-[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices,[]); %#ok<*ASGLU>
-
-% Check variable types
-assert(iscell(new_vertices));
-assert(iscell(new_projection_vectors));
-assert(isnumeric(cut_distance));
-
-% Check variable sizes
-num_nested = 3; % This is the number of nested figures within the vertex skeleton
-assert(length(new_vertices)==num_nested);
-assert(length(new_projection_vectors)==num_nested);
-assert(isscalar(cut_distance(1,:)));
-assert(length(cut_distance(:,1))==num_nested);
-
-
-% Make sure plot did NOT open up
-figHandles = get(groot, 'Children');
-assert(~any(figHandles==fig_num));
-
-%% Basic example of vertex calculation - non-normal wall shrinking, NO FIGURE, FAST MODE
-fig_num = 1008;
-figure(fig_num);
-close(fig_num);
-
-% this polytope has a vertical wall
-vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
-[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices,-1); %#ok<*ASGLU>
-
-% Check variable types
-assert(iscell(new_vertices));
-assert(iscell(new_projection_vectors));
-assert(isnumeric(cut_distance));
-
-% Check variable sizes
-num_nested = 3; % This is the number of nested figures within the vertex skeleton
-assert(length(new_vertices)==num_nested);
-assert(length(new_projection_vectors)==num_nested);
-assert(isscalar(cut_distance(1,:)));
-assert(length(cut_distance(:,1))==num_nested);
-
-
-% Make sure plot did NOT open up
-figHandles = get(groot, 'Children');
-assert(~any(figHandles==fig_num));
+%% Functions follow
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   ______                _   _
+%  |  ____|              | | (_)
+%  | |__ _   _ _ __   ___| |_ _  ___  _ __  ___
+%  |  __| | | | '_ \ / __| __| |/ _ \| '_ \/ __|
+%  | |  | |_| | | | | (__| |_| | (_) | | | \__ \
+%  |_|  |_|\__,_|_|_| |_|\___|\__|_|\___/|_| |_|___/
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

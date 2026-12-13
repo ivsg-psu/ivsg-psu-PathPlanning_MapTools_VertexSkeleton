@@ -1,0 +1,146 @@
+# Work queue: VertexSkeleton   (updated 2026-12-13)
+Next IDs: Q039 · S001 · W015 · D023 · T003 · B024 · L002 · R001
+<!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
+
+## Now
+*What Claude is actively doing; at most two items, each with what "done" looks like.*
+- Cleanup before Sean shares the repo with a student (D020), in this order: ~~W009~~ → ~~W006~~ → ~~W010~~ → ~~W007~~ → ~~W002~~ (all done 2026-12-13 14:15); left: the merge request (Q034 B), T003; each a commit with the full suite passing; hold at 99% weekly usage today (L001); push after each item, merge request at the end (Q034 B).
+
+## Priorities
+*W- and T-items, highest first, grouped High / Medium / Low / Someday. Open items only, redrawn after each finished item; a finished item moves to "Finished" below, newest first (`- [x] W031 Title (commit, date)`), never dropped. Format: `- [ ] W### (<tag>) Title — done when: … — links: Q/D/B IDs`, the tag saying who the item needs (Kit W072): **Blocked** (the item ends with why and on whom), **<User> heavy** (much interaction), **<User> light** (a few questions), **Unattended** (can run while the user is away); `<User>` is the user's first name (`Sean light`). Tags never reorder the list.*
+### High
+### Medium
+### Low
+- [ ] W014 (Unattended) The outside checks of the holes design not yet built (design section 5 items 1-2: image erosion and round-corner `polybuffer`) and the code coverage report (section 8 step 2); the mitered `polybuffer` check already covers every helper shape — done when: TEST cases for both checks and one coverage report, with any unreached code given a case or noted as dead — links: D017, D018, W010
+### Someday
+- [ ] W012 (Unattended) A faster clean-up of wrong polygon inputs than MATLAB's `polyshape` (Sean, D017: "exceptionally slow compared to hand-coded equivalents"): hand-coded union and subtraction for the W010 clean-up step (design section 7), behind the same internal function — done when: it gives the same results as `polyshape` on the test-shape helper's shapes and is measured faster — links: D016, D017, W010
+- [ ] W005 (Blocked) Extend the vertex skeleton to 3D and perhaps higher dimensions, possibly in a new repository — done when: Sean scopes it — links: D004. Blocked: 2D must be complete and very well done first (Sean).
+
+## Waiting on the user
+*Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
+### Questions
+*Self-contained: files, items, options (recommended first), what each leads to.*
+
+### Tests to run
+*T-step ranges and the design file they are in.*
+- T003 (2026-12-13, W007) Sean runs `script_demo_VSkel` from the repo root in his own MATLAB, picks the demo from the menu, and judges the rewritten demo `DemoScripts/script_demo_VSkel_shrinkFromEdges.m` (about 35 s: the showcase floor plan shrinking through its events, then the ring with its hole): is the pace right, is the narration clear, is anything missing for a new student?
+
+### Sean's own tasks
+- Delete the root copy of `script_test_fcn_VSkel_all_stdout.txt` (D004).
+- Remove the BreakDataIntoLaps images from `Images/` (W002; no longer used by the README): `Laps_MainImage.jpg`, `RaceTrack.jpg`, `fcn_Laps_breakDataIntoLapIndices.png`, `fcn_Laps_breakDataIntoLaps.png`, `fcn_Laps_fillSampleLaps.png`, `fcn_Laps_findPointZoneStartStopAndMinimum.png`, `fcn_Laps_findSegmentZoneStartStop.png`, `fcn_Laps_plotLapsXY.png`, `fcn_Laps_plotZoneDefinition.png`, `linesegment_zone_definition.png`, `point_zone_definition.png`. Unsure, Sean decides: `OneIntersectionOneMergeAtSamePoint.png`, `TwoIntersectionOneMergeOutsideOfIntersections.png` (hand sketches of a shape with numbered corners meeting; they may belong to this repo).
+
+## Blocked
+- 
+
+## Bugs (open)
+*Full B-items are kept here until closed (skill debugging).*
+- B001 `fcn_VSkel_polytopeFindUnitDirectionVectors` takes a polytope structure; its 2D callers pass a vertex matrix   (reported 2026-12-11 11:20 by Claude, W008 baseline)
+  Symptom: "Dot indexing is not supported for variables of this type" at `fcn_INTERNAL_findFacesForEachVertex` line 284 (`polytopeStructure.polyPatch.Vertices`); 73 failing test cases.
+  Expected: the 2D skeleton chain (`fcn_VSkel_polytopeFindVertexSkeleton` line 224, then FindMaxEdgeCut, FindEnclosedSpheres, FindMinimumEnclosedSphere, MergeIntersectingVertices) runs on a closed N+1-row vertex matrix, as it did at commit d183829 (2025-05-16, "FEAT: non-convex 2D polytopes now working").
+  Repro: `runtests('script_test_fcn_VSkel_polytopeFindMaxEdgeCut')`, case 1: `fcn_VSkel_polytopeFindUnitDirectionVectors([5 4; 6 0; 10 0; 10 7; 8 8; 10 9; 10 10; 0 10; 0 0; 4 0; 5 4],-1)`.
+  H1 (confirmed by reading): after d183829, commits 3a3feba to b998ff8 (all but the last marked "BROKEN:") moved the function to a structure input (`polyPatch`, `subPolyPatch`) for 3D work. Its outputs changed shape too (one row per unique vertex, not N+1), so changing only the callers' input would not be enough. Its own test passes 9 of 27. The 2D-only version is kept as the root file `fcn_VSkel_polytopeFindUnitDirectionVectors_OLD.m` (differs from d183829's in 192 lines; not yet compared in detail).
+  Status: **closed 2026-12-11 11:27.** Cause: H1. Fix (D008): `Functions/fcn_VSkel_polytopeFindUnitDirectionVectors.m` is both-form; a vertex matrix runs d183829's 2D code (`fcn_INTERNAL_findUnitDirectionVectors2D`, with its own small plot). Guard: BUG cases 90001 and 90002 in `script_test_fcn_VSkel_polytopeFindUnitDirectionVectors.m` (pass). Measured: the line-284 error is gone from all 17 test scripts; totals 106 pass / 110 fail (were 100 / 116). No new rule needed.
+
+- B002 2D functions call `fcn_VSkel_plotPolytopeDetails` in its old nine-input form   (reported 2026-12-11 11:28 by Claude, W008)
+  Symptom: "Too many input arguments" at `fcn_VSkel_plotPolytopeDetails` line 151 (`narginchk(1,5)`); 33 failing test cases.
+  Expected: plots from FindEnclosedSpheres (lines 476, 597), FindMaxEdgeCut (221, a 7-input call; 283), FindMinimumEnclosedSphere (276) and MergeIntersectingVertices (354, 377) draw, as at d183829.
+  Repro: `runtests('script_test_fcn_VSkel_polytopeFindEnclosedSpheres')`, any case with a figure number.
+  H1 (confirmed by reading): from 3a3feba (2025-05-28) the function takes (polytope or vertices, faceVectorsToPlot, vertexVectorsToPlot, plot_formatting, fig_num); the 2D callers were not changed. Also its matrix input is broken: line 269 reads `polytopeStructure.polyPatch` when no structure was given.
+  Fix (D009, Q013 B): the 7 calls use the five-input form, flags in `plot_formatting` (FindEnclosedSpheres, FindMaxEdgeCut, FindMinimumEnclosedSphere, MergeIntersectingVertices, whose `vertexLabelsColor` field became `vertexLabels_Color`); the vertex-matrix path of `fcn_VSkel_plotPolytopeDetails` skips structure-only lines and uses edge midpoints. Guard: BUG case 90001 in its test script. Status: **closed 2026-12-11 11:35** (full run: 193 pass / 29 fail; the line-151 error gone).
+- B003 `fcn_VSkel_plotPolytopeDetails` asks `fcn_VSkel_polytopeFindUnitDirectionVectors` for 3 outputs; it has 4   (reported 2026-12-11 11:28 by Claude, W008)
+  Symptom: "Index in position 1 is invalid" at line 478 (non-convex markers); 18 failing test cases.
+  Expected: non-convex vertices marked.
+  Cause: b998ff8 (2026-03-08) added `unit_vertex_projection_vectors` as the second output; line 315 kept three outputs, so the cut vectors were read as the non-convex flags.
+  Fix: line 315 asks for all four outputs. Status: **closed 2026-12-11 11:35** (full run: 193 pass / 29 fail; this cause gone).
+- B004 `fcn_VSkel_polytopeFindEnclosedSpheres` line 287 passes `fig_num`, which exists only when plotting   (reported 2026-12-11 11:30 by Claude, W008)
+  Symptom: "Unrecognized function or variable 'fig_num'"; 32 failing test cases.
+  Expected: the call to `fcn_VSkel_findEdgePermutations` runs without a figure.
+  Fix: passes `debug_fig_num`, as the call at line 332 does. Status: **closed 2026-12-11 11:35** (full run: 193 pass / 29 fail; this cause gone).
+- B005 `fcn_VSkel_plotPolytopeDetails` errors when the figure already has axes   (reported 2026-12-11 11:33 by Claude, W008; found once B002 let the 2D plots run)
+  Symptom: "Unrecognized property TileArrangement for class matlab.graphics.axis.Axes" at line 368; 39 failing test cases.
+  Cause: the rescale check asks the figure's child for `TileArrangement`, which only a tiled layout has.
+  Fix: asks only a single child that has that property. Guard: BUG case 90002 in its test script. Status: **closed 2026-12-11 11:35** (full run: 193 pass / 29 fail; this cause gone).
+- B006 `fcn_VSkel_plotPolytopeDetails` vertex-matrix path passes `'.-'` as `LineStyle`   (reported 2026-12-11 11:33 by Claude, W008)
+  Symptom: "'.-' is not a valid value" at `fcn_INTERNAL_plotND` line 567; 18 failing test cases.
+  Fix: the style is split into `LineStyle` and `Marker` (`fcn_INTERNAL_splitLineSpec`). Guard: BUG case 90001. Status: **closed 2026-12-11 11:35** (full run: 193 pass / 29 fail; this cause gone).
+
+- B007 `fcn_VSkel_polytopeFindVertexSkeleton` has debug mode forced on, and its debug plot uses an unset `fig_num`   (reported 2026-12-11 11:36 by Claude, W008)
+  Symptom: "Unrecognized function or variable 'fig_num'" at line 371; 2 failing test cases. Every call also ran in debug mode (prints, debug figures).
+  Cause: line 115 `flag_do_debug = 1;` was left on (commented out in every other function); the debug branch stores its figure as `fig_for_debug`, but the plot uses `fig_num`.
+  Fix: line 115 commented out; the debug branch sets `fig_num`. Status: **closed 2026-12-11 11:37** (FindVertexSkeleton's test script 26 of 26; totals 195 pass / 27 fail).
+- B008 `fcn_VSkel_polytopeShrinkFromEdges` (and `_fast`) expect the old outputs of `fcn_VSkel_polytopeFindVertexSkeleton`   (reported 2026-12-11 11:36 by Claude, W008)
+  Symptom: "Too many output arguments" at lines 227/230; 11 failing test cases.
+  Cause: ShrinkFromEdges asks for `[new_vertices, new_projection_vectors, cut_distance]`, the outputs the convex-only function (now `..._2DConvex`) still gives; `fcn_VSkel_polytopeFindVertexSkeleton` was rewritten in 2025 for non-convex shapes and returns `[cut_distance, vertexSkeleton]`, a structure that can hold several polytopes per depth.
+  Fix (D010, D011): both functions use `[cut_distance, vertexSkeleton]`, return `[shrunk_polytopes, cut_distance, vertexSkeleton]` (several polytopes when a shape splits), new `flag_keepCollapsed`; the calculation lives in `_fast`; fill gets `is_nonconvex = 1`. Design: `Documents/Documentation_VertexSkeleton_shrinkFromEdges.md`.
+  Guard: BUG cases 90001-90004 in `script_test_fcn_VSkel_polytopeShrinkFromEdges.m`.
+  Status: **closed 2026-12-11 11:51** (shrink test script 18 of 18; demo runs; full suite 211 pass / 16 fail, no script worse).
+- B009 `fcn_VSkel_polytopeFindVertexSkeleton` errors on a two-room "dumbbell"   (reported 2026-12-11 11:47 by Claude, found while probing for B008)
+  Symptom: "Too many vertices encountered in constructing polytope" (`fcn_VSkel_polytopeMergeIntersectingVertices`, `fcn_INTERNAL_extractSequence` line 657, after its warning that the sequence loops).
+  Expected: the shape splits into two pieces at cut 0.5 (the neck runs from y = 1.5 to 2.5, so it is 1 m wide) and each shrinks to a point.
+  Repro: `fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0], -1)`; script `Project_VertexSkeleton\scratch\claudeRun_probeSkeletonB008.m`.
+  Cause: three faults in `fcn_VSkel_polytopeMergeIntersectingVertices`, all when a shape splits in several places at one cut: its "already done" list marked the wrong vertices, its walk around the boundary could loop forever, and several points landing on one edge were not put in order. A fourth, found with an off-center neck and a comb: two vertices landing on one spot of a straight wall were not merged, which gave NaN directions.
+  Fix: the boundary is listed once as point IDs and cut apart wherever a point is visited twice. Expected result corrected: the neck also stays, as a line segment, until cut 3 (the library's own rule for parallel edges).
+  Guard: BUG cases 90001 and 90002 in `script_test_fcn_VSkel_polytopeFindVertexSkeleton.m` (15 shapes, area at every depth against MATLAB's `polybuffer`), 90001 in the merge function's script. Cases 4004 and 4005 differ from `polybuffer` by up to 0.57 on purpose: a sharp tip hits a wall there, and `polybuffer` lets it go on through; away from the tips they agree to 1.4e-7.
+  Status: **closed 2026-12-12 05:51** (full suite 241 pass / 0 fail).
+- B010 `fcn_VSkel_findEdgePermutations` fails when each vertex's edge IDs are given as a column   (reported 2026-12-11 12:04 by Claude, W008)
+  Symptom: "Unable to perform assignment because the size of the left side is 30-by-2 and the size of the right side is 60-by-1" at line 436; 8 test cases.
+  Expected: the documented input form (header: "each cell contains a column vector") works.
+  Repro: `c = {[3;1];[1;2];[2;3]}; fcn_VSkel_findEdgePermutations(c, 3, -1)`; the 2D cases of `script_test_fcn_VSkel_findEdgePermutations.m`.
+  Cause: the code needs rows (`cell2mat` at line 433 must give V-by-2; the 3D branch at line 506 joins side by side). The real caller, `fcn_VSkel_polytopeFindEnclosedSpheres` line 280, passes rows, so only the documented column form fails.
+  Fix: accept rows or columns (each cell made a row first), header corrected. Guard: BUG case 90001 in its test script. Status: **closed 2026-12-11 12:06** (its test script 19 of 19; full suite 222 pass / 7 fail).
+- B011 Test case 7001 of `script_test_fcn_VSkel_findEdgePermutations.m` uses `unit_normal_vectors` without calculating it   (reported 2026-12-11 12:04 by Claude, W008)
+  Symptom: "Unrecognized function or variable 'unit_normal_vectors'" at line 228.
+  Cause: the case is a copy of code from `fcn_VSkel_polytopeFindEnclosedSpheres`, which wraps five variables in cells; the test never made them.
+  Fix: the case calculates the normals with `fcn_VSkel_polytopeFindUnitDirectionVectors(vertices, -1)` and wraps only what it uses. Guard: the case itself. Status: **closed 2026-12-11 12:06** (case 7001 passes).
+- B012 `fcn_VSkel_plotPolytopeDetails` quiver size mismatch for 2D structures   (reported 2026-12-11 12:38 by Claude, W008)
+  Symptom: "The size of X must match the size of U" (quiver line 61, from `fcn_INTERNAL_quiverND` via line 504); test cases 1 and 3 of `script_test_fcn_VSkel_plotPolytopeDetails.m`.
+  Cause (measured, `Project_VertexSkeleton\scratch\structureSizesB012.txt`): for a 2D structure the function anchors face vectors at edge midpoints, but (1) the two test cases gave one vector per polygon (2) instead of one per edge (6), and (2) the function sized the midpoints by the vertex count, which is wrong when polygons share vertices (case 3: 6 edges, 4 vertices).
+  Fix (D012, Q018 A): the function counts the edges; the header says a 2D face is an edge; the two cases give one vector per edge. Guard: BUG case 90003.
+  Status: **closed 2026-12-11 12:40** (plotPolytopeDetails test script 11 of 12, the one left is the line-483 bug; full suite 225 pass / 5 fail).
+  Found on the way: two failures inside `fcn_INTERNAL_findFacesForEachVertex`, now B014 (line 405) and B016 (line 483, the one-point case). Polygons that share vertices failed at the same line 483 for another reason: B015.
+- B013 `fcn_VSkel_polytopeFindVertexSkeleton` adds leftover polytopes a second time   (found 2026-12-12 by Claude, with B009)
+  Cause: when a line segment shrinks to a point, the structure of an earlier split was reused, its other pieces included. Fix: start from an empty structure. Guard: BUG case 90001 in its test script. Status: **closed 2026-12-12 05:51**.
+- B014 Several 2D polygons in a cell array fail in `fcn_VSkel_polytopeFindUnitDirectionVectors` (line 405) and give wrong rows in `fcn_VSkel_polytopeFindEnclosedSpheres`   (found 2026-12-11, W008)
+  Cause: the first function lost its cell input in 3a3feba (2025-05-28); the second read the later polygons' vectors one row off and tested each vertex only against its own polygon. Fix: the cell form is back; each vertex is tested against the edges of all polygons, numbered on from one polygon to the next. Guard: BUG case 90003 (directions); case 2001 of the EnclosedSpheres script, with hand-worked radii. Status: **closed 2026-12-12 05:51**.
+- B015 2D structures whose polygons share vertices fail   (found 2026-12-11, W008)
+  Cause: one edge into and out of each vertex was assumed. Fix: one pair, and one direction, per polygon; the directions come as a cell array when vertices are shared, as in 3D; `fcn_VSkel_plotPolytopeDetails` draws them. Guard: BUG case 90004 in both functions' scripts. Status: **closed 2026-12-12 05:51**.
+- B016 A polygon that repeats its first vertex keeps the repeat as an extra vertex, so one point cannot be plotted   (found 2026-12-11, W008)
+  Cause: `fcn_VSkel_polytopeFillStructureFromVertices` copied the first polygon's vertices with repeats. Fix: repeats removed. Guard: its BUG case 90001; plotPolytopeDetails case 1002. Status: **closed 2026-12-12 05:51**.
+- B017 A vertex on a straight wall has no direction, for a 2D structure   (found 2026-12-12, W008)
+  Fix: it moves along the wall's normal. Guard: BUG case 90005 in the UnitDirectionVectors script. Status: **closed 2026-12-12 05:51**.
+- B018 Two test cases did not match the functions they test: plotVertexSkeleton case 1001 (inputs from before 2025-05-15) and FillStructure case 2005 (checked normal vectors the function does not give)   (found 2026-12-11, W008)
+  Fix: the cases were corrected; 2005 now checks hand-counted sizes. The functions did not change. Status: **closed 2026-12-12 05:51**.
+
+- B019 `fcn_VSkel_fillPolytopeFieldsFromVertices` fills `xv`, `yv`, `distances`, `mean` and `area` from the input's vertices even after turning a clockwise shape counter-clockwise   (found 2026-12-13 12:08 by Claude, reading for W009)
+  Symptom: for a clockwise square, `vertices` is turned but `xv`/`yv` keep the clockwise order. Fix: those fields use the turned vertices. Guard: BUG case 90002 in its test script. Status: **closed 2026-12-13 12:12**.
+
+- B020 `fcn_VSkel_polytopeCentroidAndArea` gives a wrong centroid for a clockwise shape   (found 2026-12-13 by the W006 agent)
+  Symptom: when the signed area is below 0 it returns the mean of the corners, which is right only for symmetric shapes (the TEST case's square passes by luck); with a figure number it errors on unset `Cx`, `Cy`. Expected: the same centroid in either direction. Repro: a clockwise four-sided shape, `flipud([0 0; 4 0; 4 2; 0 6; 0 0])`: area 16, centroid (5/3, 13/6); the old code gave (2, 2). (Corrected 12:48: the triangle first given here cannot show the fault, since a triangle's centroid is the mean of its corners.) Fix: the centroid divides by the signed area, so direction no longer matters; the plot draws the Centroid output. Guard: BUG cases 90001, 90002 in its test script. Status: **closed 2026-12-13 12:48** (job C of W010 part 1).
+
+- B021 `fcn_VSkel_polytopeFindVertexSkeleton` errors on a repeated vertex (an edge of length 0) and on a clockwise outer loop   (found 2026-12-13 13:03 by the test-shape helper, TEST 20007 of `script_test_fcn_VSkel_loadTestShape.m`)
+  Symptom: "Input matrix must not contain NaN or Inf values" inside `rank`. Shapes: `repeated vertex`, `clockwise input` in `fcn_VSkel_loadTestShape`. Fix (D021): the clean-up drops repeated vertices and turns a clockwise outline with warning `VSkel:loopClockwise`. Guard: BUG case 90003 in the skeleton's test script. Status: **closed 2026-12-13 13:42**.
+- B022 The skeleton's tolerances do not scale with the shape   (found 2026-12-13 13:03, same test)
+  Symptom: `small coordinates, scaled` (the two rooms scaled by 1e-6) loses its last event at 3e-6; a fixed tolerance does not shrink with the shape. Fix (D021, Q037 A): tolerances are 1e-10 times the shape size. Guard: BUG case 90004. Status: **closed 2026-12-13 13:42**.
+- B023 Two events 1e-9 apart come back as one   (found 2026-12-13 13:03, same test)
+  Symptom: `two rooms, 1e-9 apart` gives one event at 2 instead of 2 and 2+1e-9. Decision (D021, Q037 A): expected for a 10-unit shape (tolerance about 1.2e-9); the helper's expected cuts now say so. Guard: BUG case 90004. Status: **closed 2026-12-13 13:42** (as intended behaviour).
+
+## Parked / Someday
+- 
+
+## Rules learned (to place into the kit)
+*`L### (<who>, YYYY-MM-DD HH:MM) "<their words>" → proposed layer: global / skill / project`*
+- L001 (Sean, 2026-12-13 11:34) "For the runs, please keep an eye out on the weekly usage. I think we'll be okay, but if the usage gets beyond 95%, please hold. This is the main repo doing work, but there's one other agent that's also active, but should be lightly so. They also have same instruction about holding at 95% for week quota" → proposed layer: global (check the weekly limit with the usage tool before and during large or parallel runs; hold at 95%). Changed by Sean 2026-12-13 12:39 for today: "Since this is the only item for Sean today, go ahead and put the hold limit at 99 percent instead of 95 percent, for the usage."
+
+## Done (last two weeks)
+- [x] W002 README rewritten for VertexSkeleton in the IVSG layout: about, installation, directories, dependencies, "How the shrinking works" in four sections (convex, non-convex, holes, clean-up) each with an animated GIF made by the library (`Images/VSkel_*.gif`), the functions by group, usage with a worked example (run as written: it works), Future work (D017, D020); the Laps images listed for Sean to remove (2026-12-13 14:15)
+- [x] W007 Demo `script_demo_VSkel_shrinkFromEdges` rewritten to the template's demo rules: one narrating figure, goal, setup, steps, summary, 2.5 s per step, nothing printed; the showcase floor plan and the ring (a hole); its old checks were already in the shrink test script (2026-12-13 14:08; T003 for Sean to judge)
+- [x] W010 Vertex skeletons of 2D shapes with holes: output `Vertices`+`Faces` with converters, the test-shape helper (58 shapes), holes joined and split in the merge, pieces with holes in the skeleton, the clean-up `fcn_VSkel_polytopeCleanLoops` (D015, D016, D021), holes drawn and kept by readers; B021-B023 fixed. Full suite 511 sections pass / 0 fail / 0 warnings (branch `claude/2026-12-13-VertexSkeleton-W010-holes`, 2026-12-13 13:42); outside checks left as W014
+- [x] W013 Fast mode in the three plotting functions plots into the current figure; plotPolytopes returns its figure for an axes handle (2026-12-13 13:00, commit 8111fa2)
+- [x] W006 All 18 `fcn_VSkel_*` functions take Name=Value options (`FigNum` last) and still accept the old positional calls; each test script checks both forms give the same results and that an input given both ways is an error; fast-mode cost at most 1.83x on the smallest function (microseconds), about equal elsewhere. Full suite 398 sections pass / 0 fail / 0 warnings, demo runs (branch `claude/2026-12-13-VertexSkeleton-W006-nameValue`, 2026-12-13 12:38; D020)
+- [x] W009 Small faults fixed, each with a BUG case: no printing unless debugging (FindEnclosedSpheres, fillPolytopeFields); unit-length projection vectors for structures; 2D arrows take their formatting and every structure vertex gets a ghostline (plotPolytopeDetails); also B019. Full suite 358 sections pass / 0 fail / 0 warnings (branch `claude/2026-12-13-VertexSkeleton-W009-smallFaults`, 2026-12-13 12:12; D020)
+- [x] W003 Migration toward the IVSG template finished: all 18 test scripts on test-script template v1.2 (17 restructured, `_fast` new), the `plotPolytopes` header example fixed; full suite 355 sections pass / 0 fail / 0 warnings, demo runs; the README stays W002 (branch `claude/2026-12-13-VertexSkeleton-W003-testLayout`, 2026-12-13 11:57; D013, D019; migration design section 6)
+- [x] W011 New function `fcn_VSkel_animateVertexSkeleton` (animated GIF of a 2D shape shrinking: about 10 s, 0.6 s pause where the number of branches changes, 1.5 s where the number of pieces changes, ghost outlines), in the template's form (Name=Value options); its test script 18 of 18; full suite 259 pass / 0 fail (branch `claude/2026-12-13-VertexSkeleton-W011-animation`, 2026-12-13 10:55; D014)
+- [x] W008 Test failures that predate the migration fixed: 241 pass / 0 fail, no warnings (baseline 91 / 125); B001-B018 closed. No 3D test fails either; the unfinished 3D case 3009 in `script_test_fcn_VSkel_polytopeFindUnitDirectionVectors.m` has been commented out since 2025-10-02 (branch `claude/2026-12-11-VertexSkeleton-W008-fix2D`, 2026-12-12; D007)
+- [x] W004 Demo moved to the IVSG template v1.4 (bootstrap v1.3), dependencies.json, Installer/, DemoScripts/; T001 passed (branch `claude/2026-12-11-VertexSkeleton-template-v1.4`, 2026-12-11; D005)
+- [x] W001 CLAUDE.md sections drafted and revised after Sean's review (uncommitted, 2026-12-11; D002, D004)
+- 2026-12-11 Project set up from Claude_BrennanStarterKit (core, matlab).

@@ -1,11 +1,18 @@
 function [h_fig] = ...
-    fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, varargin)
+    fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, fig_num, options)
 % plots the vertex skelton of a polytope, e.g. where the polytope will move if
 % the edges are all cut with exactly the same rates.
 %
 % FORMAT:
 %
-% fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, (fig_num))
+%       h_fig = fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, (FigNum=figNum))
+%
+%      The optional input is given as a Name=Value pair after the required
+%      inputs.
+%
+%      The older positional form (cut_distance, vertexSkeleton, fig_num)
+%      still works, for existing callers; it will be removed once no caller
+%      uses it. Old name -> new name: fig_num -> FigNum.
 %
 % INPUTS:
 %
@@ -25,23 +32,29 @@ function [h_fig] = ...
 %     Therefore, the depth_index for these vertices is 1.
 %
 %     The subfields are indexed by the polytope_index, which counts the
-%     number of active polytopes at this given cut depth:
+%     pieces of the shape at this cut depth:
 %
 %        vertexSkeleton(depth_index).polytope(polytope_index).SUBFIELDS
-% 
-%     where required subfields are as follows:
 %
-%        vertexSkeleton(depth_index).polytope(polytope_index).vertices                       = [1 2; 3 4; 5 6; 1 2]; % for 2D, the 1st and last points are same, so this is of size N+1 if there are N unique vertices 
-%        vertexSkeleton(depth_index).polytope(polytope_index).vector_direction_of_unit_cut   = [1 2; 3 4; 5 6]       % same number of rows as vertices;
+%     where the required subfields are (as given by
+%     fcn_VSkel_polytopeFindVertexSkeleton; see its header):
 %
+%        Vertices: V-by-2, one row per vertex (first vertex not repeated)
+%        Faces: E-by-2, one row per edge, [start end] vertex numbers,
+%           inside on the left; zeros(0,2) for a point
+%        vector_direction_of_unit_cut: V-by-2, one row per vertex
 %
-%    (OPTIONAL INPUTS)
+%     For example, a triangle: Vertices = [0 0; 1 0; 0 1], Faces = [1 2;
+%     2 3; 3 1], vector_direction_of_unit_cut = [1 1; -2.41 1; 1 -2.41]
+%     (rounded).
 %
-%      fig_num: a figure number to plot results. If set to -1, skips any
-%      input checking or debugging, no figures will be generated, and sets
-%      up code to maximize speed. As well, if given, this forces the
-%      variable types to be displayed as output and as well makes the input
-%      check process verbose.
+%    (OPTIONAL INPUTS, given as Name=Value pairs)
+%
+%      FigNum: a figure number to plot results into. This function always
+%      plots: if FigNum is empty (the default), it plots into the current
+%      figure (making one if none is open). If set to -1, skips any input
+%      checking or debugging to maximize speed, and plots into the current
+%      figure.
 %
 % OUTPUTS:
 %
@@ -50,6 +63,7 @@ function [h_fig] = ...
 % DEPENDENCIES:
 %
 %     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_polytopeLoopsFromFaces
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_plotVertexSkeleton
@@ -57,6 +71,7 @@ function [h_fig] = ...
 % This function was written on 2022_02_15 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
+% IVSG template: function v1.0 (2026-11-29)
 
 % Revision History:
 % 2022_02_16 - S. Brennan
@@ -68,17 +83,48 @@ function [h_fig] = ...
 % -- first written by S. Brennan by pulling function out of MapGen_polytopeFindVertexSkeleton
 % 2025_05_15 by Sean Brennan
 % -- modified to use the new vertexSkeleton structure
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (FigNum last), as in the IVSG template; the
+%   % older positional form still works (VertexSkeleton W006, D020)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - reads the skeleton's new form, Vertices, Faces and
+%   % vector_direction_of_unit_cut, in place of the closed-loop vertices
+%   % field; each piece's outline is drawn by chaining its faces into
+%   % loops with fcn_VSkel_polytopeLoopsFromFaces (VertexSkeleton W010,
+%   % Q025 A, D016)
 
 % TO DO
 % -- none
 
+
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call. The real input checks are in the gated section below,
+% which can be skipped with FigNum=-1 or with the
+% MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+arguments
+    cut_distance
+    vertexSkeleton
+    fig_num = []           % old positional form, kept for existing callers
+    options.FigNum = []    % Figure to plot into; [] for the current figure, -1 for fast mode
+end
+
+% Merge the two forms of the figure number: giving it both ways is an
+% error; otherwise use the one given
+if ~isempty(fig_num) && ~isempty(options.FigNum)
+    error('The figure number was given twice, as fig_num and as FigNum=...; give it one way only.');
+end
+figNum = options.FigNum;
+if isempty(figNum)
+    figNum = fig_num;
+end
+
 %% Debugging and Input checks
 
-% Check if flag_max_speed set. This occurs if the fig_num variable input
-% argument (varargin) is given a number of -1, which is not a valid figure
-% number.
+% Check if flag_max_speed set. This occurs if the FigNum option is given
+% a value of -1, which is not a valid figure number.
 flag_max_speed = 0;
-if (nargin==3 && isequal(varargin{end},-1))
+if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -118,8 +164,8 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 if (0==flag_max_speed)
     if flag_check_inputs
-        % Are there the right number of inputs?
-        narginchk(2,3);
+        % The number of inputs and the option names are checked by the
+        % arguments block above
 
         % Check the cut_distance input
         fcn_DebugTools_checkInputsToFunctions(...
@@ -129,17 +175,14 @@ if (0==flag_max_speed)
 end
 
 
-% Does user want to show the plots?
+% Does user want to show the plots? This function always plots: into the
+% figure given, or else into the current figure
 flag_do_plot = 1; % Default is for plotting
-if  (3 == nargin) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
-    temp = varargin{end}; % Last argument is always figure number
-    if ~isempty(temp) % Make sure the user is not giving empty input
-        fig_num = temp;
-        flag_do_plot = 1; % Set flag to do plotting
-    end
+if ~isempty(figNum) && (0==flag_max_speed) % Use the figure given, if NOT maximizing speed
+    plotFigNum = figNum;
 else
     fig = gcf; % Get current figure number
-    fig_num = fig.Number; 
+    plotFigNum = fig.Number;
 
     if flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
         fig_for_debug = 454654; %#ok<NASGU>
@@ -158,7 +201,7 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % check whether the figure already has data
-h_fig = figure(fig_num);
+h_fig = figure(plotFigNum);
 flag_rescale_axis = 0;
 if isempty(get(h_fig,'Children'))
     flag_rescale_axis = 1;
@@ -176,7 +219,7 @@ NoriginalPoloytopes = length(vertexSkeleton(1).polytope);
 all_original_vertices = [];
 for ith_polytope = 1:NoriginalPoloytopes
     % Grab the original vertices
-    original_vertices = vertexSkeleton(1).polytope(ith_polytope).vertices;
+    original_vertices = vertexSkeleton(1).polytope(ith_polytope).Vertices;
 
     % Save vertices
     all_original_vertices = [all_original_vertices; original_vertices]; %#ok<AGROW>
@@ -223,17 +266,27 @@ for ith_contraction = 1:Ncontractions
     last_color = zeros(Npolytopes,3);
     for ith_polytope = 1:Npolytopes
 
-        % Grab the starting_points
-        starting_points = vertexSkeleton(ith_contraction).polytope(ith_polytope).vertices;
+        % Grab the starting_points: one row per vertex
+        starting_points = vertexSkeleton(ith_contraction).polytope(ith_polytope).Vertices;
 
-        % Plot the starting_points
-        h_plot = plot(starting_points(:,1),starting_points(:,2),'.-','Linewidth',0.5, 'MarkerSize',20);
-        last_color(ith_polytope,:) = get(h_plot,'Color');
+        % Plot the outline: the faces (edges) chained into closed loops,
+        % all loops of a piece in the piece's colour
+        outlineLoops = fcn_VSkel_polytopeLoopsFromFaces(starting_points, ...
+            vertexSkeleton(ith_contraction).polytope(ith_polytope).Faces, FigNum=-1);
+        for ith_loop = 1:numel(outlineLoops)
+            thisLoop = outlineLoops{ith_loop};
+            if 1==ith_loop
+                h_plot = plot(thisLoop(:,1),thisLoop(:,2),'.-','Linewidth',0.5, 'MarkerSize',20);
+                last_color(ith_polytope,:) = get(h_plot,'Color');
+            else
+                plot(thisLoop(:,1),thisLoop(:,2),'.-','Linewidth',0.5, 'MarkerSize',20, 'Color',last_color(ith_polytope,:));
+            end
+        end
 
 
         % Number the original vertices with labels, nudging a litte so they don't
         % land right on top of the points
-        for ith_vertex = 1:(length(starting_points(:,1))-1)
+        for ith_vertex = 1:length(starting_points(:,1))
             text(starting_points(ith_vertex,1)+nudge,starting_points(ith_vertex,2),...
                 sprintf('%.0d',ith_vertex), 'Color',last_color(ith_polytope,:));
         end

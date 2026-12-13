@@ -1,213 +1,274 @@
-% script_test_fcn_VSkel_polytopeFindMaxEdgeCut
-% Tests function: fcn_VSkel_polytopeFindMaxEdgeCut
+% script_test_fcn_VSkel_polytopeFindMaxEdgeCut.m
+% tests fcn_VSkel_polytopeFindMaxEdgeCut.m
+%
+% IVSG template: test script v1.2 (2026-12-12)
 
 % REVISION HISTORY:
+%
 % 2025_05_04 by Sean Brennan
-% -- first written by S. Brennan
+% - first written by S. Brennan
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - moved to test script template v1.2 (VertexSkeleton W003, D019): DEMO,
+%   % TEST, FAST, BUG and fail sections; 5-digit figure numbers; plots
+%   % checked in the case's own figure, not gcf
+%   % * Old case 0001 is DEMO 10001
+%   % * The basic cases 1001 to 1006 are TEST 20001 to 20006; the
+%   %   % enclosing-polytopes case 2001 is TEST 20007
+%   % * The fast mode cases 9901, 9902, 9903 are FAST 80001 to 80003
+%   % * Nothing dropped. The checks "length(max_edge_cuts(1,:)) == 1" are
+%   %   % written as isscalar(max_edge_cuts(1,:)), the same check, as the
+%   %   % Code Analyzer asks
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the function takes Name=Value options (VertexSkeleton W006, D020): the
+%   % DEMO call and FAST cases 80001, 80002 use FigNum=...; new TEST cases
+%   % 20008 (old and new forms give the same results) and 20009 (the
+%   % figure number given both ways is an error)
+
+% TO-DO:
+%
+% (none)
+
+
+%% Set up the workspace
+close all
+
+%% Code demos start here
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%   _____                              ____   __    _____          _
+%  |  __ \                            / __ \ / _|  / ____|        | |
+%  | |  | | ___ _ __ ___   ___  ___  | |  | | |_  | |     ___   __| | ___
+%  | |  | |/ _ \ '_ ` _ \ / _ \/ __| | |  | |  _| | |    / _ \ / _` |/ _ \
+%  | |__| |  __/ | | | | | (_) \__ \ | |__| | |   | |___| (_) | (_| |  __/
+%  |_____/ \___|_| |_| |_|\___/|___/  \____/|_|    \_____\___/ \__,_|\___|
+%
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Demos%20Of%20Code
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 1
+%
+% Each DEMO case is written to be copied: the call is on its own line,
+% exactly as a person would type it, with a comment explaining each input.
+% Anything only the test needs is marked "For automatic testing only".
+% Checks that need captured output (evalc) or hidden setup go in the TEST
+% cases below, never here.
 
 close all;
+fprintf(1,'Figure: 1XXXXXX: DEMO cases\n');
 
-%% Demonstration Examples
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%  _____                                 _             _   _               ______                           _
-% |  __ \                               | |           | | (_)             |  ____|                         | |
-% | |  | | ___ _ __ ___   ___  _ __  ___| |_ _ __ __ _| |_ _  ___  _ __   | |__  __  ____ _ _ __ ___  _ __ | | ___  ___
-% | |  | |/ _ \ '_ ` _ \ / _ \| '_ \/ __| __| '__/ _` | __| |/ _ \| '_ \  |  __| \ \/ / _` | '_ ` _ \| '_ \| |/ _ \/ __|
-% | |__| |  __/ | | | | | (_) | | | \__ \ |_| | | (_| | |_| | (_) | | | | | |____ >  < (_| | | | | | | |_) | |  __/\__ \
-% |_____/ \___|_| |_| |_|\___/|_| |_|___/\__|_|  \__,_|\__|_|\___/|_| |_| |______/_/\_\__,_|_| |_| |_| .__/|_|\___||___/
-%                                                                                                    | |
-%                                                                                                    |_|
-% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Demonstration%20Examples
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% DEMO case: Random 2D polytope
+figNum = 10001;
+titleString = sprintf('DEMO case: Random 2D polytope');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
-%% Demonstration case 1: random 2D polytope
-fig_num = 0001;
-figure(fig_num);
-clf;
-
-% this polytope has two nonconvex vertices facing each other
+% This polytope has two nonconvex vertices facing each other. Its corners
+% are in order, one row per corner, columns x and y, with the first corner
+% repeated at the end to close it
 vertices = [5 4; 6 0; 10 0; 10 7; 8 8; 10 9; 10 10; 0 10; 0 0; 4 0; 5 4];
+
+% The edge normals and the directions each vertex moves, needed as inputs
 [unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
     fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
 
-max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (fig_num));
+% The call, exactly as you would type it:
+%   vertices                       - the corners of the polytope, above
+%   unit_normal_vectors            - inward unit vector of each edge
+%   unit_vertex_projection_vectors - unit direction each vertex moves
+%   FigNum=figNum                  - the figure to plot into (omit it for
+%                                    no plot)
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, FigNum=figNum);
 
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% For automatic testing only: check the results
 % Check variable types
 assert(length(max_edge_cuts(:,1)) == length(vertices(:,1)));
-assert(length(max_edge_cuts(1,:)) == 1);
+assert(isscalar(max_edge_cuts(1,:)));
 
 % Check that all values make sense
 assert(all(max_edge_cuts>=0));
 
-% Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+% Make sure plot opened up: this case's figure has axes in it. (Do not
+% check gcf: in hidden runs MATLAB can make an earlier figure current.)
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-%% Basic testing examples
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% Check assertions for basic path operations and function testing
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                              _   _
+%      /\                     | | (_)
+%     /  \   ___ ___  ___ _ __| |_ _  ___  _ __  ___
+%    / /\ \ / __/ __|/ _ \ '__| __| |/ _ \| '_ \/ __|
+%   / ____ \\__ \__ \  __/ |  | |_| | (_) | | | \__ \
+%  /_/    \_\___/___/\___|_|   \__|_|\___/|_| |_|___/
 %
-%  ____            _        _______        _   _                ______                           _
-% |  _ \          (_)      |__   __|      | | (_)              |  ____|                         | |
-% | |_) | __ _ ___ _  ___     | | ___  ___| |_ _ _ __   __ _   | |__  __  ____ _ _ __ ___  _ __ | | ___  ___
-% |  _ < / _` / __| |/ __|    | |/ _ \/ __| __| | '_ \ / _` |  |  __| \ \/ / _` | '_ ` _ \| '_ \| |/ _ \/ __|
-% | |_) | (_| \__ \ | (__     | |  __/\__ \ |_| | | | | (_| |  | |____ >  < (_| | | | | | | |_) | |  __/\__ \
-% |____/ \__,_|___/_|\___|    |_|\___||___/\__|_|_| |_|\__, |  |______/_/\_\__,_|_| |_| |_| .__/|_|\___||___/
-%                                                       __/ |                             | |
-%                                                      |___/                              |_|
-% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Basic%20Testing%20%20Examples
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Assertions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 2
 
-%% Basic example of vertex calculation - non-normal wall shrinking
-fig_num = 1001;
-figure(fig_num);
-clf;
+close all;
+fprintf(1,'Figure: 2XXXXXX: TEST cases\n');
+
+% Single polytopes: 20001 to 20006
+
+%% TEST case: Non-normal wall shrinking
+figNum = 20001;
+titleString = sprintf('TEST case: Non-normal wall shrinking');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 % this polytope has a vertical wall
 vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
 [unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
     fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
 
-max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (fig_num));
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (figNum));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(length(max_edge_cuts(:,1)) == length(vertices(:,1)));
-assert(length(max_edge_cuts(1,:)) == 1);
+assert(isscalar(max_edge_cuts(1,:)));
 
 % Check that all values make sense
 assert(all(max_edge_cuts>=0));
 
 % Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-
-%% Example case 2: square
-fig_num = 1002;
-figure(fig_num);
-clf;
+%% TEST case: Square
+figNum = 20002;
+titleString = sprintf('TEST case: Square');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 vertices = [0 0; 1 0; 1 1; 0 1; 0 0]*10;
 [unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
     fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
 
-max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (fig_num));
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (figNum));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(length(max_edge_cuts(:,1)) == length(vertices(:,1)));
-assert(length(max_edge_cuts(1,:)) == 1);
+assert(isscalar(max_edge_cuts(1,:)));
 
 % Check that all values make sense
 assert(all(max_edge_cuts>=0));
 
 % Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-%% Example case 3: wide rectangle
-fig_num = 1003;
-figure(fig_num);
-clf;
+%% TEST case: Wide rectangle
+figNum = 20003;
+titleString = sprintf('TEST case: Wide rectangle');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 vertices = [0 0; 1 0; 1 0.5; 0 0.5; 0 0]*10;
 [unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
     fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
 
-max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (fig_num));
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (figNum));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(length(max_edge_cuts(:,1)) == length(vertices(:,1)));
-assert(length(max_edge_cuts(1,:)) == 1);
+assert(isscalar(max_edge_cuts(1,:)));
 
 % Check that all values make sense
 assert(all(max_edge_cuts>=0));
 
 % Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-%% Example case 4: tall rectangle
-fig_num = 1004;
-figure(fig_num);
-clf;
+%% TEST case: Tall rectangle
+figNum = 20004;
+titleString = sprintf('TEST case: Tall rectangle');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 vertices = [0 0; 0.5 0; 0.5 1; 0 1; 0 0]*10;
 [unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
     fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
 
-max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (fig_num));
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (figNum));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(length(max_edge_cuts(:,1)) == length(vertices(:,1)));
-assert(length(max_edge_cuts(1,:)) == 1);
+assert(isscalar(max_edge_cuts(1,:)));
 
 % Check that all values make sense
 assert(all(max_edge_cuts>=0));
 
 % Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-%% Example case 5: goofy polytope
-fig_num = 1005;
-figure(fig_num);
-clf;
+%% TEST case: Goofy polytope
+figNum = 20005;
+titleString = sprintf('TEST case: Goofy polytope');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 vertices = [0 0; 10 0; 5 15; 4 17; 1 13; 0 5; 0 0];
 [unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
     fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
 
-max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (fig_num));
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (figNum));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(length(max_edge_cuts(:,1)) == length(vertices(:,1)));
-assert(length(max_edge_cuts(1,:)) == 1);
+assert(isscalar(max_edge_cuts(1,:)));
 
 % Check that all values make sense
 assert(all(max_edge_cuts>=0));
 
 % Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
-%% Basic example of vertex calculation - non-convex 2D polytope
-fig_num = 1006;
-figure(fig_num);
-clf;
+%% TEST case: Non-convex 2D polytope
+figNum = 20006;
+titleString = sprintf('TEST case: Non-convex 2D polytope');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 % this polytope has a vertical wall
 vertices = [0 0; 3/5 0; 1 1; 7/5 0; 2 0; 1 2; 0 1; 0 0]*5;
 [unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
     fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
 
-max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (fig_num));
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (figNum));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(length(max_edge_cuts(:,1)) == length(vertices(:,1)));
-assert(length(max_edge_cuts(1,:)) == 1);
+assert(isscalar(max_edge_cuts(1,:)));
 
 % Check that all values make sense
 assert(all(max_edge_cuts>=0));
-% Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
 
-%% Basic testing examples - Enclosing 2D Polytopes
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%  ____            _        _______        _   _                ______                           _
-% |  _ \          (_)      |__   __|      | | (_)              |  ____|                         | |
-% | |_) | __ _ ___ _  ___     | | ___  ___| |_ _ _ __   __ _   | |__  __  ____ _ _ __ ___  _ __ | | ___  ___
-% |  _ < / _` / __| |/ __|    | |/ _ \/ __| __| | '_ \ / _` |  |  __| \ \/ / _` | '_ ` _ \| '_ \| |/ _ \/ __|
-% | |_) | (_| \__ \ | (__     | |  __/\__ \ |_| | | | | (_| |  | |____ >  < (_| | | | | | | |_) | |  __/\__ \
-% |____/ \__,_|___/_|\___|    |_|\___||___/\__|_|_| |_|\__, |  |______/_/\_\__,_|_| |_| |_| .__/|_|\___||___/
-%                                                       __/ |                             | |
-%                                                      |___/                              |_|
-%      __     ______            _           _               ___  _____     _____      _       _
-%      \ \   |  ____|          | |         (_)             |__ \|  __ \   |  __ \    | |     | |
-%  _____\ \  | |__   _ __   ___| | ___  ___ _ _ __   __ _     ) | |  | |  | |__) |__ | |_   _| |_ ___  _ __   ___  ___
-% |______> > |  __| | '_ \ / __| |/ _ \/ __| | '_ \ / _` |   / /| |  | |  |  ___/ _ \| | | | | __/ _ \| '_ \ / _ \/ __|
-%       / /  | |____| | | | (__| | (_) \__ \ | | | | (_| |  / /_| |__| |  | |  | (_) | | |_| | || (_) | |_) |  __/\__ \
-%      /_/   |______|_| |_|\___|_|\___/|___/_|_| |_|\__, | |____|_____/   |_|   \___/|_|\__, |\__\___/| .__/ \___||___/
-%                                                    __/ |                               __/ |        | |
-%                                                   |___/                               |___/         |_|
-% See: http://patorjk.com/software/taag/#p=display&v=0&f=Big&t=Basic%20Testing%20%20Examples%20%0A-%3E%20Enclosing%202D%20%20Polytopes
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Basic example of vertex calculation - non-convex 2D polytope
-fig_num = 2001;
-figure(fig_num);
-clf;
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+
+% Enclosing 2D polytopes: 20007
+
+%% TEST case: A rectangle inside a rectangle
+figNum = 20007;
+titleString = sprintf('TEST case: A rectangle inside a rectangle');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
 
 % this polytope is a rectangle embedded within a rectangle
 clear vertices
@@ -217,7 +278,9 @@ vertices{2} = flipud([4 1; 6 1; 6 4; 4 4; 4 1]);
 [unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
     fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
 
-max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (fig_num));
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (figNum));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
 
 % Check variable types
 assert(iscell(max_edge_cuts));
@@ -226,8 +289,7 @@ for ith_poly = 1:length(vertices)
 
     % Check variable sizes
     assert(length(max_edge_cuts{ith_poly}(:,1)) == length(vertices{ith_poly}(:,1)));
-    assert(length(max_edge_cuts{ith_poly}(1,:)) == 1);
-
+    assert(isscalar(max_edge_cuts{ith_poly}(1,:)));
 
     % Check that all values make sense
     assert(all(max_edge_cuts{ith_poly}>=0));
@@ -235,7 +297,70 @@ for ith_poly = 1:length(vertices)
 end
 
 % Make sure plot opened up
-assert(isequal(get(gcf,'Number'),fig_num));
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+
+% Both forms of the call: 20008 to 20009
+
+%% TEST case: Old positional and new Name=Value calls give the same results
+figNum = 20008;
+titleString = sprintf('TEST case: Old positional and new Name=Value calls give the same results');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% One polytope, and a cell array of two polytopes
+vertices = [5 4; 6 0; 10 0; 10 7; 8 8; 10 9; 10 10; 0 10; 0 0; 4 0; 5 4];
+[unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
+    fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
+cellVertices = {[0 0; 10 0; 10 5; 0 5; 0 0], flipud([4 1; 6 1; 6 4; 4 4; 4 1])};
+[cellNormals, cellProjections, ~, ~] = ...
+    fcn_VSkel_polytopeFindUnitDirectionVectors(cellVertices,-1);
+
+% No optional input, fast mode, empty figure number, and a plot
+oldNone  = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors);
+oldFast  = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, -1);
+newFast  = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, FigNum=-1);
+oldEmpty = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, []);
+newEmpty = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, FigNum=[]);
+oldPlot  = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, figNum);
+newPlot  = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, FigNum=figNum);
+oldCell  = fcn_VSkel_polytopeFindMaxEdgeCut(cellVertices, cellNormals, cellProjections, -1);
+newCell  = fcn_VSkel_polytopeFindMaxEdgeCut(cellVertices, cellNormals, cellProjections, FigNum=-1);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% Every output is the same both ways
+assert(isequal(oldFast, newFast));
+assert(isequal(oldEmpty, newEmpty));
+assert(isequal(oldPlot, newPlot));
+assert(isequal(oldNone, newFast));
+assert(isequal(oldCell, newCell));
+assert(iscell(newCell));
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: An input given both ways is an error
+figNum = 20009;
+titleString = sprintf('TEST case: An input given both ways is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+vertices = [0 0; 1 0; 1 1; 0 1; 0 0]*10;
+[unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
+    fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
+
+% The figure number given as fig_num and as FigNum at once
+flagErrored = false;
+try
+    fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, -1, FigNum=-1);
+catch
+    flagErrored = true;
+end
+assert(flagErrored);
+
+% Make sure no plot opened up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
 
 
 %% Fast Mode Tests
@@ -251,55 +376,60 @@ assert(isequal(get(gcf,'Number'),fig_num));
 %
 % See: http://patorjk.com/software/taag/#p=display&f=Big&t=Fast%20Mode%20Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 8
 
-%% Basic example of vertex calculation - non-normal wall shrinking, NO FIGURE
-fig_num = 9901;
-figure(fig_num);
-close(fig_num);
+close all;
+fprintf(1,'Figure: 8XXXXXX: FAST mode cases\n');
+
+%% Basic example - NO FIGURE
+figNum = 80001;
+fprintf(1,'Figure: %.0f: FAST mode, empty figNum\n',figNum);
+figure(figNum); close(figNum);
 
 vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
 [unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
     fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
 
-max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, ([]));
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, FigNum=[]);
 
 % Check variable types
 assert(length(max_edge_cuts(:,1)) == length(vertices(:,1)));
-assert(length(max_edge_cuts(1,:)) == 1);
+assert(isscalar(max_edge_cuts(1,:)));
 
 % Check that all values make sense
 assert(all(max_edge_cuts>=0));
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
-assert(~any(figHandles==fig_num));
+assert(~any(figHandles==figNum));
 
-%% Basic example of vertex calculation - non-normal wall shrinking, NO FIGURE, FAST MODE
-fig_num = 9902;
-figure(fig_num);
-close(fig_num);
+%% Basic fast mode - NO FIGURE, FAST MODE
+figNum = 80002;
+fprintf(1,'Figure: %.0f: FAST mode, figNum=-1\n',figNum);
+figure(figNum); close(figNum);
 
 vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
 [unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
     fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
 
-max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (-1));
+max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, FigNum=-1);
 
 % Check variable types
 assert(length(max_edge_cuts(:,1)) == length(vertices(:,1)));
-assert(length(max_edge_cuts(1,:)) == 1);
+assert(isscalar(max_edge_cuts(1,:)));
 
 % Check that all values make sense
 assert(all(max_edge_cuts>=0));
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
-assert(~any(figHandles==fig_num));
+assert(~any(figHandles==figNum));
 
-%% Compare speeds of pre-calculation versus post-calculation versus a fast variant
-fig_num = 9903;
-figure(fig_num);
-close(fig_num);
+%% Compare speeds of normal mode and fast mode
+figNum = 80003;
+fprintf(1,'Figure: %.0f: FAST mode comparisons\n',figNum);
+figure(figNum);
+close(figNum);
 
 Niterations = 100;
 
@@ -310,20 +440,23 @@ vertices = [0 0; 2 0; 1 2; 0 1; 0 0]*5;
 [unit_normal_vectors, unit_vertex_projection_vectors, ~, ~] = ...
     fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,-1);
 
-
-% Do calculation without pre-calculation
+% Normal mode
 tic;
 for ith_test = 1:Niterations
     max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, ([]));
 end
 slow_method = toc;
 
-% Do calculation with pre-calculation, FAST_MODE on
+% Fast mode, figNum=-1
 tic;
 for ith_test = 1:Niterations
     max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (-1));
 end
 fast_method = toc;
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
 
 % Plot results as bar chart
 figure(373737);
@@ -333,8 +466,44 @@ X = reordercats(X,{'Normal mode','Fast mode'}); % Forces bars to appear in this 
 Y = [slow_method fast_method ]*1000/Niterations;
 bar(X,Y)
 ylabel('Execution time (Milliseconds)')
+fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',Y(1),Y(2));
 
 
-% Make sure plot did NOT open up
-figHandles = get(groot, 'Children');
-assert(~any(figHandles==fig_num));
+%% BUG cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ____  _    _  _____
+% |  _ \| |  | |/ ____|
+% | |_) | |  | | |  __    ___ __ _ ___  ___  ___
+% |  _ <| |  | | | |_ |  / __/ _` / __|/ _ \/ __|
+% | |_) | |__| | |__| | | (_| (_| \__ \  __/\__ \
+% |____/ \____/ \_____|  \___\__,_|___/\___||___/
+%
+% See: http://patorjk.com/software/taag/#p=display&v=0&f=Big&t=BUG%20cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% All bug case figures start with the number 9
+
+% close all;
+
+%% BUG
+% (none yet)
+
+%% Fail conditions
+if 1==0
+
+    % (none yet)
+
+end
+
+
+%% Functions follow
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   ______                _   _
+%  |  ____|              | | (_)
+%  | |__ _   _ _ __   ___| |_ _  ___  _ __  ___
+%  |  __| | | | '_ \ / __| __| |/ _ \| '_ \/ __|
+%  | |  | |_| | | | | (__| |_| | (_) | | | \__ \
+%  |_|  \__,_|___/\__| |_|  |_|\___/ \__,_|\___|
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

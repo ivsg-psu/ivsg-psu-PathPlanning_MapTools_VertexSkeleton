@@ -1,4 +1,4 @@
-function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, varargin)
+function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, fig_num, options)
 
 %% fcn_VSkel_polytopeFillStructureFromVertices
 % given a set of vertices, fills key details for a 2D or 3D polytope in a
@@ -7,7 +7,12 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 %
 % FORMAT:
 %
-% polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices,  (fig_num))
+% polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (FigNum=figNum))
+%
+%     The older positional form (vertices, fig_num) still works, for
+%     existing callers; it will be removed once no caller uses it. Giving
+%     the figure number both ways at once is an error.
+%     Old name -> new name: fig_num -> FigNum
 %
 % INPUTS:
 %
@@ -19,9 +24,10 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 %     to the same polytopes. As well, the unit_normal_vectors, 
 %     unit_vertex_projection_vectors, etc. are assumed to be cell arrays also.
 %
-%     (OPTIONAL INPUTS)
+%     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%     fig_num: a figure number to plot results. If set to -1, skips any
+%     FigNum: a figure number to plot results. If empty (the default), no
+%     figure is drawn. If set to -1, skips any
 %     input checking or debugging, no figures will be generated, and sets
 %     up code to maximize speed. As well, if given, this forces the
 %     variable types to be displayed as output and as well makes the input
@@ -56,6 +62,7 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 % This function was written on 2025_05_02 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
+% IVSG template: function v1.0 (2026-11-29)
 
 % Revision History:
 % 2025_05_02 - S. Brennan
@@ -64,15 +71,42 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 %    testings
 % 2025_06_01 - S. Brennan
 % -- updated docstrings
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- when the first polygon repeats its first vertex at the end (as the
+%    % header asks), the repeat is no longer kept as an extra vertex that no
+%    % face uses (VertexSkeleton B016)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (FigNum last), as in the IVSG template; the
+%   % older positional form still works (VertexSkeleton W006, D020)
 
+
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call. The real input checks are in the gated section
+% below, which can be skipped with FigNum=-1.
+arguments
+    vertices
+    fig_num = []        % old positional form, kept for existing callers
+    options.FigNum = [] % new Name=Value form; figure to plot in, -1 for fast mode
+end
+
+% Merge the two forms of the figure number: giving it both ways is an
+% error; otherwise use the one given. (An empty value counts as not
+% given.)
+figNum = options.FigNum;
+if ~isempty(fig_num)
+    if ~isempty(figNum)
+        error('The figure number was given twice: as the old positional input and as FigNum. Give only FigNum.');
+    end
+    figNum = fig_num;
+end
 
 %% Debugging and Input checks
 
-% Check if flag_max_speed set. This occurs if the fig_num variable input
-% argument (varargin) is given a number of -1, which is not a valid figure
-% number.
+% Check if flag_max_speed set. This occurs if the figure number is given
+% a value of -1, which is not a valid figure number.
 flag_max_speed = 0;
-if (nargin==2 && isequal(varargin{end},-1))
+if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -112,8 +146,8 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 if 0==flag_max_speed
     if flag_check_inputs
-        % Are there the right number of inputs?
-        narginchk(1,2);
+        % The number of inputs and the option names are checked by the
+        % arguments block above
 
         if ~iscell(vertices)
             % Check the vertices input
@@ -126,16 +160,12 @@ end
 
 % Does user want to show the plots?
 flag_do_plot = 0; % Default is no plotting
-if  2 == nargin && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
-    temp = varargin{end}; % Last argument is always figure number
-    if ~isempty(temp) % Make sure the user is not giving empty input
-        fig_num = temp;
-        flag_do_plot = 1; % Set flag to do plotting
-    end
+if ~isempty(figNum) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
+    flag_do_plot = 1; % Set flag to do plotting
 else
     if flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
         fig = figure;
-        fig_for_debug = fig.Number; %#ok<NASGU>
+        figNum = fig.Number;
         flag_do_plot = 1;
     end
 end
@@ -195,7 +225,10 @@ for ith_face = 1:Npolytopes
     NuniqueVerticesThisPolytope = length(verticesInThisPolytope);
 
     if ith_face ==1
-        unique_vertex_positions = verticesInThisPolytope; % The XY(Z) positions of all vertices
+        % The XY(Z) positions of all vertices. Repeats are removed: the
+        % first vertex is often given again at the end, to close the polygon
+        % (VertexSkeleton B016)
+        unique_vertex_positions = unique(verticesInThisPolytope,'rows','stable');
     end
 
     % Find which vertices are new
@@ -231,8 +264,8 @@ for ith_vertex = 1:length(unique_vertex_positions)
     flag_facesWithoutThisVertex = sum(indicesFaceContainsVertex,2)==0;
     facesToTest = find(flag_facesWithoutThisVertex);
     for ith_test = 1:length(facesToTest)
-        faceToTest = facesToTest(ith_test);
-        
+        faceToTest = facesToTest(ith_test); %#ok<NASGU> % for the unfinished check below
+
         % URHERE
         % flag_containsVertex = fcn_INTERNAL_checkFaceContainsVertex(array_vertices_in_faces, unique_vertex_positions, ith_vertex, faceToTest);
     end
@@ -326,7 +359,7 @@ end
 if flag_do_plot
 
 
-    figure(fig_num);
+    figure(figNum);
     clf;
      
     tiledlayout('flow');
@@ -339,7 +372,7 @@ if flag_do_plot
         ([]), ...  % unit_normal_vectors
         ([]), ...  % unit_vertex_projection_vectors
         ([]),...   % plot_formatting
-        (fig_num));  % fig_num
+        (figNum));  % fig_num
 
     if 3==dimension_of_points
         view(3)

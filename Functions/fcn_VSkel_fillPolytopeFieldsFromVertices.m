@@ -3,7 +3,9 @@ function [ ...
     ] = ...
     fcn_VSkel_fillPolytopeFieldsFromVertices( ...
     polytopes, ...
-    varargin...
+    is_nonconvex, ...
+    fig_num, ...
+    options ...
     )
 % fcn_VSkel_fillPolytopeFieldsFromVertices
 % Given a polytoope structure array where the vertices field is filled,
@@ -18,20 +20,28 @@ function [ ...
 %    ] = ...
 %    fcn_VSkel_fillPolytopeFieldsFromVertices( ...
 %    polytopes, ...
-%    (is_nonconvex)...
-%    (fig_num),...
+%    (IsNonconvex=isNonconvex), ...
+%    (FigNum=figNum) ...
 %    )
+%
+%    The older positional form (polytopes, is_nonconvex, fig_num) still
+%    works, for existing callers; it will be removed once no caller uses
+%    it. Giving an input both ways at once is an error.
+%    Old name -> new name: is_nonconvex -> IsNonconvex, fig_num -> FigNum
 %
 % INPUTS:
 %
 %     polytopes: an individual structure or structure array of 'polytopes'
 %     type that stores the polytopes to be filled
 %
-%     (optional inputs)
+%     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%     is_nonconvex - boolean flag indicating if there are or are not non-convex polytopes
+%     IsNonconvex: 1 (true) if the polytopes may be non-convex, 0 (false,
+%     the default) if they must all be convex. With 0, a non-convex
+%     polytope is an error.
 %
-%      fig_num: a figure number to plot results. If set to -1, skips any
+%      FigNum: a figure number to plot results. If empty (the default), no
+%      figure is drawn. If set to -1, skips any
 %      input checking or debugging, no figures will be generated, and sets
 %      up code to maximize speed. As well, if given, this forces the
 %      variable types to be displayed as output and as well makes the input
@@ -55,6 +65,8 @@ function [ ...
 %
 % This function was written on 2021_07_02 by Sean Brennan
 % Questions or comments? contact sbrennan@psu.edu
+%
+% IVSG template: function v1.0 (2026-11-29)
 
 %
 % REVISION HISTORY:
@@ -71,17 +83,59 @@ function [ ...
 % function to correct this
 % 2025_04_29 by Sean Brennan
 % -- copied test script out of MapGen and into VSkel
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- a non-convex polytope's vertices and angles are printed only when that
+%    % is an error or when debugging, no longer on every call (W009)
+% -- for a clockwise input, xv, yv, distances, mean and area now come from
+%    % the vertices after they are turned counter-clockwise (B019)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (IsNonconvex, FigNum last), as in the IVSG
+%   % template; the older positional form still works (VertexSkeleton
+%   % W006, D020)
 
 % TO DO
 % -- none
 
+
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call. The real input checks are in the gated section
+% below, which can be skipped with FigNum=-1.
+arguments
+    polytopes
+    is_nonconvex = []        % old positional form, kept for existing callers
+    fig_num = []             % old positional form, kept for existing callers
+    options.IsNonconvex = [] % new Name=Value form; 1 if the polytopes may be non-convex
+    options.FigNum = []      % new Name=Value form; figure to plot in, -1 for fast mode
+end
+
+% Merge the two forms of each optional input: giving one both ways is an
+% error; otherwise use the one given, then the default. (An empty value
+% counts as not given.)
+isNonconvex = options.IsNonconvex;
+if ~isempty(is_nonconvex)
+    if ~isempty(isNonconvex)
+        error('IsNonconvex was given twice: as the old positional input and as IsNonconvex. Give only IsNonconvex.');
+    end
+    isNonconvex = is_nonconvex;
+end
+if isempty(isNonconvex)
+    isNonconvex = 0; % The default: all polytopes must be convex
+end
+figNum = options.FigNum;
+if ~isempty(fig_num)
+    if ~isempty(figNum)
+        error('The figure number was given twice: as the old positional input and as FigNum. Give only FigNum.');
+    end
+    figNum = fig_num;
+end
+
 %% Debugging and Input checks
 
-% Check if flag_max_speed set. This occurs if the fig_num variable input
-% argument (varargin) is given a number of -1, which is not a valid figure
-% number.
+% Check if flag_max_speed set. This occurs if the figure number is given
+% a value of -1, which is not a valid figure number.
 flag_max_speed = 0;
-if (nargin==3 && isequal(varargin{end},-1))
+if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -124,10 +178,8 @@ end
 if 0==flag_max_speed
     if 1 == flag_check_inputs
 
-        % Are there the right number of inputs?
-        if nargin < 1 || nargin > 3
-            error('Incorrect number of input arguments')
-        end
+        % The number of inputs and the option names are checked by the
+        % arguments block above
 
         % Check the polytopes input, make sure it has vertices
         if ~isfield(polytopes,'vertices')
@@ -142,27 +194,14 @@ if 0==flag_max_speed
     end
 end
 
-% Does user specify if not convex?
-is_nonconvex = 0;
-if nargin >= 2
-    temp = varargin{1};
-    if ~isempty(temp) % Make sure the user is not giving empty input
-        is_nonconvex = temp;
-    end
-end
-
 % Does user want to show the plots?
 flag_do_plot = 0; % Default is no plotting
-if  3 == nargin && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
-    temp = varargin{end}; % Last argument is always figure number
-    if ~isempty(temp) % Make sure the user is not giving empty input
-        fig_num = temp;
-        flag_do_plot = 1; % Set flag to do plotting
-    end
+if ~isempty(figNum) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
+    flag_do_plot = 1; % Set flag to do plotting
 else
     if flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
         fig = figure;
-        fig_for_debug = fig.Number; %#ok<NASGU>
+        figNum = fig.Number;
         flag_do_plot = 1;
     end
 end
@@ -200,30 +239,38 @@ for ith_poly = 1:num_poly
         elseif all(angles<=0)
             filled_polytopes(ith_poly).vertices = flipud(filled_polytopes(ith_poly).vertices);
         else
-            fprintf(1,'Verticies:\n');
-            for ith_vertex = 1:length(filled_polytopes(ith_poly).vertices)
-                fprintf(1,'%.2f %.2f\n',filled_polytopes(ith_poly).vertices(ith_vertex,1),filled_polytopes(ith_poly).vertices(ith_vertex,2))
+            % The angles have mixed signs: the polytope is not convex. Print
+            % its vertices and angles only when that is an error (below) or
+            % when debugging, not on every call (VertexSkeleton W009)
+            if flag_do_debug || ~isNonconvex
+                fprintf(1,'Verticies:\n');
+                for ith_vertex = 1:length(filled_polytopes(ith_poly).vertices)
+                    fprintf(1,'%.2f %.2f\n',filled_polytopes(ith_poly).vertices(ith_vertex,1),filled_polytopes(ith_poly).vertices(ith_vertex,2))
+                end
+                fprintf(1,'\nAngles:\n');
+                for ith_angle = 1:length(angles)
+                    fprintf(1,'%.2f\n',angles(ith_angle));
+                end
             end
-            fprintf(1,'\nAngles:\n');
-            for ith_angle = 1:length(angles)
-                fprintf(1,'%.2f\n',angles(ith_angle));
-            end
-            if ~is_nonconvex
-                error('All vertices must be organized counter-clockwise, e.g. with positive cross-products. This error will get thrown for nonconvex obstacles.  Did you mean intentionally create nonconvex obstalces? If so you must pass the "is_nonconvex" flag to fcn_VSkel_fillPolytopeFieldsFromVertices to turn off this error.');
+            if ~isNonconvex
+                error('All vertices must be organized counter-clockwise, e.g. with positive cross-products. This error will get thrown for nonconvex obstacles.  Did you mean intentionally create nonconvex obstalces? If so you must pass IsNonconvex=1 to fcn_VSkel_fillPolytopeFieldsFromVertices to turn off this error.');
             end
         end
     end
 
-    % adjust polytopes
-    filled_polytopes(ith_poly).xv        = (polytopes(ith_poly).vertices(1:end-1,1)');
-    filled_polytopes(ith_poly).yv        = (polytopes(ith_poly).vertices(1:end-1,2)');
+    % adjust polytopes. These use the vertices as fixed above (turned
+    % counter-clockwise if they were clockwise), not the input's
+    % (VertexSkeleton B019)
+    theseVertices = filled_polytopes(ith_poly).vertices;
+    filled_polytopes(ith_poly).xv        = (theseVertices(1:end-1,1)');
+    filled_polytopes(ith_poly).yv        = (theseVertices(1:end-1,2)');
     filled_polytopes(ith_poly).distances = ...
-        sum((polytopes(ith_poly).vertices(1:end-1,:) - ...
-        polytopes(ith_poly).vertices(2:end,:)).^2,2).^0.5;
+        sum((theseVertices(1:end-1,:) - ...
+        theseVertices(2:end,:)).^2,2).^0.5;
 
     % Calculate the mean and area
     [filled_polytopes(ith_poly).mean,filled_polytopes(ith_poly).area] = ...
-        fcn_VSkel_polytopeCentroidAndArea(polytopes(ith_poly).vertices);
+        fcn_VSkel_polytopeCentroidAndArea(theseVertices);
 
     % Find max radius
     radii = sum(...
@@ -256,11 +303,11 @@ end
 
 
 if flag_do_plot
-    figure(fig_num);
+    figure(figNum);
     hold on
 
     % plot the polytopes
-    fcn_VSkel_plotPolytopes(filled_polytopes,fig_num,'b',2);
+    fcn_VSkel_plotPolytopes(filled_polytopes,figNum,'b',2);
 
     % plot the means in black
     temp = zeros(length(filled_polytopes),2);

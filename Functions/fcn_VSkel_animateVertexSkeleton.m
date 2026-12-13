@@ -1,0 +1,504 @@
+function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, options)
+% fcn_VSkel_animateVertexSkeleton
+% Makes an animation of a 2D shape shrinking along its vertex skeleton, and
+% saves it as an animated GIF. The shape shrinks at a steady rate. The
+% animation pauses briefly where the number of branches (moving vertices)
+% changes, and longer where the number of pieces changes, so that each
+% event can be seen. Light "ghost" outlines show where the shape used to
+% be.
+%
+% FORMAT:
+%
+%       [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, ...
+%           (GifFile=gifFile), (TotalSeconds=totalSeconds), (ShortPause=shortPause), ...
+%           (LongPause=longPause), (EndHold=endHold), (Nframes=Nframes), ...
+%           (ShowSkeleton=showSkeleton), (FrameSize=frameSize), (FigNum=figNum))
+%
+%      Optional inputs are given as Name=Value pairs after the required
+%      inputs, in any order. Any option not given takes its default.
+%
+% INPUTS:
+%
+%      cut_distance: an M x 1 array of the cut distances where the
+%      skeleton changes, starting at 0, as given by
+%      fcn_VSkel_polytopeFindVertexSkeleton
+%
+%      vertexSkeleton: the skeleton structure, with one entry per cut
+%      distance, as given by fcn_VSkel_polytopeFindVertexSkeleton. Each
+%      vertexSkeleton(depth).polytope(k) needs the fields Vertices (one
+%      row per vertex), Faces (one row per edge, [start end], inside on
+%      the left; zeros(0,2) for a point) and vector_direction_of_unit_cut
+%      (one row per vertex).
+%
+%     (OPTIONAL INPUTS, given as Name=Value pairs)
+%
+%      GifFile: the file to save the animation in, for example
+%      'shrink.gif'. Default is '' (no file is saved).
+%
+%      TotalSeconds: the length of the whole animation, pauses included.
+%      Default is 10.
+%
+%      ShortPause: how long, in seconds, the animation stops where the
+%      number of branches changes but the number of pieces does not.
+%      Default is 0.6.
+%
+%      LongPause: how long, in seconds, the animation stops where the
+%      number of pieces changes. Default is 1.5.
+%
+%      (For a shape with many events, all pauses together are allowed at
+%      most 60 percent of TotalSeconds; past that, every pause is
+%      shortened by the same factor.)
+%
+%      EndHold: how long, in seconds, the last frame is shown. The last
+%      event (where the shape finishes) gets this hold, not a pause.
+%      Default is 1.
+%
+%      Nframes: the number of frames of steady shrinking. A frame is added
+%      at each event, so the animation has a few more. Default is 60.
+%
+%      ShowSkeleton: true to draw the paths of the vertices as they form.
+%      Default is true.
+%
+%      FrameSize: the size of each frame, [width height] in pixels.
+%      Default is [480 360].
+%
+%      FigNum: a figure number to draw the frames in; the last frame stays
+%      in it. If empty (the default), the frames are drawn in a hidden
+%      figure that is closed afterwards. If set to -1, skips any input
+%      checking or debugging, and draws nothing unless GifFile is given.
+%
+% OUTPUTS:
+%
+%      frameCuts: a K x 1 array of the cut distance shown in each frame,
+%      from 0 to the last cut distance, including each event exactly
+%
+%      frameDelays: a K x 1 array of how long, in seconds, each frame is
+%      shown. They add up to TotalSeconds (unless there are so many frames
+%      that each moving frame would get less than 0.03 s).
+%
+% DEPENDENCIES:
+%
+%      fcn_DebugTools_checkInputsToFunctions
+%      fcn_VSkel_polytopeLoopsFromFaces
+%
+% EXAMPLES:
+%
+%       See the script:
+%       script_test_fcn_VSkel_animateVertexSkeleton for a full test suite.
+%
+% This function was written on 2026_12_13 by S. Brennan
+% Questions or comments? sbrennan@psu.edu
+%
+% IVSG template: function v1.0 (2026-11-29)
+
+% REVISION HISTORY:
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - wrote the code. The timing (10 s, pauses of 0.6 s and 1.5 s, 1 s at
+%   % the end) was approved from three example GIFs (VertexSkeleton W011,
+%   % D014)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - reads the skeleton's new form, Vertices, Faces and
+%   % vector_direction_of_unit_cut, in place of the closed-loop vertices
+%   % field; outlines are drawn by chaining the faces into loops with
+%   % fcn_VSkel_polytopeLoopsFromFaces (VertexSkeleton W010, Q025 A, D016)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - a piece with holes is filled with its holes left open (through
+%   % polyshape), its outlines drawn on top (VertexSkeleton W010 part 2)
+% - for a shape with many events, the pauses together take at most 60
+%   % percent of TotalSeconds, all shortened by one factor, so the
+%   % animation stays near its length (Sean, Q038 A)
+
+% TO-DO:
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu
+% - 2D only; 3D shapes are not drawn
+
+
+% Declare the inputs. This block only names the inputs and sets the
+% option defaults: it has no class, size, or validator checks, so it
+% adds little time to each call. The real input checks are in the
+% gated section below, which can be skipped with FigNum=-1 or with
+% the MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+arguments
+    cut_distance
+    vertexSkeleton
+    options.GifFile = ''          % File to save the GIF in; '' for none
+    options.TotalSeconds = 10     % Length of the whole animation, s
+    options.ShortPause = 0.6      % Pause where the number of branches changes, s
+    options.LongPause = 1.5       % Pause where the number of pieces changes, s
+    options.EndHold = 1           % How long the last frame is shown, s
+    options.Nframes = 60          % Frames of steady shrinking
+    options.ShowSkeleton = true   % Draw the vertex paths as they form
+    options.FrameSize = [480 360] % Frame size, [width height] in pixels
+    options.FigNum = []           % Figure to draw in; [] hidden, -1 for fast mode
+end
+
+%% Debugging and Input checks
+
+% Check if flag_max_speed set. This occurs if the FigNum option is given
+% a value of -1, which is not a valid figure number.
+flag_max_speed = 0; % The default. This runs code with all error checking
+if isequal(options.FigNum,-1)
+    flag_do_debug = 0; % Flag to plot the results for debugging
+    flag_check_inputs = 0; % Flag to perform input checking
+    flag_max_speed = 1;
+else
+    % Check to see if we are externally setting debug mode to be "on"
+    flag_do_debug = 0; % Flag to plot the results for debugging
+    flag_check_inputs = 1; % Flag to perform input checking
+    MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS = getenv("MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS");
+    MATLABFLAG_VSKEL_FLAG_DO_DEBUG = getenv("MATLABFLAG_VSKEL_FLAG_DO_DEBUG");
+    if ~isempty(MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS) && ~isempty(MATLABFLAG_VSKEL_FLAG_DO_DEBUG)
+        flag_do_debug = str2double(MATLABFLAG_VSKEL_FLAG_DO_DEBUG);
+        flag_check_inputs  = str2double(MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS);
+    end
+end
+
+% flag_do_debug = 1;
+
+if flag_do_debug % If debugging is on, print on entry/exit to the function
+    st = dbstack; %#ok<*UNRCH>
+    fprintf(1,'STARTING function: %s, in file: %s\n',st(1).name,st(1).file);
+    debug_figNum = 999978; %#ok<NASGU>
+else
+    debug_figNum = []; %#ok<NASGU>
+end
+
+%% check input arguments?
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   _____                   _
+%  |_   _|                 | |
+%    | |  _ __  _ __  _   _| |_ ___
+%    | | | '_ \| '_ \| | | | __/ __|
+%   _| |_| | | | |_) | |_| | |_\__ \
+%  |_____|_| |_| .__/ \__,_|\__|___/
+%              | |
+%              |_|
+% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Inputs
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+if 0==flag_max_speed
+    if flag_check_inputs
+        % The number of inputs and the option names are checked by the
+        % arguments block above
+
+        % Check the cut_distance input
+        fcn_DebugTools_checkInputsToFunctions(cut_distance, '1column_of_numbers');
+
+        % Check the vertexSkeleton input: one entry per cut distance
+        if ~isstruct(vertexSkeleton) || ~isfield(vertexSkeleton,'polytope') || length(vertexSkeleton)~=length(cut_distance)
+            error('vertexSkeleton must be a structure with a polytope field and one entry per cut distance.');
+        end
+        if ~all(isfield(vertexSkeleton(1).polytope,{'Vertices','Faces','vector_direction_of_unit_cut'}))
+            error('Each vertexSkeleton(depth).polytope(k) must have the fields Vertices, Faces and vector_direction_of_unit_cut, as given by fcn_VSkel_polytopeFindVertexSkeleton.');
+        end
+
+        % Check the GifFile option
+        if ~(ischar(options.GifFile) || isstring(options.GifFile))
+            error('The GifFile option must be a file name, or '''' for no file.');
+        end
+
+        % Check the times and the frame count: positive numbers
+        timeOptions = [options.TotalSeconds options.ShortPause options.LongPause options.EndHold];
+        if ~isnumeric(timeOptions) || numel(timeOptions)~=4 || any(timeOptions<0)
+            error('TotalSeconds, ShortPause, LongPause and EndHold must each be one number, 0 or more.');
+        end
+        if ~isnumeric(options.Nframes) || ~isscalar(options.Nframes) || options.Nframes<1 || options.Nframes~=round(options.Nframes)
+            error('The Nframes option must be a whole number, 1 or more.');
+        end
+        if ~isnumeric(options.FrameSize) || numel(options.FrameSize)~=2 || any(options.FrameSize<50)
+            error('The FrameSize option must be [width height] in pixels, each 50 or more.');
+        end
+    end
+end
+
+% Does user want a GIF file?
+flag_save_gif = strlength(string(options.GifFile))>0;
+
+% Does user want to show the plots?
+flag_do_plots = 0; % Default is to NOT show plots
+if (0==flag_max_speed)
+    temp = options.FigNum;
+    if ~isempty(temp) % Did the user NOT give an empty figure number?
+        figNum = temp;
+        flag_do_plots = 1;
+    end
+end
+
+%% Main code
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   __  __       _
+%  |  \/  |     (_)
+%  | \  / | __ _ _ _ __
+%  | |\/| |/ _` | | '_ \
+%  | |  | | (_| | | | | |
+%  |_|  |_|\__,_|_|_| |_|
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Ndepths = length(cut_distance);
+maxCut  = cut_distance(end);
+
+% Count the branches and the pieces at each depth. A piece with no edges
+% is a point that has finished shrinking: it is not counted, and has no
+% branches. A line segment (2 vertices) has 2 branches, one at each end.
+[Nbranches, Npieces] = fcn_INTERNAL_countBranchesAndPieces(vertexSkeleton);
+
+% The pause at each event, that is, at each cut distance after the first
+eventCuts = cut_distance(2:end);
+pauses = zeros(Ndepths-1,1);
+for ith_depth = 2:Ndepths
+    if Npieces(ith_depth)~=Npieces(ith_depth-1)
+        pauses(ith_depth-1) = options.LongPause;
+    elseif Nbranches(ith_depth)~=Nbranches(ith_depth-1)
+        pauses(ith_depth-1) = options.ShortPause;
+    end
+end
+
+% The last event is where the shape finishes: it gets the end hold only
+if ~isempty(pauses)
+    pauses(end) = 0;
+end
+
+% A shape with many events would spend most of its time paused. Allow the
+% pauses at most 60 percent of the total time: if they would take more,
+% shorten all of them by the same factor, so short pauses stay shorter than
+% long ones (Sean, Q038 A, 2026-12-13)
+maxPauseSeconds = 0.6*options.TotalSeconds;
+if sum(pauses) > maxPauseSeconds
+    pauses = pauses*(maxPauseSeconds/sum(pauses));
+end
+
+% The frames: steady steps from 0 to the last cut, plus each event exactly
+frameCuts = unique([linspace(0,maxCut,options.Nframes+1)'; eventCuts]);
+Nframes = length(frameCuts);
+
+% How long each frame is shown. The frames that are neither a pause nor
+% the last share what is left of the total time.
+isPauseFrame = false(Nframes,1);
+frameDelays  = zeros(Nframes,1);
+for ith_event = 1:length(eventCuts)
+    if pauses(ith_event)>0
+        thisFrame = find(abs(frameCuts-eventCuts(ith_event))<1E-9,1);
+        isPauseFrame(thisFrame) = true;
+        frameDelays(thisFrame)  = pauses(ith_event);
+    end
+end
+isLastFrame = false(Nframes,1);
+isLastFrame(end) = true;
+NplainFrames = sum(~isPauseFrame & ~isLastFrame);
+plainDelay = max(0.03, (options.TotalSeconds - sum(pauses) - options.EndHold)/max(NplainFrames,1));
+frameDelays(~isPauseFrame & ~isLastFrame) = plainDelay;
+frameDelays(end) = options.EndHold;
+
+%% Draw the frames and save the GIF
+% Frames are drawn only if they are needed: for a GIF file, or to show
+% them in a figure
+if flag_save_gif || flag_do_plots
+    if flag_do_plots
+        figHandle = figure(figNum);
+        clf(figHandle);
+    else
+        figHandle = figure('Visible','off');
+    end
+    set(figHandle,'Units','pixels','Color','w');
+    figPosition = get(figHandle,'Position');
+    set(figHandle,'Position',[figPosition(1:2) options.FrameSize]);
+    axesHandle = axes(figHandle);
+
+    % The axis stays the same in every frame: the original shape, plus a
+    % small margin
+    allVertices = vertcat(vertexSkeleton(1).polytope.Vertices);
+    margin = 0.05*max(max(allVertices,[],1)-min(allVertices,[],1));
+    axisLimits = [min(allVertices(:,1))-margin max(allVertices(:,1))+margin min(allVertices(:,2))-margin max(allVertices(:,2))+margin];
+
+    % Ghost outlines: the shape at each event, and at every 1/8 of the way
+    ghostCuts = unique([eventCuts; (1:8)'*maxCut/8]);
+    ghostColor = [0.85 0.85 0.85];
+
+    frames = cell(Nframes,1);
+    for ith_frame = 1:Nframes
+        thisCut = frameCuts(ith_frame);
+        cla(axesHandle);
+        hold(axesHandle,'on');
+
+        % The original shape and the earlier ghosts, very light
+        for ith_polytope = 1:length(vertexSkeleton(1).polytope)
+            originalPiece = vertexSkeleton(1).polytope(ith_polytope);
+            originalLoops = fcn_VSkel_polytopeLoopsFromFaces(originalPiece.Vertices, originalPiece.Faces, FigNum=-1);
+            for ith_loop = 1:numel(originalLoops)
+                plot(axesHandle,originalLoops{ith_loop}(:,1),originalLoops{ith_loop}(:,2),'-','Color',ghostColor,'LineWidth',1);
+            end
+        end
+        for thisGhostCut = ghostCuts(ghostCuts<thisCut-1E-9)'
+            fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, thisGhostCut, ghostColor, 'none', 0.75);
+        end
+
+        % The vertex paths so far
+        if options.ShowSkeleton
+            fcn_INTERNAL_drawSkeleton(axesHandle, vertexSkeleton, cut_distance, thisCut);
+        end
+
+        % The shape at this cut
+        fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, thisCut, [0 0.25 0.6], [0.7 0.82 0.95], 2);
+
+        axis(axesHandle,'equal');
+        axis(axesHandle,axisLimits);
+        axis(axesHandle,'off');
+        title(axesHandle,sprintf('Cut distance %.2f',thisCut),'FontWeight','normal');
+        drawnow;
+        if flag_save_gif
+            frames{ith_frame} = print(figHandle,'-RGBImage','-r0');
+        end
+    end
+
+    if flag_save_gif
+        % One colour map for all frames, so that colours do not flicker
+        [~,colorMap] = rgb2ind(cat(1,frames{:}),32,'nodither');
+        for ith_frame = 1:Nframes
+            frameImage = rgb2ind(frames{ith_frame},colorMap,'nodither');
+            if 1==ith_frame
+                imwrite(frameImage,colorMap,options.GifFile,'gif','LoopCount',Inf,'DelayTime',frameDelays(ith_frame));
+            else
+                imwrite(frameImage,colorMap,options.GifFile,'gif','WriteMode','append','DelayTime',frameDelays(ith_frame));
+            end
+        end
+    end
+
+    % A hidden figure was only for making the frames
+    if ~flag_do_plots
+        close(figHandle);
+    end
+end
+
+%% Plot the results (for debugging)?
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   _____       _
+%  |  __ \     | |
+%  | |  | | ___| |__  _   _  __ _
+%  | |  | |/ _ \ '_ \| | | |/ _` |
+%  | |__| |  __/ |_) | |_| | (_| |
+%  |_____/ \___|_.__/ \__,_|\__, |
+%                            __/ |
+%                           |___/
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+if flag_do_plots
+    % Nothing more to do: the last frame is left in the figure
+end
+
+if flag_do_debug
+    fprintf(1,'ENDING function: %s, in file: %s\n\n',st(1).name,st(1).file);
+end
+
+end % Ends main function
+
+%% Functions follow
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   ______                _   _
+%  |  ____|              | | (_)
+%  | |__ _   _ _ __   ___| |_ _  ___  _ __  ___
+%  |  __| | | | '_ \ / __| __| |/ _ \| '_ \/ __|
+%  | |  | |_| | | | | (__| |_| | (_) | | | \__ \
+%  |_|   \__,_|_| |_|\___|\__|_|\___/|_| |_|___/
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_countBranchesAndPieces
+function [Nbranches, Npieces] = fcn_INTERNAL_countBranchesAndPieces(vertexSkeleton)
+% Counts, at each depth, the pieces still shrinking and their moving
+% vertices (branches). A finished point (no edges) counts as neither.
+Ndepths = length(vertexSkeleton);
+Nbranches = zeros(Ndepths,1);
+Npieces   = zeros(Ndepths,1);
+for ith_depth = 1:Ndepths
+    for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
+        thisPiece = vertexSkeleton(ith_depth).polytope(ith_polytope);
+        if ~isempty(thisPiece.Faces)
+            Npieces(ith_depth)   = Npieces(ith_depth) + 1;
+            Nbranches(ith_depth) = Nbranches(ith_depth) + size(thisPiece.Vertices,1);
+        end
+    end
+end
+end % Ends fcn_INTERNAL_countBranchesAndPieces
+
+%% fcn_INTERNAL_drawShape
+function fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, thisCut, edgeColor, faceColor, lineWidth)
+% Draws every piece of the shape at the cut distance thisCut. Loops with
+% area are filled with faceColor (unless it is 'none'); line segments and
+% points are drawn as lines and dots.
+thisDepth = find(cut_distance<=thisCut+1E-9,1,'last');
+for ith_polytope = 1:length(vertexSkeleton(thisDepth).polytope)
+    thisPolytope = vertexSkeleton(thisDepth).polytope(ith_polytope);
+    movedVertices = thisPolytope.Vertices + thisPolytope.vector_direction_of_unit_cut*(thisCut-cut_distance(thisDepth));
+
+    % Chain the edges into closed loops, to draw each outline in order
+    movedLoops = fcn_VSkel_polytopeLoopsFromFaces(movedVertices, thisPolytope.Faces, FigNum=-1);
+
+    % A piece with holes (more than one loop with area) is filled with its
+    % holes left open, then its outlines are drawn on top
+    flagHasArea = cellfun(@(thisLoop) length(thisLoop(:,1))>3, movedLoops);
+    if sum(flagHasArea)>1 && ~strcmp(faceColor,'none')
+        fcn_INTERNAL_fillWithHoles(axesHandle, movedLoops(flagHasArea), faceColor);
+        for ith_loop = 1:numel(movedLoops)
+            thisLoop = movedLoops{ith_loop};
+            plot(axesHandle,thisLoop(:,1),thisLoop(:,2),'.-','Color',edgeColor,'LineWidth',lineWidth,'MarkerSize',4*lineWidth);
+        end
+        continue
+    end
+
+    for ith_loop = 1:numel(movedLoops)
+        thisLoop = movedLoops{ith_loop};
+        if length(thisLoop(:,1))>3 && ~strcmp(faceColor,'none')
+            patch(axesHandle,thisLoop(:,1),thisLoop(:,2),faceColor,'EdgeColor',edgeColor,'LineWidth',lineWidth);
+        else
+            plot(axesHandle,thisLoop(:,1),thisLoop(:,2),'.-','Color',edgeColor,'LineWidth',lineWidth,'MarkerSize',4*lineWidth);
+        end
+    end
+end
+end % Ends fcn_INTERNAL_drawShape
+
+%% fcn_INTERNAL_fillWithHoles
+function fcn_INTERNAL_fillWithHoles(axesHandle, loopsWithArea, faceColor)
+% Fills a piece with holes: its counter-clockwise loops (outer) minus its
+% clockwise loops (holes), using polyshape, with no edge lines. polyshape
+% warns when it tidies a loop (for example, two vertices at one place where
+% a hole has joined the outline); that is expected here, so its warning is
+% switched off, and back as it was at the end.
+warningState = warning('off','MATLAB:polyshape:repairedBySimplify');
+restoreWarnings = onCleanup(@() warning(warningState));
+outerShape = polyshape();
+holeShape  = polyshape();
+for ith_loop = 1:numel(loopsWithArea)
+    openLoop = loopsWithArea{ith_loop}(1:end-1,:);
+    signedArea = 0.5*sum(openLoop(:,1).*openLoop([2:end 1],2) - openLoop([2:end 1],1).*openLoop(:,2));
+    if signedArea>0
+        outerShape = union(outerShape, polyshape(openLoop));
+    else
+        holeShape = union(holeShape, polyshape(openLoop));
+    end
+end
+plot(axesHandle, subtract(outerShape, holeShape), 'FaceColor', faceColor, 'FaceAlpha', 1, 'EdgeColor', 'none');
+end % Ends fcn_INTERNAL_fillWithHoles
+
+%% fcn_INTERNAL_drawSkeleton
+function fcn_INTERNAL_drawSkeleton(axesHandle, vertexSkeleton, cut_distance, thisCut)
+% Draws the path of each vertex from the start up to the cut distance
+% thisCut
+for ith_depth = 1:length(cut_distance)-1
+    if cut_distance(ith_depth)>=thisCut
+        break
+    end
+    stepThisDepth = min(thisCut,cut_distance(ith_depth+1)) - cut_distance(ith_depth);
+    for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
+        thisPolytope = vertexSkeleton(ith_depth).polytope(ith_polytope);
+        pathEnds = thisPolytope.Vertices + thisPolytope.vector_direction_of_unit_cut*stepThisDepth;
+        for ith_vertex = 1:length(thisPolytope.Vertices(:,1))
+            plot(axesHandle,[thisPolytope.Vertices(ith_vertex,1) pathEnds(ith_vertex,1)], ...
+                [thisPolytope.Vertices(ith_vertex,2) pathEnds(ith_vertex,2)],'-','Color',[0.9 0.4 0.1],'LineWidth',1);
+        end
+    end
+end
+end % Ends fcn_INTERNAL_drawSkeleton

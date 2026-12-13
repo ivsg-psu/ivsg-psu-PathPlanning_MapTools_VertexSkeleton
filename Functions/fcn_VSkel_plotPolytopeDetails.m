@@ -1,16 +1,25 @@
-function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, varargin)
+function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vertexVectorsToPlot, userPlotFormatting, fig_num, options)
 
 %% fcn_VSkel_plotPolytopeDetails
 % plots a single poloytpe allowing added user-defined details
 %
 % FORMAT:
 %
-% h_fig =  fcn_VSkel_plotPolytopeDetails(...
-%        polytopeStructure,...
-%        (faceVectorsToPlot), ...  % faceVectorsToPlot
-%        (vertexVectorsToPlot), ...  % vertexVectorsToPlot
-%        (plot_formatting),... % plot_formatting
-%        (fig_num));  % fig_num
+%       h_fig = fcn_VSkel_plotPolytopeDetails(vertices, ...
+%           (FaceVectorsToPlot=faceVectorsToPlot), ...
+%           (VertexVectorsToPlot=vertexVectorsToPlot), ...
+%           (PlotFormatting=plot_formatting), FigNum=figNum)
+%
+%      Optional inputs are given as Name=Value pairs after the required
+%      input, in any order. Any option not given takes its default. The
+%      function only plots, so FigNum is needed.
+%
+%      The older positional form (vertices, faceVectorsToPlot,
+%      vertexVectorsToPlot, plot_formatting, fig_num) still works, for
+%      existing callers; it will be removed once no caller uses it. Old
+%      name -> new name: faceVectorsToPlot -> FaceVectorsToPlot,
+%      vertexVectorsToPlot -> VertexVectorsToPlot, plot_formatting ->
+%      PlotFormatting, fig_num -> FigNum.
 %
 % INPUTS:
 %
@@ -20,17 +29,23 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, varargin)
 %     polytopeStructure formatting (see polytopeFillStructureFromVertices
 %     for details
 %
-%     (OPTIONAL INPUTS)
+%     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%     faceVectorsToPlot: an F-by-2 or F-by-3 matrix of user-defined vectors
+%     FaceVectorsToPlot: an F-by-2 or F-by-3 matrix of user-defined vectors
 %     that are anchored to the midpoint of each face, where F is the number
-%     of faces and 2 or 3 refer to either 2D or 3D points.
+%     of faces and 2 or 3 refer to either 2D or 3D points. In 2D, a "face"
+%     is an edge: one vector per edge, anchored at the edge's midpoint, in
+%     the order of the rows of the subPolyPatch faces (for example, the
+%     edge normals from fcn_VSkel_polytopeFindUnitDirectionVectors).
+%     Default is [] (no face vectors).
 %
-%     vertexVectorsToPlot: a V-by-2 or V-by-3 matrix of user-defined
+%     VertexVectorsToPlot: a V-by-2 or V-by-3 matrix of user-defined
 %     vectors that are anchored at each vertex, where V is the number of
-%     verticies and 2 or 3 refer to either 2D or 3D points.
+%     verticies and 2 or 3 refer to either 2D or 3D points. In 2D, it may
+%     be a cell array, one cell per vertex, for vertices that polygons
+%     share. Default is [] (no vertex vectors).
 %
-%     plot_formatting: a structure specifying the plot style. For any
+%     PlotFormatting: a structure specifying the plot style. For any
 %     fields left empty, defaults are used. The defaults are
 %
 %         plot_formatting.vertices_plot.style = '.-';
@@ -68,11 +83,11 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, varargin)
 %         plot_formatting.vertexIsNonConvex_plot.MarkerSize = 20;
 %         plot_formatting.vertexIsNonConvex_plot.Color = [1 0 0];
 %
-%     fig_num: a figure number to plot results. If set to -1, skips any
-%     input checking or debugging, no figures will be generated, and sets
-%     up code to maximize speed. As well, if given, this forces the
-%     variable types to be displayed as output and as well makes the input
-%     check process verbose.
+%     FigNum: a figure number to plot results into. The function only
+%     plots, so a figure number is needed: without one (the default,
+%     empty) it has no figure to plot into and stops with an error. With
+%     -1 (fast mode) it skips the input checks and plots into the current
+%     figure (making one if none is open); fast mode is never an error.
 %
 % OUTPUTS:
 %
@@ -88,6 +103,7 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, varargin)
 % This function was written on 2025_05_04 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
+% IVSG template: function v1.0 (2026-11-29)
 
 % Revision History:
 % 2025_05_04 - S. Brennan
@@ -96,18 +112,74 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, varargin)
 % -- added case where vertices can be only one point
 % 2025_05_27 by Sean Brennan
 % -- merged flags and plot details for simplicity
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- asks fcn_VSkel_polytopeFindUnitDirectionVectors for its four outputs;
+%    % with three, the cut vectors were taken as the non-convex flags and
+%    % the non-convex markers errored (VertexSkeleton B003)
+% -- a vertex matrix input works again (VertexSkeleton B002, D009): the
+%    % structure-only lines are skipped for it, its face midpoints are the
+%    % edge midpoints (first repeated at the end, one per matrix row), and
+%    % its direction vectors come from the 2D form of
+%    % fcn_VSkel_polytopeFindUnitDirectionVectors
+% -- plotting into a figure that already has axes works: the check for a
+%    % tiled layout no longer asks ordinary axes for TileArrangement
+%    % (VertexSkeleton B005)
+% -- a vertex matrix is drawn with its style split into LineStyle and
+%    % Marker; '.-' is not a valid LineStyle (VertexSkeleton B006)
+% -- a 2D structure has one face vector per edge, and the edge midpoints
+%    % are counted by edges, not vertices, which differ when polygons
+%    % share vertices; the header says a 2D face is an edge
+%    % (VertexSkeleton B012, D012)
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- in 2D, vertex vectors can be a cell array, as for polygons that share
+%    % vertices (VertexSkeleton B015)
+% -- a structure with only one vertex can be plotted (VertexSkeleton B016)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- 2D arrows take their formatting (color, width...), as 3D arrows did;
+%    % a structure's last vertex gets its ghostline (VertexSkeleton W009)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (FaceVectorsToPlot, VertexVectorsToPlot,
+%   % PlotFormatting, FigNum last), as in the IVSG template; the older
+%   % positional form still works (VertexSkeleton W006, D020)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - fast mode (FigNum=-1) skips the input checks and plots into the current
+%   % figure; it stopped with an error (VertexSkeleton W013)
 
 
 % TO DO
 % -- none
 
+
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call. The real input checks are in the gated section below,
+% which can be skipped with the MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS
+% environment variable.
+arguments
+    vertices
+    faceVectorsToPlot = []            % old positional form, kept for existing callers
+    vertexVectorsToPlot = []          % old positional form
+    userPlotFormatting = []           % old positional form (plot_formatting)
+    fig_num = []                      % old positional form
+    options.FaceVectorsToPlot = []    % Vectors drawn at the middle of each face (edge in 2D)
+    options.VertexVectorsToPlot = []  % Vectors drawn at each vertex
+    options.PlotFormatting = []       % Plot style; fields left out use defaults
+    options.FigNum = []               % Figure to plot into
+end
+
+% Merge the two forms: an input given both ways is an error; otherwise use
+% the one given (an empty input counts as not given)
+faceVectorsToPlot   = fcn_INTERNAL_mergeForms(faceVectorsToPlot,   options.FaceVectorsToPlot,   'faceVectorsToPlot',   'FaceVectorsToPlot');
+vertexVectorsToPlot = fcn_INTERNAL_mergeForms(vertexVectorsToPlot, options.VertexVectorsToPlot, 'vertexVectorsToPlot', 'VertexVectorsToPlot');
+userPlotFormatting  = fcn_INTERNAL_mergeForms(userPlotFormatting,  options.PlotFormatting,      'plot_formatting',     'PlotFormatting');
+figNum              = fcn_INTERNAL_mergeForms(fig_num,             options.FigNum,              'fig_num',             'FigNum');
+
 %% Debugging and Input checks
 
-% Check if flag_max_speed set. This occurs if the fig_num variable input
-% argument (varargin) is given a number of -1, which is not a valid figure
-% number.
+% Check if flag_max_speed set. This occurs if the FigNum option is given
+% a value of -1, which is not a valid figure number.
 flag_max_speed = 0;
-if (nargin==5 && isequal(varargin{end},-1))
+if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -147,8 +219,8 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 if 0==flag_max_speed
     if flag_check_inputs
-        % Are there the right number of inputs?
-        narginchk(1,5);
+        % The number of inputs and the option names are checked by the
+        % arguments block above
 
         % Check the vertices input
         if ~isstruct(vertices)
@@ -165,25 +237,8 @@ else
     polytopeStructure = [];
 end
 
-% Does user want to specify faceVectorsToPlot?
-faceVectorsToPlot = [];
-if nargin>=2
-    temp = varargin{1};
-    if ~isempty(temp)
-        faceVectorsToPlot = temp;
-    end
-end
-
-
-% Does user want to specify vertexVectorsToPlot?
-vertexVectorsToPlot = [];
-if nargin>=3
-    temp = varargin{2};
-    if ~isempty(temp)
-        vertexVectorsToPlot = temp;
-    end
-end
-
+% The face vectors and vertex vectors to plot, if any, were merged from
+% the two forms above (empty for none)
 
 
 % Fill in defaults
@@ -227,20 +282,19 @@ plot_formatting.vertexIsNonConvex_plot.MarkerSize = 20;
 plot_formatting.vertexIsNonConvex_plot.Color = [1 0 0];
 
 % Does user want to specify plot_formatting?
-if nargin>=4
-    temp = varargin{3};
-    if ~isempty(temp)
-        plot_formatting = fcn_INTERNAL_copyStructIntoStruct(plot_formatting,temp);
-    end
+if ~isempty(userPlotFormatting)
+    plot_formatting = fcn_INTERNAL_copyStructIntoStruct(plot_formatting,userPlotFormatting);
 end
 
 % Does user want to show the plots?
 flag_do_plot = 1; % Default is ALWAYS plotting
-if  5 == nargin
-    temp = varargin{end}; % Last argument is always figure number
-    if ~isempty(temp) % Make sure the user is not giving empty input
-        fig_num = temp;
-    end
+
+% The function only plots: into the figure given, or in fast mode (-1)
+% into the current figure. Without a figure number it has no figure to
+% plot into, so it stops here. (Before 2026_12_13 fast mode stopped too;
+% VertexSkeleton W013.)
+if isempty(figNum)
+    error('fcn_VSkel_plotPolytopeDetails only plots, so it needs a figure number: FigNum=figNum (or FigNum=-1 for the current figure).');
 end
 
 
@@ -264,13 +318,15 @@ end
 dimension_of_points = length(vertices(1,:));
 
 % How many things are there?
-Npolytopes = length(polytopeStructure.subPolyPatch); %#ok<NASGU>
 Nvertices  = length(vertices(:,1));
-Nfaces = length(polytopeStructure.polyPatch.Faces(:,1));
+if ~isempty(polytopeStructure)
+    Nfaces = length(polytopeStructure.polyPatch.Faces(:,1));
+end
 
 % Find size of vertex domain
-max_vertexValues = max(vertices);
-min_vertexValues = min(vertices);
+% (down the columns, also when there is only one vertex; VertexSkeleton B016)
+max_vertexValues = max(vertices,[],1);
+min_vertexValues = min(vertices,[],1);
 sizePlot = max(max_vertexValues) - min(min_vertexValues);
 nudge = sizePlot*0.006;
 
@@ -290,34 +346,69 @@ nudge = sizePlot*0.006;
 
 
 % Find the modpoints for each Face
-if 3==dimension_of_points
+if isempty(polytopeStructure)
+    % Vertex matrix (2D form, first row repeated at the end): the "faces"
+    % are the edges from each vertex to the next. One midpoint per row of
+    % the matrix, the first repeated at the end, as the 2D vectors are.
+    midpointsFaces = (vertices(2:end,:)+vertices(1:end-1,:))/2;
+    midpointsFaces = [midpointsFaces; midpointsFaces(1,:)];
+    Nmidpoints = Nvertices;
+elseif 3==dimension_of_points
     midpointsFaces = zeros(Nfaces,dimension_of_points);
     Nmidpoints = Nfaces;
     facesOrEdges = polytopeStructure.polyPatch.Faces;
 else
-    midpointsFaces = zeros(Nvertices,dimension_of_points);
-    Nmidpoints = Nvertices;
+    % 2D structure: a "face" here is an edge (VertexSkeleton D012). The
+    % edges are the rows of the subPolyPatch faces, one patch per polygon.
+    % Count the edges, not the vertices: they differ when polygons share
+    % vertices (B012).
     facesOrEdges = [];
     for ith_face = 1:length(polytopeStructure.subPolyPatch)
         facesOrEdges = [facesOrEdges; polytopeStructure.subPolyPatch(ith_face).Faces]; %#ok<AGROW>
     end
+    Nmidpoints = length(facesOrEdges(:,1));
+    midpointsFaces = zeros(Nmidpoints,dimension_of_points);
 end
 
-for ith_face = 1:Nmidpoints
-    indicesPointsInFace   = (facesOrEdges(ith_face,:))';
-    realIndices           = indicesPointsInFace(~isnan(indicesPointsInFace));
-    pointsInFace          = vertices(realIndices,:);
-    midpointsFaces(ith_face,:) = mean(pointsInFace,1,'omitmissing');
+if ~isempty(polytopeStructure)
+    for ith_face = 1:Nmidpoints
+        indicesPointsInFace   = (facesOrEdges(ith_face,:))';
+        realIndices           = indicesPointsInFace(~isnan(indicesPointsInFace));
+        pointsInFace          = vertices(realIndices,:);
+        midpointsFaces(ith_face,:) = mean(pointsInFace,1,'omitmissing');
+    end
 end
 
 % Find the projection vectors?
 if plot_formatting.edgeGhostLines_flagOn == 1 || plot_formatting.vertexProjectionGhostLines_flagOn == 1  ||  plot_formatting.vertexIsNonConvex_flagOn == 1 
-    [INTERNAL_unit_normal_vectors, INTERNAL_vector_direction_of_unit_cut, INTERNAL_flag_vertexIsNonConvex] = ...
-        fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,-1);
+    % Four outputs: the second, unit_vertex_projection_vectors, was added
+    % in 2026_03 (VertexSkeleton B003)
+    % A vertex matrix uses the function's 2D form (B002)
+    if isempty(polytopeStructure)
+        polytopeOrVertices = vertices;
+    else
+        polytopeOrVertices = polytopeStructure;
+    end
+    [INTERNAL_unit_normal_vectors, ~, INTERNAL_vector_direction_of_unit_cut, INTERNAL_flag_vertexIsNonConvex] = ...
+        fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeOrVertices,-1);
 
     if ~iscell(INTERNAL_vector_direction_of_unit_cut)
         lengths = sum(INTERNAL_vector_direction_of_unit_cut.^2,2).^0.5;
         INTERNAL_unit_vertex_vectors = INTERNAL_vector_direction_of_unit_cut./lengths;
+        if isempty(polytopeStructure)
+            % A closed vertex matrix: the last row repeats the first
+            ghostLineStarts = vertices(1:end-1,:);
+        else
+            % A structure lists each vertex once, so every row has a
+            % ghostline (VertexSkeleton W009: the last vertex had none)
+            ghostLineStarts = vertices;
+        end
+    else
+        % Polygons share vertices: one ghostline per vertex and direction
+        % (VertexSkeleton B015)
+        [ghostLineStarts, allVectors] = fcn_INTERNAL_listOneRowPerVector(vertices, INTERNAL_vector_direction_of_unit_cut);
+        lengths = sum(allVectors.^2,2).^0.5;
+        INTERNAL_unit_vertex_vectors = allVectors./lengths;
     end
 
 end
@@ -335,11 +426,23 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 if flag_do_plot
+    % The figure to plot into: the one given, or in fast mode the current
+    % figure (gcf makes one if none is open; VertexSkeleton W013)
+    if 1==flag_max_speed
+        h_fig = gcf;
+    else
+        h_fig = figure(figNum);
+    end
+
     % check whether the figure already has data
-    h_fig = figure(fig_num);
     flag_rescale_axis = 0; 
-    if isempty(get(h_fig,'Children')) || strcmp(get(get(h_fig,'Children'),'TileArrangement'),'flow')
-        flag_rescale_axis = 1; 
+    % Rescale when the figure is empty, or holds only a tiled layout that
+    % adds tiles as needed. Only a tiled layout has TileArrangement; asking
+    % ordinary axes for it is an error (VertexSkeleton B005)
+    figureChildren = get(h_fig,'Children');
+    if isempty(figureChildren) || ...
+            (isscalar(figureChildren) && isprop(figureChildren,'TileArrangement') && strcmp(figureChildren.TileArrangement,'flow'))
+        flag_rescale_axis = 1;
     end
 
     % grid on
@@ -394,9 +497,12 @@ if flag_do_plot
         if dimension_of_points==3 
             error('Need to fix this.');
         end
-        % Plot the polytope in dots connected by lines
+        % Plot the polytope in dots connected by lines. The style (e.g.
+        % '.-') holds both a marker and a line style, so it is split into
+        % the two properties (VertexSkeleton B006)
+        [lineStyle, markerStyle] = fcn_INTERNAL_splitLineSpec(plot_formatting.vertices_plot.style);
         fcn_INTERNAL_plotND(vertices,...
-            'LineStyle', plot_formatting.vertices_plot.style,'Linewidth',plot_formatting.vertices_plot.LineWidth, 'MarkerSize',plot_formatting.vertices_plot.MarkerSize, 'Color',plot_formatting.vertices_plot.Color);
+            'LineStyle', lineStyle, 'Marker', markerStyle, 'Linewidth',plot_formatting.vertices_plot.LineWidth, 'MarkerSize',plot_formatting.vertices_plot.MarkerSize, 'Color',plot_formatting.vertices_plot.Color);
     end
 
     % Label the vertices with their numbers?
@@ -448,10 +554,10 @@ if flag_do_plot
 
     % Plot the vertex "ghostlines"?
     if  plot_formatting.vertexProjectionGhostLines_flagOn == 1
-        for ith_vertex = 1:length(vertices(:,1))-1
+        for ith_vertex = 1:length(ghostLineStarts(:,1))
             ghostEnds = [...
-                vertices(ith_vertex,:)+0*sizePlot*INTERNAL_unit_vertex_vectors(ith_vertex,:);
-                vertices(ith_vertex,:)+2*sizePlot*INTERNAL_unit_vertex_vectors(ith_vertex,:);
+                ghostLineStarts(ith_vertex,:)+0*sizePlot*INTERNAL_unit_vertex_vectors(ith_vertex,:);
+                ghostLineStarts(ith_vertex,:)+2*sizePlot*INTERNAL_unit_vertex_vectors(ith_vertex,:);
                 ];
             fcn_INTERNAL_plotND(ghostEnds, ...
                 'LineStyle', plot_formatting.vertexProjectionGhostLines_plot.style,'Linewidth',plot_formatting.vertexProjectionGhostLines_plot.LineWidth, 'MarkerSize',plot_formatting.vertexProjectionGhostLines_plot.MarkerSize, 'Color',plot_formatting.vertexProjectionGhostLines_plot.Color);
@@ -504,6 +610,21 @@ end % Ends INTERNAL_fcn_findUnitDirectionVectors
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
+%% fcn_INTERNAL_mergeForms
+function mergedValue = fcn_INTERNAL_mergeForms(positionalValue, optionValue, positionalName, optionName)
+% Merges one input that can be given in the old positional form or as a
+% Name=Value option. Giving it both ways is an error; otherwise the one
+% given is used. An empty input counts as not given.
+if ~isempty(positionalValue) && ~isempty(optionValue)
+    error('The input %s was given twice, as the positional %s and as %s=...; give it one way only.', optionName, positionalName, optionName);
+end
+if isempty(optionValue)
+    mergedValue = positionalValue;
+else
+    mergedValue = optionValue;
+end
+end % Ends fcn_INTERNAL_mergeForms
+
 %% fcn_INTERNAL_copyStructIntoStruct
 function output_struct = fcn_INTERNAL_copyStructIntoStruct(input_struct,temp)
 output_struct = input_struct;
@@ -543,13 +664,58 @@ end
 
 end % End fcn_INTERNAL_plotNDS
 
+%% fcn_INTERNAL_splitLineSpec
+function [lineStyle, markerStyle] = fcn_INTERNAL_splitLineSpec(lineSpec)
+% Splits a MATLAB line spec such as '.-' or 'o--' into its line style
+% ('-', '--', ':', '-.' or 'none') and its marker ('.', 'o', ... or
+% 'none'). Colour letters in the spec are ignored; the Color setting is
+% used instead.
+lineStyle = 'none';
+remainder = lineSpec;
+lineStyleOptions = {'--','-.',':','-'}; % two-character styles first
+for ith_style = 1:length(lineStyleOptions)
+    if contains(remainder, lineStyleOptions{ith_style})
+        lineStyle = lineStyleOptions{ith_style};
+        remainder = strrep(remainder, lineStyleOptions{ith_style}, '');
+        break
+    end
+end
+markerStyle = 'none';
+markerCharacters = '.ox+*sdv^<>ph';
+for ith_char = 1:length(remainder)
+    if any(remainder(ith_char)==markerCharacters)
+        markerStyle = remainder(ith_char);
+        break
+    end
+end
+end % Ends fcn_INTERNAL_splitLineSpec
+
+%% fcn_INTERNAL_listOneRowPerVector
+function [startPoints, vectorRows] = fcn_INTERNAL_listOneRowPerVector(vertices, vectorsEachVertex)
+% Turns a cell array of vectors (one cell per vertex, one row per vector)
+% into two matrices with one row per vector: where it starts, and the vector
+Nvectors    = cellfun(@(theseVectors) size(theseVectors,1), vectorsEachVertex(:));
+startPoints = repelem(vertices, Nvectors, 1);
+vectorRows  = vertcat(vectorsEachVertex{:});
+end % Ends fcn_INTERNAL_listOneRowPerVector
+
 %% fcn_INTERNAL_quiverND
 function fcn_INTERNAL_quiverND(vertices, vectors, varargin)
 
 % Is this 2D or 3D?
 dimension_of_points = length(vertices(1,:));
 if 2==dimension_of_points
+    % A cell array holds several vectors for a vertex that polygons share
+    if iscell(vectors)
+        [vertices, vectors] = fcn_INTERNAL_listOneRowPerVector(vertices, vectors);
+    end
     h_quiver = quiver(vertices(:,1),vertices(:,2), vectors(:,1), vectors(:,2), 0);
+    % Apply the formatting, as in 3D (VertexSkeleton W009: 2D arrows
+    % ignored it)
+    assert(mod(length(varargin),2)==0);
+    for ith_argument = 1:length(varargin)/2
+        set(h_quiver,varargin{2*ith_argument-1},varargin{2*ith_argument});
+    end
 else
     if ~iscell(vectors)
         h_quiver = quiver3(vertices(:,1),vertices(:,2), vertices(:,3), vectors(:,1), vectors(:,2), vectors(:,3), 0);

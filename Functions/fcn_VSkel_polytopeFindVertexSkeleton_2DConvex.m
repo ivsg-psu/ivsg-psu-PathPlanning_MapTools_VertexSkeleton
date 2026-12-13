@@ -1,25 +1,28 @@
 function [new_vertices, new_projection_vectors, cut_distance] = ...
-    fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, varargin)
+    fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, fig_num, options)
 % Calculates the VertexSkeleton for a polytope, i.e. where the vertices
 % would land if the polytope were shrunk.
 %
 % FORMAT:
 %
 % [new_vertices, new_projection_vectors, cut_distance] = ...
-% fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, varargin)
+% fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, (FigNum=figNum))
+%
+% The older positional form (vertices, fig_num) still works, for existing
+% callers; it will be removed once no caller uses it.
+%
+% Old input name -> new option name: fig_num -> FigNum
 %
 % INPUTS:
 %
 %     vertices: a m+1-by-2 matrix of xy points with row1 = rowm+1, where m is
 %         the number of the individual polytope vertices
 %
-%    (OPTIONAL INPUTS)
+%    (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%      fig_num: a figure number to plot results. If set to -1, skips any
+%      FigNum: a figure number to plot results. If set to -1, skips any
 %      input checking or debugging, no figures will be generated, and sets
-%      up code to maximize speed. As well, if given, this forces the
-%      variable types to be displayed as output and as well makes the input
-%      check process verbose.
+%      up code to maximize speed. Default is [] (no plot).
 %
 % OUTPUTS:
 %
@@ -49,6 +52,7 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 % This function was written on 2022_02_15 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
+% IVSG template: function v1.0 (2026-11-29)
 
 % Revision History:
 % 2022_02_13 - S. Brennan
@@ -57,18 +61,46 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 % 2025_04_25 by Sean Brennan
 % -- added global debugging options
 % -- switched input checking to fcn_DebugTools_checkInputsToFunctions
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- renamed the file from fcn_VSkel_polytopeFindVertexSkeleton_2Dconvex.m
+%    % to match the function name inside it, ..._2DConvex, and its test
+%    % script (VertexSkeleton D007). No change to the code
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (FigNum last), as in the IVSG template; the
+%   % older positional form still works (VertexSkeleton W006, D020)
 
 
 % TO DO
 % -- none
 
+
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call. The real input checks are in the gated section below,
+% which can be skipped with FigNum=-1 or with the
+% MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+arguments
+    vertices
+    fig_num = []          % old positional form, kept for existing callers
+    options.FigNum = []   % new Name=Value form; figure to plot in, -1 for fast mode
+end
+
+% Merge the two forms of the figure number. Giving it both ways is an
+% error; otherwise use the one given (an empty one counts as not given).
+if isempty(options.FigNum)
+    figNum = fig_num;
+elseif isempty(fig_num)
+    figNum = options.FigNum;
+else
+    error('The figure number was given twice: give either the positional fig_num or FigNum=..., not both.');
+end
+
 %% Debugging and Input checks
 
-% Check if flag_max_speed set. This occurs if the fig_num variable input
-% argument (varargin) is given a number of -1, which is not a valid figure
-% number.
+% Check if flag_max_speed set. This occurs if the figure number is given a
+% value of -1, which is not a valid figure number.
 flag_max_speed = 0;
-if (nargin==2 && isequal(varargin{end},-1))
+if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
     flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
@@ -109,10 +141,8 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 if (0==flag_max_speed)
     if flag_check_inputs
-        % Are there the right number of inputs?
-        if nargin < 1 || nargin > 2
-            error('Incorrect number of input arguments')
-        end
+        % The number of inputs and the option names are checked by the
+        % arguments block above
 
         % Check the vertices input
         fcn_DebugTools_checkInputsToFunctions(...
@@ -124,18 +154,13 @@ end
 
 % Does user want to show the plots?
 flag_do_plot = 0; % Default is no plotting
-if  2 == nargin && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
-    temp = varargin{end}; % Last argument is always figure number
-    if ~isempty(temp) % Make sure the user is not giving empty input
-        fig_num = temp;
-        flag_do_plot = 1; % Set flag to do plotting
-    end
-else
-    if flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
-        fig = figure;
-        fig_for_debug = fig.Number;
-        flag_do_plot = 1;
-    end
+if ~isempty(figNum) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
+    flag_do_plot = 1; % Set flag to do plotting
+elseif flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
+    fig = figure;
+    fig_for_debug = fig.Number;
+    figNum = fig_for_debug;
+    flag_do_plot = 1;
 end
 
 
@@ -367,7 +392,7 @@ end % Ends while loop
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 if flag_do_plot
-    fcn_VSkel_plotVertexSkeleton_2DConvex(new_vertices, new_projection_vectors, cut_distance,fig_num);
+    fcn_VSkel_plotVertexSkeleton_2DConvex(new_vertices, new_projection_vectors, cut_distance,figNum);
 end % Ends flag_do_plot if statement
 
 if flag_do_debug
