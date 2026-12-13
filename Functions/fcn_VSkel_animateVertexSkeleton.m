@@ -12,7 +12,8 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 %       [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, ...
 %           (GifFile=gifFile), (TotalSeconds=totalSeconds), (ShortPause=shortPause), ...
 %           (LongPause=longPause), (EndHold=endHold), (Nframes=Nframes), ...
-%           (ShowSkeleton=showSkeleton), (FrameSize=frameSize), (FigNum=figNum))
+%           (ShowSkeleton=showSkeleton), (FrameSize=frameSize), ...
+%           (Weights=weights), (WeightColors=weightColors), (FigNum=figNum))
 %
 %      Optional inputs are given as Name=Value pairs after the required
 %      inputs, in any order. Any option not given takes its default.
@@ -62,6 +63,44 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 %      FrameSize: the size of each frame, [width height] in pixels.
 %      Default is [480 360].
 %
+%      Weights: for a weighted skeleton (from
+%      fcn_VSkel_polytopeFindWeightedSkeleton), the weights given to it,
+%      one per input edge (wall). The walls and the skeleton are then
+%      coloured by weight. Each weight is scaled to 0..1 by
+%         (weight - smallest weight)/(largest weight - smallest weight)
+%      (if all weights are equal, every wall gets 0, the low end: no wall
+%      is weighted more than another) and given the colour at that place
+%      in the WeightColors range:
+%        - each edge of the moving shape is drawn in the colour of the wall
+%          it lies on, so it keeps that colour through joins and splits
+%          (a line segment, two walls on top of each other, is drawn as a
+%          thick line in the colour of one wall with a thin line in the
+%          colour of the other on top of it);
+%        - each path of a vertex is drawn in the colour of the average
+%          scaled weight of the walls meeting at that vertex (normally
+%          two);
+%        - the original shape is drawn thin in its walls' colours (in
+%          place of the grey outline), so every frame, the last one
+%          included, shows which wall is which;
+%        - the fill is light grey, so the colours show, and a colour bar,
+%          "Wall weight, low to high", gives the smallest and largest
+%          weights.
+%      The skeleton must have the field wallIndex in every piece, as
+%      fcn_VSkel_polytopeFindWeightedSkeleton gives (an error says so if
+%      not). Default is [] (no weights: the usual blue shape with orange
+%      paths).
+%
+%      WeightColors: the colour range used with Weights, from the
+%      smallest weight to the largest:
+%         'blues'    (default) light blue to dark blue:
+%                    [0.62 0.79 0.88] to [0.26 0.57 0.78] to [0.03 0.19 0.42]
+%         'greenred' green to amber to red:
+%                    [0.10 0.62 0.25] to [0.93 0.68 0.05] to [0.80 0.08 0.08]
+%      (each a straight blend between the three colours, the middle one at
+%      0.5). The two ranges are there because some colour-blind readers
+%      cannot tell green from red; 'blues' changes from light to dark, which
+%      everyone can see.
+%
 %      FigNum: a figure number to draw the frames in; the last frame stays
 %      in it. If empty (the default), the frames are drawn in a hidden
 %      figure that is closed afterwards. If set to -1, skips any input
@@ -110,6 +149,13 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 % - for a shape with many events, the pauses together take at most 60
 %   % percent of TotalSeconds, all shortened by one factor, so the
 %   % animation stays near its length (Sean, Q038 A)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new options Weights and WeightColors: for a weighted skeleton, each
+%   % edge is drawn in its wall's colour and each vertex path in the
+%   % average colour of the walls meeting there, light to dark blue or
+%   % green to red, with a colour bar (Sean's request, VertexSkeleton
+%   % W018)
 
 % TO-DO:
 %
@@ -133,6 +179,8 @@ arguments
     options.Nframes = 60          % Frames of steady shrinking
     options.ShowSkeleton = true   % Draw the vertex paths as they form
     options.FrameSize = [480 360] % Frame size, [width height] in pixels
+    options.Weights = []          % One weight per input wall, to colour by; [] for none
+    options.WeightColors = 'blues' % Colour range for Weights: 'blues' or 'greenred'
     options.FigNum = []           % Figure to draw in; [] hidden, -1 for fast mode
 end
 
@@ -211,7 +259,36 @@ if 0==flag_max_speed
         if ~isnumeric(options.FrameSize) || numel(options.FrameSize)~=2 || any(options.FrameSize<50)
             error('The FrameSize option must be [width height] in pixels, each 50 or more.');
         end
+
+        % Check the Weights option: real numbers, at least one per wall
+        % the skeleton names
+        if ~isempty(options.Weights)
+            if ~isnumeric(options.Weights) || ~isvector(options.Weights) || ~isreal(options.Weights) || any(~isfinite(options.Weights))
+                error('The Weights option must be a vector of numbers, one per input edge (wall).');
+            end
+            if all(arrayfun(@(oneDepth) isfield(oneDepth.polytope,'wallIndex'), vertexSkeleton))
+                allWallIndices = vertcat(vertexSkeleton(1).polytope.wallIndex);
+                if ~isempty(allWallIndices) && max(allWallIndices)>numel(options.Weights)
+                    error('The Weights option has %.0f weights, but the skeleton names wall %.0f: give one weight per input edge.', numel(options.Weights), max(allWallIndices));
+                end
+            end
+        end
+
+        % Check the WeightColors option
+        if ~any(strcmpi(string(options.WeightColors),["blues","greenred"]))
+            error('The WeightColors option must be ''blues'' or ''greenred''.');
+        end
     end
+end
+
+% Colour by weight? Then every piece needs wallIndex: the wall each face
+% lies on (fcn_VSkel_polytopeFindWeightedSkeleton gives it)
+weightInfo = [];
+if ~isempty(options.Weights)
+    if ~all(arrayfun(@(oneDepth) isfield(oneDepth.polytope,'wallIndex'), vertexSkeleton))
+        error('VSkel:animateNoWallIndex','To colour by Weights, every vertexSkeleton(depth).polytope(k) needs the field wallIndex (the wall each face lies on), as given by fcn_VSkel_polytopeFindWeightedSkeleton.');
+    end
+    weightInfo = fcn_INTERNAL_weightInfo(options.Weights, options.WeightColors);
 end
 
 % Does user want a GIF file?
@@ -318,6 +395,30 @@ if flag_save_gif || flag_do_plots
     ghostCuts = unique([eventCuts; (1:8)'*maxCut/8]);
     ghostColor = [0.85 0.85 0.85];
 
+    % With weights: the shape's fill is light grey so the wall colours
+    % show, and a colour bar explains the colours. (The lines are given
+    % their colours directly; the axes' colour map is set only so that the
+    % colour bar shows the same range.)
+    if isempty(weightInfo)
+        shapeEdgeColor = [0 0.25 0.6];
+        shapeFaceColor = [0.7 0.82 0.95];
+    else
+        shapeEdgeColor = [0.3 0.3 0.3];      % used only for finished points
+        shapeFaceColor = [0.94 0.94 0.94];
+        colormap(axesHandle, fcn_INTERNAL_colorsAt(weightInfo.colorStops, linspace(0,1,256)'));
+        if weightInfo.maxWeight > weightInfo.minWeight
+            set(axesHandle,'CLim',[weightInfo.minWeight weightInfo.maxWeight]);
+            colorTicks = [weightInfo.minWeight weightInfo.maxWeight];
+        else
+            % All weights equal: they all take the low end of the range
+            set(axesHandle,'CLim',weightInfo.minWeight + [0 1]);
+            colorTicks = weightInfo.minWeight;
+        end
+        colorbarHandle = colorbar(axesHandle,'eastoutside');
+        set(colorbarHandle,'Ticks',colorTicks,'TickLabels',compose('%g',colorTicks));
+        colorbarHandle.Label.String = 'Wall weight, low to high';
+    end
+
     frames = cell(Nframes,1);
     for ith_frame = 1:Nframes
         thisCut = frameCuts(ith_frame);
@@ -325,24 +426,34 @@ if flag_save_gif || flag_do_plots
         hold(axesHandle,'on');
 
         % The original shape and the earlier ghosts, very light
+        % (with weights, the original shape is drawn thin in its walls'
+        % colours instead, so every frame shows which wall is which)
         for ith_polytope = 1:length(vertexSkeleton(1).polytope)
             originalPiece = vertexSkeleton(1).polytope(ith_polytope);
-            originalLoops = fcn_VSkel_polytopeLoopsFromFaces(originalPiece.Vertices, originalPiece.Faces, FigNum=-1);
-            for ith_loop = 1:numel(originalLoops)
-                plot(axesHandle,originalLoops{ith_loop}(:,1),originalLoops{ith_loop}(:,2),'-','Color',ghostColor,'LineWidth',1);
+            if isempty(weightInfo)
+                originalLoops = fcn_VSkel_polytopeLoopsFromFaces(originalPiece.Vertices, originalPiece.Faces, FigNum=-1);
+                for ith_loop = 1:numel(originalLoops)
+                    plot(axesHandle,originalLoops{ith_loop}(:,1),originalLoops{ith_loop}(:,2),'-','Color',ghostColor,'LineWidth',1);
+                end
+            else
+                for ith_face = 1:size(originalPiece.Faces,1)
+                    faceEnds = originalPiece.Vertices(originalPiece.Faces(ith_face,:),:);
+                    wallColor = fcn_INTERNAL_colorsAt(weightInfo.colorStops, weightInfo.scaledWeights(originalPiece.wallIndex(ith_face)));
+                    plot(axesHandle,faceEnds(:,1),faceEnds(:,2),'-','Color',wallColor,'LineWidth',1);
+                end
             end
         end
         for thisGhostCut = ghostCuts(ghostCuts<thisCut-1E-9)'
-            fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, thisGhostCut, ghostColor, 'none', 0.75);
+            fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, thisGhostCut, ghostColor, 'none', 0.75, []);
         end
 
         % The vertex paths so far
         if options.ShowSkeleton
-            fcn_INTERNAL_drawSkeleton(axesHandle, vertexSkeleton, cut_distance, thisCut);
+            fcn_INTERNAL_drawSkeleton(axesHandle, vertexSkeleton, cut_distance, thisCut, weightInfo);
         end
 
         % The shape at this cut
-        fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, thisCut, [0 0.25 0.6], [0.7 0.82 0.95], 2);
+        fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, thisCut, shapeEdgeColor, shapeFaceColor, 2, weightInfo);
 
         axis(axesHandle,'equal');
         axis(axesHandle,axisLimits);
@@ -355,8 +466,15 @@ if flag_save_gif || flag_do_plots
     end
 
     if flag_save_gif
-        % One colour map for all frames, so that colours do not flicker
-        [~,colorMap] = rgb2ind(cat(1,frames{:}),32,'nodither');
+        % One colour map for all frames, so that colours do not flicker.
+        % With weights there are many more colours (the colour bar's
+        % range), so the GIF gets 128 colours instead of 32.
+        if isempty(weightInfo)
+            Ncolors = 32;
+        else
+            Ncolors = 128;
+        end
+        [~,colorMap] = rgb2ind(cat(1,frames{:}),Ncolors,'nodither');
         for ith_frame = 1:Nframes
             frameImage = rgb2ind(frames{ith_frame},colorMap,'nodither');
             if 1==ith_frame
@@ -425,10 +543,12 @@ end
 end % Ends fcn_INTERNAL_countBranchesAndPieces
 
 %% fcn_INTERNAL_drawShape
-function fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, thisCut, edgeColor, faceColor, lineWidth)
+function fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, thisCut, edgeColor, faceColor, lineWidth, weightInfo)
 % Draws every piece of the shape at the cut distance thisCut. Loops with
 % area are filled with faceColor (unless it is 'none'); line segments and
-% points are drawn as lines and dots.
+% points are drawn as lines and dots. With weightInfo (not empty), each
+% edge is drawn in the colour of its wall's weight instead
+% (fcn_INTERNAL_drawWeightedPiece).
 thisDepth = find(cut_distance<=thisCut+1E-9,1,'last');
 for ith_polytope = 1:length(vertexSkeleton(thisDepth).polytope)
     thisPolytope = vertexSkeleton(thisDepth).polytope(ith_polytope);
@@ -436,6 +556,11 @@ for ith_polytope = 1:length(vertexSkeleton(thisDepth).polytope)
 
     % Chain the edges into closed loops, to draw each outline in order
     movedLoops = fcn_VSkel_polytopeLoopsFromFaces(movedVertices, thisPolytope.Faces, FigNum=-1);
+
+    if ~isempty(weightInfo)
+        fcn_INTERNAL_drawWeightedPiece(axesHandle, thisPolytope, movedVertices, movedLoops, edgeColor, faceColor, lineWidth, weightInfo);
+        continue
+    end
 
     % A piece with holes (more than one loop with area) is filled with its
     % holes left open, then its outlines are drawn on top
@@ -484,9 +609,12 @@ plot(axesHandle, subtract(outerShape, holeShape), 'FaceColor', faceColor, 'FaceA
 end % Ends fcn_INTERNAL_fillWithHoles
 
 %% fcn_INTERNAL_drawSkeleton
-function fcn_INTERNAL_drawSkeleton(axesHandle, vertexSkeleton, cut_distance, thisCut)
+function fcn_INTERNAL_drawSkeleton(axesHandle, vertexSkeleton, cut_distance, thisCut, weightInfo)
 % Draws the path of each vertex from the start up to the cut distance
-% thisCut
+% thisCut. Without weights, every path is orange. With weightInfo (not
+% empty), each path within a depth gets the colour of the average scaled
+% weight of the walls meeting at its vertex in that depth's piece (the
+% walls of the faces that start or end there: normally two).
 for ith_depth = 1:length(cut_distance)-1
     if cut_distance(ith_depth)>=thisCut
         break
@@ -496,9 +624,92 @@ for ith_depth = 1:length(cut_distance)-1
         thisPolytope = vertexSkeleton(ith_depth).polytope(ith_polytope);
         pathEnds = thisPolytope.Vertices + thisPolytope.vector_direction_of_unit_cut*stepThisDepth;
         for ith_vertex = 1:length(thisPolytope.Vertices(:,1))
+            if isempty(weightInfo)
+                pathColor = [0.9 0.4 0.1];
+                pathWidth = 1;
+            else
+                % The walls of the faces meeting at this vertex
+                flagFaceAtVertex = any(thisPolytope.Faces==ith_vertex,2);
+                wallsAtVertex = unique(thisPolytope.wallIndex(flagFaceAtVertex));
+                if isempty(wallsAtVertex)
+                    pathColor = [0.3 0.3 0.3];   % a finished point: no walls
+                else
+                    pathColor = fcn_INTERNAL_colorsAt(weightInfo.colorStops, mean(weightInfo.scaledWeights(wallsAtVertex)));
+                end
+                pathWidth = 1.5;
+            end
             plot(axesHandle,[thisPolytope.Vertices(ith_vertex,1) pathEnds(ith_vertex,1)], ...
-                [thisPolytope.Vertices(ith_vertex,2) pathEnds(ith_vertex,2)],'-','Color',[0.9 0.4 0.1],'LineWidth',1);
+                [thisPolytope.Vertices(ith_vertex,2) pathEnds(ith_vertex,2)],'-','Color',pathColor,'LineWidth',pathWidth);
         end
     end
 end
 end % Ends fcn_INTERNAL_drawSkeleton
+
+%% fcn_INTERNAL_drawWeightedPiece
+function fcn_INTERNAL_drawWeightedPiece(axesHandle, thisPolytope, movedVertices, movedLoops, pointColor, faceColor, lineWidth, weightInfo)
+% Draws one piece of a weighted skeleton: its area filled with faceColor
+% (holes left open), then each edge (face) as its own line, in the colour
+% of the wall it lies on. A line segment (two faces on top of each other)
+% is drawn as a thick line in the colour of its first face with a thin line
+% in the colour of its second on top, so both walls show. A finished point
+% is a dot in pointColor.
+Nfaces = size(thisPolytope.Faces,1);
+if 0==Nfaces
+    plot(axesHandle,movedVertices(:,1),movedVertices(:,2),'.','Color',pointColor,'MarkerSize',4*lineWidth);
+    return
+end
+
+% The fill, with no edge lines
+flagHasArea = cellfun(@(thisLoop) length(thisLoop(:,1))>3, movedLoops);
+if sum(flagHasArea)>1
+    fcn_INTERNAL_fillWithHoles(axesHandle, movedLoops(flagHasArea), faceColor);
+elseif 1==sum(flagHasArea)
+    loopWithArea = movedLoops{flagHasArea};
+    patch(axesHandle,loopWithArea(:,1),loopWithArea(:,2),faceColor,'EdgeColor','none');
+end
+
+% The edges, each in its wall's colour
+flagIsSegment = 2==size(thisPolytope.Vertices,1);
+for ith_face = 1:Nfaces
+    faceEnds = movedVertices(thisPolytope.Faces(ith_face,:),:);
+    faceColorByWeight = fcn_INTERNAL_colorsAt(weightInfo.colorStops, weightInfo.scaledWeights(thisPolytope.wallIndex(ith_face)));
+    thisWidth = 1.25*lineWidth;
+    if flagIsSegment && 1==ith_face
+        thisWidth = 2.5*lineWidth;
+    end
+    plot(axesHandle,faceEnds(:,1),faceEnds(:,2),'-','Color',faceColorByWeight,'LineWidth',thisWidth);
+end
+end % Ends fcn_INTERNAL_drawWeightedPiece
+
+%% fcn_INTERNAL_weightInfo
+function weightInfo = fcn_INTERNAL_weightInfo(weights, weightColors)
+% The weights scaled to 0..1 (smallest weight 0, largest 1; all 0 if they
+% are all equal), and the three colours of the chosen range (EDIT HERE to
+% change the colours; the header lists them too)
+weights = weights(:);
+weightInfo.minWeight = min(weights);
+weightInfo.maxWeight = max(weights);
+if weightInfo.maxWeight > weightInfo.minWeight
+    weightInfo.scaledWeights = (weights - weightInfo.minWeight)/(weightInfo.maxWeight - weightInfo.minWeight);
+else
+    weightInfo.scaledWeights = zeros(size(weights));
+end
+switch lower(char(weightColors))
+    case 'blues'
+        % Light blue, middle blue, dark blue
+        weightInfo.colorStops = [0.62 0.79 0.88; 0.26 0.57 0.78; 0.03 0.19 0.42];
+    case 'greenred'
+        % Green, amber, red
+        weightInfo.colorStops = [0.10 0.62 0.25; 0.93 0.68 0.05; 0.80 0.08 0.08];
+    otherwise
+        error('The WeightColors option must be ''blues'' or ''greenred''.');
+end
+end % Ends fcn_INTERNAL_weightInfo
+
+%% fcn_INTERNAL_colorsAt
+function colors = fcn_INTERNAL_colorsAt(colorStops, scaledValues)
+% The colours at the scaled values (0..1, one per row): a straight blend
+% between the three colour stops, which sit at 0, 0.5 and 1
+scaledValues = min(max(scaledValues(:),0),1);
+colors = interp1([0; 0.5; 1], colorStops, scaledValues);
+end % Ends fcn_INTERNAL_colorsAt

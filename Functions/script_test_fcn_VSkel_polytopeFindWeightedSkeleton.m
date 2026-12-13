@@ -7,6 +7,10 @@
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write of the code (VertexSkeleton W015, D023)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - added TEST case 20014: the new wallIndex field names the input edge
+%   % each face lies on (VertexSkeleton W018)
 
 % TO-DO:
 %
@@ -534,6 +538,70 @@ assert(fcn_INTERNAL_compareSkeletons(libraryCuts, librarySkeleton, cut_distance,
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
+%% TEST case: wallIndex names the input edge each face lies on
+figNum = 20014;
+titleString = sprintf('TEST case: wallIndex names the input edge each face lies on');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Worked by hand, the rectangle with bottom weight 3 (DEMO case 10001):
+% at the start, face i is edge i. At 1.25 the shape is a line at y = 3.75
+% lying on the bottom wall (edge 1, pointing in +x) and the top wall (edge
+% 3, pointing in -x): the face pointing in +x is on edge 1, the other on 3.
+rectangleVertices = [0 0; 10 0; 10 5; 0 5; 0 0];
+[~, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(rectangleVertices, Weights=[3 1 1 1]);
+assert(isequal(vertexSkeleton(1).polytope(1).wallIndex, [1; 2; 3; 4]));
+linePiece = vertexSkeleton(2).polytope(1);
+faceDirectionX = linePiece.Vertices(linePiece.Faces(:,2),1) - linePiece.Vertices(linePiece.Faces(:,1),1);
+assert(isequal(linePiece.wallIndex(faceDirectionX>0), 1));
+assert(isequal(linePiece.wallIndex(faceDirectionX<0), 3));
+assert(isequal(size(vertexSkeleton(3).polytope(1).wallIndex), [0 1]));   % the final point
+% Given clockwise, the bottom wall is edge 4 (from (10,0) to (0,0)): its
+% face, along y = 0, is still called edge 4
+[~, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 0 5; 10 5; 10 0; 0 0], Weights=[1 1 1 3]));
+firstPiece = vertexSkeleton(1).polytope(1);
+faceStartY = firstPiece.Vertices(firstPiece.Faces(:,1),2);
+faceEndY   = firstPiece.Vertices(firstPiece.Faces(:,2),2);
+flagBottomFace = abs(faceStartY)<1E-12 & abs(faceEndY)<1E-12;
+assert(isequal(firstPiece.wallIndex(flagBottomFace), 4));
+% A bottom wall given as two edges of the same weight is one wall: the
+% first of the two edges
+[~, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 4 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 3 1 1 1]);
+assert(isequal(vertexSkeleton(1).polytope(1).wallIndex, [1; 3; 4; 5]));
+
+% Every test shape with one loop, with weights drawn at random between 1
+% and 3 (fixed seed): every face lies on the moved line of the input edge
+% wallIndex names, and points the same way (pieces with area: at several
+% times in each depth; line segments: on the line the edge had at the
+% time the segment was made, since a segment's line then stops moving)
+fprintf(1,'Checking wallIndex on every test shape (about 5 s)...\n');
+[shapeNames, shapeInfo] = fcn_VSkel_loadTestShape('list');
+shapesLeftOut = {'single point','single line','vertex on a wall','three in a line'};
+randomWeights = RandStream('mt19937ar','Seed',11);
+Nchecked = 0;
+for ith_shape = 1:numel(shapeNames)
+    if shapeInfo(ith_shape).HasHoles || shapeInfo(ith_shape).IsCleanupCase || any(strcmp(shapeNames{ith_shape},shapesLeftOut))
+        continue
+    end
+    loops = fcn_VSkel_loadTestShape(shapeNames{ith_shape});
+    weights = 1 + 2*rand(randomWeights, size(loops{1},1)-1, 1);
+    try
+        [cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(loops{1}, Weights=weights, FigNum=-1));
+    catch ME
+        % Not supported (TEST case 20013); checked in TEST case 20006
+        assert(strcmp(ME.identifier,'VSkel:weightedParallelWalls'), 'Shape ''%s'': %s', shapeNames{ith_shape}, ME.message);
+        continue
+    end
+    fcn_INTERNAL_checkWallIndex(loops{1}, weights, cut_distance, vertexSkeleton, shapeNames{ith_shape});
+    Nchecked = Nchecked + 1;
+end
+fprintf(1,'   wallIndex checked on %.0f weighted skeletons\n', Nchecked);
+assert(Nchecked>=35);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -885,3 +953,73 @@ for ith_piece = 1:numel(pieces)
     totalArea = totalArea + polyarea(movedVertices(:,1), movedVertices(:,2));
 end
 end % Ends fcn_INTERNAL_areaOfPieces
+
+%% fcn_INTERNAL_checkWallIndex
+function fcn_INTERNAL_checkWallIndex(loopVertices, weights, cut_distance, vertexSkeleton, shapeName)
+% The checks of TEST case 20014 on one weighted skeleton: every face lies
+% on the moved line of the input edge its wallIndex names, and points the
+% same way as that edge (as walked counter-clockwise)
+
+% The input edges, numbered as in the input. A clockwise loop is walked
+% the other way round, so each edge then points the other way.
+openLoop = loopVertices(1:end-1,:);
+Nedges = size(openLoop,1);
+edgeVectors = openLoop([2:end 1],:) - openLoop;
+signedArea = 0.5*sum(openLoop(:,1).*openLoop([2:end 1],2) - openLoop([2:end 1],1).*openLoop(:,2));
+if signedArea<0
+    edgeVectors = -edgeVectors;
+end
+edgeLengths = sqrt(sum(edgeVectors.^2,2));
+edgeDirections = edgeVectors./max(edgeLengths,realmin);
+edgeNormals = [-edgeDirections(:,2) edgeDirections(:,1)];
+edgeOffsets = sum(edgeNormals.*openLoop,2);
+weights = weights(:);
+shapeSize = max(max(openLoop,[],1) - min(openLoop,[],1));
+lineTolerance = 1E-9*max(1,shapeSize);
+
+for ith_depth = 1:numel(cut_distance)
+    depthStart = cut_distance(ith_depth);
+    if ith_depth<numel(cut_distance)
+        depthLength = cut_distance(ith_depth+1) - depthStart;
+    else
+        depthLength = 0;
+    end
+    pieces = vertexSkeleton(ith_depth).polytope;
+    for ith_piece = 1:numel(pieces)
+        onePiece = pieces(ith_piece);
+        assert(isequal(size(onePiece.wallIndex), [size(onePiece.Faces,1) 1]), 'Shape ''%s'', depth %.0f: wallIndex has the wrong size.', shapeName, ith_depth);
+        assert(all(onePiece.wallIndex>=1 & onePiece.wallIndex<=Nedges & edgeLengths(onePiece.wallIndex)>0), 'Shape ''%s'', depth %.0f: wallIndex names an edge that is not there.', shapeName, ith_depth);
+        if size(onePiece.Vertices,1)~=2
+            % A piece with area: each face on its edge's line as it is now,
+            % at several times in the depth
+            for thisTime = depthStart + depthLength*[0 0.25 0.5 0.75]
+                movedVertices = onePiece.Vertices + onePiece.vector_direction_of_unit_cut*(thisTime - depthStart);
+                for ith_face = 1:size(onePiece.Faces,1)
+                    thisEdge = onePiece.wallIndex(ith_face);
+                    faceStart = movedVertices(onePiece.Faces(ith_face,1),:);
+                    faceEnd   = movedVertices(onePiece.Faces(ith_face,2),:);
+                    movedOffset = edgeOffsets(thisEdge) + weights(thisEdge)*thisTime;
+                    distanceFromLine = max(abs([faceStart; faceEnd]*edgeNormals(thisEdge,:)' - movedOffset));
+                    assert(distanceFromLine<=lineTolerance, 'Shape ''%s'', depth %.0f, t = %.6g: a face is %.3g from the moved line of edge %.0f.', shapeName, ith_depth, thisTime, distanceFromLine, thisEdge);
+                    assert((faceEnd - faceStart)*edgeDirections(thisEdge,:)' >= -lineTolerance, 'Shape ''%s'', depth %.0f: a face points the other way from edge %.0f.', shapeName, ith_depth, thisEdge);
+                end
+            end
+        else
+            % A line segment: its line stops moving once it is made, so each
+            % face lies on its edge's line as it was at some time s between 0
+            % and now (the time the segment was made), the same s at both
+            % ends, and points the same way
+            for ith_face = 1:2
+                thisEdge = onePiece.wallIndex(ith_face);
+                faceStart = onePiece.Vertices(onePiece.Faces(ith_face,1),:);
+                faceEnd   = onePiece.Vertices(onePiece.Faces(ith_face,2),:);
+                timesOnLine = ([faceStart; faceEnd]*edgeNormals(thisEdge,:)' - edgeOffsets(thisEdge))/weights(thisEdge);
+                timeTolerance = lineTolerance/weights(thisEdge);
+                assert(abs(diff(timesOnLine))<=timeTolerance && all(timesOnLine>=-timeTolerance) && all(timesOnLine<=depthStart+timeTolerance), ...
+                    'Shape ''%s'', depth %.0f: a line segment''s face is not on any earlier line of edge %.0f.', shapeName, ith_depth, thisEdge);
+                assert((faceEnd - faceStart)*edgeDirections(thisEdge,:)' >= -lineTolerance, 'Shape ''%s'', depth %.0f: a face points the other way from edge %.0f.', shapeName, ith_depth, thisEdge);
+            end
+        end
+    end
+end
+end % Ends fcn_INTERNAL_checkWallIndex

@@ -21,6 +21,12 @@
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - added TEST case 20008: a shape with many events still takes about
 %   % 10 s, its pauses shortened together (Q038 A)
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - colouring by weight (VertexSkeleton W018): new DEMO case 10003 and
+%   % TEST cases 20009-20012 (both colour ranges, equal weights, a line
+%   % segment's two walls, the error without wallIndex, the usual look
+%   % without Weights), and two fail conditions
 
 % TO-DO:
 %
@@ -129,6 +135,46 @@ assert(length(imfinfo(gifFile))==length(frameCuts));
 
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% DEMO case: A weighted skeleton, coloured by wall weight
+figNum = 10003;
+titleString = sprintf('DEMO case: A weighted skeleton, coloured by wall weight');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The shape: two rooms joined by a corridor, counter-clockwise, first
+% corner repeated at the end. Edge 3, from (4,1.5) to (8,1.5), is the
+% corridor's bottom wall.
+vertices = [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0];
+
+% One weight per edge: the corridor's bottom wall moves in 3 times as fast
+weights = ones(12,1);
+weights(3) = 3;
+
+% Find its weighted skeleton (-1: fast mode, no plot)
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=weights, FigNum=-1);
+
+% For automatic testing only: save the GIF in a temporary folder
+gifFile = fullfile(tempdir,'VSkel_demo_weightedTwoRooms.gif');
+
+% The call, exactly as you would type it:
+%   cut_distance, vertexSkeleton - the weighted skeleton, found above
+%   GifFile      - the file to save the animation in
+%   Weights      - the same weights, to colour the walls and paths by
+%   WeightColors - 'greenred' (green for low weights, red for high); the
+%                  default, 'blues', goes from light to dark blue
+%   FigNum       - the figure to draw the frames in
+[frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile=gifFile, Weights=weights, WeightColors='greenred', FigNum=figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% For automatic testing only: check the results
+assert(abs(sum(frameDelays)-10)<1E-10);
+assert(length(imfinfo(gifFile))==length(frameCuts));
+
+% Make sure plot opened up, with a colour bar
+assert(~isempty(findobj(figHandle,'Type','axes')));
+assert(isscalar(findall(figHandle,'Type','colorbar')));
 
 
 %% Check assertions for basic path operations and function testing
@@ -345,6 +391,116 @@ assert(numel(unique(round(pauseDelays,12)))==2); % short and long pauses still d
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
+%% TEST case: Walls and paths coloured by weight, light to dark blue
+figNum = 20009;
+titleString = sprintf('TEST case: Walls and paths coloured by weight, light to dark blue');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The 10 x 5 rectangle with bottom weight 3, the others 1: scaled, the
+% bottom wall is 1 (dark blue) and the others 0 (light blue). The first
+% stage of its weighted skeleton, and the same piece moved on to t = 0.5,
+% given as a second stage so that the last frame shows the shrunk
+% rectangle with its four corner paths (fcn_INTERNAL_twoStages). The
+% bottom corners' paths, between the bottom wall (1) and a side wall (0),
+% get the colour at 0.5; the top corners' paths the colour at 0.
+[~, weightedSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1], FigNum=-1);
+[cut_distance, vertexSkeleton] = fcn_INTERNAL_twoStages(weightedSkeleton(1).polytope(1), 0.5);
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Weights=[3 1 1 1], Nframes=4, FigNum=figNum);
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% The colours: the blues range of the header, and the axes' colour map
+% (shown by the colour bar) running through it
+blueStops = [0.62 0.79 0.88; 0.26 0.57 0.78; 0.03 0.19 0.42];
+fcn_INTERNAL_checkWeightColors(figHandle, blueStops);
+
+%% TEST case: Walls and paths coloured by weight, green to red
+figNum = 20010;
+titleString = sprintf('TEST case: Walls and paths coloured by weight, green to red');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The same as TEST case 20009, with the green-to-red range
+[~, weightedSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1], FigNum=-1);
+[cut_distance, vertexSkeleton] = fcn_INTERNAL_twoStages(weightedSkeleton(1).polytope(1), 0.5);
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Weights=[3 1 1 1], WeightColors='greenred', Nframes=4, FigNum=figNum);
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+greenRedStops = [0.10 0.62 0.25; 0.93 0.68 0.05; 0.80 0.08 0.08];
+fcn_INTERNAL_checkWeightColors(figHandle, greenRedStops);
+
+%% TEST case: Equal weights all take the low end; a line segment shows both its walls
+figNum = 20011;
+titleString = sprintf('TEST case: Equal weights all take the low end; a line segment shows both its walls');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% All weights 2: every wall is scaled to 0, light blue, and the colour bar
+% has one tick, at 2
+[~, weightedSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[2 2 2 2], FigNum=-1);
+[cut_distance, vertexSkeleton] = fcn_INTERNAL_twoStages(weightedSkeleton(1).polytope(1), 0.5);
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Weights=[2 2 2 2], Nframes=4, FigNum=figNum);
+edgeLines = findall(figHandle,'Type','line','LineWidth',2.5);
+assert(numel(edgeLines)==4);
+assert(max(max(abs(vertcat(edgeLines.Color) - [0.62 0.79 0.88])))<1E-12);
+colorbarHandle = findall(figHandle,'Type','colorbar');
+assert(isequal(colorbarHandle.Ticks, 2));
+
+% The whole skeleton of the rectangle with bottom weight 3 ends, at 1.25,
+% as a line at y = 3.75 lying on the bottom wall (dark) and the top wall
+% (light): drawn as a thick line in one colour with a thin line in the
+% other on top. Shown at a time just after 1.25 (a two-stage skeleton
+% again, starting from the line).
+[weightedCuts, weightedSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1], FigNum=-1);
+assert(abs(weightedCuts(2)-1.25)<1E-10);
+[cut_distance, vertexSkeleton] = fcn_INTERNAL_twoStages(weightedSkeleton(2).polytope(1), 0.5);
+clf(figHandle);
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Weights=[3 1 1 1], Nframes=4, ShowSkeleton=false, FigNum=figNum);
+segmentLines = [findall(figHandle,'Type','line','LineWidth',5); findall(figHandle,'Type','line','LineWidth',2.5)];
+assert(numel(segmentLines)==2);
+segmentColors = sortrows(vertcat(segmentLines.Color));
+assert(max(max(abs(segmentColors - sortrows([0.62 0.79 0.88; 0.03 0.19 0.42]))))<1E-12);
+
+%% TEST case: Weights without wallIndex is an error; without Weights, the usual colours
+figNum = 20012;
+titleString = sprintf('TEST case: Weights without wallIndex is an error; without Weights, the usual colours');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The library's (unweighted) skeleton has no wallIndex: colouring it by
+% weight is an error that says so
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], FigNum=-1);
+flag_errored = false;
+try
+    fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Weights=[3 1 1 1]);
+catch ME
+    flag_errored = true;
+    assert(strcmp(ME.identifier,'VSkel:animateNoWallIndex'));
+    assert(contains(ME.message,'wallIndex'));
+end
+assert(flag_errored);
+
+% An unknown colour range is an error
+flag_errored = false;
+[~, weightedSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1], FigNum=-1);
+[cut_distance, vertexSkeleton] = fcn_INTERNAL_twoStages(weightedSkeleton(1).polytope(1), 0.5);
+try
+    fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Weights=[3 1 1 1], WeightColors='rainbow');
+catch ME
+    flag_errored = true;
+    assert(contains(ME.message,'WeightColors'));
+end
+assert(flag_errored);
+
+% Without Weights, a weighted skeleton is drawn as before: blue edges,
+% orange paths, no colour bar
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Nframes=4, FigNum=figNum);
+assert(isempty(findall(figHandle,'Type','colorbar')));
+shapeLines = findall(figHandle,'Type','patch');
+assert(isscalar(shapeLines) && isequal(shapeLines.EdgeColor, [0 0.25 0.6]));
+pathLines = findall(figHandle,'Type','line','Color',[0.9 0.4 0.1]);
+assert(numel(pathLines)==4);
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -473,6 +629,14 @@ if 1==0
     %% Fails because the option name is misspelled
     fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFiel='a.gif');
 
+    %% Fails because Weights is given for a skeleton without wallIndex (the library's)
+    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], -1);
+    fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Weights=[3 1 1 1]);
+
+    %% Fails because the colour range is unknown
+    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1]);
+    fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Weights=[3 1 1 1], WeightColors='rainbow');
+
 end
 
 
@@ -487,3 +651,78 @@ end
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_twoStages
+function [cut_distance, vertexSkeleton] = fcn_INTERNAL_twoStages(onePiece, timeStep)
+% A two-stage skeleton made from one piece: the piece as it is, and the
+% same piece moved on by timeStep, so that the animation's last frame shows
+% the piece part way through its shrinking
+movedPiece = onePiece;
+movedPiece.Vertices = onePiece.Vertices + timeStep*onePiece.vector_direction_of_unit_cut;
+vertexSkeleton = struct('polytope',{onePiece, movedPiece});
+cut_distance = [0; timeStep];
+end % Ends fcn_INTERNAL_twoStages
+
+%% fcn_INTERNAL_checkWeightColors
+function fcn_INTERNAL_checkWeightColors(figHandle, colorStops)
+% The checks of TEST cases 20009 and 20010, on the last frame of the 10 x
+% 5 rectangle with bottom weight 3 at t = 0.5: the colour map is the range
+% given by colorStops, the bottom edge has the colour at 1 and the other
+% edges the colour at 0, the bottom corners' paths the colour at 0.5 and
+% the top corners' paths the colour at 0, and the colour bar is labelled
+% with the smallest and largest weights
+
+% The axes' colour map runs through the three colours
+axesHandle = findall(figHandle,'Type','axes');
+assert(isscalar(axesHandle));
+colorMap = axesHandle.Colormap;
+assert(max(abs(colorMap(1,:) - colorStops(1,:)))<1E-12);
+assert(max(abs(colorMap(end,:) - colorStops(3,:)))<1E-12);
+colorAt = @(scaledValue) interp1(linspace(0,1,size(colorMap,1))', colorMap, scaledValue);
+assert(max(abs(colorAt(0.5) - colorStops(2,:)))<0.01);
+
+% The edges of the shape (drawn 2.5 wide): the bottom one, now at
+% y = 3*0.5 = 1.5, dark; the others light
+edgeLines = findall(figHandle,'Type','line','LineWidth',2.5);
+assert(numel(edgeLines)==4);
+for ith_line = 1:numel(edgeLines)
+    if all(abs(edgeLines(ith_line).YData - 1.5)<1E-9)
+        expectedValue = 1;
+    else
+        expectedValue = 0;
+    end
+    assert(max(abs(edgeLines(ith_line).Color - colorAt(expectedValue)))<1E-9);
+end
+
+% The original shape, drawn thin (1 wide) in its walls' colours: the
+% bottom wall, at y = 0, dark; the others light
+outlineLines = findall(figHandle,'Type','line','LineWidth',1);
+assert(numel(outlineLines)==4);
+for ith_line = 1:numel(outlineLines)
+    if all(abs(outlineLines(ith_line).YData)<1E-9)
+        expectedValue = 1;
+    else
+        expectedValue = 0;
+    end
+    assert(max(abs(outlineLines(ith_line).Color - colorAt(expectedValue)))<1E-9);
+end
+
+% The paths of the corners (drawn 1.5 wide): from the bottom corners, the
+% average of 1 and 0; from the top corners, 0
+pathLines = findall(figHandle,'Type','line','LineWidth',1.5);
+assert(numel(pathLines)==4);
+for ith_line = 1:numel(pathLines)
+    if abs(pathLines(ith_line).YData(1))<1E-9
+        assert(max(abs(pathLines(ith_line).Color - colorAt(0.5)))<0.01);
+        assert(max(abs(pathLines(ith_line).Color - colorStops(2,:)))<1E-12);
+    else
+        assert(max(abs(pathLines(ith_line).Color - colorAt(0)))<1E-9);
+    end
+end
+
+% The colour bar
+colorbarHandle = findall(figHandle,'Type','colorbar');
+assert(isscalar(colorbarHandle));
+assert(isequal(colorbarHandle.Ticks, [1 3]));
+assert(contains(colorbarHandle.Label.String, 'Wall weight, low to high'));
+end % Ends fcn_INTERNAL_checkWeightColors

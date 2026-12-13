@@ -75,6 +75,18 @@ function [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton
 %            direction, each vertex moves per unit of time, so that at a
 %            time t up to the next entry of cut_distance the vertices are at
 %               Vertices + vector_direction_of_unit_cut*(t - cut_distance(depth))
+%         wallIndex: E-by-1, one entry per row of Faces: the number of the
+%            input edge (wall) that face lies on, counted as in the input
+%            (edge i runs from row i to row i+1 of vertices, also when the
+%            loop was given clockwise), so that Weights(wallIndex) is the
+%            weight of each face. A line segment's two faces each give the
+%            wall they lie on: face [1 2] the wall pointing from vertex 1 to
+%            vertex 2, face [2 1] the wall facing it from the other side.
+%            Where the input had a point in the middle of a straight wall
+%            (two edges of the same weight), the two edges are one wall,
+%            and wallIndex gives the first of them. A point has
+%            zeros(0,1). fcn_VSkel_animateVertexSkeleton uses this field to
+%            colour the walls by weight.
 %      As in the library, a piece that has become a point is listed once,
 %      at the time it became a point, and not after. Where a split leaves
 %      two walls on one straight line (the same weight), the vertex
@@ -102,6 +114,11 @@ function [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton
 % - wrote the code, from the convex prototype of VertexSkeleton W015
 %   % (Sean, D023): an event-driven algorithm with edge events and split
 %   % events, so that non-convex shapes work too
+%
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - each piece now also has the field wallIndex: the input edge each face
+%   % lies on, so that fcn_VSkel_animateVertexSkeleton can colour the
+%   % walls and the skeleton by weight (VertexSkeleton W018)
 
 % TO-DO:
 %
@@ -242,7 +259,7 @@ tolerances.speed  = 1E-9*max(weights);     % a speed below this is zero
 
 % Tidy the loop: open (no repeated last row), counter-clockwise, no
 % repeated points, no points in the middle of a straight wall
-[loopPoints, weights] = fcn_INTERNAL_cleanInput(vertices, weights, tolerances);
+[loopPoints, weights, inputEdges] = fcn_INTERNAL_cleanInput(vertices, weights, tolerances);
 
 % The walls: inward unit normal, offset, and weight. Wall i at time t is
 % the line  walls.normals(i,:)*x = walls.offsets(i) + walls.weights(i)*t
@@ -253,6 +270,7 @@ walls.directions = edgeVectors./edgeLengths;                              % unit
 walls.normals    = [-walls.directions(:,2) walls.directions(:,1)];        % inward (left) normal
 walls.offsets    = sum(walls.normals.*loopPoints,2);
 walls.weights    = weights;
+walls.inputEdges = inputEdges;                                            % the input edge each wall came from
 
 % The first loop: wall j runs from vertex j to vertex j+1; every vertex is
 % a corner between two walls that are not parallel
@@ -273,7 +291,7 @@ loops = firstLoop;
 currentTime  = 0;
 cut_distance = 0;
 vertexSkeleton = struct('polytope',{});
-vertexSkeleton(1).polytope = fcn_INTERNAL_piecesForOutput(loops, zeros(0,2));
+vertexSkeleton(1).polytope = fcn_INTERNAL_piecesForOutput(loops, zeros(0,2), walls);
 
 % Move from event to event until every piece has become a point
 maxSteps = 50*Nwalls^2 + 100;
@@ -318,7 +336,7 @@ for ith_step = 1:maxSteps
 
     % Record this depth
     cut_distance(end+1,1) = currentTime; %#ok<AGROW>
-    vertexSkeleton(end+1).polytope = fcn_INTERNAL_piecesForOutput(loops, finishedPoints); %#ok<AGROW>
+    vertexSkeleton(end+1).polytope = fcn_INTERNAL_piecesForOutput(loops, finishedPoints, walls); %#ok<AGROW>
 end
 if ~isempty(loops)
     error('VSkel:weightedTooManySteps','fcn_VSkel_polytopeFindWeightedSkeleton did not finish within %.0f steps. Please report the shape.',maxSteps);
@@ -381,14 +399,16 @@ end
 end % Ends fcn_INTERNAL_countEdges
 
 %% fcn_INTERNAL_cleanInput
-function [loopPoints, weights] = fcn_INTERNAL_cleanInput(vertices, weights, tolerances)
+function [loopPoints, weights, inputEdges] = fcn_INTERNAL_cleanInput(vertices, weights, tolerances)
 % Makes the loop open (no repeated last row) and counter-clockwise, and
 % removes repeated points and points in the middle of a straight wall.
 % Each weight stays with its edge: edge i runs from point i to point i+1.
+% inputEdges says, for each edge kept, which input edge it came from.
 loopPoints = vertices;
 if size(loopPoints,1)>1 && isequal(loopPoints(1,:),loopPoints(end,:))
     loopPoints = loopPoints(1:end-1,:);
 end
+inputEdges = (1:size(loopPoints,1))';
 
 % Counter-clockwise? The signed area is positive if so. Turning the loop
 % around: [p1 p2 ... pN] becomes [p1 pN ... p2], and edge i (pi to pi+1)
@@ -399,6 +419,7 @@ if signedArea<0
     warning('VSkel:loopClockwise','The loop was given clockwise; it is turned counter-clockwise, and its weights follow their edges.');
     loopPoints = [loopPoints(1,:); flipud(loopPoints(2:end,:))];
     weights = flipud(weights);
+    inputEdges = flipud(inputEdges);
 end
 
 % Remove repeated points and points on a straight wall, until none is left
@@ -418,6 +439,7 @@ while flagChanged
     if ~isempty(ith_short)
         loopPoints(ith_short,:) = [];
         weights(ith_short) = [];
+        inputEdges(ith_short) = [];
         flagChanged = true;
         continue
     end
@@ -438,6 +460,7 @@ while flagChanged
         end
         loopPoints(ith_straight,:) = [];
         weights(ith_straight) = [];
+        inputEdges(ith_straight) = [];
         flagChanged = true;
         continue
     end
@@ -865,9 +888,13 @@ for ith_loop = 1:numel(loops)
         continue
     end
     for ith_piece = 1:size(breakPositions,1)-1
+        % The two walls this segment lies on: the one pointing along the
+        % line (its face from end 1 to end 2) and the one facing it
+        [forwardWall, backwardWall] = fcn_INTERNAL_wallsUnderSegment(thisLoop, walls, lineWall, lineDirection, ...
+            mean(alongValues([find(groupNumber==ith_piece,1) find(groupNumber==ith_piece+1,1)])), tolerances);
         segmentLoop = fcn_INTERNAL_emptyLoop;
         segmentLoop.isSegment = true;
-        segmentLoop.walls = [lineWall; lineWall];
+        segmentLoop.walls = [forwardWall; backwardWall];
         segmentLoop.kind  = [3; 3];
         segmentLoop.cap   = [0; 0];
         segmentLoop.pos   = breakPositions(ith_piece+[0 1],:);
@@ -878,6 +905,41 @@ end
 loops = keptLoops;
 end % Ends fcn_INTERNAL_finishSqueezedLoops
 
+%% fcn_INTERNAL_wallsUnderSegment
+function [forwardWall, backwardWall] = fcn_INTERNAL_wallsUnderSegment(thisLoop, walls, lineWall, lineDirection, middleAlong, tolerances)
+% For a loop squeezed onto a line: the wall of the loop pointing along the
+% line (forwardWall) and the wall pointing the other way (backwardWall)
+% that both cover the point middleAlong (measured along the line). Walls
+% that cross the line (corners next to a wall of length 0) are skipped. If
+% none is found, lineWall is used. These only record which walls a line
+% segment lies on (for wallIndex); the segment's motion does not use them.
+Nvertices = numel(thisLoop.walls);
+forwardWall  = lineWall;
+backwardWall = lineWall;
+flagForwardFound  = false;
+flagBackwardFound = false;
+for jth = 1:Nvertices
+    thisWall = thisLoop.walls(jth);
+    if ~fcn_INTERNAL_isAlong(walls, thisWall, lineDirection, tolerances)
+        continue
+    end
+    startAlong = thisLoop.pos(jth,:)*lineDirection';
+    endAlong   = thisLoop.pos(mod(jth,Nvertices)+1,:)*lineDirection';
+    if middleAlong < min(startAlong,endAlong) - tolerances.length || middleAlong > max(startAlong,endAlong) + tolerances.length
+        continue
+    end
+    if walls.directions(thisWall,:)*lineDirection' > 0
+        if ~flagForwardFound
+            forwardWall = thisWall;
+            flagForwardFound = true;
+        end
+    elseif ~flagBackwardFound
+        backwardWall = thisWall;
+        flagBackwardFound = true;
+    end
+end
+end % Ends fcn_INTERNAL_wallsUnderSegment
+
 %% fcn_INTERNAL_isAlong
 function flagAlong = fcn_INTERNAL_isAlong(walls, thisWall, lineDirection, tolerances)
 % True if the wall is parallel to the line (either way)
@@ -886,21 +948,25 @@ flagAlong = abs(thisDirection(1)*lineDirection(2) - thisDirection(2)*lineDirecti
 end % Ends fcn_INTERNAL_isAlong
 
 %% fcn_INTERNAL_piecesForOutput
-function pieces = fcn_INTERNAL_piecesForOutput(loops, finishedPoints)
+function pieces = fcn_INTERNAL_piecesForOutput(loops, finishedPoints, walls)
 % The pieces of one depth in the library's form: each loop (or line
 % segment) as Vertices, Faces and vector_direction_of_unit_cut, then each
-% point that has just finished
+% point that has just finished. wallIndex gives, for each face, the input
+% edge it lies on (face j runs from vertex j to vertex j+1, on wall j of
+% the loop).
 Npieces = numel(loops) + size(finishedPoints,1);
-pieces = struct('Vertices',cell(1,Npieces),'Faces',[],'vector_direction_of_unit_cut',[]);
+pieces = struct('Vertices',cell(1,Npieces),'Faces',[],'vector_direction_of_unit_cut',[],'wallIndex',[]);
 for ith_loop = 1:numel(loops)
     Nvertices = numel(loops(ith_loop).walls);
     pieces(ith_loop).Vertices = loops(ith_loop).pos;
     pieces(ith_loop).Faces = [(1:Nvertices)' [2:Nvertices 1]'];
     pieces(ith_loop).vector_direction_of_unit_cut = loops(ith_loop).vel;
+    pieces(ith_loop).wallIndex = walls.inputEdges(loops(ith_loop).walls(:));
 end
 for ith_point = 1:size(finishedPoints,1)
     pieces(numel(loops)+ith_point).Vertices = finishedPoints(ith_point,:);
     pieces(numel(loops)+ith_point).Faces = zeros(0,2);
     pieces(numel(loops)+ith_point).vector_direction_of_unit_cut = [0 0];
+    pieces(numel(loops)+ith_point).wallIndex = zeros(0,1);
 end
 end % Ends fcn_INTERNAL_piecesForOutput
