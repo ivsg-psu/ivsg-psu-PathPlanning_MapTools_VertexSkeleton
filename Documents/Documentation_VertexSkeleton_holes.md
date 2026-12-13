@@ -35,6 +35,16 @@ Each event is a cut distance where the shape changes. Shown with the 10 x 5 rect
 2. The example of section 2 as a case with hand-worked cuts (0, 0.5, 2, 2.5) and pieces.
 3. These cases are written first, and fail until the code is built.
 4. The full suite and the 450 random shapes of `claudeRun_finalCheckW008.m`, plus random rings, after each step.
+5. Checks against outside tools: section 5.
+
+## 5. Checks against outside tools (added 2026-12-13 11:22, Sean's request, D017)
+**(User to Claude)** 11:22: "another way that we can check if the methodology is correct is we can use an erosion tool. And treat the polytope essentially as an image. This is going to be a numerical method and inexact. But it does give outside validation that the fundamentals of the technique are working ... I'm wondering, as we work through these test cases, if we should add a testing item somewhere around section 4 against external tools that are similar, such as this?"
+
+**(Claude to user)** 11:22. Yes. Each outside tool checks something different, and none of them is this library's method, which is the point:
+1. **Erosion of an image** (Sean's suggestion). The shape is drawn on a fine grid of pixels; a pixel is kept at cut c if its center is more than c from every wall. This is the textbook erosion by a disk. It is computed directly (the distance from each pixel center to each wall), so it needs no toolbox; MATLAB's `bwdist` in the Image Processing Toolbox would do the same faster, if the repo may depend on it. What it must show: (a) for a convex shape, the same region as the skeleton, to within about one pixel along the outline; (b) for any shape, the skeleton's region lies inside the eroded one, since at an inward corner erosion rounds the corner while the skeleton keeps it sharp and so cuts a little more. The expected gap at each inward corner can be worked out exactly (a corner with interior angle a between 180 and 360 degrees leaves c^2 (tan(b) - b) more in the erosion, with b = (a - 180)/2 in radians), so the check is not just "close", it is "close, and off by the known amount".
+2. **`polybuffer` with round corners** (`'JointType','round'`): the same disk erosion as item 1, but exact, without pixels. Item 1 checks it, and it then checks the skeleton quickly, so the slow image check need not run on every shape.
+3. **`polybuffer` with mitered corners** (`'JointType','miter'`), as BUG case 90002 already does: the same sharp corners as the skeleton, except where a sharp tip hits a wall (cases 4004, 4005), which `polybuffer` lets pass through.
+Where: one TEST case per tool in `script_test_fcn_VSkel_polytopeFindVertexSkeleton.m`, run on shapes from the test-shape helper (section 8 step 2); the image check on a few small shapes only, since it is slow.
 
 ## 6. Input form (decided 2026-12-13 11:00, D015)
 1. **Holes are given in the cell array of loops** (Q021 A): each loop closed (first row repeated at the end); outer loops counter-clockwise, holes clockwise. `fcn_VSkel_polytopeFindVertexSkeleton` finds which outer loop each hole lies inside. The fill function's habit of turning loops counter-clockwise must not be applied to holes.
@@ -52,16 +62,19 @@ Each event is a cut distance where the shape changes. Shown with the 10 x 5 rect
 5. **A hole that touches the outline at a point or along an edge:** it should become a notch, as in 1.
 Proposed: one clean-up step at the start of `fcn_VSkel_polytopeFindVertexSkeleton`, using MATLAB's own `polyshape` (base MATLAB, already used by the tests): the shape is the union of the outer loops minus the union of the holes, and the loops are read back from the result. That one step handles all five cases, and also outer loops that overlap. Whenever it changes what was given, it gives a MATLAB warning that names the loop and says what was done ("Hole 2 crosses the outline; it was cut out of the outline as a notch"), with an identifier (`VSkel:holeNotInside`), so a user who expects it can turn it off with `warning('off','VSkel:holeNotInside')`. Q023's error (a counter-clockwise loop inside another) is checked before the clean-up and stays an error.
 Cost: `polyshape` can move vertices by rounding (it merges points closer than about 1e-12 of the shape's size, and drops points on a straight line); the clean-up runs only when a hole is not wholly inside an outer loop, so ordinary inputs come through untouched. Checked by test cases for each of the five, against `polybuffer` areas.
+Speed (Sean, 11:22): "Sean has had some pretty significant frustration with this tool because it is exceptionally slow compared to hand-coded equivalents." So `polyshape` is the first version only, kept behind one internal function so it can be swapped; a faster hand-coded clean-up is its own later item (W012, Someday), measured against `polyshape` for speed and checked against it for results.
 
 ## 8. Plan
 1. ~~Sean answers the open questions.~~ Done 11:10 (D015, D016; section 6, 7).
-2. Claude writes the failing test cases of section 4, plus the five cases of section 7.
-3. Builds, in order: the output form (section 6.3) for today's shapes, with every reader changed and the suite passing again; then section 3 items 3 (minimum sphere), 4 (merge), 5 (skeleton), 6 (drawing); then the clean-up of section 7; each step a commit with its tests.
-4. GIFs of the ring, the off-center hole, two holes and a cutaway, for Sean to judge.
+2. **First: a test-shape helper** (Sean, 11:22: "Sean likes the idea of creating a wide range of test cases and indeed a helper function to save and generate these might be useful. As well, this should be one of the first tasks"). A function, for example `fcn_VSkel_loadTestShape`, that gives a shape by name (the dumbbell, the comb, the ring, a cutaway...) from one EDIT HERE list, and makes random shapes of a chosen kind (convex, right-angled, sharp-tipped, with holes) from a seed, so a failure can be repeated. Every test script and the outside checks of section 5 draw their shapes from it, so a shape that once broke the code is kept and reused everywhere.
+3. Claude writes the failing test cases of section 4, the outside checks of section 5, and the five cases of section 7.
+4. Builds, in order: the output form (section 6.3) for today's shapes, with every reader changed and the suite passing again; then section 3 items 3 (minimum sphere), 4 (merge), 5 (skeleton), 6 (drawing); then the clean-up of section 7; each step a commit with its tests.
+5. GIFs of the ring, the off-center hole, two holes and a cutaway, for Sean to judge.
+6. **The README** (W002, Sean, 11:22): explains the choices of this design to users, in four sections: shrinking convex polytopes; non-convex polytopes; polytopes with holes; and the clean-up, which turns any wrong input into one of the three cases before.
 When: after the W003 sample test script (D013: the design comes before W003; when the build starts is Sean's call).
 
 ## Tests for the user
-(none yet: section 8 step 4 will post the GIFs as a T-step)
+(none yet: section 8 step 5 will post the GIFs as a T-step)
 
 ## Open questions
 ### Question list
@@ -142,6 +155,7 @@ Q025 replaces Q024 with this option added.
 (C) Stop with an error naming the hole.
 
 - 2026-12-13 11:10, Sean, by click (D016): **Q025 A** (replaces Q022 and Q024, which were not answered), **Q026 A**. The whole exchange is above, from Q022 on. Sections 6.3 and 7.
+- 2026-12-13 11:22, Sean's review of the design (D017), and Claude's changes: section 5 (checks against outside tools: image erosion, `polybuffer` round and miter) added, which also fills the gap Claude's renumbering had left at section 5; section 7's note on `polyshape`'s speed and W012; section 8 step 2 (the test-shape helper, first) and step 6 (the README in four sections); later steps renumbered.
 
 ## Sources
 - `Documents/Claude/work_queue.md`: W010, B009, B014.

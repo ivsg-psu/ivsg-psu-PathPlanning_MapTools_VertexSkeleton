@@ -1,5 +1,5 @@
-# Work queue: VertexSkeleton   (updated 2026-12-12)
-Next IDs: Q027 · S001 · W012 · D017 · T002 · B019 · L001 · R001
+# Work queue: VertexSkeleton   (updated 2026-12-13)
+Next IDs: Q028 · S001 · W013 · D018 · T002 · B019 · L001 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -10,19 +10,21 @@ Next IDs: Q027 · S001 · W012 · D017 · T002 · B019 · L001 · R001
 ### High
 - [ ] W003 (Sean heavy) Migrate VertexSkeleton toward the IVSG template (Templates repo, `C:\Users\snb10\Desktop\GitHubRepos\IVSG\Errata\MATLAB\Templates`; skill `repo-migration`): after W004, the test scripts' layout, `DemoScripts/`, the broken calls in `fcn_VSkel_plotPolytopes.m` (survey S10) — done when: survey and change list agreed with Sean, then migrated on a claude/ branch; may absorb W002 (the template says rewrite the README keeping its section headings) — links: D004, Sean's ASIDE 2026-12-11 10:45
 ### Medium
-- [ ] W010 (Sean light) Design done 2026-12-13 11:10 (`Documents/Documentation_VertexSkeleton_holes.md`; D015, D016: input a cell of loops with holes clockwise, output `Vertices`+`Faces`, holes not inside cleaned up with a warning); the build waits for Sean's call (plan in its section 8). Skeleton of a 2D shape with a hole: `fcn_VSkel_polytopeFindVertexSkeleton` (loop at line 225) shrinks each polygon of a cell array on its own, so a hole and the wall around it never meet; only `fcn_VSkel_polytopeFindEnclosedSpheres` tests across polygons (B014). Needs a design first: how polygons that meet are joined into one — done when: a rectangle with a hole matches `polybuffer` at every cut, as the shapes of BUG case 90002 do — links: B014, Q019, D004 (2D complete before 3D)
+- [ ] W010 (Sean light) Design done 2026-12-13 11:10, reviewed 11:22 (`Documents/Documentation_VertexSkeleton_holes.md`; D015-D017: input a cell of loops with holes clockwise, output `Vertices`+`Faces`, holes not inside cleaned up with a warning, outside checks incl. image erosion, a test-shape helper first); the build waits for Sean's call (plan in its section 8). Skeleton of a 2D shape with a hole: `fcn_VSkel_polytopeFindVertexSkeleton` (loop at line 225) shrinks each polygon of a cell array on its own, so a hole and the wall around it never meet; only `fcn_VSkel_polytopeFindEnclosedSpheres` tests across polygons (B014). Needs a design first: how polygons that meet are joined into one — done when: a rectangle with a hole matches `polybuffer` at every cut, as the shapes of BUG case 90002 do — links: B014, Q019, D004 (2D complete before 3D)
 - [ ] W006 (Sean light) Convert the `fcn_VSkel_*` functions to the template's calling convention (Name=Value options, `FigNum` last), as both-form functions that still accept the old positional inputs, every caller listed first (skill `matlab-ivsg-style` SHOULD 1, KIT-D031; a migration must not do it on the side) — done when: each converted function's test script passes with both forms — links: D004, `Documents/Documentation_VertexSkeleton_templateMigration.md` S9
-- [ ] W002 (Sean light) Correct README.md's content for VertexSkeleton (it describes BreakDataIntoLaps), keeping its layout and voice (KIT-D050); list the Laps files in Images/ and Releases/ for Sean to remove — done when: README describes the fcn_VSkel_* functions and Sean has the removal list — links: Q002, D003
+- [ ] W002 (Sean light) Correct README.md's content for VertexSkeleton (it describes BreakDataIntoLaps), keeping its layout and voice (KIT-D050); list the Laps files in Images/ and Releases/ for Sean to remove. Its explanation of the code in four sections (Sean, D017): shrinking convex polytopes; non-convex polytopes; polytopes with holes; the clean-up of wrong inputs into one of those three, exposing the choices of the W010 design — done when: README describes the fcn_VSkel_* functions in those sections and Sean has the removal list — links: Q002, D003, D017, W010 design section 8 step 6
 ### Low
 - [ ] W007 (Sean light) Rewrite `DemoScripts/script_demo_VSkel_shrinkFromEdges.m` to the template's demo rules (one narrating figure, goal/steps/summary, at least 2 s per step; Templates `Documents/Documentation_Templates_DemoScripts.md` §3); its asserts move to the test script of `fcn_VSkel_polytopeShrinkFromEdges` — done when: Sean judges the demo from the menu — links: D005
 - [ ] W009 (Unattended) Small faults seen during W008, none of which fails a test: `fcn_VSkel_polytopeFindEnclosedSpheres` prints its comparison tables even in fast mode (line 443); `fcn_VSkel_fillPolytopeFieldsFromVertices` prints for every non-convex shape; `fcn_VSkel_polytopeFindUnitDirectionVectors` gives a structure's `unit_vertex_projection_vectors` equal to the cut vectors, so not unit length (line 279); `fcn_VSkel_plotPolytopeDetails` ignores the arrow formatting in 2D and draws no ghost line for a structure's last vertex — done when: each is fixed with a test case — links: W008
 ### Someday
+- [ ] W012 (Unattended) A faster clean-up of wrong polygon inputs than MATLAB's `polyshape` (Sean, D017: "exceptionally slow compared to hand-coded equivalents"): hand-coded union and subtraction for the W010 clean-up step (design section 7), behind the same internal function — done when: it gives the same results as `polyshape` on the test-shape helper's shapes and is measured faster — links: D016, D017, W010
 - [ ] W005 (Blocked) Extend the vertex skeleton to 3D and perhaps higher dimensions, possibly in a new repository — done when: Sean scopes it — links: D004. Blocked: 2D must be complete and very well done first (Sean).
 
 ## Waiting on the user
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
+- Q027 (2026-12-13, W003) Does the sample `Functions/script_test_fcn_VSkel_polytopeCentroidAndArea.m` (template v1.2 layout, commit bba0152) look right? (A) yes: Claude does the other 16 the same way, each checked by its own run. (B) changes first.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
