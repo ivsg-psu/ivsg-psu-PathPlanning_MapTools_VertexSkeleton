@@ -77,8 +77,11 @@ A new menu demo, `script_demo_VSkel_timing` (menu item 7, Q055 A), on `fcn_VSkel
 3. **The robot probes a bush:** it pushes in, and finds it can go 0.2 m (an animation: the probed bush shrinking to its true boundary, the push depth growing step by step).
 4. **Every bush updated at once, two ways, timed live:** (A) find each skeleton again, then erode; (B) reuse the skeletons from the map. The field redrawn with the new boundaries, and the two times side by side (a bar or a running clock); the ratio in the narration.
 5. **Repeated probing** (Q054 C): the robot learns its push depth in many small steps; cumulative time of (A) and (B) over the steps, and how many updates per second each allows.
-6. **The other ways** (Q054 A): image erosion and `polybuffer` on the same update, with their times and the image's accuracy; one line on what only the skeleton gives (the exact cut of every event, the paths, the clearance).
-7. **Summary:** find the skeleton once, from the map; every later update is nearly free.
+6. **Summary:** find the skeleton once, from the map; every later update is nearly free. Next: demo 8 compares the skeleton with the other ways.
+
+The robot's own radius is not drawn (Q058 A): the panels show the bushes shrunk by the push depth and the free space between them in white.
+
+**Demo 8, `script_demo_VSkel_methods`** (Q059 B, Q054 A), with `Documentation_VSkel_DemoExplanation_methods.md`: the three ways of section 2 on one shape (image erosion, `polybuffer`, skeleton): the shapes at one cut drawn together (the image's rounded corners), cumulative time against the number of cuts with the break-even points, the image's accuracy, and what only the skeleton gives (the exact cut of every event, the paths, the clearance).
 
 Timing is noisy and machine-dependent: the demo times each way on a warm call, repeats short timings, says so in the narration, and never prints a fixed number in its text (the explanation file quotes Claude's run as an example only).
 
@@ -97,15 +100,16 @@ Timing is noisy and machine-dependent: the demo times each way on a warm call, r
 
 - Q057. How are the bushes made? (A) *Recommended:* lobed outlines from a seed, as in the probe (6-9 lobes, 1-2 m across, deep notches), added to `fcn_VSkel_loadTestShape` as `'bush'` with a Seed option, so tests use them too. (B) Traced by hand from an aerial picture of real bushes (Sean supplies the picture or the outlines). (C) Both: seeded bushes in the demo, a traced field later.
 
-- Q058. How much of the robot's navigation should the demo show? (A) *Recommended:* the bushes shrunk by the push depth, and the free space between them in white; no robot radius (growing the bushes by the robot's radius is an outward offset, which this library does not yet compute; it is the "expansion" of W020). (B) Also the robot's own radius, by growing the shrunk bushes with `polybuffer` (outward), so the path a robot of that size can take is drawn.
-
-- Q059. Where does the three-way comparison go (Sean 13:42: "also a very good demonstration")? (A) *Recommended:* as the last panels of the same demo 7, after the bush scenario (section 4, panel 6). (B) Its own menu demo 8, `script_demo_VSkel_methods`, with its own explanation file.
+- (none open; Q057 answered, see the change log)
 
 ## Change log
 - 2026-12-14 13:27, Claude: first write, from Sean's 06:49 request and two timing probes (section 2); Q054-Q056 posted.
 - 2026-12-14 about 13:40, Sean (clickable, with his words in section 1): Q054: "(A) is a good test. (C) might be another test", and the original intent, the bush scenario (find-then-erode against reuse). Q055 A: a new menu demo 7. Q056: the bush example. Context: Claude's first design (13:27) framed the demo as a time race against `polybuffer`; Sean's intent is the reuse of skeletons made beforehand.
 - 2026-12-14 13:41, Claude: the bush scenario probed (section 2): about 100,000 times faster by reuse. Section 4 rewritten as a robot probing a field of bushes.
 - 2026-12-14 13:42, Sean: the three-way comparison is "also a very good demonstration" (section 1). Q057-Q059 posted.
+- 2026-12-14 about 13:45, Sean (clickable): Q058 A, the bushes shrunk by the push depth with the free space in white, no robot radius (growing by a robot radius is an outward offset, W020's "expansion"). Q059 B: the three-way comparison is its own menu demo 8, `script_demo_VSkel_methods`, with its own explanation file (section 4 panel 6 moves there). Q057: Sean asked for examples of both bush kinds first.
+- 2026-12-14 1:47 PM, Claude: comparison sheet sent (`Project_VertexSkeleton\scratch\bushSheetW025.png`): (A) seeded lobed bushes, correct; (B) stand-ins for hand-traced bushes (no picture), 2.3-3.0 s each, which showed library bug B025 (slits and spikes in the shrunk outline of finely detailed outlines).
+- 2026-12-14 about 1:50 PM, Sean (Q057): "(A) looks good, esp A3. For a real-world image, Sean just downloaded a SingleBush image to Images folder, with text file for the attribution and licensing info." So the demo's bushes are seeded lobed bushes (A3's look preferred); `Images/SingleBush.jpg` (a side-view photo of one yellow bush, Unsplash License, per `Images/SingleBush_Attribution.txt`) is the real-world example, its outline traced by colour.
 
 ## Sources
 - Sean's chat message of 2026-12-14 06:49 (W025); Q044 A and D029 (next release).
