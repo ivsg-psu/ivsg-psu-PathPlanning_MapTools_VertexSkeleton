@@ -4,7 +4,7 @@ MRG1 merged by Sean at 14:39 (main d6bac0e; old branches deleted). After it, on 
 Files touched (uncommitted): none, after the records commit of 14:16.
 Running now: nothing.
 Usage rule L001 (Sean, 2026-12-13): hold all work when the weekly usage passes 95%; for 2026-12-13 the limit was 99%. Weekly usage was 96% at 14:03, resetting about 11:00 PM 2026-12-13.
-Next step: Sean's call: MRG2 for the W015 branch; T003 (Sean judges the rewritten demo from the menu). Open work: W017 (weighted skeleton with holes and parallel walls), W014 (outside checks), W012 (faster clean-up, Someday), W005 (3D, Blocked). Claude's context was nearly full at 15:30: a fresh session should start from this file.
+Next step: W019 (six new menu demos with explanation files; Sean's full list is in the work queue), after the weekly usage reset (99% at 19:35; hold per L001); Sean's call on MRG2 for the W015 branch; T003 (Sean judges the rewritten demo from the menu). Open work: W017 (weighted skeleton with holes and parallel walls), W014 (outside checks), W012 (faster clean-up, Someday), W005 (3D, Blocked). Claude's context was nearly full at 15:30: a fresh session should start from this file.
 Open questions: none.
 Waiting on the user: MRG1 (merge), T003, and Sean's own tasks in the work queue (the root stdout file; the Laps images in Images/).
 How to check the code again: `Project_VertexSkeleton\scratch\claudeRun_finalCheckW008.m` runs all tests (warnings counted), the demos, and 450 random shapes; results in `finalCheckW008.txt` there. One script: `claudeRun_testOneW003.m` (name on its first line). Helper-agent briefs: `scratch\briefW003_testLayout.md`, `briefW006_nameValue.md`, `briefW010_part1.md`, `briefW010_part2.md`.
