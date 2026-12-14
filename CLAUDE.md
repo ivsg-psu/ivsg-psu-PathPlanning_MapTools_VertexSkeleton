@@ -33,7 +33,7 @@ Goal, in order (Sean, 2026-12-11): first show and complete vertex skeleton opera
 ## Layout (only what differs from the profile's standard)
 - `Utilities/`: dependency libraries downloaded by the demo; git-ignored, never edited.
 - `Documents/*.pptx`: slide decks describing the library.
-- Root folder: also holds older files (`*_OLD.m`, `vGraphAnimation.gif`) kept from earlier work; not part of the library. The root copy of `script_test_fcn_VSkel_all_stdout.txt` is to be deleted by Sean.
+- Root folder: the main demo and repo files only (the older `*_OLD.m` files and `vGraphAnimation.gif` were removed for release VSkel_2026_12_14, Sean, D031).
 - `DemoScripts/`: demo scripts run from the main demo's menu. `Installer/`: the installer the bootstrap uses; it updates itself from DebugTools on each run (a changed copy is expected and committed). `LargeData/` (git-ignored) is created when the first large file needs it.
 
 ## Single sources ("one list in one place")

@@ -1,14 +1,18 @@
 # Work queue: VertexSkeleton   (updated 2026-12-13)
-Next IDs: Q039 · S001 · W015 · D023 · T003 · B024 · L002 · R001
+Next IDs: Q050 · S001 · W027 · D033 · T007 · B024 · L002 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
 *What Claude is actively doing; at most two items, each with what "done" looks like.*
-- Cleanup before Sean shares the repo with a student (D020), in this order: ~~W009~~ → ~~W006~~ → ~~W010~~ → ~~W007~~ → ~~W002~~ (all done 2026-12-13 14:15); left: the merge request (Q034 B), T003; each a commit with the full suite passing; hold at 99% weekly usage today (L001); push after each item, merge request at the end (Q034 B).
+- Release clean-up (2026-12-14 11:56, D029): this merge becomes the release; W020 and W025 wait for the next release (Q044 A). Done 12:06: explanation files marked reviewed; README current with "Release notes" for VSkel_2026_12_14; demo 7's script, the root old files and the Laps images removed (D030, D031). Sean 12:12: release ready (D032); MRG3 posted. Left: Sean merges, then Claude posts the release request for VSkel_2026_12_14. Merge requests on hold until Sean says the repo is release ready (D025).
 
 ## Priorities
 *W- and T-items, highest first, grouped High / Medium / Low / Someday. Open items only, redrawn after each finished item; a finished item moves to "Finished" below, newest first (`- [x] W031 Title (commit, date)`), never dropped. Format: `- [ ] W### (<tag>) Title — done when: … — links: Q/D/B IDs`, the tag saying who the item needs (Kit W072): **Blocked** (the item ends with why and on whom), **<User> heavy** (much interaction), **<User> light** (a few questions), **Unattended** (can run while the user is away); `<User>` is the user's first name (`Sean light`). Tags never reorder the list.*
 ### High
+- [ ] W025 (Sean light) A timing demo: wall time to compute a complex vertex skeleton once, against reusing it to draw the shape at many cuts, so the user sees what pre-computing buys (Sean, 2026-12-14 06:49: "It might not be clear to the user what the advantages are to the vertex skeleton being completely pre-calculated in terms of time. Let's finish these demo items first before adding more.") — done when: a timing diagram in a demo, with its explanation — links: W019, W021-W024. Was blocked until the T004 demo fixes, finished 2026-12-14 11:18; NEXT RELEASE (Q044 A, D029)
+- [ ] W026 (Sean light) Offer `fcn_VSkel_demoPanels` (the demo navigator) to DebugTools/Templates for every IVSG repo's demos, by change request (Q041 A: "here first, then DebugTools") — done when: the request is sent and answered — links: W024, D027
+- [ ] W020 (Sean light) Label options for the plotting tool: a cut/expansion label (c and its dual e; show cut, expansion or both; plain or worded), vertex and edge labels V_1.../E_1... with styling (subscripted or plain, inside or outside, any text property passed through), and where to document them. Sean's full words: `Documents/Documentation_VertexSkeleton_labelOptions.md` — done when: Claude's suggestions answered by Sean, then built with tests — links: W019, T004. Was blocked until the W019 demo review (Sean, 2026-12-14 06:13), finished 11:18; NEXT RELEASE (Q044 A, D029)
+- [ ] W017 (Sean light) Weighted skeleton, the rest: holes, and parallel walls of different weights that come to lie on one line (now errors `VSkel:weightedHoles`, `VSkel:weightedParallelWalls`); study cycles and crossings (Biedl et al. 2015); decide the line-segment end speed (now the capping wall's weight, which matches the library with weights 1; the prototype used weight/|cos|) — done when: those cases work or are documented as undefined, with tests — links: D023, W015
 ### Medium
 ### Low
 - [ ] W014 (Unattended) The outside checks of the holes design not yet built (design section 5 items 1-2: image erosion and round-corner `polybuffer`) and the code coverage report (section 8 step 2); the mitered `polybuffer` check already covers every helper shape — done when: TEST cases for both checks and one coverage report, with any unreached code given a case or noted as dead — links: D017, D018, W010
@@ -23,11 +27,10 @@ Next IDs: Q039 · S001 · W015 · D023 · T003 · B024 · L002 · R001
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- T003 (2026-12-13, W007) Sean runs `script_demo_VSkel` from the repo root in his own MATLAB, picks the demo from the menu, and judges the rewritten demo `DemoScripts/script_demo_VSkel_shrinkFromEdges.m` (about 35 s: the showcase floor plan shrinking through its events, then the ring with its hole): is the pace right, is the narration clear, is anything missing for a new student?
+
 
 ### Sean's own tasks
-- Delete the root copy of `script_test_fcn_VSkel_all_stdout.txt` (D004).
-- Remove the BreakDataIntoLaps images from `Images/` (W002; no longer used by the README): `Laps_MainImage.jpg`, `RaceTrack.jpg`, `fcn_Laps_breakDataIntoLapIndices.png`, `fcn_Laps_breakDataIntoLaps.png`, `fcn_Laps_fillSampleLaps.png`, `fcn_Laps_findPointZoneStartStopAndMinimum.png`, `fcn_Laps_findSegmentZoneStartStop.png`, `fcn_Laps_plotLapsXY.png`, `fcn_Laps_plotZoneDefinition.png`, `linesegment_zone_definition.png`, `point_zone_definition.png`. Unsure, Sean decides: `OneIntersectionOneMergeAtSamePoint.png`, `TwoIntersectionOneMergeOutsideOfIntersections.png` (hand sketches of a shape with numbered corners meeting; they may belong to this repo).
+- (none)
 
 ## Blocked
 - 
@@ -132,6 +135,14 @@ Next IDs: Q039 · S001 · W015 · D023 · T003 · B024 · L002 · R001
 - L001 (Sean, 2026-12-13 11:34) "For the runs, please keep an eye out on the weekly usage. I think we'll be okay, but if the usage gets beyond 95%, please hold. This is the main repo doing work, but there's one other agent that's also active, but should be lightly so. They also have same instruction about holding at 95% for week quota" → proposed layer: global (check the weekly limit with the usage tool before and during large or parallel runs; hold at 95%). Changed by Sean 2026-12-13 12:39 for today: "Since this is the only item for Sean today, go ahead and put the hold limit at 99 percent instead of 95 percent, for the usage."
 
 ## Done (last two weeks)
+- [x] Sean's task: the 13 BreakDataIntoLaps images (and the two hand sketches) deleted from `Images/` by Sean; the root `*_OLD.m` files and `vGraphAnimation.gif` removed by Claude at Sean's word (Q048, Q049, D031; 2026-12-14)
+- [x] T003 closed without a run: its demo, `script_demo_VSkel_shrinkFromEdges`, was removed for the release (Q046 A, D030; 2026-12-14)
+- [x] W021, W022, W023, W024 The six menu demos as panels in one style (`fcn_VSkel_demoPanels`: back/forward, slower/faster, panel and step count; original area light gray, shape at a cut blue, holes and outside white; collapsed pieces as thick as their walls); walkway's three labelled cases with two new test shapes; weighted demo's thick walls and gray comparison skeleton; demo 7 off the menu (Q040 A); explanation files cite panels and steps. T004 (06:41), T005 (09:42, D027), T005b/T006 (11:13, D028) by Sean; full check 603 pass / 0 fail / 0 warnings (commits 75b35c5, 6fe4126, 3435c12, and the D028 fix; 2026-12-14)
+- [x] W019 Six new menu demos with explanation files (3b05c80, 2026-12-14; T004 by Sean 06:41)
+- [x] W015 Weighted straight skeleton: prototype (rectangle with a dangerous wall), then `fcn_VSkel_polytopeFindWeightedSkeleton` for one loop, convex or not; weights 1 equal the library on all 41 single-loop test shapes; random weights pass the exact checks (edges on moved lines, dA/dt); README sections "5. The weighted straight skeleton" and "Background and Literature" (17 checked references). Full suite 568 pass / 0 fail / 0 warnings (branch `claude/2026-12-13-VertexSkeleton-W015-weighted`, 2026-12-13 15:30; D023); rest is W017
+- [x] Sean's task: the root copy of `script_test_fcn_VSkel_all_stdout.txt` deleted by Sean (seen 2026-12-14 05:25 in git status; its removal goes into the W019 commit)
+- [x] W018 Weight colors: `wallIndex` per face in the weighted skeleton; animator options `Weights`, `WeightColors` ('blues', 'greenred'); edges in their wall's color, paths in the average of their walls' colors; examples in the README section 5 (Sean, 17:20 and 17:52; 2026-12-13 17:52; full suite 577 pass)
+- [x] W016 `fcn_VSkel_pruneVertexSkeleton`: dead-end branches removed, the warehouse walkway shown to Sean (2026-12-13 15:12; D023)
 - [x] W002 README rewritten for VertexSkeleton in the IVSG layout: about, installation, directories, dependencies, "How the shrinking works" in four sections (convex, non-convex, holes, clean-up) each with an animated GIF made by the library (`Images/VSkel_*.gif`), the functions by group, usage with a worked example (run as written: it works), Future work (D017, D020); the Laps images listed for Sean to remove (2026-12-13 14:15)
 - [x] W007 Demo `script_demo_VSkel_shrinkFromEdges` rewritten to the template's demo rules: one narrating figure, goal, setup, steps, summary, 2.5 s per step, nothing printed; the showcase floor plan and the ring (a hole); its old checks were already in the shrink test script (2026-12-13 14:08; T003 for Sean to judge)
 - [x] W010 Vertex skeletons of 2D shapes with holes: output `Vertices`+`Faces` with converters, the test-shape helper (58 shapes), holes joined and split in the merge, pieces with holes in the skeleton, the clean-up `fcn_VSkel_polytopeCleanLoops` (D015, D016, D021), holes drawn and kept by readers; B021-B023 fixed. Full suite 511 sections pass / 0 fail / 0 warnings (branch `claude/2026-12-13-VertexSkeleton-W010-holes`, 2026-12-13 13:42); outside checks left as W014

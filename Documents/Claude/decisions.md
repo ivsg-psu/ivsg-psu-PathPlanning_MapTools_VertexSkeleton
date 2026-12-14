@@ -140,3 +140,57 @@ Affects: W010 (clean-up step), B021, B022, B023, `fcn_VSkel_polytopeFindVertexSk
 By click, after the GIFs of the ring, an off-center hole, two holes, a cutaway and the three showcase shapes: T002 A, "Looks right" (the holes behave as expected). Q038 A: when the pauses would take more than 60% of the animation's length, all pauses are shortened by one factor, so busy shapes stay near 10 s.  ← T002, Q038
 Why: Sean's judgement of the GIFs; Q038 the recommended option.
 Affects: W010 (closed), `fcn_VSkel_animateVertexSkeleton`.
+
+## D023 · 2026-12-13 15:01 ET · Sean Brennan
+Weighted walls and pruning, in Sean's words: (14:57) "brainstorm for a simple situation such as a rectangle how to add a [weighting] term to each of the walls ... show the result where one of the walls ... is considered ... dangerous ... Is there a way to try this in a scratch area, so that existing functions are kept whole ... Sean likes the idea of calling this a weighted straight skeleton. If this works, it would become another section in the README, after ... 'Cleaning up the input' ... perform a literature survey of the vertex skeleton and weighted skeleton approaches ... as an entirely new section within the README ... per citation, summarize in a few sentences the main contribution ... Feel free to use the remaining compute power up to the 99% for today." (15:00) "develop a tool that prunes these branches [the dead-end branches of the warehouse skeleton] ... creates an intuitive corridor ... the walkway around this warehouse ... Can Claude try it out, and show the 'walkway' result". (15:01) "the weighted skeleton worked really well and very quickly. Can Claude now functionalize this into a standalone function? And as well, can Claude test this with non-convex examples?"
+So: W015 weighted straight skeleton (prototype done; README sections 5 and Background added; now a standalone library function, tested on non-convex shapes); W016 skeleton pruning tool (walkway).
+Affects: W015, W016, README.md.
+
+## D024 · 2026-12-14 05:47 ET · Sean Brennan
+Holes are drawn blue in the demos. Sean (5:45 AM, chat, on the walkway demo's first picture): "the pillars have a color too close to the walkway. Please plot the pillars either with same color as walls or in a distinctly different color (blue) so that the pillars are not mistaken at first glance as walkways." Then by click, Q039 A: the holes and clean-up demos too ("Blue there too": holes filled light blue with a blue outline, one colour for holes in every demo). In the clean-up demo the cleaned shape became green so the blue input holes stay apart from it (Claude's choice).  ← Q039
+Why: red holes beside the orange skeleton read as more skeleton paths.
+Affects: W019; `DemoScripts/script_demo_VSkel_walkway.m`, `script_demo_VSkel_holes.m`, `script_demo_VSkel_cleanup.m`.
+
+## D025 · 2026-12-14 06:14 ET · Sean Brennan
+No merge requests until the repo is fully release ready. Sean (chat): "please hold merge requests until the repo is fully release ready. We are close but the documentation we are working on should go out with this next merge and that is not yet done. Sean will let Claude know when the repo seems ready."
+So: MRG2 (posted 2026-12-14 06:03 for `claude/2026-12-13-VertexSkeleton-W015-weighted`) is on hold, not waiting on Sean; work goes on as commits on the same branch; Claude posts the next merge request only when Sean says the repo seems ready.
+Affects: MRG2, W019, W020, every later batch until Sean says so.
+
+## D026 · 2026-12-14 06:46 ET · Sean Brennan
+T004 feedback (06:41) and answers. By click: Q040 A, demo 7 (`script_demo_VSkel_shrinkFromEdges`) leaves the menu, and demo 1 gains a short step showing `fcn_VSkel_polytopeShrinkFromEdges` giving the shrunk shape as a structure. Q041 A, the back/forward arrows and the panel and step count (W024) are built here first as one shared function with its own test script, then offered to DebugTools/Templates by a change request once Sean likes it. Style (06:46, chat): "the intent of the light gray interior is to show the original enclosed space ... Sean likes Claude's use of blue shades and coloring to show the remaining object, and would like to keep this. The light grey suggestion is for showing the original object's enclosed space, to differentiate the original from background a bit better while shrinking occurs." With 06:41: white is kept for what is not the object, the outside and the holes; holes are not filled with colour (this replaces D024's blue fill for holes).  ← Q040, Q041
+Why: filled holes read as material; the original area in light gray keeps the shape's footprint visible while it shrinks.
+Affects: W021 (style, demo 3 first), W024, W019 demo 1 and the menu; supersedes the hole fill of D024.
+
+## D027 · 2026-12-14 09:42 ET · Sean Brennan
+T005 result on the demo 3 pilot: approved, with four refinements. Sean (chat): "the animation buttons and labeling at the bottom are amazingly useful. This is very well done overall."
+1. Navigator: "add two small buttons on either side of the play button that are faster or slower. that the user can press to speed up or slow down the automatic animation progression speed."
+2. Arrows: "make the arrow sizes larger when showing the loop directions. For example, in panel 2, step 1."
+3. Collapsed pieces: "the shrunken lines and shrunken points, once the object has converged to lines and points, for example, panel 3, step 42, these are very small and not much bigger than the vertex skeleton lines ... when an object shrinks essentially 2 walls together down to a line segment, the line segment inherits a thickness of BOTH the wall lines, not one. Same with points - their side is inherited from the segments collapsing into points, e.g. the point size should be the same diameter as the walls that create the point."
+4. Pauses: "The pauses on Panels 1 and 2 are a bit too long. Now that we have the "player" interface, we don't need to hold so much because the user can always go back or pause, as needed. We might change the pause durations throughout accordingly to be a bit less (maybe 2/3 or 1/2 their current values)."
+So: Claude reads "very well done overall" as the go-ahead for plan step 3 (the other demos on the navigator, Q043 A), with these four in every demo. Shrinking-shape edges 3 pt, a line segment 6 pt (two walls), a point a 6 pt disc; pauses about 2/3 of before. The template's "at least 2 s per step" is relaxed for navigator demos, since the reader can pause or step back.
+Affects: `fcn_VSkel_demoPanels`, every menu demo, W021, W024, T005.
+
+## D028 · 2026-12-14 11:13 ET · Sean Brennan
+T006 result: "the demos look very well done overall." One change, demo 5 panel 9 (case B, no holes): "it's a bit confusing to show the kept levels equal 2 right next to the walkway levels equal infinity ... the coloring of the kept levels 2 is very close to the walkway, and it looked like a bug ... Because panel 9, step 1 has no final walkway, I think it's better to actually put a big red text message on top of the entire figure that simply says there are no levels equal infinity walkways."
+So: panel 9 draws the full skeleton only, with a large red message across the axes; the Levels=2 count stays in the narration as advice, not drawn. A panel whose answer is "nothing" says so in words, rather than drawing a near-answer in a colour close to the real one.
+Affects: `DemoScripts/script_demo_VSkel_walkway.m`, its explanation file, T006.
+
+## D029 · 2026-12-14 11:56 ET · Sean Brennan
+Release scope. Sean (11:53): "This is a good stopping location for the demos ... The goal is to finish all items now that should go into the merge such that this merge will then become the release." Then Q044 A (clickable, 11:56): "Both next release": the plotting label options (W020) and the timing demo (W025) wait for the next release.
+Why (Claude's advice, accepted): W020 has four open design choices and touches library functions and their tests just after a clean full check; W025 is new work, not a fix.
+So: this release is the branch as it is plus the release clean-up (explanation files, README, records); W020 and W025 start after the release.
+Affects: W020, W025, the next merge request (D025 still holds until Sean says the repo is release ready).
+
+## D030 · 2026-12-14 12:00 ET · Sean Brennan
+Release details, by click (12:00): Q045 (release name): typed "VSkel_2026_12_14" (no "v"; Claude had offered VSkel_v2026_12_14). Q046 A: remove demo 7's script `DemoScripts/script_demo_VSkel_shrinkFromEdges.m` (off the menu since Q040 A; `git rm` in a commit Sean reviews at the merge) and close its test T003. Q047 A: drop "(prototype)" from README section 5's title; its Status paragraph states the limits.
+So: the release history entries 2026-12-11 to 2026-12-14 are cut from `script_demo_VSkel.m` into a README "Release notes" section under the release name, one line each left in the script; README "Major release versions" lists VSkel_2026_12_14 (Sean did not change the "alpha testing" wording, so it stays).
+Affects: README, `script_demo_VSkel.m`, T003, the release request.
+
+## D031 · 2026-12-14 12:05 ET · Sean Brennan
+Old files out before the release, by click: Q048 (the BreakDataIntoLaps images and the two hand sketches in `Images/`): "Sean deleted all of these now" (13 files, committed by Claude as Sean's deletion). Q049: remove the root old files (`fcn_VSkel_polytopeFindUnitDirectionVectors_OLD.m`, `script_test_fcn_VSkel_polytopeFindUnitDirectionVectors.m_OLD.m`, `vGraphAnimation.gif`), by `git rm` in a commit Sean reviews at the merge.
+Affects: `Images/`, the root folder, CLAUDE.md's Layout line.
+
+## D032 · 2026-12-14 12:12 ET · Sean Brennan
+The repo is release ready. Sean (chat, 12:12), to "Is the repo release ready, so I can post the merge request?": "Yes, post it". This ends the hold of D025.
+So: MRG3 for `claude/2026-12-13-VertexSkeleton-W015-weighted` (replaces MRG2 of 06:03, which was on hold); after Sean merges, Claude posts the release request for VSkel_2026_12_14 with Markdown release notes (skill git-workflow section 3 step 8).
+Affects: D025 (ended), the merge, release VSkel_2026_12_14.
