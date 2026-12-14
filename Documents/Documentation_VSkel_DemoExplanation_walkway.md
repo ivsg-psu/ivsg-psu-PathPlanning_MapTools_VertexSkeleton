@@ -2,10 +2,10 @@
 
 *A demo explanation: what a person running the demo should notice, step by step, and the questions and choices behind its design. The demo is `DemoScripts/script_demo_VSkel_walkway.m` (W019, item 5 of Sean's list). The pruning is `fcn_VSkel_pruneVertexSkeleton` (W016, D023); its header gives the details, and this file points there instead of repeating them.*
 
-**Status:** DRAFT, 2026-12-14, Sean Brennan (drafted with Claude, W019). Written from the demo as it runs today; the figure below is its last frame.
+**Status:** DRAFT, 2026-12-14, Sean Brennan (drafted with Claude, W019; panels W024; three cases W022). Written from the demo as it runs today, with its panels; the figures are snapshots of it.
 
 ## Review now
-- **(Claude to user)** Nothing to decide. The pace is for Sean to judge from the menu (T004).
+- **(Claude to user)** Nothing to decide. New in this version, for Sean's eye when he next runs it: the three labelled cases he asked for (W022), with two new test shapes. Case A came out as loops only, one loop round each pillar, joined into a network, rather than one loop round the warehouse (section 2, panel 5).
 
 ## 1. What it is for
 
@@ -13,25 +13,36 @@
 
 Sean (D023): in a building with pillars, the walkway is the centermost path around the pillars. The skeleton already holds it: every point of the skeleton is as far from the nearest wall as the cut at which a corner passed it. What hides it is the many dead-end branches that run from the skeleton into the corners. Pruning them, level by level, uncovers the walkway (at `Levels=Inf`) or the hallways (at a small `Levels`).
 
-## 2. What to notice, step by step
+## 2. What to notice, panel by panel
 
-![The walkway demo's last frame: left, the warehouse with two pillars (filled blue), its full skeleton (light gray) and the walkway (orange) looping around the pillars, with the narrowest place circled in green; right, the floor plan without holes and its hallways at Levels=1 (orange).](../Images/VSkel_demo_walkway.png)
+**How to follow along:** the demo is a list of 13 panels, each one still picture, with buttons along the bottom of its figure (`<< panel`, `< step`, `slower`, `Play`, `faster`, `step >`, `panel >>`; or the arrow keys, space, minus and plus). To open it at a panel, run `script_demo_VSkel` once, then for example `demoStartPanel = 10; script_demo_VSkel_walkway`.
 
-The warehouse is the test shape `'showcase warehouse'`: 20 × 10 m, a loading dock cut into its top wall, and two pillars (holes, filled blue) near the bottom wall.
+**Colours:** the building's floor is light gray, every wall black; pillars, and any space a ring of corridors encloses, are holes in the floor, so they are white like the outside (D026). The full skeleton is thin gray, the paths `Levels=1` keeps light orange, the walkway (`Levels=Inf`) thick dark orange. Each case is labelled above its top-left corner (Sean, W022).
 
-1. **The full skeleton as a graph (step 1).** `Levels=0` prunes nothing: 236 straight paths between 235 points. Many are dead-end branches, starting at a corner of a wall or a pillar, where only one path ends.
-2. **Prune once (step 2, `Levels=1`).** Every branch that is a dead end in the full skeleton is cut back to the first point where three or more paths meet: 112 of 236 paths kept.
-3. **Prune until no dead end is left (step 3, `Levels=Inf`, the default).** 97 paths are kept, all in loops: the walkway around the pillars, half way between the pillars and the walls around them. (Here `Levels=2` already gives the same 97.)
-4. **How wide a robot fits (step 4).** Along a path the clearance changes linearly, so the narrowest place on the walkway is at one of its points. Here it is 0.50 m from the walls, at the lower left of the small pillar, which stands 1 m from the bottom wall: a round robot of radius under 0.50 m can follow the whole walkway.
-5. **A building without holes (step 5, `'showcase floor plan'`).** With no hole there is no loop: the skeleton is a tree. `Levels=1` keeps 73 of 178 paths, the hallways down the middle of the rooms, the corridor and the wing; `Levels=2` keeps 15; `Levels=Inf` keeps none, because pruning until no dead end is left removes a whole tree. For a shape without holes, choose a small `Levels`.
+Three buildings show the three things pruning can leave (Sean, 2026-12-14 06:41):
+
+- **Panel 1:** the goal.
+- **Case A, loops only (panels 2 to 6, test shape `'warehouse with perimeter pillars'`).** A 24 × 14 m warehouse with seven 1 × 1 m pillars near its walls.
+  - Panel 3: the full skeleton as a graph (`Levels=0` prunes nothing): 616 straight paths between 610 points. Many are dead-end branches, starting at a corner of a wall or a pillar, where only one path ends.
+  - Panel 4: `Levels=1` cuts every branch that is a dead end in the full skeleton back to the first point where three or more paths meet: 416 of 616 kept.
+  - Panel 5: `Levels=Inf` (the default) prunes until no dead end is left. Here it removes nothing more: `Levels=1` had already left only loops. The walkway is **a loop round each pillar, all joined into one network**, half way between each pillar and the walls round it. (Claude expected one loop round the warehouse; with pillars this close to the walls, the skeleton gives a loop per pillar instead.)
+  - Panel 6: how wide a robot fits. Along a path the clearance changes linearly, so the narrowest place on the walkway is at one of its points: 1.05 m from the walls, under the pillar 2.1 m from the bottom wall (the test shape's first event). A round robot of radius under 1.05 m can follow the whole walkway.
+- **Case B, branches only (panels 7 to 9, test shape `'showcase floor plan'`).** A floor plan with no holes: rooms, a corridor, a hall, a wing. With no hole there is no loop: the skeleton is a tree, 178 paths. `Levels=1` keeps 73, the hallways down the middle of the rooms, the corridor and the wing (panel 8); `Levels=2` keeps 15; `Levels=Inf` keeps none, because pruning until no dead end is left removes a whole tree (panel 9). For a building without holes, choose a small `Levels`.
+- **Case C, a loop and branches (panels 10 to 12, test shape `'showcase floor plan with loop'`).** The same floor plan with a corridor through its unused top-left space, from the top of the left room up and across to the wing. The corridors now close a loop round the space they enclose. Full skeleton: 265 paths. `Levels=1` keeps 135: the **loop** through the corridors and the hall, and the **branches** into the rooms and the wing (panel 11). `Levels=Inf` keeps 124: only the loop (panel 12). Choose `Levels` by the question: a small `Levels` keeps the hallways into each room, `Levels=Inf` keeps only the ways round.
+- **Panel 13:** the three cases side by side.
+
+![Panel 6: case A, the warehouse with seven pillars (white squares with black walls) on a light gray floor, the full skeleton thin gray, the walkway thick dark orange as a loop round each pillar, and the narrowest place circled in green under a pillar near the bottom wall.](../Images/VSkel_demo_walkway_panel6_step1.png)
+
+![Panel 12: case C, the floor plan with a corridor loop: the walkway at Levels=Inf (thick dark orange) runs round the loop of corridors; the light orange branches into the rooms and the wing are the extra paths Levels=1 keeps.](../Images/VSkel_demo_walkway_panel12_step1.png)
 
 **What to take away:** pruning the skeleton's dead ends leaves its centermost paths, and the cut along them is the clearance: how much room there is on each side.
 
 ## 3. Design questions and choices
 
-1. **Why pillars filled blue?** The first picture had red pillars beside the orange walkway, and at a glance they read as more paths (Sean, 2026-12-14 5:45 AM). Holes are now filled blue in every demo (Q039 A).
-2. **Why show `Levels=Inf` failing on the floor plan?** It is the one surprise of the function (its header says so in a NOTE): a user who tries the default on a building without holes gets nothing back. The demo shows why, and what to use instead.
-3. **Why a round robot?** The clearance is a distance to the nearest wall in any direction, so it bounds a disk, not a rectangle. A rectangular robot that turns needs the radius of the circle around it.
+1. **Why are pillars white?** The first picture had red pillars beside the orange walkway, and at a glance they read as more paths (Sean, 2026-12-14 5:45 AM); they were then filled blue (Q039 A). Sean's review of all the demos (T004, 06:41 and 06:46; D026) set one style: the floor light gray, everything that is not floor (outside and holes) white, every wall black. A white square with a black wall on a gray floor does not read as a path.
+2. **Why three cases?** Sean (06:41): the walkway is most interesting when each outcome is seen: loops only, branches only, and both. The two new buildings are test shapes in `fcn_VSkel_loadTestShape`, so tests can use them too.
+3. **Why show `Levels=Inf` failing on the floor plan?** It is the one surprise of the function (its header says so in a NOTE): a user who tries the default on a building without holes gets nothing back. The demo shows why, and what to use instead.
+4. **Why a round robot?** The clearance is a distance to the nearest wall in any direction, so it bounds a disk, not a rectangle. A rectangular robot that turns needs the radius of the circle around it.
 
 **Left out on purpose:**
 - **The longest path through a tree** (a "KeepLongest" option for shapes without holes): an idea in the function's TO-DO, not built.
@@ -41,10 +52,10 @@ The warehouse is the test shape `'showcase warehouse'`: 20 × 10 m, a loading do
 1. ~~The demo (W019).~~ Done 2026-12-14.
 2. ~~This explanation (W019).~~ Draft 2026-12-14.
 3. ~~Pillars in a colour far from the walkway (Sean, 2026-12-14 5:45 AM; Q039 A).~~ Done 2026-12-14.
-4. Sean runs it from the menu and judges the pace (T004).
+4. ~~Sean runs it from the menu (T004).~~ Done 06:41: three labelled cases (W022), rebuilt as panels in the demo 3 pilot's style (W021, W024, D026, D027).
 
 ## Tests for the user
-- T004 (all seven menu demos; in `Documents/Claude/work_queue.md`). Hidden check: `Project_VertexSkeleton\scratch\claudeRun_demosW019.m`.
+- None open for this demo. Hidden check: `Project_VertexSkeleton\scratch\claudeRun_demosW019.m`.
 
 ## Open questions
 
@@ -54,6 +65,7 @@ The warehouse is the test shape `'showcase warehouse'`: 20 × 10 m, a loading do
 ## Change log
 - 2026-12-14, Sean (5:45 AM, chat): "the pillars have a color too close to the walkway. Please plot the pillars either with same color as walls or in a distinctly different color (blue)". Done: pillars filled blue.
 - 2026-12-14, Claude: first write (W019), from the demo's logged titles and its last frame.
+- 2026-12-14 06:41, Sean (chat, T004): three labelled cases (loop only, branch only, loop and branch). Done: the warehouse with seven pillars, the floor plan, and the floor plan with a corridor loop; rewritten for the panels (W024) and the new colours (D026).
 
 ## Sources
 - `DemoScripts/script_demo_VSkel_walkway.m` and its logged titles (hidden run, 2026-12-14).

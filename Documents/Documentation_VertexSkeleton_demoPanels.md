@@ -2,10 +2,10 @@
 
 *How the menu demos become a list of panels a reader can step through, and the order of the T004 fixes. Laid out from `Documentation_VertexSkeleton_template.md`.*
 
-**Status:** PILOT APPROVED with four refinements (T005, Sean 09:42, D027); refinements built 2026-12-14 09:46, Claude. Next: the other demos (plan step 3).
+**Status:** BUILT in all six demos, 2026-12-14 10:03, Claude (pilot approved with four refinements, T005, Sean 09:42, D027; refinements built 09:46). Left: Sean's look (T005b, T006).
 
 ## Review now
-- **(Claude to user)** T005b: a quick look at the four refinements in demo 3 (section 2 items 3 and 7).
+- **(Claude to user)** T005b: a quick look at the four refinements in demo 3 (section 2 items 3 and 7). T006: the other five demos in the new form.
 
 ## 1. What it is for
 
@@ -35,14 +35,14 @@ Sean (2026-12-14 06:41): "the ability to go forward and backward between panels 
 2. **Demo 3, holes:** the pilot of the new style and of the panels.
 3. **Demo 5, walkway (W022):** three labelled cases: a warehouse with 6 or 7 pillars mostly near its walls (loop only); the floor plan as now (branch only); the floor plan with a corridor into its unused top-left space, closing a loop between the left room and the top-right wing (loop and branch). The two new shapes join `fcn_VSkel_loadTestShape`'s list, so tests can use them too.
 4. **Demo 6, weighted (W023):** walls and the shrinking shape's edges drawn thick (line width 4) so the weight colours show; skeleton lines stay thin; the equal-weight skeleton in very light gray on each example, with a note at the bottom of the figure.
-5. **Demo 7, shrinkFromEdges:** leaves the menu (Q040 A). The script file is removed in a commit Sean reviews; its old check stays as DEMO case 10001 of `script_test_fcn_VSkel_polytopeShrinkFromEdges`.
+5. **Demo 7, shrinkFromEdges:** left the menu (Q040 A; done 10:03). The script file `DemoScripts/script_demo_VSkel_shrinkFromEdges.m` is still there and still runs on its own: Claude does not remove a file unless Sean asks (`git rm` in a commit he reviews). Its old check is also DEMO case 10001 of `script_test_fcn_VSkel_polytopeShrinkFromEdges`.
 6. **Every explanation file:** cites panels and steps, and gets its new last-frame picture.
 
 ## Plan
 1. ~~`fcn_VSkel_demoPanels` and its test script.~~ Done 2026-12-14 07:02 (25 pass, 0 warnings).
 2. ~~Demo 3 rebuilt on it, in the new style.~~ Done 2026-12-14 07:02; approved by Sean (T005, 09:42) with four refinements, built 09:46 (section 2 items 3 and 7).
-3. Now: demos 1, 2, 4, 5 (with W022), 6 (with W023) rebuilt the same way; demo 7 out of the menu.
-4. Explanation files updated with panel numbers and new pictures; full check; commit on the branch (no merge request: D025).
+3. ~~Demos 1, 2, 4, 5 (with W022), 6 (with W023) rebuilt the same way; demo 7 out of the menu.~~ Done 2026-12-14 10:03. Found on the way: the demos run in the base workspace, so a structure left by one demo broke the next (`shapeData`, `thisShape`); each demo now starts its structures fresh, and the check runs all six in menu order in one MATLAB.
+4. Explanation files updated with panel numbers and new pictures (done 10:03); full check; commit on the branch (no merge request: D025).
 5. Then W020 (label options).
 
 ## Tests for the user
@@ -59,6 +59,7 @@ Sean (2026-12-14 06:41): "the ability to go forward and backward between panels 
 - 2026-12-14 07:02, Claude: plan steps 1 and 2 built; the narration moved from the axes' title to text boxes at the top (section 2 item 3) after the first hidden run showed it overlapping the plot.
 - 2026-12-14 09:42, Sean: T005 result: "the animation buttons and labeling at the bottom are amazingly useful. This is very well done overall." Four refinements (D027): speed buttons, larger arrows, collapsed lines and points as thick as the walls that made them, shorter pauses.
 - 2026-12-14 09:46, Claude: the four refinements built (section 2 items 3 and 7); T005b posted.
+- 2026-12-14 10:03, Claude: plan step 3 built (demos 1, 2, 4, 5, 6 on the navigator; demo 7 off the menu), explanation files rewritten with panel and step citations; T006 posted.
 
 ## Sources
 - Sean's chat messages of 2026-12-14 06:41 and 06:46; D025, D026.

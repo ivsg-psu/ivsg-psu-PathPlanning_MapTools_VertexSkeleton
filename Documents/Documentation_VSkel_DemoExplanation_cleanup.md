@@ -2,10 +2,10 @@
 
 *A demo explanation: what a person running the demo should notice, step by step, and the questions and choices behind its design. The demo is `DemoScripts/script_demo_VSkel_cleanup.m` (W019, item 4 of Sean's list). The clean-up's rules are in the header of `fcn_VSkel_polytopeCleanLoops` and in section 7 of `Documents/Documentation_VertexSkeleton_holes.md`; this file points there instead of repeating them.*
 
-**Status:** DRAFT, 2026-12-14, Sean Brennan (drafted with Claude, W019). Written from the demo as it runs today; the figure below is its last frame.
+**Status:** DRAFT, 2026-12-14, Sean Brennan (drafted with Claude, W019; panels W024). Written from the demo as it runs today, with its panels and steps; the figures are snapshots of it.
 
 ## Review now
-- **(Claude to user)** Nothing to decide. The pace is for Sean to judge from the menu (T004).
+- **(Claude to user)** Nothing to decide. New in this version, for Sean's eye when he next runs it: the input as given is now dashed red (holes no longer filled), the cleaned shape light gray with black walls (D026), and arrows show the direction in panels 3 and 10.
 
 ## 1. What it is for
 
@@ -13,21 +13,27 @@
 
 Users rarely give perfect input. `fcn_VSkel_polytopeCleanLoops` runs at the start of `fcn_VSkel_polytopeFindVertexSkeleton` and turns most bad input into a clean shape, with a warning when it had to change a hole. The demo shows each case it handles, one it refuses, and then a shape with two problems at once, shrinking.
 
-## 2. What to notice, step by step
+## 2. What to notice, panel by panel
 
-![The clean-up demo's last frame: an L-shaped outline given with one hole crossing its top wall and one hole inside (dashed), and the skeleton of the cleaned shape (orange), in which the crossing hole has become a notch.](../Images/VSkel_demo_cleanup.png)
+**How to follow along:** the demo is a list of 13 panels, with buttons along the bottom of its figure (`<< panel`, `< step`, `slower`, `Play`, `faster`, `step >`, `panel >>`; or the arrow keys, space, minus and plus). The bold line at the top says where you are. To open it at a panel, run `script_demo_VSkel` once, then for example `demoStartPanel = 11; script_demo_VSkel_cleanup`.
 
-In each step the input as given is dashed (outline black, holes lightly filled blue, corners as dots) and the cleaned shape is filled light green with solid dark-green outlines (corners as circles). Holes are blue in every demo, a colour far from the orange skeleton (Sean, Q039 A). The second title line gives the result: pieces, holes, corners, and the warning given.
+**Colours:** the input as given is dashed **red**, not filled, with its corners as dots: red marks input as drawn, before any fixing. The cleaned shape is the object: light gray, with solid black walls and its corners as open circles; holes and the outside are white (D026). Where the direction of a loop is the point (panels 3 and 10), large red arrows on its edges show it. The second line of narration gives the result: pieces, holes, corners, and the warning given.
 
-- **Step 1, corners on a straight wall (`'three in a line'`).** Three extra corners on the bottom wall are removed: 7 corners given, 4 kept, no warning. A straight wall is then one edge, so no false events appear where the extra corners were.
-- **Step 2, an outline drawn clockwise (`'clockwise input'`).** As the only loop it must be an outline, so it is turned counter-clockwise, with the warning `VSkel:loopClockwise`.
-- **Step 3, a hole crossing a wall (`'cutaway'`).** It becomes a notch in the outline (`VSkel:holeNotInside`).
-- **Step 4, a hole cutting right through (`'cut-through'`).** The shape becomes two pieces.
-- **Step 5, a "hole" outside the outline (`'hole outside'`).** It is ignored: 8 corners given, 4 kept.
-- **Step 6, overlapping holes.** They become one hole.
-- **Steps 7 and 8, a hole touching the outline along an edge, or at a point.** Each becomes a notch.
-- **Step 9, a loop inside the outline drawn counter-clockwise.** It is neither a hole (holes run clockwise) nor a separate shape (it lies inside another), so the clean-up stops with the error `VSkel:holeWrongDirection` rather than guess.
-- **Step 10, two problems at once, then the skeleton (`'showcase cleanup'`).** An L-shaped outline with hole A crossing the top wall and hole B inside the lower arm. A becomes a notch, B stays a hole, and the skeleton of the cleaned shape is played shrinking, with the input still drawn dashed.
+- **Panel 1:** the goal, over the two-problem shape of panel 11.
+- **Panel 2, corners on a straight wall (`'three in a line'`).** Three extra corners on the bottom wall are removed: 7 corners given, 4 kept, no warning. A straight wall is then one edge, so no false events appear where the extra corners were.
+- **Panel 3, an outline drawn clockwise (`'clockwise input'`).** The arrows run clockwise. As the only loop it must be an outline, so it is turned counter-clockwise, with the warning `VSkel:loopClockwise` (picture below).
+- **Panel 4, a hole crossing a wall (`'cutaway'`).** It becomes a notch in the outline (`VSkel:holeNotInside`).
+- **Panel 5, a hole cutting right through (`'cut-through'`).** The shape becomes two pieces.
+- **Panel 6, a "hole" outside the outline (`'hole outside'`).** It is ignored: 8 corners given, 4 kept.
+- **Panel 7, overlapping holes.** They become one hole.
+- **Panels 8 and 9, a hole touching the outline along an edge, or at a point.** Each becomes a notch.
+- **Panel 10, a loop inside the outline drawn counter-clockwise.** The arrows show both loops running counter-clockwise. The inner one is neither a hole (holes run clockwise) nor a separate shape (it lies inside another), so the clean-up stops with the error `VSkel:holeWrongDirection` rather than guess.
+- **Panels 11 and 12, two problems at once, then the skeleton (`'showcase cleanup'`).** An L-shaped outline with hole A crossing the top wall and hole B inside the lower arm. A becomes a notch, B stays a hole (panel 11). Panel 12 plays the cleaned shape shrinking (52 steps), with the input still drawn dashed red: B joins the bottom wall at **step 9** (cut 0.75 m), the lower arm's east end is cut off at **step 12** (1 m), and the last piece ends at 5 m (step 52).
+- **Panel 13:** the summary, over the finished skeleton.
+
+![Panel 3, step 1: the clockwise outline as given, dashed red with red arrows running clockwise, over the cleaned shape in light gray with black walls and corner circles.](../Images/VSkel_demo_cleanup_panel3_step1.png)
+
+![Panel 12, step 30: the cleaned L-shaped outline shrinking at cut 2.80 m: one blue piece, thick blue lines and dots (pieces squeezed to lines and points) on the light gray cleaned shape, with the input as given dashed red.](../Images/VSkel_demo_cleanup_panel12_step30.png)
 
 **What to take away:** the clean-up fixes what it can decide without guessing, says so with a warning, and stops with an error where it would have to guess.
 
@@ -43,10 +49,10 @@ In each step the input as given is dashed (outline black, holes lightly filled b
 ## Plan
 1. ~~The demo (W019).~~ Done 2026-12-14.
 2. ~~This explanation (W019).~~ Draft 2026-12-14.
-3. Sean runs it from the menu and judges the pace (T004).
+3. ~~Sean runs it from the menu (T004).~~ Done 06:41; rebuilt as panels in the demo 3 pilot's style (W021, W024, D026, D027).
 
 ## Tests for the user
-- T004 (all seven menu demos; in `Documents/Claude/work_queue.md`). Hidden check: `Project_VertexSkeleton\scratch\claudeRun_demosW019.m`.
+- None open for this demo. Hidden check: `Project_VertexSkeleton\scratch\claudeRun_demosW019.m`.
 
 ## Open questions
 
@@ -55,6 +61,7 @@ In each step the input as given is dashed (outline black, holes lightly filled b
 
 ## Change log
 - 2026-12-14, Claude: first write (W019), from the demo's logged titles and its last frame.
+- 2026-12-14, Claude: rewritten for the panels (W024) and the new colours (D026: the input dashed red, the cleaned shape light gray, holes white; this replaces the blue-filled holes of Q039 A and the green cleaned shape); pictures of panel 3 and panel 12 step 30.
 
 ## Sources
 - `DemoScripts/script_demo_VSkel_cleanup.m` and its logged titles (hidden run, 2026-12-14).

@@ -5,16 +5,25 @@
 % that the corners move at different speeds, that the skeleton is exact
 % (not an approximation), that each event rests on a circle touching
 % three walls, that the skeleton is found once and then gives the shape at
-% any cut almost for free, and how the animation pauses at each event.
+% any cut almost for free (in your own code, with
+% fcn_VSkel_polytopeShrinkFromEdges), and how the animation pauses at each
+% event.
 %
 % How to run: first run script_demo_VSkel from the repo root (it puts
 % this repo's folders on the path), then either choose this demo from its
 % menu, or type:
 %       script_demo_VSkel_convex
+% To open it at a given panel (an explanation file names panels), set
+% demoStartPanel first, for example:
+%       demoStartPanel = 7; script_demo_VSkel_convex
 %
-% It shows its work in one figure, whose title narrates each step; it
-% prints nothing to the Command Window. The last step waits for a key
-% press or click in the figure, or for the figure to be closed.
+% It shows its work in one figure of panels, with buttons along the bottom
+% to go back and forward, and to play slower or faster
+% (fcn_VSkel_demoPanels); the text at the top narrates each panel and gives
+% "Panel 3 of 11, step 7 of 52". It prints nothing to the Command Window.
+% It plays by itself, then waits until the figure is closed. Colours: the
+% original shape is light gray, the shape at a cut blue, the skeleton
+% orange; white is everything that is not the shape.
 % Explanation: Documents/Documentation_VSkel_DemoExplanation_convex.md
 %
 % This script was written on 2026_12_14 by S. Brennan
@@ -26,6 +35,11 @@
 %
 % 2026_12_14 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - wrote the demo (VertexSkeleton W019, item 1 of Sean's list)
+% - rebuilt on fcn_VSkel_demoPanels in the style of the demo 3 pilot
+%   % (W021, W024, D026, D027): panels with back and forward buttons, the
+%   % original shape light gray, collapsed pieces as thick as the walls
+%   % that made them, shorter pauses; a panel showing
+%   % fcn_VSkel_polytopeShrinkFromEdges in your own code (Q040 A)
 
 % TO-DO:
 %
@@ -34,177 +48,153 @@
 
 
 %% Settings for this demo
-secondsPerStep = 3; % at least 2 s per step, so each step can be read
+% The reader can pause, step back or slow down at any time, so the pauses
+% are short (Sean, D027)
+secondsPerPanel = 2.5;        % how long a still panel shows while playing
+secondsPerAnimation = 8;      % how long the shrinking animation plays
+originalGray = 0.93*[1 1 1];  % the original shape's area (Q042 A)
 
 %% Check that this repo is set up
 % Demo scripts use the repo's functions, so the path must be set first.
-if ~exist('fcn_VSkel_polytopeFindVertexSkeleton','file')
+if ~exist('fcn_VSkel_demoPanels','file')
 	error('Run script_demo_VSkel first, from the repo root: it puts this repo''s folders on the path.');
 end
 
-%% The goal, in the figure's title
+%% The goal, and where to start
 % The menu sets demoMenuChoice just before it runs this script, so the
-% figure carries the option's number.
+% figure carries the option's number. A reader may set demoStartPanel to
+% open at a given panel.
 if exist('demoMenuChoice','var')
 	demoLabel = sprintf('Demo %s', demoMenuChoice);
 	clear demoMenuChoice
 else
 	demoLabel = 'Demo';
 end
+if exist('demoStartPanel','var')
+	startPanel = demoStartPanel;
+	clear demoStartPanel
+else
+	startPanel = 1;
+end
 goalText = sprintf('%s: what the vertex skeleton is, on a convex shape', demoLabel);
 
-demoFigure = fcn_INTERNAL_openDemoFigure('script_demo_VSkel_convex', goalText);
-demoAxes = axes(demoFigure);
-hold(demoAxes,'on');
-axis(demoAxes,'equal');
-grid(demoAxes,'on');
-xlabel(demoAxes,'x (m)');
-ylabel(demoAxes,'y (m)');
-fcn_INTERNAL_narrate(demoAxes, goalText, ...
-	{'Goal: see where the corners of a shape go as all its walls are worn away (eroded) inward'}, secondsPerStep);
-
-%% Setup: a convex shape
+%% The shape and its skeleton
 % A convex shape with six corners and walls of very different lengths (one
-% of the library's test shapes). Its corners are given counter-clockwise,
-% with the first corner repeated at the end.
+% of the library's test shapes), counter-clockwise, with the first corner
+% repeated at the end. The skeleton is found once; every panel draws from
+% it. It is timed on a second call: MATLAB's first call of a function in
+% a session also loads it, which would make the time look larger than the
+% work. (Each timing uses its own tic handle, so that a timer the user
+% started with a bare tic is left alone.)
 shapeLoops = fcn_VSkel_loadTestShape('goofy polytope');
 shape = shapeLoops{1};
-plot(demoAxes, shape(:,1), shape(:,2), 'k-', 'LineWidth', 2, 'DisplayName', 'The shape');
-axis(demoAxes, [-2 12 -1 18]);
-legend(demoAxes, 'Location', 'eastoutside');
-fcn_INTERNAL_narrate(demoAxes, goalText, ...
-	{'Setup: a convex shape with 6 corners, its walls of very different lengths'}, secondsPerStep);
-
-%% Step 1: erosion
-% Find the skeleton once; it gives the shape at any cut. Here it is used
-% to draw the shape after several cuts.
-[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(shape);
-cutsToShow = 0.5:0.5:4;
-for ith_cut = 1:numel(cutsToShow)
-	outlineHandles = fcn_INTERNAL_drawShapeAtCut(demoAxes, cut_distance, vertexSkeleton, cutsToShow(ith_cut), 'none', [0.3 0.55 0.85], 1, []);
-	if 1==ith_cut
-		set(outlineHandles(end), 'HandleVisibility', 'on', 'DisplayName', 'Eroded by 0.5, 1, 1.5 ... m');
-	end
-	drawnow;
-	pause(0.4);
-end
-fcn_INTERNAL_narrate(demoAxes, goalText, ...
-	{'Step 1: every wall moved inward by 0.5 m, 1 m, 1.5 m, ... (the cut): the shape shrinks and its corners slide inward'}, secondsPerStep);
-
-%% Step 2: the paths of the corners are the vertex skeleton
-skeletonHandles = fcn_INTERNAL_drawSkeleton(demoAxes, cut_distance, vertexSkeleton, cut_distance(end), [0.9 0.4 0.1], []);
-set(skeletonHandles(1), 'HandleVisibility', 'on', 'DisplayName', 'Vertex skeleton');
-fcn_INTERNAL_narrate(demoAxes, goalText, ...
-	{sprintf('Step 2: join each corner to where it went: these paths are the vertex skeleton (%.0f events, the last at a cut of %.2f m)', ...
-	numel(cut_distance)-1, cut_distance(end))}, secondsPerStep);
-
-%% Step 3: the corners move at different speeds
-% Each wall moves 1 m per m of cut, but a corner moves along its path at
-% 1/sin(half its angle): a sharp corner moves fastest.
-startPiece = vertexSkeleton(1).polytope(1);
-cornerSpeeds = vecnorm(startPiece.vector_direction_of_unit_cut, 2, 2);
-speedHandles = fcn_INTERNAL_labelSpeeds(demoAxes, startPiece.Vertices, startPiece.vector_direction_of_unit_cut);
-fcn_INTERNAL_narrate(demoAxes, goalText, ...
-	{'Step 3: every wall moves in at 1 m per m of cut, but the corners do not: the numbers are each corner''s speed';
-	sprintf('A sharp corner moves faster, at 1/sin(half its angle): here from %.2f to %.2f m per m of cut', min(cornerSpeeds), max(cornerSpeeds))}, ...
-	secondsPerStep+1);
-
-%% Step 4: exact, not an approximation
-% At a cut of 2 m, each corner of the shrunk shape should be exactly 2 m
-% from the nearest original wall. Measure it.
-checkCut = 2;
-delete(speedHandles);
-checkHandles = fcn_INTERNAL_drawShapeAtCut(demoAxes, cut_distance, vertexSkeleton, checkCut, 'none', [0 0.25 0.6], 3, []);
-set(checkHandles(end), 'HandleVisibility', 'on', 'DisplayName', 'Cut of 2 m');
-checkDepth = find(cut_distance <= checkCut, 1, 'last');
-checkPiece = vertexSkeleton(checkDepth).polytope(1);
-checkCorners = checkPiece.Vertices + checkPiece.vector_direction_of_unit_cut*(checkCut - cut_distance(checkDepth));
-cornerClearances = fcn_INTERNAL_distanceToWalls(checkCorners, shape);
-largestError = max(abs(cornerClearances - checkCut));
-fcn_INTERNAL_narrate(demoAxes, goalText, ...
-	{sprintf('Step 4: exact, not an approximation: at a cut of 2 m every corner is 2 m from the nearest wall, to %.1g m (rounding)', largestError);
-	'Between events everything moves in straight lines, so each event is solved exactly: no grid, no sampling'}, ...
-	secondsPerStep+1);
-
-%% Step 5: each event is a circle that touches three walls
-% Where two corners meet, the meeting point is the same distance (the cut)
-% from three walls: the wall that vanished and its two neighbours. So a
-% circle of radius "cut" there touches all three. Three walls fix such a
-% circle (three unknowns: its center x, y and its radius), so each event
-% is the solution of three linear equations.
-delete(checkHandles);
-[eventCenters, eventRadii] = fcn_INTERNAL_eventCircles(cut_distance, vertexSkeleton);
-circleHandles = gobjects(0);
-for ith_event = 1:size(eventCenters,1)
-	circleHandles(end+1) = fcn_INTERNAL_drawCircle(demoAxes, eventCenters(ith_event,:), eventRadii(ith_event), [0.1 0.6 0.3]); %#ok<SAGROW>
-	drawnow;
-	pause(0.8);
-end
-set(circleHandles(1), 'HandleVisibility', 'on', 'DisplayName', 'Circle at each event');
-fcn_INTERNAL_narrate(demoAxes, goalText, ...
-	{'Step 5: at each event two corners meet at a point the same distance from three walls: a circle there touches all three';
-	'Three walls fix a circle (x, y, radius: 3 unknowns, 3 equations). The last circle is the largest that fits in the shape'}, ...
-	secondsPerStep+1);
-
-%% Step 6: found once, then any cut is quick
-% The skeleton is the slow part, done once. The shape at any later cut is
-% each corner moved along its path: fcn_VSkel_polytopeShrinkFromEdges_fast
-% reuses the skeleton given to it.
-% (Each timing uses its own tic handle, so that a timer the user started
-% with a bare tic is left alone.)
+fcn_VSkel_polytopeFindVertexSkeleton(shape, FigNum=-1); % first call: loads the functions
 skeletonTimer = tic;
 [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(shape, FigNum=-1);
 secondsForSkeleton = toc(skeletonTimer);
-shapePolytope.vertices = shape;
+% A demo runs in the base workspace, where another demo may have left a
+% variable of the same name: start each structure fresh
+shapeData = struct();
+shapeData.Loops = shapeLoops;
+shapeData.Cuts = cut_distance;
+shapeData.Skeleton = vertexSkeleton;
+shapeData.EventLines = fcn_INTERNAL_describeEvents(cut_distance, vertexSkeleton);
+[shapeData.FrameCuts, shapeData.FrameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, ...
+	TotalSeconds=secondsPerAnimation, ShortPause=0.8, LongPause=1.7, EndHold=0.3, Nframes=50, FigNum=-1);
+
+%% The numbers the panels tell
+% Corner speeds: each wall moves 1 m per m of cut, but a corner moves
+% along its path at 1/sin(half its angle)
+startPiece = vertexSkeleton(1).polytope(1);
+cornerSpeeds = vecnorm(startPiece.vector_direction_of_unit_cut, 2, 2);
+
+% Exactness: at a cut of 2 m, each corner of the shrunk shape should be
+% exactly 2 m from the nearest original wall. Measure it.
+checkCut = 2;
+checkDepth = find(cut_distance <= checkCut, 1, 'last');
+checkPiece = vertexSkeleton(checkDepth).polytope(1);
+checkCorners = checkPiece.Vertices + checkPiece.vector_direction_of_unit_cut*(checkCut - cut_distance(checkDepth));
+largestError = max(abs(fcn_INTERNAL_distanceToWalls(checkCorners, shape) - checkCut));
+
+% Event circles: where corners meet, the point is the cut away from three
+% walls, so a circle of radius "cut" there touches all three
+[eventCenters, eventRadii] = fcn_INTERNAL_eventCircles(cut_distance, vertexSkeleton);
+
+% Found once, then any cut is quick: 200 cuts reusing the skeleton
+shapePolytope = struct('vertices', shape);
 manyCuts = linspace(0, 0.99*cut_distance(end), 200);
 cutsTimer = tic;
 for ith_cut = 1:numel(manyCuts)
-	shrunkPolytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(shapePolytope, manyCuts(ith_cut), ...
+	fcn_VSkel_polytopeShrinkFromEdges_fast(shapePolytope, manyCuts(ith_cut), ...
 		CutDistance=cut_distance, VertexSkeleton=vertexSkeleton, FigNum=-1);
 end
 secondsForCuts = toc(cutsTimer);
-% Show a quick sweep through those cuts
-for ith_cut = 1:10:numel(manyCuts)
-	sweepHandles = fcn_INTERNAL_drawShapeAtCut(demoAxes, cut_distance, vertexSkeleton, manyCuts(ith_cut), [0.7 0.82 0.95], [0 0.25 0.6], 2, []);
-	drawnow;
-	pause(0.1);
-	delete(sweepHandles);
-end
-fcn_INTERNAL_narrate(demoAxes, goalText, ...
+sweepCuts = manyCuts(1:10:end);
+
+% In your own code: the shrunk shape as a polytope structure. A polytope
+% is made by filling in its vertices, then letting
+% fcn_VSkel_fillPolytopeFieldsFromVertices compute the other fields. The
+% call is written out in the panel's narration, as you would type it.
+fullPolytope = fcn_VSkel_fillPolytopeFieldsFromVertices(shapePolytope);
+shrunkPolytopes = fcn_VSkel_polytopeShrinkFromEdges(fullPolytope, checkCut, ...
+	CutDistance=cut_distance, VertexSkeleton=vertexSkeleton);
+
+%% The panels
+% Each panel: its narration (Lines), its number of steps, how long each
+% step shows while playing, and the function that draws it from scratch.
+erosionCuts = 0.5:0.5:4;
+panels = struct('Lines', {}, 'Nsteps', {}, 'Seconds', {}, 'DrawFcn', {});
+panels(end+1) = fcn_INTERNAL_panel( ...
+	{'Goal: see where the corners of a shape go as all its walls are worn away (eroded) inward'}, ...
+	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawPanel(demoAxes, shapeData, originalGray, 'base', stepIndex, []));
+panels(end+1) = fcn_INTERNAL_panel( ...
+	{'Setup: a convex shape with 6 corners (the dots), its walls of very different lengths'}, ...
+	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawPanel(demoAxes, shapeData, originalGray, 'corners', stepIndex, []));
+panels(end+1) = fcn_INTERNAL_panel( ...
+	{'Step 1: every wall moved inward by 0.5 m, 1 m, 1.5 m, ... (the cut): the shape shrinks and its corners slide inward'}, ...
+	numel(erosionCuts), [0.3*ones(1,numel(erosionCuts)-1) secondsPerPanel], ...
+	@(demoAxes, stepIndex) fcn_INTERNAL_drawPanel(demoAxes, shapeData, originalGray, 'erosion', stepIndex, erosionCuts));
+panels(end+1) = fcn_INTERNAL_panel( ...
+	{sprintf('Step 2: join each corner to where it went: these paths are the vertex skeleton (%.0f events, the last at a cut of %.2f m)', ...
+	numel(cut_distance)-1, cut_distance(end))}, ...
+	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawPanel(demoAxes, shapeData, originalGray, 'skeleton', stepIndex, erosionCuts));
+panels(end+1) = fcn_INTERNAL_panel( ...
+	{'Step 3: every wall moves in at 1 m per m of cut, but the corners do not: the numbers are each corner''s speed';
+	sprintf('A sharp corner moves faster, at 1/sin(half its angle): here from %.2f to %.2f m per m of cut', min(cornerSpeeds), max(cornerSpeeds))}, ...
+	1, secondsPerPanel+0.5, @(demoAxes, stepIndex) fcn_INTERNAL_drawPanel(demoAxes, shapeData, originalGray, 'speeds', stepIndex, []));
+panels(end+1) = fcn_INTERNAL_panel( ...
+	{sprintf('Step 4: exact, not an approximation: at a cut of 2 m every corner is 2 m from the nearest wall, to %.1g m (rounding)', largestError);
+	'Between events everything moves in straight lines, so each event is solved exactly: no grid, no sampling'}, ...
+	1, secondsPerPanel+0.5, @(demoAxes, stepIndex) fcn_INTERNAL_drawPanel(demoAxes, shapeData, originalGray, 'exact', stepIndex, checkCut));
+Ncircles = size(eventCenters,1);
+panels(end+1) = fcn_INTERNAL_panel( ...
+	{'Step 5: at each event two corners meet at a point the same distance from three walls: a circle there touches all three';
+	'Three walls fix a circle (x, y, radius: 3 unknowns, 3 equations). The last circle is the largest that fits in the shape'}, ...
+	Ncircles, [0.6*ones(1,Ncircles-1) secondsPerPanel+0.5], ...
+	@(demoAxes, stepIndex) fcn_INTERNAL_drawPanel(demoAxes, shapeData, originalGray, 'circles', stepIndex, {eventCenters, eventRadii}));
+panels(end+1) = fcn_INTERNAL_panel( ...
 	{sprintf('Step 6: the skeleton is found once (%.2f s here); then the shape at any cut is just each corner moved along its path', secondsForSkeleton);
-	sprintf('200 different cuts took %.3f s in all (%.2f ms each): no new geometry to solve', secondsForCuts, 1000*secondsForCuts/numel(manyCuts))}, ...
-	secondsPerStep+1);
-
-%% Step 7: the animation pauses at each event
-% fcn_VSkel_animateVertexSkeleton times an animation: steady shrinking,
-% a short pause where corners merge, a longer one where the number of
-% pieces changes. Here its timing plays in this figure.
-fcn_INTERNAL_clearAxes(demoAxes);
-plot(demoAxes, shape(:,1), shape(:,2), '-', 'Color', [0.6 0.6 0.6], 'LineWidth', 1, 'HandleVisibility', 'off');
-fcn_INTERNAL_playAnimation(demoAxes, goalText, ...
-	'Step 7: the animation, with a short pause at each event (corners merge) and a longer one if the pieces change', ...
-	cut_distance, vertexSkeleton, 12, []);
-pause(1);
-
-%% Summary, then wait for the user
-% Leave the whole story in one picture: the shape, its skeleton, the
-% corner speeds and the circles at the events.
-fcn_INTERNAL_clearAxes(demoAxes);
-plot(demoAxes, shape(:,1), shape(:,2), 'k-', 'LineWidth', 2, 'DisplayName', 'The shape');
-skeletonHandles = fcn_INTERNAL_drawSkeleton(demoAxes, cut_distance, vertexSkeleton, cut_distance(end), [0.9 0.4 0.1], []);
-set(skeletonHandles(1), 'HandleVisibility', 'on', 'DisplayName', 'Vertex skeleton');
-circleHandles = gobjects(0);
-for ith_event = 1:size(eventCenters,1)
-	circleHandles(end+1) = fcn_INTERNAL_drawCircle(demoAxes, eventCenters(ith_event,:), eventRadii(ith_event), [0.1 0.6 0.3]); %#ok<SAGROW>
-end
-set(circleHandles(1), 'HandleVisibility', 'on', 'DisplayName', 'Circle at each event');
-fcn_INTERNAL_labelSpeeds(demoAxes, startPiece.Vertices, startPiece.vector_direction_of_unit_cut);
-legend(demoAxes, 'Location', 'eastoutside');
-fcn_INTERNAL_narrate(demoAxes, goalText, ...
+	sprintf('200 different cuts took %.3f s in all (%.2f ms each): no new geometry to solve. Shown: every 10th of them', secondsForCuts, 1000*secondsForCuts/numel(manyCuts))}, ...
+	numel(sweepCuts), [0.1*ones(1,numel(sweepCuts)-1) secondsPerPanel+0.5], ...
+	@(demoAxes, stepIndex) fcn_INTERNAL_drawPanel(demoAxes, shapeData, originalGray, 'sweep', stepIndex, sweepCuts));
+panels(end+1) = fcn_INTERNAL_panel( ...
+	{'Step 7: in your own code, polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(struct(''vertices'', shape)); then';
+	'shrunk = fcn_VSkel_polytopeShrinkFromEdges(polytope, 2, CutDistance=cut_distance, VertexSkeleton=vertexSkeleton)';
+	sprintf('gives the shape at a cut of 2 m as a polytope structure (vertices, area, ...): %.0f corners, area %.1f m^2 (was %.1f m^2)', ...
+	size(shrunkPolytopes(1).vertices,1)-1, shrunkPolytopes(1).area, fullPolytope.area)}, ...
+	1, secondsPerPanel+1, @(demoAxes, stepIndex) fcn_INTERNAL_drawPanel(demoAxes, shapeData, originalGray, 'structure', stepIndex, shrunkPolytopes));
+panels(end+1) = fcn_INTERNAL_panel( ...
+	{'Step 8: the animation, with a short pause at each event (corners merge) and a longer one if the pieces change'}, ...
+	numel(shapeData.FrameCuts), shapeData.FrameDelays, ...
+	@(demoAxes, stepIndex) fcn_INTERNAL_drawPanel(demoAxes, shapeData, originalGray, 'frame', stepIndex, []));
+panels(end+1) = fcn_INTERNAL_panel( ...
 	{'Summary: the skeleton is the exact path of every corner under erosion; corners move at 1/sin(half their angle);';
-	'each event is a circle touching three walls; found once, it gives the shape at any cut. Next: a non-convex shape.';
-	'Press any key or click in this figure to end the demo and close the figure.'}, 0);
-fcn_INTERNAL_waitForUser(demoFigure);
+	'each event is a circle touching three walls; found once, it gives the shape at any cut. Next: a non-convex shape.'}, ...
+	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawPanel(demoAxes, shapeData, originalGray, 'summary', stepIndex, {eventCenters, eventRadii}));
+
+%% Show the panels
+% Plays them in order; the buttons along the bottom go back and forward
+fcn_VSkel_demoPanels(panels, Goal=goalText, FigureTag='script_demo_VSkel_convex', StartPanel=startPanel);
 
 
 %% Functions follow
@@ -218,6 +208,117 @@ fcn_INTERNAL_waitForUser(demoFigure);
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_panel
+function onePanel = fcn_INTERNAL_panel(lines, Nsteps, seconds, drawFcn)
+% One panel, in the form fcn_VSkel_demoPanels takes
+onePanel.Lines = lines;
+onePanel.Nsteps = Nsteps;
+onePanel.Seconds = seconds;
+onePanel.DrawFcn = drawFcn;
+end % Ends fcn_INTERNAL_panel
+
+%% fcn_INTERNAL_drawPanel
+function stepLines = fcn_INTERNAL_drawPanel(demoAxes, shapeData, originalGray, panelKind, stepIndex, extra)
+% Draws one panel of this demo from scratch. Every panel starts from the
+% original shape (light gray, black walls); panelKind says what goes on
+% top, and extra carries what that kind needs (cuts, circles, polytopes).
+shape = shapeData.Loops{1};
+cuts = shapeData.Cuts;
+skeleton = shapeData.Skeleton;
+stepLines = {};
+fcn_INTERNAL_fillLoops(demoAxes, shapeData.Loops, originalGray, 'The shape');
+switch panelKind
+	case 'base'
+		% the shape alone
+	case 'corners'
+		plot(demoAxes, shape(1:end-1,1), shape(1:end-1,2), 'k.', 'MarkerSize', 22, 'DisplayName', 'Corners');
+	case 'erosion'
+		% the outlines at the first stepIndex cuts
+		for ith_cut = 1:stepIndex
+			outlineHandles = fcn_INTERNAL_drawShapeAtCut(demoAxes, cuts, skeleton, extra(ith_cut), 'none', [0.3 0.55 0.85], 1);
+			if 1==ith_cut
+				set(outlineHandles(end), 'HandleVisibility', 'on', 'DisplayName', 'Eroded by 0.5, 1, 1.5 ... m');
+			end
+		end
+		stepLines = {sprintf('Now: walls moved in by %.1f m', extra(stepIndex))};
+	case 'skeleton'
+		for ith_cut = 1:numel(extra)
+			outlineHandles = fcn_INTERNAL_drawShapeAtCut(demoAxes, cuts, skeleton, extra(ith_cut), 'none', [0.3 0.55 0.85], 1);
+		end
+		set(outlineHandles(end), 'HandleVisibility', 'on', 'DisplayName', 'Eroded by 0.5, 1, 1.5 ... m');
+		fcn_INTERNAL_drawSkeleton(demoAxes, cuts, skeleton, cuts(end), 'Vertex skeleton');
+	case 'speeds'
+		fcn_INTERNAL_drawSkeleton(demoAxes, cuts, skeleton, cuts(end), 'Vertex skeleton');
+		fcn_INTERNAL_labelSpeeds(demoAxes, skeleton(1).polytope(1).Vertices, skeleton(1).polytope(1).vector_direction_of_unit_cut);
+	case 'exact'
+		fcn_INTERNAL_drawSkeleton(demoAxes, cuts, skeleton, cuts(end), 'Vertex skeleton');
+		checkHandles = fcn_INTERNAL_drawShapeAtCut(demoAxes, cuts, skeleton, extra, [0.7 0.82 0.95], [0 0.25 0.6], 3);
+		set(checkHandles(end), 'HandleVisibility', 'on', 'DisplayName', sprintf('Cut of %.0f m', extra));
+	case 'circles'
+		fcn_INTERNAL_drawSkeleton(demoAxes, cuts, skeleton, cuts(end), 'Vertex skeleton');
+		[eventCenters, eventRadii] = extra{:};
+		for ith_event = 1:stepIndex
+			circleHandle = fcn_INTERNAL_drawCircle(demoAxes, eventCenters(ith_event,:), eventRadii(ith_event), [0.1 0.6 0.3]);
+			if 1==ith_event
+				set(circleHandle, 'HandleVisibility', 'on', 'DisplayName', 'Circle at each event');
+			end
+		end
+		stepLines = {sprintf('Now: event %.0f of %.0f, a circle of radius %.2f m (the cut there)', stepIndex, numel(eventRadii), eventRadii(stepIndex))};
+	case 'sweep'
+		fcn_INTERNAL_drawSkeleton(demoAxes, cuts, skeleton, cuts(end), 'Vertex skeleton');
+		sweepHandles = fcn_INTERNAL_drawShapeAtCut(demoAxes, cuts, skeleton, extra(stepIndex), [0.7 0.82 0.95], [0 0.25 0.6], 3);
+		set(sweepHandles(end), 'HandleVisibility', 'on', 'DisplayName', 'Shape at this cut');
+		stepLines = {sprintf('Now at cut %.2f m', extra(stepIndex))};
+	case 'structure'
+		% The polytope the function returned, filled blue, with its
+		% corners, drawn from its own vertices field
+		shrunkPolytopes = extra;
+		for ith_piece = 1:numel(shrunkPolytopes)
+			pieceVertices = shrunkPolytopes(ith_piece).vertices;
+			fillHandle = fill(demoAxes, pieceVertices(:,1), pieceVertices(:,2), [0.7 0.82 0.95], 'EdgeColor', [0 0.25 0.6], 'LineWidth', 3);
+			set(fillHandle, 'DisplayName', 'shrunk(1).vertices');
+			plot(demoAxes, pieceVertices(1:end-1,1), pieceVertices(1:end-1,2), '.', 'Color', [0 0.25 0.6], 'MarkerSize', 22, 'HandleVisibility', 'off');
+			% The area, written just below the piece
+			text(demoAxes, mean(pieceVertices(1:end-1,1)), min(pieceVertices(:,2)) - 0.8, ...
+				sprintf('shrunk(1).area = %.1f m^2', shrunkPolytopes(ith_piece).area), 'HorizontalAlignment', 'center', ...
+				'FontWeight', 'bold', 'Color', [0 0.25 0.6]);
+		end
+	case 'frame'
+		% One frame of the shrinking: the skeleton so far and the shape at
+		% this cut; the step line gives the cut and the latest event
+		thisCut = shapeData.FrameCuts(stepIndex);
+		fcn_INTERNAL_drawSkeleton(demoAxes, cuts, skeleton, thisCut, 'Skeleton so far');
+		fcn_INTERNAL_drawShapeAtCut(demoAxes, cuts, skeleton, thisCut, [0.7 0.82 0.95], [0 0.25 0.6], 3);
+		plot(demoAxes, NaN, NaN, 's', 'MarkerSize', 10, 'MarkerFaceColor', [0.7 0.82 0.95], 'MarkerEdgeColor', [0 0.25 0.6], ...
+			'DisplayName', 'Shape at this cut'); % a legend entry for the blue pieces
+		eventIndex = find(cuts(2:end) <= thisCut + 1E-9*max(1,thisCut), 1, 'last');
+		if isempty(eventIndex)
+			latestEvent = 'Latest event: none yet';
+		else
+			latestEvent = sprintf('Latest event, at cut %.3f m: %s', cuts(eventIndex+1), shapeData.EventLines{eventIndex});
+		end
+		stepLines = {sprintf('Now at cut %.2f m.   %s', thisCut, latestEvent)};
+	case 'summary'
+		fcn_INTERNAL_drawSkeleton(demoAxes, cuts, skeleton, cuts(end), 'Vertex skeleton');
+		[eventCenters, eventRadii] = extra{:};
+		for ith_event = 1:numel(eventRadii)
+			circleHandle = fcn_INTERNAL_drawCircle(demoAxes, eventCenters(ith_event,:), eventRadii(ith_event), [0.1 0.6 0.3]);
+			if 1==ith_event
+				set(circleHandle, 'HandleVisibility', 'on', 'DisplayName', 'Circle at each event');
+			end
+		end
+		fcn_INTERNAL_labelSpeeds(demoAxes, skeleton(1).polytope(1).Vertices, skeleton(1).polytope(1).vector_direction_of_unit_cut);
+end
+% The original walls on top, black
+plot(demoAxes, shape(:,1), shape(:,2), '-', 'Color', [0 0 0], 'LineWidth', 2, 'DisplayName', 'Walls');
+axis(demoAxes, 'equal');
+axis(demoAxes, [-2 12 -1 18]);
+grid(demoAxes, 'on');
+xlabel(demoAxes, 'x (m)');
+ylabel(demoAxes, 'y (m)');
+legend(demoAxes, 'Location', 'eastoutside');
+end % Ends fcn_INTERNAL_drawPanel
 
 %% fcn_INTERNAL_labelSpeeds
 function textHandles = fcn_INTERNAL_labelSpeeds(demoAxes, corners, cornerVelocities)
@@ -279,53 +380,12 @@ end % Ends fcn_INTERNAL_eventCircles
 
 %% fcn_INTERNAL_drawCircle
 function circleHandle = fcn_INTERNAL_drawCircle(demoAxes, center, radius, lineColor)
-% A dashed circle, with a dot at its center
+% A dashed circle, with a dot at its center, kept out of the legend
 angles = linspace(0, 2*pi, 120)';
 circleHandle = plot(demoAxes, center(1) + radius*cos(angles), center(2) + radius*sin(angles), '--', ...
 	'Color', lineColor, 'LineWidth', 1.5, 'HandleVisibility', 'off');
 plot(demoAxes, center(1), center(2), '.', 'Color', lineColor, 'MarkerSize', 14, 'HandleVisibility', 'off');
 end % Ends fcn_INTERNAL_drawCircle
-
-%% fcn_INTERNAL_playAnimation
-function fcn_INTERNAL_playAnimation(demoAxes, goalText, stepText, cut_distance, vertexSkeleton, totalSeconds, wallColors)
-% Plays the shape shrinking in demoAxes, with the timing of
-% fcn_VSkel_animateVertexSkeleton (called with FigNum=-1, it only works out
-% the frames' cuts and delays): steady shrinking, a short pause where
-% corners merge, a longer pause where the number of pieces changes. The
-% title gives the cut and says what happened at the latest event. At the
-% end, the whole skeleton is left drawn. wallColors: [] for the usual
-% colours, or one colour per input wall (weighted skeletons).
-[frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, ...
-	TotalSeconds=totalSeconds, ShortPause=1.2, LongPause=2.5, EndHold=0.5, Nframes=50, FigNum=-1);
-eventLines = fcn_INTERNAL_describeEvents(cut_distance, vertexSkeleton);
-latestEvent = 'Latest event: none yet';
-if isempty(wallColors)
-	pathColor = [0.9 0.4 0.1];
-	faceColor = [0.7 0.82 0.95];
-	cutFormat = 'cut %.2f m'; % the ordinary skeleton: a distance
-else
-	pathColor = [];
-	faceColor = [0.94 0.94 0.94];
-	cutFormat = 'time t = %.2f'; % a weighted skeleton: wall i has moved weight(i)*t
-end
-frameHandles = gobjects(0);
-for ith_frame = 1:numel(frameCuts)
-	thisCut = frameCuts(ith_frame);
-	delete(frameHandles);
-	frameHandles = [fcn_INTERNAL_drawSkeleton(demoAxes, cut_distance, vertexSkeleton, thisCut, pathColor, wallColors), ...
-		fcn_INTERNAL_drawShapeAtCut(demoAxes, cut_distance, vertexSkeleton, thisCut, faceColor, [0 0.25 0.6], 2, wallColors)];
-	eventIndex = find(abs(cut_distance(2:end) - thisCut) <= 1E-9*max(1,abs(thisCut)), 1);
-	if ~isempty(eventIndex)
-		latestEvent = sprintf(['Event at ' cutFormat ': %s'], thisCut, eventLines{eventIndex});
-	end
-	nowText = sprintf(cutFormat, thisCut);
-	title(demoAxes, {goalText; stepText; sprintf('Now at %s.   %s', nowText, latestEvent)}, 'Interpreter', 'none');
-	drawnow;
-	pause(frameDelays(ith_frame));
-end
-delete(frameHandles);
-fcn_INTERNAL_drawSkeleton(demoAxes, cut_distance, vertexSkeleton, cut_distance(end), pathColor, wallColors);
-end % Ends fcn_INTERNAL_playAnimation
 
 %% fcn_INTERNAL_describeEvents
 function eventLines = fcn_INTERNAL_describeEvents(cut_distance, vertexSkeleton)
@@ -375,15 +435,12 @@ end
 end % Ends fcn_INTERNAL_describeEvents
 
 %% fcn_INTERNAL_drawSkeleton
-function lineHandles = fcn_INTERNAL_drawSkeleton(demoAxes, cut_distance, vertexSkeleton, upToCut, pathColor, wallColors)
-% Draws the path of every corner from the start up to the cut upToCut, all
-% in pathColor, or, with wallColors (one colour per input wall; the pieces
-% need the field wallIndex), each path in the average colour of the walls
-% meeting at its corner. Paths of one colour are drawn as one line, with
-% NaN gaps, so that even a large skeleton draws quickly.
+function lineHandle = fcn_INTERNAL_drawSkeleton(demoAxes, cut_distance, vertexSkeleton, upToCut, legendText)
+% Draws the path of every corner from the start up to the cut upToCut, in
+% orange, as one line with NaN gaps (so even a large skeleton draws
+% quickly), in the legend as legendText
 pathStarts = zeros(0,2);
 pathEnds = zeros(0,2);
-pathColors = zeros(0,3);
 for ith_depth = 1:numel(cut_distance)-1
 	if cut_distance(ith_depth) >= upToCut
 		break
@@ -393,81 +450,63 @@ for ith_depth = 1:numel(cut_distance)-1
 		thisPiece = vertexSkeleton(ith_depth).polytope(ith_piece);
 		pathStarts = [pathStarts; thisPiece.Vertices]; %#ok<AGROW>
 		pathEnds = [pathEnds; thisPiece.Vertices + thisPiece.vector_direction_of_unit_cut*stepThisDepth]; %#ok<AGROW>
-		for ith_vertex = 1:size(thisPiece.Vertices,1)
-			if isempty(wallColors)
-				pathColors(end+1,:) = pathColor; %#ok<AGROW>
-			else
-				wallsHere = unique(thisPiece.wallIndex(any(thisPiece.Faces==ith_vertex,2)));
-				if isempty(wallsHere)
-					pathColors(end+1,:) = [0.3 0.3 0.3]; %#ok<AGROW>
-				else
-					pathColors(end+1,:) = mean(wallColors(wallsHere,:),1); %#ok<AGROW>
-				end
-			end
-		end
 	end
 end
-lineHandles = gobjects(1,0);
-[uniqueColors, ~, colorOfPath] = unique(round(pathColors,3), 'rows');
-for ith_color = 1:size(uniqueColors,1)
-	flagThisColor = colorOfPath==ith_color;
-	xValues = [pathStarts(flagThisColor,1) pathEnds(flagThisColor,1) nan(sum(flagThisColor),1)]';
-	yValues = [pathStarts(flagThisColor,2) pathEnds(flagThisColor,2) nan(sum(flagThisColor),1)]';
-	lineHandles(end+1) = plot(demoAxes, xValues(:), yValues(:), '-', 'Color', uniqueColors(ith_color,:), ...
-		'LineWidth', 1.5, 'HandleVisibility', 'off'); %#ok<AGROW>
-end
+xValues = [pathStarts(:,1) pathEnds(:,1) nan(size(pathStarts,1),1)]';
+yValues = [pathStarts(:,2) pathEnds(:,2) nan(size(pathStarts,1),1)]';
+lineHandle = plot(demoAxes, [NaN; xValues(:)], [NaN; yValues(:)], '-', 'Color', [0.9 0.4 0.1], 'LineWidth', 1.5, ...
+	'DisplayName', legendText);
 end % Ends fcn_INTERNAL_drawSkeleton
 
 %% fcn_INTERNAL_drawShapeAtCut
-function lineHandles = fcn_INTERNAL_drawShapeAtCut(demoAxes, cut_distance, vertexSkeleton, thisCut, faceColor, edgeColor, lineWidth, wallColors)
-% Draws every piece of the shape at the cut thisCut: pieces with area are
-% filled with faceColor ('none' for outlines only), holes left open; line
-% segments and finished points are drawn as lines and dots. With
-% wallColors (one colour per input wall; the pieces need the field
-% wallIndex), each edge is drawn in its wall's colour. Returns the
-% handles of everything drawn (the last one is an outline).
+function lineHandles = fcn_INTERNAL_drawShapeAtCut(demoAxes, cut_distance, vertexSkeleton, thisCut, faceColor, edgeColor, edgeWidth)
+% Draws every piece of the shape at the cut thisCut: pieces with area
+% filled with faceColor ('none' for outlines only), holes left white, edges
+% edgeWidth wide. A line segment is two walls pressed together, so it is
+% drawn twice as wide; a finished point is a dot of that same width (Sean,
+% D027), so a collapsed piece still reads as part of the shape. Returns
+% the handles of everything drawn, all out of the legend (the last one is
+% an outline, for the caller to name).
 thisDepth = find(cut_distance <= thisCut + 1E-12, 1, 'last');
+collapsedWidth = 2*edgeWidth; % two walls together: line segments, and the dots' diameter
 lineHandles = gobjects(1,0);
 for ith_piece = 1:numel(vertexSkeleton(thisDepth).polytope)
 	thisPiece = vertexSkeleton(thisDepth).polytope(ith_piece);
 	movedVertices = thisPiece.Vertices + thisPiece.vector_direction_of_unit_cut*(thisCut - cut_distance(thisDepth));
 	if isempty(thisPiece.Faces)
-		lineHandles(end+1) = plot(demoAxes, movedVertices(:,1), movedVertices(:,2), '.', 'Color', edgeColor, ...
-			'MarkerSize', 6*lineWidth, 'HandleVisibility', 'off'); %#ok<AGROW>
+		lineHandles(end+1) = plot(demoAxes, movedVertices(:,1), movedVertices(:,2), 'o', 'MarkerSize', collapsedWidth, ...
+			'MarkerFaceColor', edgeColor, 'MarkerEdgeColor', 'none', 'HandleVisibility', 'off'); %#ok<AGROW>
 		continue
 	end
 	pieceLoops = fcn_VSkel_polytopeLoopsFromFaces(movedVertices, thisPiece.Faces, FigNum=-1);
 	flagHasArea = cellfun(@(oneLoop) size(oneLoop,1) > 3, pieceLoops);
 	if any(flagHasArea) && ~strcmp(faceColor, 'none')
-		lineHandles(end+1) = fcn_INTERNAL_fillLoops(demoAxes, pieceLoops(flagHasArea), faceColor); %#ok<AGROW>
+		lineHandles(end+1) = fcn_INTERNAL_fillLoops(demoAxes, pieceLoops(flagHasArea), faceColor, ''); %#ok<AGROW>
 	end
-	if isempty(wallColors)
-		for ith_loop = 1:numel(pieceLoops)
-			lineHandles(end+1) = plot(demoAxes, pieceLoops{ith_loop}(:,1), pieceLoops{ith_loop}(:,2), '-', ...
-				'Color', edgeColor, 'LineWidth', lineWidth, 'HandleVisibility', 'off'); %#ok<AGROW>
+	for ith_loop = 1:numel(pieceLoops)
+		if flagHasArea(ith_loop)
+			loopWidth = edgeWidth;
+		else
+			loopWidth = collapsedWidth; % a line segment: two walls together
 		end
-	else
-		for ith_face = 1:size(thisPiece.Faces,1)
-			faceEnds = movedVertices(thisPiece.Faces(ith_face,:),:);
-			lineHandles(end+1) = plot(demoAxes, faceEnds(:,1), faceEnds(:,2), '-', ...
-				'Color', wallColors(thisPiece.wallIndex(ith_face),:), 'LineWidth', 1.5*lineWidth, 'HandleVisibility', 'off'); %#ok<AGROW>
-		end
+		lineHandles(end+1) = plot(demoAxes, pieceLoops{ith_loop}(:,1), pieceLoops{ith_loop}(:,2), '-', ...
+			'Color', edgeColor, 'LineWidth', loopWidth, 'HandleVisibility', 'off'); %#ok<AGROW>
 	end
 end
 end % Ends fcn_INTERNAL_drawShapeAtCut
 
 %% fcn_INTERNAL_fillLoops
-function fillHandle = fcn_INTERNAL_fillLoops(demoAxes, loopsWithArea, faceColor)
-% Fills one piece: its counter-clockwise loops (outer) minus its clockwise
-% loops (holes), using polyshape, with no edge lines. polyshape warns when
-% it tidies a loop (for example, two vertices at one place where a hole
-% has joined the outline); that is expected here, so the warning is off
-% while it works.
+function fillHandle = fcn_INTERNAL_fillLoops(demoAxes, shapeLoops, faceColor, legendText)
+% Fills a shape: its counter-clockwise loops (outer) minus its clockwise
+% loops (holes, left white), using polyshape, with no edge lines; in the
+% legend as legendText unless that is ''. polyshape warns when it tidies a
+% loop (for example, two vertices at one place where a hole has joined the
+% outline); that is expected here, so the warning is off while it works.
 warningState = warning('off', 'MATLAB:polyshape:repairedBySimplify');
 outerShape = polyshape();
 holeShape = polyshape();
-for ith_loop = 1:numel(loopsWithArea)
-	openLoop = loopsWithArea{ith_loop}(1:end-1,:);
+for ith_loop = 1:numel(shapeLoops)
+	openLoop = shapeLoops{ith_loop}(1:end-1,:);
 	signedArea = 0.5*sum(openLoop(:,1).*openLoop([2:end 1],2) - openLoop([2:end 1],1).*openLoop(:,2));
 	if signedArea > 0
 		outerShape = union(outerShape, polyshape(openLoop));
@@ -476,61 +515,10 @@ for ith_loop = 1:numel(loopsWithArea)
 	end
 end
 warning(warningState);
-fillHandle = plot(demoAxes, subtract(outerShape, holeShape), 'FaceColor', faceColor, 'FaceAlpha', 1, ...
-	'EdgeColor', 'none', 'HandleVisibility', 'off');
-end % Ends fcn_INTERNAL_fillLoops
-
-%% fcn_INTERNAL_clearAxes
-function fcn_INTERNAL_clearAxes(demoAxes)
-% Clears the axes, including lines whose handles are hidden (cla alone
-% would leave them) and the legend
-delete(allchild(demoAxes));
-legend(demoAxes, 'off');
-end % Ends fcn_INTERNAL_clearAxes
-
-%% fcn_INTERNAL_openDemoFigure
-function demoFigure = fcn_INTERNAL_openDemoFigure(figureTag, figureName)
-% One figure per demo: reuse this demo's figure if it is still open
-demoFigure = findobj(groot, 'Type', 'figure', 'Tag', figureTag);
-if isempty(demoFigure)
-	demoFigure = figure('Tag', figureTag);
+fillHandle = plot(demoAxes, subtract(outerShape, holeShape), 'FaceColor', faceColor, 'FaceAlpha', 1, 'EdgeColor', 'none');
+if isempty(legendText)
+	set(fillHandle, 'HandleVisibility', 'off');
 else
-	demoFigure = demoFigure(1);
-	clf(demoFigure);
-	if strcmp(demoFigure.Visible, 'on')
-		figure(demoFigure); % bring it to the front
-	end
+	set(fillHandle, 'DisplayName', legendText);
 end
-set(demoFigure, 'Name', figureName, 'NumberTitle', 'off');
-end % Ends fcn_INTERNAL_openDemoFigure
-
-%% fcn_INTERNAL_narrate
-function fcn_INTERNAL_narrate(demoAxes, goalText, stepLines, secondsToShow)
-% The title narrates: the goal on top, then this step's lines. Then a
-% pause, so the step can be read before the next one changes the figure.
-title(demoAxes, [{goalText}; stepLines(:)], 'Interpreter', 'none');
-drawnow;
-pause(secondsToShow);
-end % Ends fcn_INTERNAL_narrate
-
-%% fcn_INTERNAL_waitForUser
-function fcn_INTERNAL_waitForUser(demoFigure)
-% Keeps the result on screen until a key press in the figure, a click, or
-% the figure is closed; a key press or click then closes the figure, so
-% the demo ends cleanly. With no one to press a key (matlab -batch, or a
-% hidden figure), waits 5 s instead and leaves the figure open, so a test
-% can check it.
-if batchStartupOptionUsed || strcmp(demoFigure.Visible, 'off')
-	pause(5);
-	return
-end
-set(groot, 'CurrentFigure', demoFigure); % waitforbuttonpress watches this figure
-try
-	waitforbuttonpress;
-catch
-	% The figure was closed: that also ends the demo
-end
-if ishghandle(demoFigure)
-	close(demoFigure); % a key press or click ends the demo and closes its figure
-end
-end % Ends fcn_INTERNAL_waitForUser
+end % Ends fcn_INTERNAL_fillLoops

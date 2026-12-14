@@ -77,6 +77,11 @@
 %   % has an explanation file Documents/
 %   % Documentation_VSkel_DemoExplanation_<name>.md (VertexSkeleton W019).
 %   % The shrinkFromEdges demo stays, now last
+% - The six demos show their work as panels with back and forward
+%   % buttons, a panel and step count, and slower and faster buttons
+%   % (fcn_VSkel_demoPanels; W021-W024, D026, D027). The shrinkFromEdges
+%   % demo left the menu: demo 1 now shows fcn_VSkel_polytopeShrinkFromEdges
+%   % (Q040 A)
 
 % TO-DO:
 %
@@ -225,15 +230,15 @@ flagShowDemoMenu = true;
 % its title, and about how long it takes. This is the only list of demos.
 % Rows 1 to 6 are a course, in order; each has an explanation in
 % Documents/Documentation_VSkel_DemoExplanation_<name>.md, <name> being
-% the end of the script's name (VertexSkeleton W019).
+% the end of the script's name (VertexSkeleton W019). Each plays by itself
+% and then waits, with buttons to step back and forward (W024).
 demoList = {
-	'script_demo_VSkel_convex',          '1. What the vertex skeleton is, on a convex shape', 'about 60 s';
-	'script_demo_VSkel_nonconvex',       '2. Non-convex shapes: inward corners, splits and lines', 'about 70 s';
-	'script_demo_VSkel_holes',           '3. Shapes with holes: holes grow, join the walls, split the shape', 'about 90 s, then step back and forward';
-	'script_demo_VSkel_cleanup',         '4. Fixing poorly drawn outlines and holes', 'about 60 s';
-	'script_demo_VSkel_walkway',         '5. Finding the walkway by pruning the skeleton', 'about 35 s';
-	'script_demo_VSkel_weighted',        '6. The weighted skeleton: walls that move in at different speeds', 'about 75 s';
-	'script_demo_VSkel_shrinkFromEdges', 'Shrink a floor plan and a shape with a hole, moving every wall inward', 'about 30 s';
+	'script_demo_VSkel_convex',          '1. What the vertex skeleton is, on a convex shape', 'plays about 65 s';
+	'script_demo_VSkel_nonconvex',       '2. Non-convex shapes: inward corners, splits and lines', 'plays about 80 s';
+	'script_demo_VSkel_holes',           '3. Shapes with holes: holes grow, join the walls, split the shape', 'plays about 75 s';
+	'script_demo_VSkel_cleanup',         '4. Fixing poorly drawn outlines and holes', 'plays about 60 s';
+	'script_demo_VSkel_walkway',         '5. Finding the walkway by pruning the skeleton: three cases', 'plays about 40 s';
+	'script_demo_VSkel_weighted',        '6. The weighted skeleton: walls that move in at different speeds', 'plays about 95 s';
 	};
 
 if flagShowDemoMenu
