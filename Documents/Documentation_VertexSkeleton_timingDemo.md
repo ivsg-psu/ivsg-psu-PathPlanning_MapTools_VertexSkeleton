@@ -89,11 +89,12 @@ Timing is noisy and machine-dependent: the demo times each way on a warm call, r
 1. ~~Probe the numbers (section 2).~~ Done 2026-12-14 13:27; the bush scenario 13:41.
 2. ~~Sean answers Q054-Q056.~~ Done about 13:40 (section 1). Then Q057-Q059.
 3. Fix B025 (slits and spikes in the shrunk outline of finely detailed outlines) and B026 (the traced SingleBush outline stops the skeleton) first (Q061 A), each with a BUG test case.
-4. ~~Build demo 7 (the bush scenario: seeded bushes, A3's look, and the traced real bush) and its explanation.~~ Done 2026-12-14 4:15 PM: `script_demo_VSkel_timing.m` and `Documentation_VSkel_DemoExplanation_timing.md`, with test shape `'random bush'`; B026 fixed and B025's sliver set aside (W029) first. Next: demo 8 (the three-way comparison, Q059 B).
+4. ~~Build demo 7 (the bush scenario: seeded bushes, A3's look, and the traced real bush) and its explanation.~~ Done 2026-12-14 4:15 PM: `script_demo_VSkel_timing.m` and `Documentation_VSkel_DemoExplanation_timing.md`, with test shape `'random bush'`; B026 fixed and B025's sliver set aside (W029) first. ~~Then demo 8 (the three-way comparison, Q059 B).~~ Done 2026-12-14 5:54 PM: `script_demo_VSkel_methods.m` and `Documentation_VSkel_DemoExplanation_methods.md` (T009).
 4. Run hidden, pictures, full check; commit on `claude/2026-12-14-VertexSkeleton-W025-timing`.
 
 ## Tests for the user
-- T008 (demo 7): in the demo's explanation file, `Documentation_VSkel_DemoExplanation_timing.md`, "Tests for the user".
+- T008 (demo 7): passed, Sean 2026-12-14 5:41 PM ("The demo of the timing test looked really good").
+- T009 (demo 8): in the demo's explanation file, `Documentation_VSkel_DemoExplanation_methods.md`, "Tests for the user".
 
 ## Open questions
 
@@ -115,6 +116,7 @@ Timing is noisy and machine-dependent: the demo times each way on a warm call, r
 - 2026-12-14 3:43 PM, Claude: B026 fixed (a loop that crosses itself is repaired with a warning, Q062 A, D035); the traced bush now runs (5.5 s at 111 corners, 28 s at 210, 95 s at 344). B025's cracks turned out correct: the skeleton's offset is mitered, and sharp notches of a traced outline cut deep wedges (polybuffer agrees). Sean, Q063 A (D036): smooth traced outlines before the skeleton (close small notches, simplify), documented as a step for users; the demo's real bush is prepared that way.
 - 2026-12-14 3:59-4:01 PM: the bush profile (D037). Sean (3:57 PM): the B025 sliver only if fast, else its own W-item (now W029); the goal is a bush profile to test against. Claude: the photo's outline smoothed by closing (grow by r with round corners, shrink back by r) and simplified at 2 cm, shown on the photo for r = 5, 10, 15 cm (`scratch\smoothBushW025.png`). Sean, Q064 A: r = 10 cm (56 corners, skeleton 0.6 s, sharpest notch 117 degrees, matches polybuffer to 1e-8 m^2). Added as the test shape `'single bush'`; the test-shape script passes 25 of 25.
 - 2026-12-14 4:15 PM, Claude: demo 7 built (Sean, 4:03 PM: "go ahead with building the timing demo"): the field of eight seeded lobed bushes (new test shape `'random bush'`, scaled to 1.2-2.8 m across) round the real bush; the probe; ways (A) and (B) timed live. Way (B) in the demo also builds each piece's loops, so the ratio is 7,700-16,000 in three runs, not the probe's 100,000 (the probe moved corners only).
+- 2026-12-14 5:54 PM, Claude: demo 8 built (Sean, 5:41 PM: "go ahead with demo 8"; T008 passed). Found while building it: on this floor plan, tracing the reused corners into closed loops costs as much as or more than moving them, so reuse with loops is only 1.5-3 times quicker per cut than polybuffer (once, in an early run, slower), and (S) passes (P) only after hundreds to about 1,600 cuts. The eroded image is the rounded offset: part of its error is the corner shape, not the pixels. Both are shown in the demo, as section 3 item 2 foresaw.
 
 ## Sources
 - Sean's chat message of 2026-12-14 06:49 (W025); Q044 A and D029 (next release).

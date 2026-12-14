@@ -2,10 +2,10 @@
 
 *A demo explanation: what a person running the demo should notice, step by step, and the questions and choices behind its design. The demo is `DemoScripts/script_demo_VSkel_timing.m` (W025, menu item 7). Its design, with Sean's words and the measurements behind it, is in `Documentation_VertexSkeleton_timingDemo.md`; this file points there instead of repeating them.*
 
-**Status:** DRAFT, 2026-12-14, Claude (W025), for Sean's review (T008). Written from the demo as it runs, with its panels and steps; the figures are snapshots of one hidden run on Sean's computer.
+**Status:** REVIEWED, 2026-12-14 5:41 PM, Sean Brennan (drafted with Claude, W025; T008). Written from the demo as it runs, with its panels and steps; the figures are snapshots of one hidden run on Sean's computer.
 
 ## Review now
-- **(Claude to user)** T008, below: run the demo from the menu and judge its look and story.
+- Nothing open.
 
 ## 1. What it is for
 
@@ -64,14 +64,10 @@ Sean's scenario (design file, section 1): a robot drives among bushes whose outl
 ## Plan
 1. ~~The demo (W025).~~ Done 2026-12-14.
 2. ~~This explanation (W025).~~ Draft 2026-12-14.
-3. Sean runs it from the menu (T008).
+3. ~~Sean runs it from the menu (T008).~~ Done 2026-12-14 5:41 PM: "The demo of the timing test looked really good."
 
 ## Tests for the user
-- **T008** (2026-12-14, W025) Run `script_demo_VSkel` from the repo root, choose 7 in its menu, and let the demo play (about 60 s, after a few seconds of preparation). Code has already checked that it runs with no errors or warnings and that every number in the narration is computed. Please judge:
-  - Does the story read clearly, from the field to the probe to the two times?
-  - Do the bushes look like bushes? The eight random ones are lobed, close to the A3 sample of Q057.
-  - Is the box of times in panel 5, and the log-scale plot in panel 6, easy to read?
-  - Is the pace right?
+- None open. T008 (run demo 7 from the menu; judge the story, the bushes' look, the box of times, the log plot, the pace) passed, Sean, 2026-12-14 5:41 PM.
 
 ## Open questions
 
@@ -80,6 +76,7 @@ Sean's scenario (design file, section 1): a robot drives among bushes whose outl
 
 ## Change log
 - 2026-12-14, Claude: first write (W025), from the demo's logged narration and snapshots of a hidden run.
+- 2026-12-14 5:41 PM, Sean (chat, T008): "The demo of the timing test looked really good." No changes asked.
 
 ## Sources
 - `DemoScripts/script_demo_VSkel_timing.m` and its logged narration (three hidden runs, 2026-12-14 from 4:08 PM to about 4:13 PM).
