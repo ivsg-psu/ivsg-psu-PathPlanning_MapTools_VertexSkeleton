@@ -194,3 +194,9 @@ Affects: `Images/`, the root folder, CLAUDE.md's Layout line.
 The repo is release ready. Sean (chat, 12:12), to "Is the repo release ready, so I can post the merge request?": "Yes, post it". This ends the hold of D025.
 So: MRG3 for `claude/2026-12-13-VertexSkeleton-W015-weighted` (replaces MRG2 of 06:03, which was on hold); after Sean merges, Claude posts the release request for VSkel_2026_12_14 with Markdown release notes (skill git-workflow section 3 step 8).
 Affects: D025 (ended), the merge, release VSkel_2026_12_14.
+
+## D033 · 2026-12-14 13:09 ET · Sean Brennan
+Hotfix release. Sean (13:08): "Once you confirm that this is the fix, let's go ahead and clean up our release next." Q052 A (clickable, 13:09): the hotfix is named VSkel_2026_12_14b (a letter for a second release on one day, as DebugTools_2026_12_12b).
+So: VSkel_2026_12_14 plus `Installer/` from DebugTools_2026_12_14 (fixes B024 fault H2) and the README install fixes, on branch `claude/2026-12-14-VertexSkeleton-nextRelease` (MRG4); after Sean's merge, the release request.
+Affects: B024, W027, MRG4, release VSkel_2026_12_14b.
+Confirmed 13:11 (Sean, 13:10: "We already have one user out there that has pulled the previous version, so we almost certainly should rename to a different version"; Claude: VSkel_2026_12_14b is already a new release and tag, the first stays untouched; Q053 A: "Keep VSkel_2026_12_14b").
