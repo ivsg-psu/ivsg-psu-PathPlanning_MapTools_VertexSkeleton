@@ -26,7 +26,8 @@ function [vertices, shapeInfo] = fcn_VSkel_loadTestShape(shapeName, options)
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
 %      Seed: for the random shapes ('random convex', 'random right-angled',
-%      'random star', 'random with holes'), the seed of the random numbers.
+%      'random star', 'random with holes', 'random bush'), the seed of the
+%      random numbers.
 %      The same seed always gives the same shape. Default is 1. The other
 %      shapes ignore it. The random numbers come from a separate random
 %      stream, so MATLAB's own random numbers (rng) are not changed.
@@ -139,6 +140,8 @@ function [vertices, shapeInfo] = fcn_VSkel_loadTestShape(shapeName, options)
 %   % plan with loop' (loop and branch)
 % - 'single bush': a real bush outline traced from a photo and smoothed,
 %   % for the timing demo (W025, Q064 A)
+% - 'random bush': a seeded lobed bush for the timing demo's field (W025,
+%   % Q057 A3)
 
 % TO-DO:
 %
@@ -775,6 +778,12 @@ s(end+1) = fcn_INTERNAL_entry(Name='random with holes', ...
     RandomKind='with holes', Event=11, HasHoles=true, ...
     Description='A random rectangle (12 to 20 by 8 to 14) with 1 to 3 random convex holes, each in its own slice of the rectangle at least 1 from the walls and 2 from the next hole, so the holes are wholly inside and do not touch. Made from the Seed option.', ...
     CodeReached='Design section 3 with holes of any shape, for volume.');
+
+s(end+1) = fcn_INTERNAL_entry(Name='random bush', ...
+    RandomKind='bush', Event=[1 3], ...
+    Description=['A random bush as seen from above: 48 corners round a center, with 6 to 9 rounded lobes of random size and deep notches between them; ' ...
+    '0.6 to 1.44 m from the center (about 1.2 to 2.9 m across). The timing demo''s field of bushes (W025, Q057 A3). Made from the Seed option.'], ...
+    CodeReached='Many edge collapses and inward corners, as in a real outline, for volume.');
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % END of EDIT HERE
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -890,6 +899,22 @@ switch randomKind
             hullIndices = convhull(points(:,1),points(:,2));
             loops{end+1} = flipud(points(hullIndices,:)); %#ok<AGROW>
         end
+
+    case 'bush'
+        % 48 points round a center at increasing angles (so the loop is
+        % counter-clockwise). The angle is split into Nlobes equal parts;
+        % in each part the distance from the center rises and falls as a
+        % squared sine (a rounded lobe), its height set by that lobe's
+        % random size, plus a little jitter.
+        Nlobes = randi(randomStream,[6 9]);
+        Npoints = 48;
+        angles = (0:Npoints-1)'*2*pi/Npoints + rand(randomStream)*2*pi/Npoints;
+        lobeSizes = 0.5 + rand(randomStream,Nlobes,1);
+        lobePhase = angles*Nlobes/(2*pi);
+        lobeIndex = mod(floor(lobePhase), Nlobes) + 1;
+        radii = 0.6*(1 + 0.9*lobeSizes(lobeIndex).*sin(pi*(lobePhase - floor(lobePhase))).^2 + 0.05*rand(randomStream,Npoints,1));
+        points = [radii.*cos(angles) radii.*sin(angles)];
+        loops = {[points; points(1,:)]};
 
     otherwise
         error('VSkel:loadTestShape:unknownRandomKind','Unknown kind of random shape: %s.',randomKind);

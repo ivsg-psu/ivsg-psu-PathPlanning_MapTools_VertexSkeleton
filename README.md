@@ -337,7 +337,7 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
    script_demo_VSkel
    ```
 
-   Its menu's six demos are a short course, in order. Each plays by itself, then waits; the buttons along the bottom of its figure step back and forward, pause, and play slower or faster, and the text at the top says where you are ("Panel 3 of 11, step 42 of 51"). Each has an explanation of what to notice, panel by panel:
+   Its menu's seven demos are a short course, in order. Each plays by itself, then waits; the buttons along the bottom of its figure step back and forward, pause, and play slower or faster, and the text at the top says where you are ("Panel 3 of 11, step 42 of 51"). Each has an explanation of what to notice, panel by panel:
 
    1. What the skeleton is, on a convex shape: [explanation](Documents/Documentation_VSkel_DemoExplanation_convex.md)
    2. Non-convex shapes: inward corners, splits and lines: [explanation](Documents/Documentation_VSkel_DemoExplanation_nonconvex.md)
@@ -345,6 +345,7 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
    4. Fixing poorly drawn outlines and holes: [explanation](Documents/Documentation_VSkel_DemoExplanation_cleanup.md)
    5. Finding the walkway by pruning the skeleton, in three buildings: [explanation](Documents/Documentation_VSkel_DemoExplanation_walkway.md)
    6. The weighted skeleton: [explanation](Documents/Documentation_VSkel_DemoExplanation_weighted.md)
+   7. Timing: a robot probing a field of bushes, finding the skeletons again against reusing them: [explanation](Documents/Documentation_VSkel_DemoExplanation_timing.md)
 
    To open a demo at the panel an explanation names, after `script_demo_VSkel` has run once:
 
