@@ -97,12 +97,16 @@ To get a local copy up and running follow these simple steps.
 
 1. Make sure to run MATLAB 2025b or higher. Why? The code uses Name=Value arguments and `arguments` blocks throughout.
 
-2. Clone the repo
+2. Clone the repo into a folder named `VertexSkeleton` (the last word of the command). Without it, git names the folder after the repo, `ivsg-psu-PathPlanning_MapTools_VertexSkeleton`, and the minus signs in that name stop the installer (see Troubleshooting below).
    ```sh
-   git clone https://github.com/ivsg-psu/ivsg-psu-PathPlanning_MapTools_VertexSkeleton
+   git clone https://github.com/ivsg-psu/ivsg-psu-PathPlanning_MapTools_VertexSkeleton VertexSkeleton
    ```
 3. Run the main code in the root of the folder (`script_demo_VSkel.m`). The first time, it downloads the libraries this code needs into a `Utilities` folder and puts them, and this repo's own folders, on the MATLAB path. It needs internet access the first time.
 4. Confirm it works! `script_demo_VSkel` ends with a menu of demos; pick one and watch its figure.
+
+**Troubleshooting**
+* *"Invalid use of operator." in `fcn_DebugTools_autoInstallRepos`:* the repo's folder name has a minus sign (the main script also warns about minus signs and spaces anywhere in the folder path). Rename the folder (for example to `VertexSkeleton`), delete its `Utilities` folder, and run `script_demo_VSkel` again.
+* *"Unrecognized function or variable 'fcn_DebugTools_autoInstallRepos'":* the `Utilities` folder holds an old DebugTools. Delete the `Utilities` folder and run `script_demo_VSkel` again; it downloads fresh copies.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
 
