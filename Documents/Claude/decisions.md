@@ -150,3 +150,13 @@ Affects: W015, W016, README.md.
 Holes are drawn blue in the demos. Sean (5:45 AM, chat, on the walkway demo's first picture): "the pillars have a color too close to the walkway. Please plot the pillars either with same color as walls or in a distinctly different color (blue) so that the pillars are not mistaken at first glance as walkways." Then by click, Q039 A: the holes and clean-up demos too ("Blue there too": holes filled light blue with a blue outline, one colour for holes in every demo). In the clean-up demo the cleaned shape became green so the blue input holes stay apart from it (Claude's choice).  ← Q039
 Why: red holes beside the orange skeleton read as more skeleton paths.
 Affects: W019; `DemoScripts/script_demo_VSkel_walkway.m`, `script_demo_VSkel_holes.m`, `script_demo_VSkel_cleanup.m`.
+
+## D025 · 2026-12-14 06:14 ET · Sean Brennan
+No merge requests until the repo is fully release ready. Sean (chat): "please hold merge requests until the repo is fully release ready. We are close but the documentation we are working on should go out with this next merge and that is not yet done. Sean will let Claude know when the repo seems ready."
+So: MRG2 (posted 2026-12-14 06:03 for `claude/2026-12-13-VertexSkeleton-W015-weighted`) is on hold, not waiting on Sean; work goes on as commits on the same branch; Claude posts the next merge request only when Sean says the repo seems ready.
+Affects: MRG2, W019, W020, every later batch until Sean says so.
+
+## D026 · 2026-12-14 06:46 ET · Sean Brennan
+T004 feedback (06:41) and answers. By click: Q040 A, demo 7 (`script_demo_VSkel_shrinkFromEdges`) leaves the menu, and demo 1 gains a short step showing `fcn_VSkel_polytopeShrinkFromEdges` giving the shrunk shape as a structure. Q041 A, the back/forward arrows and the panel and step count (W024) are built here first as one shared function with its own test script, then offered to DebugTools/Templates by a change request once Sean likes it. Style (06:46, chat): "the intent of the light gray interior is to show the original enclosed space ... Sean likes Claude's use of blue shades and coloring to show the remaining object, and would like to keep this. The light grey suggestion is for showing the original object's enclosed space, to differentiate the original from background a bit better while shrinking occurs." With 06:41: white is kept for what is not the object, the outside and the holes; holes are not filled with colour (this replaces D024's blue fill for holes).  ← Q040, Q041
+Why: filled holes read as material; the original area in light gray keeps the shape's footprint visible while it shrinks.
+Affects: W021 (style, demo 3 first), W024, W019 demo 1 and the menu; supersedes the hole fill of D024.

@@ -229,7 +229,7 @@ flagShowDemoMenu = true;
 demoList = {
 	'script_demo_VSkel_convex',          '1. What the vertex skeleton is, on a convex shape', 'about 60 s';
 	'script_demo_VSkel_nonconvex',       '2. Non-convex shapes: inward corners, splits and lines', 'about 70 s';
-	'script_demo_VSkel_holes',           '3. Shapes with holes: holes grow, join the walls, split the shape', 'about 75 s';
+	'script_demo_VSkel_holes',           '3. Shapes with holes: holes grow, join the walls, split the shape', 'about 90 s, then step back and forward';
 	'script_demo_VSkel_cleanup',         '4. Fixing poorly drawn outlines and holes', 'about 60 s';
 	'script_demo_VSkel_walkway',         '5. Finding the walkway by pruning the skeleton', 'about 35 s';
 	'script_demo_VSkel_weighted',        '6. The weighted skeleton: walls that move in at different speeds', 'about 75 s';

@@ -3,15 +3,18 @@ Was doing: W019, six new menu demos with explanation files: BUILT 2026-12-14 (se
 Branch: `claude/2026-12-13-VertexSkeleton-W015-weighted` (also holds W015, W016, W018; MRG2 not yet merged). W019 goes onto this branch, so MRG2 now carries it too.
 Files touched (uncommitted until the W019 commit): the six demos, six explanations, six images, `script_demo_VSkel.m`, `README.md`, `Documents/Claude/` (work queue, decisions D024, this file); the root stdout file deleted by Sean.
 Running now: nothing. Full check 2026-12-14 05:54 (`scratch\finalCheckW008.txt`): 577 pass / 0 fail / 0 warnings; all seven demos ran; 450 random shapes, 0 errors. W019 committed on the branch and pushed (this file is in that commit).
-Next step: Sean's T004 (menu items 1-6) and MRG2 (the branch now holds W015, W016, W018, W019); fix whatever T004 finds, each fix a commit on the same branch.
+T004 done by Sean 06:41 ("very good" overall; fixes W021-W024, D026). Since then (07:02): `fcn_VSkel_demoPanels` (the back/forward navigator, Q041 A) with its test script (25 pass), and demo 3 rebuilt on it in the Q042 A style (light gray original area, blue shrinking shape, white outside and holes, black hole walls) as the PILOT; design and plan in `Documents/Documentation_VertexSkeleton_demoPanels.md`. Committed and pushed on the branch.
+Next step: Sean's T005 on the demo 3 pilot. After his OK, plan step 3 of that design: demos 1, 2, 4, 5 (W022: three labelled walkway cases, two new test shapes), 6 (W023: thick walls, gray equal-weight skeleton) rebuilt on the navigator; demo 7 out of the menu and demo 1 gains a fcn_VSkel_polytopeShrinkFromEdges panel (Q040 A); explanation files cite panels and get new pictures (the holes explanation still describes blue-filled holes: fix then). Then W025 (timing demo) and W020 (label options, Sean's words in `Documents/Documentation_VertexSkeleton_labelOptions.md`). NO merge request until Sean says the repo is release ready (D025, 06:14).
 Open questions: none (Q039 answered A).
-Waiting on the user: T004 (run menu items 1-6, judge pace, clarity, order, colours), T003, MRG2, Sean's own task (the Laps images in Images/).
+Waiting on the user: T005 (demo 3 pilot), T003, Sean's word that the repo is release ready (D025), Sean's own task (the Laps images in Images/).
 Usage rule L001 (Sean, 2026-12-13): hold all work when the weekly usage passes 95%. Weekly usage was 0% at 05:27 (reset).
 How to check the code again: `scratch\claudeRun_finalCheckW008.m` (all tests with warnings counted, every demo, 450 random shapes); `scratch\claudeRun_demosW019.m` (the menu demos one by one, with their narration and last-frame pictures; EDIT HERE list at its top).
 Gotchas found this session:
 - A demo runs in the base workspace: a bare `tic` there resets the user's own timer (and the runner's). Use `timerHandle = tic; toc(timerHandle)`.
 - MATLAB file writes from a running `matlab -batch` appear only when the file is closed, so a log cannot be read part way.
-- A timer that reads the figure's title every 0.25 s logs a demo's whole narration in a hidden run (`claudeRun_demosW019.m`).
+- A timer that reads the figure's title every 0.25 s logs a demo's whole narration in a hidden run (`claudeRun_demosW019.m`; it reads the navigator's text boxes too, and its EDIT HERE `snapshots` list saves pictures at chosen panels and steps by pressing the buttons).
+- `exportgraphics` leaves out buttons (uicontrols) with a warning; text boxes (annotations) are kept, which is why the navigator writes its count there.
+- A long multi-line axes title wider than the axes runs into the top tick label: the navigator uses full-width text boxes instead.
 - Earlier ones (2026-12-13): Markdown links in the chat did not open for Sean (use the Files pane or SendUserFile); `cla` leaves lines with hidden handles (use `delete(allchild(ax))`); two hidden MATLAB runs of the same tests at once can collide on GIFs in tempdir.
 Commit message ready: `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\commits\VertexSkeleton\commit_message_VertexSkeleton_2026_12_14_0552_PASTE_THIS.txt`
 Context not carried over: none
