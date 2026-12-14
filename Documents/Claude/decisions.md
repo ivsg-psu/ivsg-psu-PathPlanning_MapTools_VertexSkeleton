@@ -185,3 +185,7 @@ Affects: W020, W025, the next merge request (D025 still holds until Sean says th
 Release details, by click (12:00): Q045 (release name): typed "VSkel_2026_12_14" (no "v"; Claude had offered VSkel_v2026_12_14). Q046 A: remove demo 7's script `DemoScripts/script_demo_VSkel_shrinkFromEdges.m` (off the menu since Q040 A; `git rm` in a commit Sean reviews at the merge) and close its test T003. Q047 A: drop "(prototype)" from README section 5's title; its Status paragraph states the limits.
 So: the release history entries 2026-12-11 to 2026-12-14 are cut from `script_demo_VSkel.m` into a README "Release notes" section under the release name, one line each left in the script; README "Major release versions" lists VSkel_2026_12_14 (Sean did not change the "alpha testing" wording, so it stays).
 Affects: README, `script_demo_VSkel.m`, T003, the release request.
+
+## D031 · 2026-12-14 12:05 ET · Sean Brennan
+Old files out before the release, by click: Q048 (the BreakDataIntoLaps images and the two hand sketches in `Images/`): "Sean deleted all of these now" (13 files, committed by Claude as Sean's deletion). Q049: remove the root old files (`fcn_VSkel_polytopeFindUnitDirectionVectors_OLD.m`, `script_test_fcn_VSkel_polytopeFindUnitDirectionVectors.m_OLD.m`, `vGraphAnimation.gif`), by `git rm` in a commit Sean reviews at the merge.
+Affects: `Images/`, the root folder, CLAUDE.md's Layout line.

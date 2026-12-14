@@ -1,10 +1,10 @@
 # Work queue: VertexSkeleton   (updated 2026-12-13)
-Next IDs: Q048 · S001 · W027 · D031 · T007 · B024 · L002 · R001
+Next IDs: Q050 · S001 · W027 · D032 · T007 · B024 · L002 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
 *What Claude is actively doing; at most two items, each with what "done" looks like.*
-- Release clean-up (2026-12-14 11:56, D029): this merge becomes the release; W020 and W025 wait for the next release (Q044 A). Doing: the six explanation files marked reviewed, their scratch-script references removed; README brought up to date (demo panels, explanation files, Future Work); then Sean's decisions on the release line, the "(prototype)" title, demo 7's script, the Laps images. Merge requests on hold until Sean says the repo is release ready (D025).
+- Release clean-up (2026-12-14 11:56, D029): this merge becomes the release; W020 and W025 wait for the next release (Q044 A). Done 12:06: explanation files marked reviewed; README current with "Release notes" for VSkel_2026_12_14; demo 7's script, the root old files and the Laps images removed (D030, D031). Left: Sean's word that the repo is release ready, then the merge request and the release request. Merge requests on hold until Sean says the repo is release ready (D025).
 
 ## Priorities
 *W- and T-items, highest first, grouped High / Medium / Low / Someday. Open items only, redrawn after each finished item; a finished item moves to "Finished" below, newest first (`- [x] W031 Title (commit, date)`), never dropped. Format: `- [ ] W### (<tag>) Title — done when: … — links: Q/D/B IDs`, the tag saying who the item needs (Kit W072): **Blocked** (the item ends with why and on whom), **<User> heavy** (much interaction), **<User> light** (a few questions), **Unattended** (can run while the user is away); `<User>` is the user's first name (`Sean light`). Tags never reorder the list.*
@@ -30,7 +30,7 @@ Next IDs: Q048 · S001 · W027 · D031 · T007 · B024 · L002 · R001
 
 
 ### Sean's own tasks
-- Remove the BreakDataIntoLaps images from `Images/` (W002; no longer used by the README): `Laps_MainImage.jpg`, `RaceTrack.jpg`, `fcn_Laps_breakDataIntoLapIndices.png`, `fcn_Laps_breakDataIntoLaps.png`, `fcn_Laps_fillSampleLaps.png`, `fcn_Laps_findPointZoneStartStopAndMinimum.png`, `fcn_Laps_findSegmentZoneStartStop.png`, `fcn_Laps_plotLapsXY.png`, `fcn_Laps_plotZoneDefinition.png`, `linesegment_zone_definition.png`, `point_zone_definition.png`. Unsure, Sean decides: `OneIntersectionOneMergeAtSamePoint.png`, `TwoIntersectionOneMergeOutsideOfIntersections.png` (hand sketches of a shape with numbered corners meeting; they may belong to this repo).
+- (none)
 
 ## Blocked
 - 
@@ -135,6 +135,7 @@ Next IDs: Q048 · S001 · W027 · D031 · T007 · B024 · L002 · R001
 - L001 (Sean, 2026-12-13 11:34) "For the runs, please keep an eye out on the weekly usage. I think we'll be okay, but if the usage gets beyond 95%, please hold. This is the main repo doing work, but there's one other agent that's also active, but should be lightly so. They also have same instruction about holding at 95% for week quota" → proposed layer: global (check the weekly limit with the usage tool before and during large or parallel runs; hold at 95%). Changed by Sean 2026-12-13 12:39 for today: "Since this is the only item for Sean today, go ahead and put the hold limit at 99 percent instead of 95 percent, for the usage."
 
 ## Done (last two weeks)
+- [x] Sean's task: the 13 BreakDataIntoLaps images (and the two hand sketches) deleted from `Images/` by Sean; the root `*_OLD.m` files and `vGraphAnimation.gif` removed by Claude at Sean's word (Q048, Q049, D031; 2026-12-14)
 - [x] T003 closed without a run: its demo, `script_demo_VSkel_shrinkFromEdges`, was removed for the release (Q046 A, D030; 2026-12-14)
 - [x] W021, W022, W023, W024 The six menu demos as panels in one style (`fcn_VSkel_demoPanels`: back/forward, slower/faster, panel and step count; original area light gray, shape at a cut blue, holes and outside white; collapsed pieces as thick as their walls); walkway's three labelled cases with two new test shapes; weighted demo's thick walls and gray comparison skeleton; demo 7 off the menu (Q040 A); explanation files cite panels and steps. T004 (06:41), T005 (09:42, D027), T005b/T006 (11:13, D028) by Sean; full check 603 pass / 0 fail / 0 warnings (commits 75b35c5, 6fe4126, 3435c12, and the D028 fix; 2026-12-14)
 - [x] W019 Six new menu demos with explanation files (3b05c80, 2026-12-14; T004 by Sean 06:41)
