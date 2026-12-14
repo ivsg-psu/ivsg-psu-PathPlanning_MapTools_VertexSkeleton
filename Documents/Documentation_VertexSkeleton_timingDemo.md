@@ -88,7 +88,8 @@ Timing is noisy and machine-dependent: the demo times each way on a warm call, r
 ## Plan
 1. ~~Probe the numbers (section 2).~~ Done 2026-12-14 13:27; the bush scenario 13:41.
 2. ~~Sean answers Q054-Q056.~~ Done about 13:40 (section 1). Then Q057-Q059.
-3. Build the demo and its explanation; add a timing helper only if the demo needs one (a local function first).
+3. Fix B025 (slits and spikes in the shrunk outline of finely detailed outlines) and B026 (the traced SingleBush outline stops the skeleton) first (Q061 A), each with a BUG test case.
+4. Build demo 7 (the bush scenario: seeded bushes, A3's look, and the traced real bush) and its explanation; add a timing helper only if the demo needs one (a local function first). Then demo 8 (the three-way comparison, Q059 B).
 4. Run hidden, pictures, full check; commit on `claude/2026-12-14-VertexSkeleton-W025-timing`.
 
 ## Tests for the user
@@ -109,7 +110,8 @@ Timing is noisy and machine-dependent: the demo times each way on a warm call, r
 - 2026-12-14 13:42, Sean: the three-way comparison is "also a very good demonstration" (section 1). Q057-Q059 posted.
 - 2026-12-14 about 13:45, Sean (clickable): Q058 A, the bushes shrunk by the push depth with the free space in white, no robot radius (growing by a robot radius is an outward offset, W020's "expansion"). Q059 B: the three-way comparison is its own menu demo 8, `script_demo_VSkel_methods`, with its own explanation file (section 4 panel 6 moves there). Q057: Sean asked for examples of both bush kinds first.
 - 2026-12-14 1:47 PM, Claude: comparison sheet sent (`Project_VertexSkeleton\scratch\bushSheetW025.png`): (A) seeded lobed bushes, correct; (B) stand-ins for hand-traced bushes (no picture), 2.3-3.0 s each, which showed library bug B025 (slits and spikes in the shrunk outline of finely detailed outlines).
-- 2026-12-14 about 1:50 PM, Sean (Q057): "(A) looks good, esp A3. For a real-world image, Sean just downloaded a SingleBush image to Images folder, with text file for the attribution and licensing info." So the demo's bushes are seeded lobed bushes (A3's look preferred); `Images/SingleBush.jpg` (a side-view photo of one yellow bush, Unsplash License, per `Images/SingleBush_Attribution.txt`) is the real-world example, its outline traced by colour.
+- 2026-12-14 about 1:50 PM, Sean (Q057): "(A) looks good, esp A3. For a real-world image, Sean just downloaded a SingleBush image to Images folder, with text file for the attribution and licensing info." So the demo's bushes are seeded lobed bushes (A3's look preferred); `Images/SingleBush/SingleBush.jpg` (a side-view photo of one yellow bush, Unsplash License, kept by exception, D034; `LICENSE.txt` beside it) is the real-world example, its outline traced by colour.
+- 2026-12-14 about 2:10 PM, Sean (clickable): Q060 A (keep the photo in its own folder, D034); Q061 A, bugs first: B025 and B026 are fixed before the demo is built, so traced outlines work (Plan).
 
 ## Sources
 - Sean's chat message of 2026-12-14 06:49 (W025); Q044 A and D029 (next release).

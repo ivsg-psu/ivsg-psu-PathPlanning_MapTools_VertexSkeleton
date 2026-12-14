@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton   (updated 2026-12-13)
-Next IDs: Q060 · S001 · W029 · D034 · T008 · B027 · L002 · R001
+Next IDs: Q062 · S001 · W029 · D035 · T008 · B027 · L002 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -46,7 +46,7 @@ Next IDs: Q060 · S001 · W029 · D034 · T008 · B027 · L002 · R001
   H1 (guess): many events within a few mm of each other near cut 0 (tiny edges vanishing), merged or ordered wrongly, leaving a degenerate edge pair (a slit) in a piece. H2: the tolerance (1e-10 times the shape size) is fine, but two events closer than it are taken as one.
   Not explained yet: for B1 the outline has a deep V at cut 0.2 m, yet its area matches polybuffer's to 9e-5 m^2 (guess: wrong loops cancel in the area sum).
   Status: open; not yet fixed. Matters for W025 if the bushes are traced (Q057 B).
-- B026 The skeleton stops with "Input matrix must not contain NaN or Inf values" (in `rank`) on the outline traced from `Images/SingleBush.jpg`   (found 2026-12-14 about 1:52 PM by Claude, W025)
+- B026 The skeleton stops with "Input matrix must not contain NaN or Inf values" (in `rank`) on the outline traced from `Images/SingleBush/SingleBush.jpg`   (found 2026-12-14 about 1:52 PM by Claude, W025)
   Symptom: the bush traced by colour (2.5 x 1.7 m), simplified with `reducepoly` to 111, 210 and 344 corners: all three error. The traced outline itself looks right (picture `Project_VertexSkeleton\scratch\traceBushW025.png`).
   Expected: a skeleton, or a clean-up warning or error naming what is wrong with the input.
   Repro: `Project_VertexSkeleton\scratch\claudeRun_traceBushW025.m` (log `traceBushW025.txt`).

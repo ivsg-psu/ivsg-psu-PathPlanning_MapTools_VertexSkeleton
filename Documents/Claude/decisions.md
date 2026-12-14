@@ -199,4 +199,9 @@ Affects: D025 (ended), the merge, release VSkel_2026_12_14.
 Hotfix release. Sean (13:08): "Once you confirm that this is the fix, let's go ahead and clean up our release next." Q052 A (clickable, 13:09): the hotfix is named VSkel_2026_12_14b (a letter for a second release on one day, as DebugTools_2026_12_12b).
 So: VSkel_2026_12_14 plus `Installer/` from DebugTools_2026_12_14 (fixes B024 fault H2) and the README install fixes, on branch `claude/2026-12-14-VertexSkeleton-nextRelease` (MRG4); after Sean's merge, the release request.
 Affects: B024, W027, MRG4, release VSkel_2026_12_14b.
+
+## D034 · 2026-12-14 14:11 ET · Sean Brennan
+The bush photo, an exception to the kit's license rule (skill asset-downloads: new downloads CC0 or "Free Standard" only). Sean downloaded `SingleBush.jpg` (Sonny Baccam, Unsplash) with its attribution and a screenshot of the Unsplash License page. Claude checked the screenshot: free to download, copy, modify and distribute, commercial use included, no attribution required; not allowed: selling it without significant modification, or compiling Unsplash images into a competing service. Q060 A (clickable, about 14:10): "Keep it, own folder". So the three files are in `Images/SingleBush/` with a `LICENSE.txt` in the kit's form, committed.
+Also Q061 A (about 14:09): "Bugs first": fix B025 and B026 before building the timing demo, so real traced outlines work.
+Affects: `Images/SingleBush/`, W025, B025, B026.
 Confirmed 13:11 (Sean, 13:10: "We already have one user out there that has pulled the previous version, so we almost certainly should rename to a different version"; Claude: VSkel_2026_12_14b is already a new release and tag, the first stays untouched; Q053 A: "Keep VSkel_2026_12_14b").
