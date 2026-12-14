@@ -35,7 +35,7 @@ Sean (2026-12-14 06:41): "the ability to go forward and backward between panels 
 2. **Demo 3, holes:** the pilot of the new style and of the panels.
 3. **Demo 5, walkway (W022):** three labelled cases: a warehouse with 6 or 7 pillars mostly near its walls (loop only); the floor plan as now (branch only); the floor plan with a corridor into its unused top-left space, closing a loop between the left room and the top-right wing (loop and branch). The two new shapes join `fcn_VSkel_loadTestShape`'s list, so tests can use them too.
 4. **Demo 6, weighted (W023):** walls and the shrinking shape's edges drawn thick (line width 4) so the weight colours show; skeleton lines stay thin; the equal-weight skeleton in very light gray on each example, with a note at the bottom of the figure.
-5. **Demo 7, shrinkFromEdges:** left the menu (Q040 A; done 10:03). The script file `DemoScripts/script_demo_VSkel_shrinkFromEdges.m` is still there and still runs on its own: Claude does not remove a file unless Sean asks (`git rm` in a commit he reviews). Its old check is also DEMO case 10001 of `script_test_fcn_VSkel_polytopeShrinkFromEdges`.
+5. **Demo 7, shrinkFromEdges:** left the menu (Q040 A; done 10:03). The script file `DemoScripts/script_demo_VSkel_shrinkFromEdges.m` was then removed for the release (Q046 A, D030, 2026-12-14). Its old check is DEMO case 10001 of `script_test_fcn_VSkel_polytopeShrinkFromEdges`.
 6. **Every explanation file:** cites panels and steps, and gets its new last-frame picture.
 
 ## Plan

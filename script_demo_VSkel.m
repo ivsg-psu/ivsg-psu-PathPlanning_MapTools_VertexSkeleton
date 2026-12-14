@@ -36,52 +36,19 @@
 %   % fcn_VSkel_polytopeFindUnitDirectionVectors
 %
 % 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
-% - Moved this script to the IVSG template, release v1.4 (main demo v1.4,
-%   % bootstrap v1.3), from Errata_MATLAB_Templates:
-%   % * The 2023 zip installer and its list of pinned library zips are
-%   %   % replaced by the IVSG BOOTSTRAP block, the Installer folder, and
-%   %   % dependencies.json (PathClass and GeometryClass: the libraries
-%   %   % the functions call; GetUserInputPath and PlotRoad are no
-%   %   % longer installed, as no function calls them)
-%   % * Settings moved to "Settings for this repo (EDIT HERE)"; the
-%   %   % PlotRoad settings are kept, commented out, under "Settings for
-%   %   % installed libraries (EDIT HERE)"
-%   % * The demo code moved to DemoScripts/
-%   %   % script_demo_VSkel_shrinkFromEdges.m, run from the demo menu
-%   %   % at the end of this script; the placeholder vertexSkeleton
-%   %   % structure (dummy numbers) was removed
-%   % * DemoScripts added to the folders put on the path
-%   % * ExpectedRelease set to 2025b; the demo menu's memory file,
-%   %   % Data/answersSoFar_VSkel_demo.mat, is git-ignored
-%   % * Tested 2026-12-11 in R2025b: install from an empty Utilities
-%   %   % folder, the moved demo, and the menu, under matlab -batch
-%   %   % (Claude); the demo and menu run by hand (Sean, T001)
+% - Moved to the IVSG template v1.4 (release VSkel_2026_12_14; details in
+%   % README.md, "Release notes")
 %
 % 2026_12_11b by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
-% - The file fcn_VSkel_polytopeFindVertexSkeleton_2Dconvex.m was renamed
-%   % ..._2DConvex.m to match its function name (D007); the TO-DO below
-%   % uses the new name. Functions/script_test_all_functions.m removed:
-%   % the "Check if repo is ready for release" section below does its job
+% - 2DConvex file renamed; test-all script removed (release VSkel_2026_12_14)
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
-% - The demo menu's line for script_demo_VSkel_shrinkFromEdges describes
-%   % its rewritten content (a floor plan and a shape with a hole, about
-%   % 30 s; VertexSkeleton W007). Since this release the library also
-%   % handles holes, takes Name=Value options, and makes animated GIFs
-%   % (W010, W006, W011)
+% - Holes, clean-up, Name=Value options, GIFs, weighted skeleton, pruning
+%   % (release VSkel_2026_12_14)
 %
 % 2026_12_14 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
-% - Six new demos at the top of the menu, a course in order: the convex
-%   % skeleton, non-convex shapes, holes, the clean-up of badly drawn
-%   % input, the walkway found by pruning, and the weighted skeleton; each
-%   % has an explanation file Documents/
-%   % Documentation_VSkel_DemoExplanation_<name>.md (VertexSkeleton W019).
-%   % The shrinkFromEdges demo stays, now last
-% - The six demos show their work as panels with back and forward
-%   % buttons, a panel and step count, and slower and faster buttons
-%   % (fcn_VSkel_demoPanels; W021-W024, D026, D027). The shrinkFromEdges
-%   % demo left the menu: demo 1 now shows fcn_VSkel_polytopeShrinkFromEdges
-%   % (Q040 A)
+% - Six menu demos as panels with explanation files; release
+%   % VSkel_2026_12_14
 
 % TO-DO:
 %

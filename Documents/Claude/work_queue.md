@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton   (updated 2026-12-13)
-Next IDs: Q045 · S001 · W027 · D030 · T007 · B024 · L002 · R001
+Next IDs: Q048 · S001 · W027 · D031 · T007 · B024 · L002 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -27,7 +27,6 @@ Next IDs: Q045 · S001 · W027 · D030 · T007 · B024 · L002 · R001
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- T003 (2026-12-13, W007) Sean runs `script_demo_VSkel` from the repo root in his own MATLAB, picks the demo from the menu, and judges the rewritten demo `DemoScripts/script_demo_VSkel_shrinkFromEdges.m` (about 35 s: the showcase floor plan shrinking through its events, then the ring with its hole): is the pace right, is the narration clear, is anything missing for a new student?
 
 
 ### Sean's own tasks
@@ -136,6 +135,7 @@ Next IDs: Q045 · S001 · W027 · D030 · T007 · B024 · L002 · R001
 - L001 (Sean, 2026-12-13 11:34) "For the runs, please keep an eye out on the weekly usage. I think we'll be okay, but if the usage gets beyond 95%, please hold. This is the main repo doing work, but there's one other agent that's also active, but should be lightly so. They also have same instruction about holding at 95% for week quota" → proposed layer: global (check the weekly limit with the usage tool before and during large or parallel runs; hold at 95%). Changed by Sean 2026-12-13 12:39 for today: "Since this is the only item for Sean today, go ahead and put the hold limit at 99 percent instead of 95 percent, for the usage."
 
 ## Done (last two weeks)
+- [x] T003 closed without a run: its demo, `script_demo_VSkel_shrinkFromEdges`, was removed for the release (Q046 A, D030; 2026-12-14)
 - [x] W021, W022, W023, W024 The six menu demos as panels in one style (`fcn_VSkel_demoPanels`: back/forward, slower/faster, panel and step count; original area light gray, shape at a cut blue, holes and outside white; collapsed pieces as thick as their walls); walkway's three labelled cases with two new test shapes; weighted demo's thick walls and gray comparison skeleton; demo 7 off the menu (Q040 A); explanation files cite panels and steps. T004 (06:41), T005 (09:42, D027), T005b/T006 (11:13, D028) by Sean; full check 603 pass / 0 fail / 0 warnings (commits 75b35c5, 6fe4126, 3435c12, and the D028 fix; 2026-12-14)
 - [x] W019 Six new menu demos with explanation files (3b05c80, 2026-12-14; T004 by Sean 06:41)
 - [x] W015 Weighted straight skeleton: prototype (rectangle with a dangerous wall), then `fcn_VSkel_polytopeFindWeightedSkeleton` for one loop, convex or not; weights 1 equal the library on all 41 single-loop test shapes; random weights pass the exact checks (edges on moved lines, dA/dt); README sections "5. The weighted straight skeleton" and "Background and Literature" (17 checked references). Full suite 568 pass / 0 fail / 0 warnings (branch `claude/2026-12-13-VertexSkeleton-W015-weighted`, 2026-12-13 15:30; D023); rest is W017

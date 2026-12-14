@@ -49,7 +49,7 @@ Search for this, and you will find!
         <li><a href="#2-non-convex-polytopes">2. Non-convex polytopes</a></li>
         <li><a href="#3-polytopes-with-holes">3. Polytopes with holes</a></li>
         <li><a href="#4-cleaning-up-the-input">4. Cleaning up the input</a></li>
-        <li><a href="#5-the-weighted-straight-skeleton-prototype">5. The weighted straight skeleton (prototype)</a></li>
+        <li><a href="#5-the-weighted-straight-skeleton">5. The weighted straight skeleton</a></li>
       </ul>
     </li>
     <li><a href="#background-and-literature">Background and Literature</a></li>
@@ -63,6 +63,7 @@ Search for this, and you will find!
     <li><a href="#future-work">Future Work</a></li>
     <li><a href="#license">License</a></li>
     <li><a href="#major-release-versions">Major Release Versions</a></li>
+    <li><a href="#release-notes">Release Notes</a></li>
     <li><a href="#contact">Contact</a></li>
   </ol>
 </details>
@@ -183,7 +184,7 @@ A warning can be turned off by its identifier, for example `warning('off','VSkel
   <figcaption>A hole that cuts into the outline becomes a notch; a hole inside stays a hole.</figcaption>
 </pre>
 
-### 5. The weighted straight skeleton (prototype)
+### 5. The weighted straight skeleton
 
 So far every wall moves inward at the same speed. In the **weighted straight skeleton**, wall i moves at its own speed wᵢ: after a "time" t it has moved wᵢ·t. A wall that is dangerous for a robot (a drop-off, a hot oven, a busy aisle) gets a larger weight, so the shrunk shape, and its middle line, keep further away from it.
 
@@ -384,7 +385,42 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 ## Major release versions
 
-This code is still in development (alpha testing)
+This code is still in development (alpha testing).
+
+* **VSkel_2026_12_14** - the first release on the IVSG template: 2D vertex skeletons of convex and non-convex shapes, with holes, cleaned-up input, the weighted skeleton for one loop, pruning to find walkways, animations, and six menu demos with explanations. Details in the release notes below.
+
+<a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
+
+***
+
+## Release notes
+
+### VSkel_2026_12_14
+
+**2026_12_11, by Sean Brennan (drafted with Claude)**
+* Moved the main script `script_demo_VSkel.m` to the IVSG template, release v1.4 (main demo v1.4, bootstrap v1.3), from Errata_MATLAB_Templates:
+  * The 2023 zip installer and its list of pinned library zips are replaced by the IVSG BOOTSTRAP block, the `Installer` folder, and `dependencies.json` (PathClass and GeometryClass: the libraries the functions call; GetUserInputPath and PlotRoad are no longer installed, as no function calls them).
+  * Settings moved to "Settings for this repo (EDIT HERE)"; the PlotRoad settings are kept, commented out, under "Settings for installed libraries (EDIT HERE)".
+  * The demo code moved to `DemoScripts/`, run from the demo menu at the end of the main script; the placeholder vertexSkeleton structure (dummy numbers) was removed.
+  * `DemoScripts` added to the folders put on the path.
+  * ExpectedRelease set to 2025b; the demo menu's memory file, `Data/answersSoFar_VSkel_demo.mat`, is git-ignored.
+  * Tested 2026-12-11 in R2025b: install from an empty `Utilities` folder, the moved demo, and the menu.
+* The file `fcn_VSkel_polytopeFindVertexSkeleton_2Dconvex.m` was renamed `..._2DConvex.m` to match its function name. `Functions/script_test_all_functions.m` removed: the main script's "Check if repo is ready for release" section does its job.
+
+**2026_12_13, by Sean Brennan (drafted with Claude)**
+* The 2D test failures that predated the migration fixed: every test script passes.
+* Every function takes its options as Name=Value pairs (`FigNum` last); the older positional calls still work.
+* Shapes with holes: holes as clockwise loops, joins and splits, pieces stored as `Vertices` + `Faces`; the clean-up of badly drawn input, `fcn_VSkel_polytopeCleanLoops`; named test shapes, `fcn_VSkel_loadTestShape`.
+* Animated GIFs of the shrinking, `fcn_VSkel_animateVertexSkeleton`, with optional colours by wall weight.
+* The weighted straight skeleton for one loop, convex or not, `fcn_VSkel_polytopeFindWeightedSkeleton`.
+* Pruning a skeleton to its walkway, `fcn_VSkel_pruneVertexSkeleton`.
+* The README rewritten: how the shrinking works, with animations, and the background literature.
+
+**2026_12_14, by Sean Brennan (drafted with Claude)**
+* Six demos on the main script's menu, a short course in order: the convex skeleton, non-convex shapes, holes, the clean-up of badly drawn input, the walkway found by pruning (three buildings: loops only, branches only, a loop and branches), and the weighted skeleton. Each has an explanation file, `Documents/Documentation_VSkel_DemoExplanation_<name>.md`, that cites its panels and steps.
+* The demos show their work as panels, `fcn_VSkel_demoPanels`: back and forward buttons, slower and faster, and a panel and step count. The original shape is light gray, the shape at a cut blue, holes and the outside white; a piece squeezed to a line or a point is drawn as thick as the walls that made it.
+* The older shrinkFromEdges demo was removed; the first demo shows `fcn_VSkel_polytopeShrinkFromEdges` instead.
+* Two walkway test shapes added to `fcn_VSkel_loadTestShape`.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
 
