@@ -189,3 +189,8 @@ Affects: README, `script_demo_VSkel.m`, T003, the release request.
 ## D031 · 2026-12-14 12:05 ET · Sean Brennan
 Old files out before the release, by click: Q048 (the BreakDataIntoLaps images and the two hand sketches in `Images/`): "Sean deleted all of these now" (13 files, committed by Claude as Sean's deletion). Q049: remove the root old files (`fcn_VSkel_polytopeFindUnitDirectionVectors_OLD.m`, `script_test_fcn_VSkel_polytopeFindUnitDirectionVectors.m_OLD.m`, `vGraphAnimation.gif`), by `git rm` in a commit Sean reviews at the merge.
 Affects: `Images/`, the root folder, CLAUDE.md's Layout line.
+
+## D032 · 2026-12-14 12:12 ET · Sean Brennan
+The repo is release ready. Sean (chat, 12:12), to "Is the repo release ready, so I can post the merge request?": "Yes, post it". This ends the hold of D025.
+So: MRG3 for `claude/2026-12-13-VertexSkeleton-W015-weighted` (replaces MRG2 of 06:03, which was on hold); after Sean merges, Claude posts the release request for VSkel_2026_12_14 with Markdown release notes (skill git-workflow section 3 step 8).
+Affects: D025 (ended), the merge, release VSkel_2026_12_14.

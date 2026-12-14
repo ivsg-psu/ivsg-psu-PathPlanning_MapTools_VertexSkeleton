@@ -1,10 +1,10 @@
 # Work queue: VertexSkeleton   (updated 2026-12-13)
-Next IDs: Q050 · S001 · W027 · D032 · T007 · B024 · L002 · R001
+Next IDs: Q050 · S001 · W027 · D033 · T007 · B024 · L002 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
 *What Claude is actively doing; at most two items, each with what "done" looks like.*
-- Release clean-up (2026-12-14 11:56, D029): this merge becomes the release; W020 and W025 wait for the next release (Q044 A). Done 12:06: explanation files marked reviewed; README current with "Release notes" for VSkel_2026_12_14; demo 7's script, the root old files and the Laps images removed (D030, D031). Left: Sean's word that the repo is release ready, then the merge request and the release request. Merge requests on hold until Sean says the repo is release ready (D025).
+- Release clean-up (2026-12-14 11:56, D029): this merge becomes the release; W020 and W025 wait for the next release (Q044 A). Done 12:06: explanation files marked reviewed; README current with "Release notes" for VSkel_2026_12_14; demo 7's script, the root old files and the Laps images removed (D030, D031). Sean 12:12: release ready (D032); MRG3 posted. Left: Sean merges, then Claude posts the release request for VSkel_2026_12_14. Merge requests on hold until Sean says the repo is release ready (D025).
 
 ## Priorities
 *W- and T-items, highest first, grouped High / Medium / Low / Someday. Open items only, redrawn after each finished item; a finished item moves to "Finished" below, newest first (`- [x] W031 Title (commit, date)`), never dropped. Format: `- [ ] W### (<tag>) Title — done when: … — links: Q/D/B IDs`, the tag saying who the item needs (Kit W072): **Blocked** (the item ends with why and on whom), **<User> heavy** (much interaction), **<User> light** (a few questions), **Unattended** (can run while the user is away); `<User>` is the user's first name (`Sean light`). Tags never reorder the list.*
