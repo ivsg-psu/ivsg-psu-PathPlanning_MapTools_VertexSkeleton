@@ -112,10 +112,10 @@ To get a local copy up and running follow these simple steps.
 The following are the top level directories within the repository:
 <ul>
 	<li>/Functions folder: Every function, each with its own test script beside it (<code>script_test_fcn_VSkel_...m</code>).</li>
-	<li>/DemoScripts folder: Demos run from the main demo's menu, each showing its work in one narrating figure.</li>
+	<li>/DemoScripts folder: Demos run from the main demo's menu, each showing its work as a list of panels in one figure, with buttons to step back and forward.</li>
 	<li>/Data folder: Data files used by the demos and tests.</li>
-	<li>/Documents folder: Design documents (<code>Documentation_VertexSkeleton_...md</code>) and slide decks describing the library.</li>
-	<li>/Images folder: The images and animations in this README.</li>
+	<li>/Documents folder: An explanation of each menu demo (<code>Documentation_VSkel_DemoExplanation_...md</code>), design documents (<code>Documentation_VertexSkeleton_...md</code>), and slide decks describing the library.</li>
+	<li>/Images folder: The images and animations in this README and in the demo explanations.</li>
 	<li>/Installer folder: The installer the main demo uses to download the libraries.</li>
 	<li>/Utilities folder: The downloaded libraries (made by the main demo; not in git).</li>
 </ul>
@@ -277,7 +277,7 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 * `fcn_VSkel_polytopeFindWeightedSkeleton` - the weighted straight skeleton: each wall moves at its own speed (section 5).
 * `fcn_VSkel_pruneVertexSkeleton` - removes dead-end branches of a skeleton, leaving its middle corridors, for example the walkway around the pillars of a warehouse.
 * `fcn_VSkel_loadTestShape` - named test shapes, each made to cause particular events, and random shapes from a seed. `fcn_VSkel_loadTestShape('list')` lists them.
-* `fcn_VSkel_demoPanels` - shows a demo as panels in one figure, with buttons to go back and forward and a "Panel 3 of 9, step 7 of 52" count (used by the menu demos).
+* `fcn_VSkel_demoPanels` - shows a demo as panels in one figure: it plays by itself, with buttons (and keys) to step back and forward, pause, and play slower or faster, and a "Panel 3 of 9, step 7 of 52" count so a reader can be pointed to an exact place (used by the menu demos).
 
 **The steps of the skeleton** (called by `fcn_VSkel_polytopeFindVertexSkeleton`; useful for understanding or debugging it)
 * `fcn_VSkel_polytopeFindUnitDirectionVectors` - the inward direction of each wall, and how each corner moves per meter of cut.
@@ -332,7 +332,20 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
    script_demo_VSkel
    ```
 
-   Its menu's first six demos are a short course, in order: what the skeleton is (a convex shape), non-convex shapes, holes, cleaning up badly drawn input, finding the walkway, and the weighted skeleton. Each has an explanation of what to notice in `Documents/Documentation_VSkel_DemoExplanation_<name>.md`.
+   Its menu's six demos are a short course, in order. Each plays by itself, then waits; the buttons along the bottom of its figure step back and forward, pause, and play slower or faster, and the text at the top says where you are ("Panel 3 of 11, step 42 of 51"). Each has an explanation of what to notice, panel by panel:
+
+   1. What the skeleton is, on a convex shape: [explanation](Documents/Documentation_VSkel_DemoExplanation_convex.md)
+   2. Non-convex shapes: inward corners, splits and lines: [explanation](Documents/Documentation_VSkel_DemoExplanation_nonconvex.md)
+   3. Shapes with holes: [explanation](Documents/Documentation_VSkel_DemoExplanation_holes.md)
+   4. Fixing poorly drawn outlines and holes: [explanation](Documents/Documentation_VSkel_DemoExplanation_cleanup.md)
+   5. Finding the walkway by pruning the skeleton, in three buildings: [explanation](Documents/Documentation_VSkel_DemoExplanation_walkway.md)
+   6. The weighted skeleton: [explanation](Documents/Documentation_VSkel_DemoExplanation_weighted.md)
+
+   To open a demo at the panel an explanation names, after `script_demo_VSkel` has run once:
+
+   ```matlab
+   demoStartPanel = 6; script_demo_VSkel_holes
+   ```
 
 2. Run any of the test scripts to see the many cases each function is tested on, for example:
 
@@ -351,6 +364,9 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
 * **Faster clean-up:** MATLAB's `polyshape`, used by the clean-up when a hole is not wholly inside, is slow; a hand-coded replacement is planned.
 * **More outside checks:** comparing the skeleton against image erosion and against `polybuffer` with round corners, and a code coverage report to find code no test reaches.
 * **Weighted walls, the rest:** holes and parallel walls of different weights in `fcn_VSkel_polytopeFindWeightedSkeleton`, mindful of the cycles and crossings found by Biedl et al. (Background, item 13).
+* **Labels in the plots:** an optional label giving the cut (and its dual, the expansion from the final point back to the original shape), and optional corner and edge labels (V₁, E₁, ...) with their own styling.
+* **A timing demo:** how long a complex skeleton takes to find once, against reusing it to draw the shape at many cuts.
+* **The demo panels for every IVSG repo:** `fcn_VSkel_demoPanels` offered to the shared DebugTools library.
 * **3D and higher dimensions:** the output form (`Vertices` + `Faces`) is chosen so that the same fields carry over to polyhedra; this work starts once 2D is complete, possibly in a separate repository.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>

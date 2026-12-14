@@ -2,10 +2,10 @@
 
 *A demo explanation: what a person running the demo should notice, step by step, and the questions and choices behind its design. The demo is `DemoScripts/script_demo_VSkel_holes.m` (W019, item 3 of Sean's list). The design of holes in the library is `Documents/Documentation_VertexSkeleton_holes.md`; the README's "How the Shrinking Works", part 3, is the short version. This file points there instead of repeating them.*
 
-**Status:** DRAFT, 2026-12-14, Sean Brennan (drafted with Claude, W019; panels W024). Written from the demo as it runs today, with its panels and steps; the figures are snapshots of it.
+**Status:** REVIEWED, 2026-12-14 11:13, Sean Brennan (drafted with Claude, W019; panels W024). Written from the demo as it runs in this release, with its panels and steps; the figures are snapshots of it.
 
 ## Review now
-- **(Claude to user)** Nothing to decide. The demo 3 pilot's look is Sean's T005b.
+- Nothing open.
 
 ## 1. What it is for
 
@@ -48,9 +48,10 @@ A hole is a loop inside the outline, given clockwise, so that the material is on
 1. ~~The demo (W019).~~ Done 2026-12-14.
 2. ~~This explanation (W019).~~ Draft 2026-12-14.
 3. ~~Sean runs it from the menu (T004).~~ Done 06:41: rebuilt as panels in the new style (the pilot, T005, approved 09:42 with four refinements, D027).
+4. ~~Sean's review of the refinements (T005b).~~ Done 2026-12-14 11:13: "very well done overall".
 
 ## Tests for the user
-- T005b (the pilot's refinements; in `Documents/Claude/work_queue.md`). Hidden check: `Project_VertexSkeleton\scratch\claudeRun_demosW019.m`.
+- None open. Sean ran the demos from the menu and reviewed them (2026-12-14: T004 06:41, T005 09:42, T005b and T006 11:13). Claude's hidden check runs all six in menu order in one MATLAB and logs every line of narration: no errors, no warnings.
 
 ## Open questions
 

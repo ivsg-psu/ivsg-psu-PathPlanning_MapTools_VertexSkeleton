@@ -2,10 +2,10 @@
 
 *A demo explanation: what a person running the demo should notice, step by step, and the questions and choices behind its design. The demo is `DemoScripts/script_demo_VSkel_walkway.m` (W019, item 5 of Sean's list). The pruning is `fcn_VSkel_pruneVertexSkeleton` (W016, D023); its header gives the details, and this file points there instead of repeating them.*
 
-**Status:** DRAFT, 2026-12-14, Sean Brennan (drafted with Claude, W019; panels W024; three cases W022). Written from the demo as it runs today, with its panels; the figures are snapshots of it.
+**Status:** REVIEWED, 2026-12-14 11:13, Sean Brennan (drafted with Claude, W019; panels W024; three cases W022; panel 9 D028). Written from the demo as it runs in this release, with its panels; the figures are snapshots of it.
 
 ## Review now
-- **(Claude to user)** Nothing to decide. New in this version, for Sean's eye when he next runs it: the three labelled cases he asked for (W022), with two new test shapes. Case A came out as loops only, one loop round each pillar, joined into a network, rather than one loop round the warehouse (section 2, panel 5).
+- Nothing open.
 
 ## 1. What it is for
 
@@ -56,9 +56,10 @@ Three buildings show the three things pruning can leave (Sean, 2026-12-14 06:41)
 2. ~~This explanation (W019).~~ Draft 2026-12-14.
 3. ~~Pillars in a colour far from the walkway (Sean, 2026-12-14 5:45 AM; Q039 A).~~ Done 2026-12-14.
 4. ~~Sean runs it from the menu (T004).~~ Done 06:41: three labelled cases (W022), rebuilt as panels in the demo 3 pilot's style (W021, W024, D026, D027).
+5. ~~Sean's review of the rebuilt demos (T006).~~ Done 2026-12-14 11:13: "very well done overall"; panel 9 changed to say "no walkway" in red (D028).
 
 ## Tests for the user
-- None open for this demo. Hidden check: `Project_VertexSkeleton\scratch\claudeRun_demosW019.m`.
+- None open. Sean ran the demos from the menu and reviewed them (2026-12-14: T004 06:41, T005 09:42, T005b and T006 11:13). Claude's hidden check runs all six in menu order in one MATLAB and logs every line of narration: no errors, no warnings.
 
 ## Open questions
 

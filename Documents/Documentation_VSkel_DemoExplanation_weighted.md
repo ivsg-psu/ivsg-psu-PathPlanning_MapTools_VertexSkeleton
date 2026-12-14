@@ -2,10 +2,10 @@
 
 *A demo explanation: what a person running the demo should notice, step by step, and the questions and choices behind its design. The demo is `DemoScripts/script_demo_VSkel_weighted.m` (W019, item 6 of Sean's list). The mathematics is in the README, "How the Shrinking Works", part 5; the function is `fcn_VSkel_polytopeFindWeightedSkeleton` (W015, D023). This file points there instead of repeating them.*
 
-**Status:** DRAFT, 2026-12-14, Sean Brennan (drafted with Claude, W019; panels W024; Sean's T004 notes W023). Written from the demo as it runs today, with its panels and steps; the figures are snapshots of it.
+**Status:** REVIEWED, 2026-12-14 11:13, Sean Brennan (drafted with Claude, W019; panels W024; Sean's T004 notes W023). Written from the demo as it runs in this release, with its panels and steps; the figures are snapshots of it.
 
 ## Review now
-- **(Claude to user)** Nothing to decide. New in this version, for Sean's eye when he next runs it (W023): walls and the shrinking shape's edges 4 points wide in their weight colours, skeleton lines kept thin, and the all-weights-1 skeleton dashed light gray on each example with a note at the bottom.
+- Nothing open.
 
 ## 1. What it is for
 
@@ -46,9 +46,10 @@ In the ordinary skeleton every wall moves inward at the same speed. In the weigh
 1. ~~The demo (W019).~~ Done 2026-12-14.
 2. ~~This explanation (W019).~~ Draft 2026-12-14.
 3. ~~Sean runs it from the menu (T004).~~ Done 06:41: thick walls and the gray comparison skeleton (W023), rebuilt as panels in the demo 3 pilot's style (W021, W024, D026, D027).
+4. ~~Sean's review of the rebuilt demos (T006).~~ Done 2026-12-14 11:13: "very well done overall".
 
 ## Tests for the user
-- None open for this demo. Hidden check: `Project_VertexSkeleton\scratch\claudeRun_demosW019.m`.
+- None open. Sean ran the demos from the menu and reviewed them (2026-12-14: T004 06:41, T005 09:42, T005b and T006 11:13). Claude's hidden check runs all six in menu order in one MATLAB and logs every line of narration: no errors, no warnings.
 
 ## Open questions
 

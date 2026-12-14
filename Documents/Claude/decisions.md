@@ -174,3 +174,9 @@ Affects: `fcn_VSkel_demoPanels`, every menu demo, W021, W024, T005.
 T006 result: "the demos look very well done overall." One change, demo 5 panel 9 (case B, no holes): "it's a bit confusing to show the kept levels equal 2 right next to the walkway levels equal infinity ... the coloring of the kept levels 2 is very close to the walkway, and it looked like a bug ... Because panel 9, step 1 has no final walkway, I think it's better to actually put a big red text message on top of the entire figure that simply says there are no levels equal infinity walkways."
 So: panel 9 draws the full skeleton only, with a large red message across the axes; the Levels=2 count stays in the narration as advice, not drawn. A panel whose answer is "nothing" says so in words, rather than drawing a near-answer in a colour close to the real one.
 Affects: `DemoScripts/script_demo_VSkel_walkway.m`, its explanation file, T006.
+
+## D029 · 2026-12-14 11:56 ET · Sean Brennan
+Release scope. Sean (11:53): "This is a good stopping location for the demos ... The goal is to finish all items now that should go into the merge such that this merge will then become the release." Then Q044 A (clickable, 11:56): "Both next release": the plotting label options (W020) and the timing demo (W025) wait for the next release.
+Why (Claude's advice, accepted): W020 has four open design choices and touches library functions and their tests just after a clean full check; W025 is new work, not a fix.
+So: this release is the branch as it is plus the release clean-up (explanation files, README, records); W020 and W025 start after the release.
+Affects: W020, W025, the next merge request (D025 still holds until Sean says the repo is release ready).

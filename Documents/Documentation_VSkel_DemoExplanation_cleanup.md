@@ -2,10 +2,10 @@
 
 *A demo explanation: what a person running the demo should notice, step by step, and the questions and choices behind its design. The demo is `DemoScripts/script_demo_VSkel_cleanup.m` (W019, item 4 of Sean's list). The clean-up's rules are in the header of `fcn_VSkel_polytopeCleanLoops` and in section 7 of `Documents/Documentation_VertexSkeleton_holes.md`; this file points there instead of repeating them.*
 
-**Status:** DRAFT, 2026-12-14, Sean Brennan (drafted with Claude, W019; panels W024). Written from the demo as it runs today, with its panels and steps; the figures are snapshots of it.
+**Status:** REVIEWED, 2026-12-14 11:13, Sean Brennan (drafted with Claude, W019; panels W024). Written from the demo as it runs in this release, with its panels and steps; the figures are snapshots of it.
 
 ## Review now
-- **(Claude to user)** Nothing to decide. New in this version, for Sean's eye when he next runs it: the input as given is now dashed red (holes no longer filled), the cleaned shape light gray with black walls (D026), and arrows show the direction in panels 3 and 10.
+- Nothing open.
 
 ## 1. What it is for
 
@@ -50,9 +50,10 @@ Users rarely give perfect input. `fcn_VSkel_polytopeCleanLoops` runs at the star
 1. ~~The demo (W019).~~ Done 2026-12-14.
 2. ~~This explanation (W019).~~ Draft 2026-12-14.
 3. ~~Sean runs it from the menu (T004).~~ Done 06:41; rebuilt as panels in the demo 3 pilot's style (W021, W024, D026, D027).
+4. ~~Sean's review of the rebuilt demos (T006).~~ Done 2026-12-14 11:13: "very well done overall".
 
 ## Tests for the user
-- None open for this demo. Hidden check: `Project_VertexSkeleton\scratch\claudeRun_demosW019.m`.
+- None open. Sean ran the demos from the menu and reviewed them (2026-12-14: T004 06:41, T005 09:42, T005b and T006 11:13). Claude's hidden check runs all six in menu order in one MATLAB and logs every line of narration: no errors, no warnings.
 
 ## Open questions
 
