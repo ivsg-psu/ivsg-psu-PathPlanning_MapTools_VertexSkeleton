@@ -49,6 +49,11 @@
 % 2026_12_14 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Six menu demos as panels with explanation files; release
 %   % VSkel_2026_12_14
+%
+% 2026_12_14b by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Installer from DebugTools_2026_12_14: a fresh clone installs whatever
+%   % its folder is called (release VSkel_2026_12_14b; details in
+%   % README.md, "Release notes")
 
 % TO-DO:
 %

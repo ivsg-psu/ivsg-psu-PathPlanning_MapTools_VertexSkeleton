@@ -97,7 +97,7 @@ To get a local copy up and running follow these simple steps.
 
 1. Make sure to run MATLAB 2025b or higher. Why? The code uses Name=Value arguments and `arguments` blocks throughout.
 
-2. Clone the repo into a folder named `VertexSkeleton` (the last word of the command). Without it, git names the folder after the repo, `ivsg-psu-PathPlanning_MapTools_VertexSkeleton`, and the minus signs in that name stop the installer (see Troubleshooting below).
+2. Clone the repo into a folder named `VertexSkeleton` (the last word of the command). Without it, git names the folder after the repo, `ivsg-psu-PathPlanning_MapTools_VertexSkeleton`; the code then still installs and runs, but warns about the minus signs in the folder name and waits for a key press, and some functions may not handle them (see Troubleshooting below).
    ```sh
    git clone https://github.com/ivsg-psu/ivsg-psu-PathPlanning_MapTools_VertexSkeleton VertexSkeleton
    ```
@@ -105,7 +105,7 @@ To get a local copy up and running follow these simple steps.
 4. Confirm it works! `script_demo_VSkel` ends with a menu of demos; pick one and watch its figure.
 
 **Troubleshooting**
-* *"Invalid use of operator." in `fcn_DebugTools_autoInstallRepos`:* the repo's folder name has a minus sign (the main script also warns about minus signs and spaces anywhere in the folder path). Rename the folder (for example to `VertexSkeleton`), delete its `Utilities` folder, and run `script_demo_VSkel` again.
+* *"Invalid use of operator." in `fcn_DebugTools_autoInstallRepos`:* an installer from before DebugTools_2026_12_14 (in release VSkel_2026_12_14, or an old `Utilities` folder) stops when the repo's folder name has a minus sign. Update to the latest release of this repo, or rename the folder (for example to `VertexSkeleton`); then delete its `Utilities` folder and run `script_demo_VSkel` again. (The main script also warns about minus signs and spaces anywhere in the folder path.)
 * *"Unrecognized function or variable 'fcn_DebugTools_autoInstallRepos'":* the `Utilities` folder holds an old DebugTools. Delete the `Utilities` folder and run `script_demo_VSkel` again; it downloads fresh copies.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
@@ -391,6 +391,7 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 This code is still in development (alpha testing).
 
+* **VSkel_2026_12_14b** - a fix: a fresh clone installs and runs whatever its folder is called (the installer from DebugTools_2026_12_14), and the README's installation steps and troubleshooting cover the two install errors seen with VSkel_2026_12_14.
 * **VSkel_2026_12_14** - the first release on the IVSG template: 2D vertex skeletons of convex and non-convex shapes, with holes, cleaned-up input, the weighted skeleton for one loop, pruning to find walkways, animations, and six menu demos with explanations. Details in the release notes below.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
@@ -398,6 +399,12 @@ This code is still in development (alpha testing).
 ***
 
 ## Release notes
+
+### VSkel_2026_12_14b
+
+**2026_12_14b, by Sean Brennan (drafted with Claude)**
+* Fixed: on a fresh clone, `script_demo_VSkel` stopped before installing anything, with "Invalid use of operator." in `fcn_DebugTools_autoInstallRepos`, because git names the clone's folder after the repo, `ivsg-psu-PathPlanning_MapTools_VertexSkeleton`, and the installer could not use a folder name with minus signs. The `Installer` folder now holds the installer from DebugTools_2026_12_14, which can. Tested on a copy in such a folder, run twice (first install, then a run with the installed libraries).
+* The README's installation steps clone into a folder named `VertexSkeleton`, and a Troubleshooting section covers both install errors seen with VSkel_2026_12_14 (the one above, and an old DebugTools left in `Utilities`).
 
 ### VSkel_2026_12_14
 
