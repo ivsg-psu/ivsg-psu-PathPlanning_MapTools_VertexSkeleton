@@ -7,6 +7,8 @@
 %
 % 2026_12_14 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write of the code (VertexSkeleton W024, Q041 A)
+% - the slower and faster buttons and keys (T005, D027): TEST 20008, and
+%   % the keyboard case 20003
 
 % TO-DO:
 %
@@ -73,9 +75,9 @@ state = getappdata(demoFigure, 'demoPanelsState');
 assert(2==state.Panel && 10==state.Step && ~state.IsPlaying);
 assert(contains(get(findobj(demoFigure,'Tag','demoPanels_label'),'String'), 'Panel 2 of 2, step 10 of 10'));
 
-% Make sure plot opened up: this case's figure has axes and five buttons
+% Make sure plot opened up: this case's figure has axes and seven buttons
 assert(~isempty(findobj(demoFigure,'Type','axes')));
-assert(5==numel(findobj(demoFigure,'Style','pushbutton')));
+assert(7==numel(findobj(demoFigure,'Style','pushbutton')));
 
 
 %% Check assertions for basic path operations and function testing
@@ -195,6 +197,15 @@ keyFcn(demoFigure, struct('Key','uparrow'));     % previous panel
 assert(isequal(fcn_INTERNAL_where(demoFigure), [2 1]));
 keyFcn(demoFigure, struct('Key','x'));           % any other key: nothing
 assert(isequal(fcn_INTERNAL_where(demoFigure), [2 1]));
+% Plus and minus change the speed (read from the typed character), not
+% the place
+keyFcn(demoFigure, struct('Key','equal','Character','+'));
+state = getappdata(demoFigure, 'demoPanelsState');
+assert(1.5==state.PlaySpeed && isequal(fcn_INTERNAL_where(demoFigure), [2 1]));
+keyFcn(demoFigure, struct('Key','hyphen','Character','-'));
+keyFcn(demoFigure, struct('Key','subtract','Character','-'));
+state = getappdata(demoFigure, 'demoPanelsState');
+assert(abs(state.PlaySpeed-2/3) < 1E-12);
 % The space bar plays (the loop is not running here, so it only marks it)
 keyFcn(demoFigure, struct('Key','space'));
 state = getappdata(demoFigure, 'demoPanelsState');
@@ -235,8 +246,8 @@ firstFigure = fcn_VSkel_demoPanels(panels, FigureTag='test_demoPanels_tag', Auto
 secondFigure = fcn_VSkel_demoPanels(panels, FigureTag='test_demoPanels_tag', AutoPlay=false, WaitAtEnd=false);
 assert(firstFigure==secondFigure);
 assert(isscalar(findobj(groot,'Type','figure','Tag','test_demoPanels_tag')));
-% Cleared before reuse: still five buttons, not ten
-assert(5==numel(findobj(secondFigure,'Style','pushbutton')));
+% Cleared before reuse: still seven buttons, not fourteen
+assert(7==numel(findobj(secondFigure,'Style','pushbutton')));
 close(secondFigure);
 
 %% TEST case: Seconds may be given per step
@@ -284,6 +295,49 @@ close all;
 % Make sure plot did NOT stay open
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
+
+%% TEST case: Slower and faster change the speed without pausing
+figNum = 20008;
+titleString = sprintf('TEST case: Slower and faster change the speed without pausing');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+drawCounter = containers.Map('KeyType','char','ValueType','double');
+panels = fcn_INTERNAL_threePanels(drawCounter);
+demoFigure = fcn_VSkel_demoPanels(panels, StartPanel=2, AutoPlay=false, WaitAtEnd=false, FigNum=figNum);
+labelHandle = findobj(demoFigure,'Tag','demoPanels_label');
+assert(contains(get(labelHandle,'String'), 'speed x1'));
+
+% Faster: up the ladder 1, 1.5, 2, 3, 4, and it stays at 4
+expectedSpeeds = [1.5 2 3 4 4];
+for ith_press = 1:numel(expectedSpeeds)
+    fcn_INTERNAL_press(demoFigure, 'demoPanels_faster');
+    state = getappdata(demoFigure, 'demoPanelsState');
+    assert(expectedSpeeds(ith_press)==state.PlaySpeed);
+end
+assert(contains(get(labelHandle,'String'), 'speed x4'));
+% Slower: down to 0.25, and it stays there
+for ith_press = 1:10
+    fcn_INTERNAL_press(demoFigure, 'demoPanels_slower');
+end
+state = getappdata(demoFigure, 'demoPanelsState');
+assert(0.25==state.PlaySpeed);
+assert(contains(get(labelHandle,'String'), 'speed x0.25'));
+% The place did not move, nothing was redrawn, and playing was not changed
+assert(isequal(fcn_INTERNAL_where(demoFigure), [2 1]) && ~state.IsPlaying);
+assert(1==drawCounter('2'));
+% While playing, a speed change does not pause
+fcn_INTERNAL_press(demoFigure, 'demoPanels_play');
+fcn_INTERNAL_press(demoFigure, 'demoPanels_faster');
+state = getappdata(demoFigure, 'demoPanelsState');
+assert(state.IsPlaying && abs(state.PlaySpeed-1/3) < 1E-12);
+% A speed off the ladder (as a test's 1000) moves to the nearest rung
+demoFigure = fcn_VSkel_demoPanels(panels, PlaySpeed=1000, AutoPlay=false, WaitAtEnd=false, FigNum=figNum);
+fcn_INTERNAL_press(demoFigure, 'demoPanels_slower');
+state = getappdata(demoFigure, 'demoPanelsState');
+assert(4==state.PlaySpeed);
+
+% Make sure plot opened up
+assert(~isempty(findobj(demoFigure,'Type','axes')));
 
 
 %% Fast Mode Tests

@@ -12,11 +12,13 @@ function demoFigure = fcn_VSkel_demoPanels(panels, options)
 %
 % The demo starts playing: it moves on by itself, showing each step for
 % the time the panel asks for. The buttons, left to right:
-%      |<< panel|  |< step|  |Play / Pause|  |step >|  |panel >>|
+%      |<< panel|  |< step|  |slower|  |Play / Pause|  |faster|  |step >|  |panel >>|
 % Any click on an arrow pauses the playing; Play goes on from where the
-% reader is. The keyboard does the same: left and right arrows step, up
-% and down arrows (or page up and page down) change panel, the space bar
-% plays or pauses. At the end it waits until the figure is closed.
+% reader is. Slower and faster change the playing speed (x0.25 to x4,
+% shown beside the buttons) without pausing. The keyboard does the same:
+% left and right arrows step, up and down arrows (or page up and page
+% down) change panel, the space bar plays or pauses, minus and plus play
+% slower and faster. At the end it waits until the figure is closed.
 %
 % In a hidden run (MATLAB started with -batch, or a hidden figure) it
 % plays every panel through once, leaves the figure open, and returns.
@@ -70,7 +72,8 @@ function demoFigure = fcn_VSkel_demoPanels(panels, options)
 %
 %      PlaySpeed: how much faster than the panels' Seconds to play: 2
 %      halves every pause, 1000 plays with almost no pause (for tests).
-%      Default is 1.
+%      Default is 1. The slower and faster buttons move it along the
+%      ladder 0.25, 0.33, 0.5, 0.67, 1, 1.5, 2, 3, 4.
 %
 %      WaitAtEnd: true to wait, after playing, until the reader closes the
 %      figure (the reader can still step back and forward meanwhile);
@@ -86,9 +89,10 @@ function demoFigure = fcn_VSkel_demoPanels(panels, options)
 %
 %      demoFigure: the handle of the demo's figure. While it is open, its
 %      application data 'demoPanelsState' holds the panel and step shown
-%      (fields Panel, Step, IsPlaying); the buttons have the Tags
+%      (fields Panel, Step, IsPlaying, PlaySpeed); the buttons have the Tags
 %      'demoPanels_previousPanel', 'demoPanels_previousStep',
-%      'demoPanels_play', 'demoPanels_nextStep', 'demoPanels_nextPanel',
+%      'demoPanels_slower', 'demoPanels_play', 'demoPanels_faster',
+%      'demoPanels_nextStep', 'demoPanels_nextPanel',
 %      the panel-and-step text beside them the Tag 'demoPanels_label',
 %      and the two text boxes at the top (annotations, found with
 %      findall) the Tags 'demoPanels_goal' and 'demoPanels_narration', so
@@ -124,6 +128,9 @@ function demoFigure = fcn_VSkel_demoPanels(panels, options)
 % - wrote the code: back and forward buttons, play and pause, and a panel
 %   % and step count for the menu demos (Sean's review of the demos,
 %   % VertexSkeleton W024, Q041 A)
+% - slower and faster buttons on either side of Play, with the speed
+%   % shown in the label; minus and plus keys do the same (Sean's review
+%   % of the pilot, T005, D027)
 
 % TO-DO:
 %
@@ -356,25 +363,30 @@ end % Ends main function
 
 %% fcn_INTERNAL_makeControls
 function fcn_INTERNAL_makeControls(demoFigure)
-% The five buttons and the panel-and-step label, along the bottom of the
-% figure (normalized units, so they follow the figure's size)
+% The seven buttons and the panel-and-step label, along the bottom of the
+% figure (normalized units, so they follow the figure's size). The two
+% speed buttons, either side of Play, are narrower.
 buttonSpecs = {
-    'demoPanels_previousPanel', '<< panel', 'Go to the previous panel (up arrow)',          'previousPanel';
-    'demoPanels_previousStep',  '< step',   'Go back one step (left arrow)',                'previousStep';
-    'demoPanels_play',          'Pause',    'Play or pause (space bar)',                    'play';
-    'demoPanels_nextStep',      'step >',   'Go forward one step (right arrow)',            'nextStep';
-    'demoPanels_nextPanel',     'panel >>', 'Go to the next panel (down arrow)',            'nextPanel'};
-buttonWidth = 0.09;
+    'demoPanels_previousPanel', '<< panel', 'Go to the previous panel (up arrow)',          'previousPanel', 0.09;
+    'demoPanels_previousStep',  '< step',   'Go back one step (left arrow)',                'previousStep',  0.09;
+    'demoPanels_slower',        'slower',   'Play slower (minus key)',                      'slower',        0.06;
+    'demoPanels_play',          'Pause',    'Play or pause (space bar)',                    'play',          0.09;
+    'demoPanels_faster',        'faster',   'Play faster (plus key)',                       'faster',        0.06;
+    'demoPanels_nextStep',      'step >',   'Go forward one step (right arrow)',            'nextStep',      0.09;
+    'demoPanels_nextPanel',     'panel >>', 'Go to the next panel (down arrow)',            'nextPanel',     0.09};
+buttonLeft = 0.02;
 for ith_button = 1:size(buttonSpecs,1)
     thisAction = buttonSpecs{ith_button,4};
+    buttonWidth = buttonSpecs{ith_button,5};
     uicontrol(demoFigure, 'Style', 'pushbutton', 'Units', 'normalized', ...
-        'Position', [0.02 + (ith_button-1)*(buttonWidth+0.01) 0.015 buttonWidth 0.05], ...
+        'Position', [buttonLeft 0.015 buttonWidth 0.05], ...
         'String', buttonSpecs{ith_button,2}, 'Tag', buttonSpecs{ith_button,1}, ...
         'TooltipString', buttonSpecs{ith_button,3}, 'FontSize', 10, ...
         'Callback', @(buttonHandle, ~) fcn_INTERNAL_act(ancestor(buttonHandle,'figure'), thisAction));
+    buttonLeft = buttonLeft + buttonWidth + 0.008;
 end
 uicontrol(demoFigure, 'Style', 'text', 'Units', 'normalized', ...
-    'Position', [0.53 0.015 0.45 0.045], 'String', '', 'Tag', 'demoPanels_label', ...
+    'Position', [buttonLeft+0.005 0.015 0.99-buttonLeft-0.005 0.045], 'String', '', 'Tag', 'demoPanels_label', ...
     'HorizontalAlignment', 'left', 'FontSize', 11, 'BackgroundColor', get(demoFigure,'Color'));
 % The goal (bold, one line) and the narration (wrapped to the figure's
 % width) across the top. They are text boxes, not the axes' title, so a
@@ -396,6 +408,14 @@ if ~ishghandle(demoFigure)
     return
 end
 state = getappdata(demoFigure, 'demoPanelsState');
+% Slower and faster change only the speed: no pause, no redraw, and the
+% step being shown keeps going (the new speed counts from the next step)
+if any(strcmp(action, {'slower','faster'}))
+    state.PlaySpeed = fcn_INTERNAL_nextSpeed(state.PlaySpeed, action);
+    setappdata(demoFigure, 'demoPanelsState', state);
+    fcn_INTERNAL_updateControls(demoFigure);
+    return
+end
 switch action
     case 'play'
         state.IsPlaying = ~state.IsPlaying;
@@ -440,7 +460,21 @@ end % Ends fcn_INTERNAL_act
 
 %% fcn_INTERNAL_keyPressed
 function fcn_INTERNAL_keyPressed(demoFigure, keyEvent)
-% The keyboard does what the buttons do
+% The keyboard does what the buttons do. Minus and plus are read from the
+% typed character, so the number pad's keys work too ('=' is the plus
+% key without shift).
+try
+    typedCharacter = keyEvent.Character;
+catch
+    typedCharacter = ''; % a key event made by a test may have no Character
+end
+if any(strcmp(typedCharacter, {'-','_'}))
+    fcn_INTERNAL_act(demoFigure, 'slower');
+    return
+elseif any(strcmp(typedCharacter, {'+','='}))
+    fcn_INTERNAL_act(demoFigure, 'faster');
+    return
+end
 switch keyEvent.Key
     case 'leftarrow'
         fcn_INTERNAL_act(demoFigure, 'previousStep');
@@ -472,6 +506,25 @@ if nextStep > panels(thisPanel).Nsteps
     end
 end
 end % Ends fcn_INTERNAL_stepForward
+
+%% fcn_INTERNAL_nextSpeed
+function newSpeed = fcn_INTERNAL_nextSpeed(oldSpeed, action)
+% The next speed along the ladder, slower or faster. A speed off the
+% ladder (a test's 1000) moves to the nearest rung in that direction;
+% at either end it stays.
+speedLadder = [0.25 1/3 0.5 2/3 1 1.5 2 3 4];
+tolerance = 1E-6;
+if strcmp(action, 'faster')
+    nextRung = find(speedLadder > oldSpeed + tolerance, 1, 'first');
+else
+    nextRung = find(speedLadder < oldSpeed - tolerance, 1, 'last');
+end
+if isempty(nextRung)
+    newSpeed = oldSpeed;
+else
+    newSpeed = speedLadder(nextRung);
+end
+end % Ends fcn_INTERNAL_nextSpeed
 
 %% fcn_INTERNAL_secondsOf
 function seconds = fcn_INTERNAL_secondsOf(thisPanel, thisStep)
@@ -516,12 +569,12 @@ function fcn_INTERNAL_updateControls(demoFigure)
 state = getappdata(demoFigure, 'demoPanelsState');
 labelHandle = findobj(demoFigure, 'Tag', 'demoPanels_label');
 playHandle = findobj(demoFigure, 'Tag', 'demoPanels_play');
-countText = sprintf('Panel %.0f of %.0f, step %.0f of %.0f', state.Panel, numel(state.Panels), state.Step, state.Panels(state.Panel).Nsteps);
+countText = sprintf('Panel %.0f of %.0f, step %.0f of %.0f, speed x%.2g', state.Panel, numel(state.Panels), state.Step, state.Panels(state.Panel).Nsteps, state.PlaySpeed);
 if state.IsPlaying
     set(playHandle, 'String', 'Pause');
     set(labelHandle, 'String', [countText '  (playing)']);
 else
     set(playHandle, 'String', 'Play');
-    set(labelHandle, 'String', [countText '  (paused: use the buttons or arrow keys)']);
+    set(labelHandle, 'String', [countText '  (paused; arrow keys work too)']);
 end
 end % Ends fcn_INTERNAL_updateControls

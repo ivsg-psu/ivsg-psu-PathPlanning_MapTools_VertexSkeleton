@@ -37,6 +37,9 @@
 %   % panels shown by fcn_VSkel_demoPanels, with back and forward buttons
 %   % and a panel and step count; the original shape light gray, the
 %   % shrinking shape blue, holes and outside white, holes outlined black
+% - Sean's review of the pilot (T005, D027): larger red loop-direction
+%   % arrows; a line segment drawn as thick as the two walls that made it,
+%   % and a finished point as a dot of that width; pauses about 2/3
 
 % TO-DO:
 %
@@ -45,8 +48,10 @@
 
 
 %% Settings for this demo
-secondsPerPanel = 4;          % how long a still panel shows while playing
-secondsPerAnimation = 12;     % how long each shrinking animation plays
+% The reader can pause, step back or slow down at any time, so the pauses
+% are short (about 2/3 of the first version's; Sean, D027)
+secondsPerPanel = 2.5;        % how long a still panel shows while playing
+secondsPerAnimation = 8;      % how long each shrinking animation plays
 originalGray = 0.93*[1 1 1];  % the original shape's area (Q042 A)
 
 %% Check that this repo is set up
@@ -104,7 +109,7 @@ for ith_shape = 1:numel(allShapes)
 	[shapeData(ith_shape).Cuts, shapeData(ith_shape).Skeleton] = fcn_VSkel_polytopeFindVertexSkeleton(allShapes{ith_shape});
 	[shapeData(ith_shape).FrameCuts, shapeData(ith_shape).FrameDelays] = fcn_VSkel_animateVertexSkeleton( ...
 		shapeData(ith_shape).Cuts, shapeData(ith_shape).Skeleton, ...
-		TotalSeconds=secondsPerAnimation, ShortPause=1.2, LongPause=2.5, EndHold=0.5, Nframes=50, FigNum=-1);
+		TotalSeconds=secondsPerAnimation, ShortPause=0.8, LongPause=1.7, EndHold=0.3, Nframes=50, FigNum=-1);
 	shapeData(ith_shape).EventLines = fcn_INTERNAL_describeEvents(shapeData(ith_shape).Cuts, shapeData(ith_shape).Skeleton);
 end
 
@@ -233,8 +238,8 @@ end % Ends fcn_INTERNAL_drawSummary
 %% fcn_INTERNAL_drawWalls
 function wallHandles = fcn_INTERNAL_drawWalls(demoAxes, shapeLoops, flagArrows)
 % Every loop's walls in black, the outline and the holes alike (one legend
-% entry); with flagArrows, an arrow at the middle of each edge shows the
-% loop's direction
+% entry); with flagArrows, a large red arrow along the middle of each edge
+% shows the loop's direction
 wallHandles = gobjects(1, numel(shapeLoops));
 for ith_loop = 1:numel(shapeLoops)
 	thisLoop = shapeLoops{ith_loop};
@@ -244,14 +249,42 @@ for ith_loop = 1:numel(shapeLoops)
 		set(wallHandles(ith_loop), 'HandleVisibility', 'off');
 	end
 	if flagArrows
-		edgeMiddles = (thisLoop(1:end-1,:) + thisLoop(2:end,:))/2;
-		edgeDirections = diff(thisLoop,1,1)./vecnorm(diff(thisLoop,1,1),2,2);
-		quiver(demoAxes, edgeMiddles(:,1) - 0.3*edgeDirections(:,1), edgeMiddles(:,2) - 0.3*edgeDirections(:,2), ...
-			0.6*edgeDirections(:,1), 0.6*edgeDirections(:,2), 0, 'Color', [0 0 0], 'LineWidth', 1.5, ...
-			'MaxHeadSize', 2, 'HandleVisibility', 'off');
+		arrowHandle = fcn_INTERNAL_drawEdgeArrows(demoAxes, thisLoop);
+		if 1==ith_loop
+			set(arrowHandle, 'HandleVisibility', 'on', 'DisplayName', 'Loop direction (shape on its left)');
+		end
 	end
 end
 end % Ends fcn_INTERNAL_drawWalls
+
+%% fcn_INTERNAL_drawEdgeArrows
+function shaftHandle = fcn_INTERNAL_drawEdgeArrows(demoAxes, thisLoop)
+% One arrow per edge, centred on the edge's middle and pointing along the
+% loop: a thick red shaft and a filled triangular head, sized in meters
+% (up to 1.4 m long, but at most 60% of the edge) so it reads clearly at
+% any size of figure. Returns the shafts' line (one line, NaN gaps).
+arrowColor = [0.8 0 0];
+edgeStarts = thisLoop(1:end-1,:);
+edgeVectors = diff(thisLoop,1,1);
+edgeLengths = vecnorm(edgeVectors,2,2);
+edgeDirections = edgeVectors./edgeLengths;
+edgeNormals = [-edgeDirections(:,2) edgeDirections(:,1)];
+edgeMiddles = edgeStarts + edgeVectors/2;
+arrowLengths = min(1.4, 0.6*edgeLengths);
+headLengths = min(0.5, 0.4*arrowLengths);
+headHalfWidths = 0.6*headLengths;
+arrowTips = edgeMiddles + edgeDirections.*arrowLengths/2;
+arrowTails = edgeMiddles - edgeDirections.*arrowLengths/2;
+headBases = arrowTips - edgeDirections.*headLengths;
+% The shafts, tail to the head's base
+xValues = [arrowTails(:,1) headBases(:,1) nan(size(arrowTails,1),1)]';
+yValues = [arrowTails(:,2) headBases(:,2) nan(size(arrowTails,1),1)]';
+shaftHandle = plot(demoAxes, xValues(:), yValues(:), '-', 'Color', arrowColor, 'LineWidth', 3, 'HandleVisibility', 'off');
+% The heads, one triangle per edge (columns of the patch)
+headX = [arrowTips(:,1) headBases(:,1)+edgeNormals(:,1).*headHalfWidths headBases(:,1)-edgeNormals(:,1).*headHalfWidths]';
+headY = [arrowTips(:,2) headBases(:,2)+edgeNormals(:,2).*headHalfWidths headBases(:,2)-edgeNormals(:,2).*headHalfWidths]';
+patch(demoAxes, headX, headY, arrowColor, 'EdgeColor', 'none', 'HandleVisibility', 'off');
+end % Ends fcn_INTERNAL_drawEdgeArrows
 
 %% fcn_INTERNAL_setLimits
 function fcn_INTERNAL_setLimits(demoAxes, shapeLoops)
@@ -340,15 +373,23 @@ end % Ends fcn_INTERNAL_drawSkeleton
 %% fcn_INTERNAL_drawShapeAtCut
 function fcn_INTERNAL_drawShapeAtCut(demoAxes, cut_distance, vertexSkeleton, thisCut)
 % Draws every piece of the shape at the cut thisCut in blue: pieces with
-% area filled light blue with dark-blue edges (holes left white); line
-% segments and finished points as dark-blue lines and dots
+% area filled light blue with dark-blue edges (holes left white). A line
+% segment is two walls pressed together, so it is drawn as thick as both
+% walls (twice the edge width); a finished point is a dot of that same
+% width (Sean, D027), so a collapsed piece still reads as part of the
+% shape, not as a skeleton line.
 thisDepth = find(cut_distance <= thisCut + 1E-12, 1, 'last');
 edgeColor = [0 0.25 0.6];
+edgeWidth = 3;                % line width (in points) of one wall of the shape at this cut
+collapsedWidth = 2*edgeWidth; % two walls together: line segments, and the dots' diameter
 for ith_piece = 1:numel(vertexSkeleton(thisDepth).polytope)
 	thisPiece = vertexSkeleton(thisDepth).polytope(ith_piece);
 	movedVertices = thisPiece.Vertices + thisPiece.vector_direction_of_unit_cut*(thisCut - cut_distance(thisDepth));
 	if isempty(thisPiece.Faces)
-		plot(demoAxes, movedVertices(:,1), movedVertices(:,2), '.', 'Color', edgeColor, 'MarkerSize', 12, 'HandleVisibility', 'off');
+		% A finished point: a filled dot whose diameter (MarkerSize, in
+		% points) equals the line segment's width
+		plot(demoAxes, movedVertices(:,1), movedVertices(:,2), 'o', 'MarkerSize', collapsedWidth, ...
+			'MarkerFaceColor', edgeColor, 'MarkerEdgeColor', 'none', 'HandleVisibility', 'off');
 		continue
 	end
 	pieceLoops = fcn_VSkel_polytopeLoopsFromFaces(movedVertices, thisPiece.Faces, FigNum=-1);
@@ -357,7 +398,13 @@ for ith_piece = 1:numel(vertexSkeleton(thisDepth).polytope)
 		fcn_INTERNAL_fillLoops(demoAxes, pieceLoops(flagHasArea), [0.7 0.82 0.95], '');
 	end
 	for ith_loop = 1:numel(pieceLoops)
-		plot(demoAxes, pieceLoops{ith_loop}(:,1), pieceLoops{ith_loop}(:,2), '-', 'Color', edgeColor, 'LineWidth', 2, 'HandleVisibility', 'off');
+		if flagHasArea(ith_loop)
+			loopWidth = edgeWidth;
+		else
+			loopWidth = collapsedWidth; % a line segment: two walls together
+		end
+		plot(demoAxes, pieceLoops{ith_loop}(:,1), pieceLoops{ith_loop}(:,2), '-', 'Color', edgeColor, 'LineWidth', loopWidth, ...
+			'HandleVisibility', 'off');
 	end
 end
 end % Ends fcn_INTERNAL_drawShapeAtCut
