@@ -169,3 +169,8 @@ T005 result on the demo 3 pilot: approved, with four refinements. Sean (chat): "
 4. Pauses: "The pauses on Panels 1 and 2 are a bit too long. Now that we have the "player" interface, we don't need to hold so much because the user can always go back or pause, as needed. We might change the pause durations throughout accordingly to be a bit less (maybe 2/3 or 1/2 their current values)."
 So: Claude reads "very well done overall" as the go-ahead for plan step 3 (the other demos on the navigator, Q043 A), with these four in every demo. Shrinking-shape edges 3 pt, a line segment 6 pt (two walls), a point a 6 pt disc; pauses about 2/3 of before. The template's "at least 2 s per step" is relaxed for navigator demos, since the reader can pause or step back.
 Affects: `fcn_VSkel_demoPanels`, every menu demo, W021, W024, T005.
+
+## D028 · 2026-12-14 11:13 ET · Sean Brennan
+T006 result: "the demos look very well done overall." One change, demo 5 panel 9 (case B, no holes): "it's a bit confusing to show the kept levels equal 2 right next to the walkway levels equal infinity ... the coloring of the kept levels 2 is very close to the walkway, and it looked like a bug ... Because panel 9, step 1 has no final walkway, I think it's better to actually put a big red text message on top of the entire figure that simply says there are no levels equal infinity walkways."
+So: panel 9 draws the full skeleton only, with a large red message across the axes; the Levels=2 count stays in the narration as advice, not drawn. A panel whose answer is "nothing" says so in words, rather than drawing a near-answer in a colour close to the real one.
+Affects: `DemoScripts/script_demo_VSkel_walkway.m`, its explanation file, T006.

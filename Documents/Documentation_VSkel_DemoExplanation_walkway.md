@@ -27,11 +27,13 @@ Three buildings show the three things pruning can leave (Sean, 2026-12-14 06:41)
   - Panel 4: `Levels=1` cuts every branch that is a dead end in the full skeleton back to the first point where three or more paths meet: 416 of 616 kept.
   - Panel 5: `Levels=Inf` (the default) prunes until no dead end is left. Here it removes nothing more: `Levels=1` had already left only loops. The walkway is **a loop round each pillar, all joined into one network**, half way between each pillar and the walls round it. (Claude expected one loop round the warehouse; with pillars this close to the walls, the skeleton gives a loop per pillar instead.)
   - Panel 6: how wide a robot fits. Along a path the clearance changes linearly, so the narrowest place on the walkway is at one of its points: 1.05 m from the walls, under the pillar 2.1 m from the bottom wall (the test shape's first event). A round robot of radius under 1.05 m can follow the whole walkway.
-- **Case B, branches only (panels 7 to 9, test shape `'showcase floor plan'`).** A floor plan with no holes: rooms, a corridor, a hall, a wing. With no hole there is no loop: the skeleton is a tree, 178 paths. `Levels=1` keeps 73, the hallways down the middle of the rooms, the corridor and the wing (panel 8); `Levels=2` keeps 15; `Levels=Inf` keeps none, because pruning until no dead end is left removes a whole tree (panel 9). For a building without holes, choose a small `Levels`.
+- **Case B, branches only (panels 7 to 9, test shape `'showcase floor plan'`).** A floor plan with no holes: rooms, a corridor, a hall, a wing. With no hole there is no loop: the skeleton is a tree, 178 paths. `Levels=1` keeps 73, the hallways down the middle of the rooms, the corridor and the wing (panel 8). `Levels=Inf` keeps none, because pruning until no dead end is left removes a whole tree: panel 9 draws only the full skeleton, with a large red message across it, "No Levels=Inf walkway: no loop, so pruning removes every path" (picture below). For a building without holes, choose a small `Levels` (`Levels=2` keeps 15, named in the narration, not drawn).
 - **Case C, a loop and branches (panels 10 to 12, test shape `'showcase floor plan with loop'`).** The same floor plan with a corridor through its unused top-left space, from the top of the left room up and across to the wing. The corridors now close a loop round the space they enclose. Full skeleton: 265 paths. `Levels=1` keeps 135: the **loop** through the corridors and the hall, and the **branches** into the rooms and the wing (panel 11). `Levels=Inf` keeps 124: only the loop (panel 12). Choose `Levels` by the question: a small `Levels` keeps the hallways into each room, `Levels=Inf` keeps only the ways round.
 - **Panel 13:** the three cases side by side.
 
 ![Panel 6: case A, the warehouse with seven pillars (white squares with black walls) on a light gray floor, the full skeleton thin gray, the walkway thick dark orange as a loop round each pillar, and the narrowest place circled in green under a pillar near the bottom wall.](../Images/VSkel_demo_walkway_panel6_step1.png)
+
+![Panel 9: case B, the floor plan without holes, its full skeleton thin gray, and across it a large red message in a red box: No Levels=Inf walkway: no loop, so pruning removes every path.](../Images/VSkel_demo_walkway_panel9_step1.png)
 
 ![Panel 12: case C, the floor plan with a corridor loop: the walkway at Levels=Inf (thick dark orange) runs round the loop of corridors; the light orange branches into the rooms and the wing are the extra paths Levels=1 keeps.](../Images/VSkel_demo_walkway_panel12_step1.png)
 
@@ -41,8 +43,9 @@ Three buildings show the three things pruning can leave (Sean, 2026-12-14 06:41)
 
 1. **Why are pillars white?** The first picture had red pillars beside the orange walkway, and at a glance they read as more paths (Sean, 2026-12-14 5:45 AM); they were then filled blue (Q039 A). Sean's review of all the demos (T004, 06:41 and 06:46; D026) set one style: the floor light gray, everything that is not floor (outside and holes) white, every wall black. A white square with a black wall on a gray floor does not read as a path.
 2. **Why three cases?** Sean (06:41): the walkway is most interesting when each outcome is seen: loops only, branches only, and both. The two new buildings are test shapes in `fcn_VSkel_loadTestShape`, so tests can use them too.
-3. **Why show `Levels=Inf` failing on the floor plan?** It is the one surprise of the function (its header says so in a NOTE): a user who tries the default on a building without holes gets nothing back. The demo shows why, and what to use instead.
-4. **Why a round robot?** The clearance is a distance to the nearest wall in any direction, so it bounds a disk, not a rectangle. A rectangular robot that turns needs the radius of the circle around it.
+3. **Why a red message on panel 9, not the `Levels=2` paths?** Sean (T006, 11:13; D028): drawn next to the empty walkway, the `Levels=2` paths were so close in colour to the walkway that they "looked like a bug", and every other case ends on a walkway. A panel whose answer is "nothing" now says so in words.
+4. **Why show `Levels=Inf` failing on the floor plan?** It is the one surprise of the function (its header says so in a NOTE): a user who tries the default on a building without holes gets nothing back. The demo shows why, and what to use instead.
+5. **Why a round robot?** The clearance is a distance to the nearest wall in any direction, so it bounds a disk, not a rectangle. A rectangular robot that turns needs the radius of the circle around it.
 
 **Left out on purpose:**
 - **The longest path through a tree** (a "KeepLongest" option for shapes without holes): an idea in the function's TO-DO, not built.
@@ -66,6 +69,7 @@ Three buildings show the three things pruning can leave (Sean, 2026-12-14 06:41)
 - 2026-12-14, Sean (5:45 AM, chat): "the pillars have a color too close to the walkway. Please plot the pillars either with same color as walls or in a distinctly different color (blue)". Done: pillars filled blue.
 - 2026-12-14, Claude: first write (W019), from the demo's logged titles and its last frame.
 - 2026-12-14 06:41, Sean (chat, T004): three labelled cases (loop only, branch only, loop and branch). Done: the warehouse with seven pillars, the floor plan, and the floor plan with a corridor loop; rewritten for the panels (W024) and the new colours (D026).
+- 2026-12-14 11:13, Sean (chat, T006): panel 9's `Levels=2` paths next to the empty walkway were confusing; "put a big red text message on top of the entire figure that simply says there are no levels equal infinity walkways" (D028). Done: full skeleton only, red message; picture of panel 9 added.
 
 ## Sources
 - `DemoScripts/script_demo_VSkel_walkway.m` and its logged titles (hidden run, 2026-12-14).

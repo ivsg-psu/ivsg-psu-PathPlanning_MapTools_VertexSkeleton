@@ -2,10 +2,10 @@
 
 *How the menu demos become a list of panels a reader can step through, and the order of the T004 fixes. Laid out from `Documentation_VertexSkeleton_template.md`.*
 
-**Status:** BUILT in all six demos, 2026-12-14 10:03, Claude (pilot approved with four refinements, T005, Sean 09:42, D027; refinements built 09:46). Left: Sean's look (T005b, T006).
+**Status:** DONE, 2026-12-14 11:18 (built in all six demos 10:03; Sean's T005b/T006 11:13: "very well done overall", one change D028, done). Left: offering the navigator to DebugTools/Templates (W026, Q041 A).
 
 ## Review now
-- **(Claude to user)** T005b: a quick look at the four refinements in demo 3 (section 2 items 3 and 7). T006: the other five demos in the new form.
+- **(Claude to user)** Nothing open.
 
 ## 1. What it is for
 
@@ -60,6 +60,7 @@ Sean (2026-12-14 06:41): "the ability to go forward and backward between panels 
 - 2026-12-14 09:42, Sean: T005 result: "the animation buttons and labeling at the bottom are amazingly useful. This is very well done overall." Four refinements (D027): speed buttons, larger arrows, collapsed lines and points as thick as the walls that made them, shorter pauses.
 - 2026-12-14 09:46, Claude: the four refinements built (section 2 items 3 and 7); T005b posted.
 - 2026-12-14 10:03, Claude: plan step 3 built (demos 1, 2, 4, 5, 6 on the navigator; demo 7 off the menu), explanation files rewritten with panel and step citations; T006 posted.
+- 2026-12-14 11:13, Sean: T005b/T006: "the demos look very well done overall"; demo 5 panel 9 to show no walkway in words (D028). Done 11:18.
 
 ## Sources
 - Sean's chat messages of 2026-12-14 06:41 and 06:46; D025, D026.

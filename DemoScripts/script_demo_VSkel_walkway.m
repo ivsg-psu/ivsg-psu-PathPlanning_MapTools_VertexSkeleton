@@ -46,6 +46,9 @@
 %   % (W021, W024, D026, D027), with Sean's three labelled cases (W022):
 %   % loop only, branch only, loop and branch; the floor light gray, the
 %   % pillars white with black walls; shorter pauses
+% - panel 9 (case B, no holes) draws the full skeleton only, with a large
+%   % red message that there is no Levels=Inf walkway, instead of the
+%   % Levels=2 paths, whose colour read as a walkway (Sean, D028)
 
 % TO-DO:
 %
@@ -122,8 +125,9 @@ narrowestPlace = {caseA.Nodes(walkwayEnds(whichEnd),:), smallestClearance};
 % Each panel: its narration (Lines), its number of steps, how long each
 % step shows while playing, and the function that draws it from scratch.
 % What each panel draws is named by a list of layers: 'full' (the full
-% skeleton), 'level1', 'level2', 'all' (the walkway, Levels=Inf),
-% 'narrowest' (the narrowest place's circle).
+% skeleton), 'level1', 'all' (the walkway, Levels=Inf), 'narrowest' (the
+% narrowest place's circle), 'noWalkway' (a red message that there is no
+% Levels=Inf walkway).
 panels = struct('Lines', {}, 'Nsteps', {}, 'Seconds', {}, 'DrawFcn', {});
 panels(end+1) = fcn_INTERNAL_panel( ...
 	{'Goal: find the centermost path through a building, as far from the walls as it can be: the walkway';
@@ -165,9 +169,9 @@ panels(end+1) = fcn_INTERNAL_panel( ...
 	'Each kept path runs down the middle of a room or corridor, where the walls on both sides are equally far'}, ...
 	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawCase(demoAxes, caseB, {'full','level1'}, originalGray, {}));
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{sprintf('Case B: Levels=2 keeps %.0f paths; Levels=Inf keeps %.0f: BRANCHES ONLY, so pruning until no dead end is left', sum(caseB.KeptLevel2), sum(caseB.KeptAll));
-	'removes everything. For a building without holes, choose a small Levels'}, ...
-	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawCase(demoAxes, caseB, {'full','level2','all'}, originalGray, {}));
+	{sprintf('Case B: Levels=Inf keeps %.0f paths: with BRANCHES ONLY, pruning until no dead end is left removes everything', sum(caseB.KeptAll));
+	sprintf('For a building without holes, choose a small Levels: Levels=1 keeps %.0f paths (panel 8), Levels=2 keeps %.0f', sum(caseB.KeptLevel1), sum(caseB.KeptLevel2))}, ...
+	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawCase(demoAxes, caseB, {'full','noWalkway'}, originalGray, {}));
 % Case C: loop and branches
 panels(end+1) = fcn_INTERNAL_panel( ...
 	{'Case C: the same floor plan with a corridor through its unused top-left space, from the left room to the wing';
@@ -230,6 +234,14 @@ grid(demoAxes, 'on');
 xlabel(demoAxes, 'x (m)');
 ylabel(demoAxes, 'y (m)');
 legend(demoAxes, 'Location', 'southoutside', 'Orientation', 'horizontal');
+if any(strcmp(layers, 'noWalkway'))
+	% No walkway at all: say so in words, large and red, across the
+	% middle of the plot, rather than draw a near-answer in a colour close
+	% to the walkway's (Sean, D028)
+	text(demoAxes, 0.5, 0.5, {'No Levels=Inf walkway:'; 'no loop, so pruning'; 'removes every path'}, 'Units', 'normalized', ...
+		'Color', [0.85 0 0], 'FontSize', 20, 'FontWeight', 'bold', 'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
+		'BackgroundColor', [1 1 1], 'EdgeColor', [0.85 0 0], 'LineWidth', 2, 'Margin', 8);
+end
 stepLines = {};
 end % Ends fcn_INTERNAL_drawCase
 
@@ -272,9 +284,6 @@ if any(strcmp(layers, 'full'))
 end
 if any(strcmp(layers, 'level1'))
 	legendHandles(end+1) = fcn_INTERNAL_drawEdges(demoAxes, shiftedNodes, thisCase.Edges(thisCase.KeptLevel1,:), [0.95 0.65 0.3], 3, 'Kept, Levels=1');
-end
-if any(strcmp(layers, 'level2'))
-	legendHandles(end+1) = fcn_INTERNAL_drawEdges(demoAxes, shiftedNodes, thisCase.Edges(thisCase.KeptLevel2,:), [0.85 0.45 0.15], 3.5, 'Kept, Levels=2');
 end
 if any(strcmp(layers, 'all'))
 	legendHandles(end+1) = fcn_INTERNAL_drawEdges(demoAxes, shiftedNodes, thisCase.Edges(thisCase.KeptAll,:), [0.75 0.25 0], 4.5, 'The walkway, Levels=Inf');
