@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton   (updated 2026-12-13)
-Next IDs: Q062 · S001 · W029 · D035 · T008 · B027 · L002 · R001
+Next IDs: Q064 · S001 · W029 · D037 · T008 · B027 · L002 · R001
 <!-- Kit v0.9. Read at session start by the startup hook (first ~120 lines), so keep the important parts near the top and the file under ~150 lines. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Now
@@ -39,19 +39,24 @@ Next IDs: Q062 · S001 · W029 · D035 · T008 · B027 · L002 · R001
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
-- B025 Finely detailed outlines (edges of a few mm, like a hand tracing of a bush) give a wrong shape at a cut: zero-width slits and spikes in the outline, and small area errors   (found 2026-12-14 13:46 by Claude, W025 Q057 comparison sheet)
+- B025 Finely detailed outlines (edges of a few mm, like a hand tracing of a bush): small area differences against polybuffer at some cuts (first reported as slits and spikes; those turned out correct, see CORRECTION)   (found 2026-12-14 13:46 by Claude, W025 Q057 comparison sheet)
   Symptom: three seeded "traced-bush stand-ins" (90 corners, shortest edges 4.7-9.2 mm, first events at cuts of 2-11 mm): at a cut of 0.2 m the shrunk outline has long zero-width cracks or spikes into the shape (picture `Project_VertexSkeleton\scratch\bushSheetW025.png`, tiles B1-B3); the area against polybuffer (mitered) is off by 9.2e-5 m^2 (B1, cut 0.2), 0.0022 m^2 (B2, cut 0.3); at other cuts it matches to about 1e-8.
   Expected: the shape at any cut matches polybuffer's, with no slits (as it does for the lobed bushes, 48 corners, shortest edge about 14 cm: within 7e-8 m^2 at cuts 0.05-0.3).
   Repro: `Project_VertexSkeleton\scratch\claudeRun_checkBushB.m` (log `checkBushB.txt`; the B outlines saved in `bushB_outlines.mat`).
   H1 (guess): many events within a few mm of each other near cut 0 (tiny edges vanishing), merged or ordered wrongly, leaving a degenerate edge pair (a slit) in a piece. H2: the tolerance (1e-10 times the shape size) is fine, but two events closer than it are taken as one.
   Not explained yet: for B1 the outline has a deep V at cut 0.2 m, yet its area matches polybuffer's to 9e-5 m^2 (guess: wrong loops cancel in the area sum).
-  Status: open; not yet fixed. Matters for W025 if the bushes are traced (Q057 B).
+  CORRECTION (2026-12-14 2:42 PM): the cracks, spikes and deep V are NOT a bug. Drawn against polybuffer (mitered) at B2's 0.3 m cut (`scratch\claudeRun_reproB025d.m`, picture `reproB025d.png`), the two outlines lie on top of each other, cracks included: a very sharp inward notch of a traced outline moves inward fast (1/sin of half its angle) and cuts a deep wedge; that is what a mitered offset is. Claude's 1:46 PM claim ("impossible for a blob") was wrong, and so was the sheet's caption "a library bug (B025)".
+  H1 RULED OUT (about 2:40 PM, `claudeRun_reproB025b.m`): no edge collapses before its depth ends (no missed edge event). H2 RULED OUT (about 2:41 PM, `claudeRun_reproB025c.m`): no piece's outline crosses itself at the end of any depth (no missed split). H3 RULED OUT: polybuffer's MiterLimit (50, 1000, 1e6) changes nothing.
+  What is left: small local differences. B2 at 0.3 m: one sliver of 0.0022 m^2 at (0.39, 0.59) kept by the skeleton but not by polybuffer; the rest under 2e-7 m^2. The first difference above 1e-6 m^2 appears during depth 43 (B1), 49 (B2), 58 (B3), right after the area matched. Not yet known which of the two is right there.
+  Status: open (narrowed to the sliver); the shape is otherwise right.
 - B026 The skeleton stops with "Input matrix must not contain NaN or Inf values" (in `rank`) on the outline traced from `Images/SingleBush/SingleBush.jpg`   (found 2026-12-14 about 1:52 PM by Claude, W025)
   Symptom: the bush traced by colour (2.5 x 1.7 m), simplified with `reducepoly` to 111, 210 and 344 corners: all three error. The traced outline itself looks right (picture `Project_VertexSkeleton\scratch\traceBushW025.png`).
   Expected: a skeleton, or a clean-up warning or error naming what is wrong with the input.
   Repro: `Project_VertexSkeleton\scratch\claudeRun_traceBushW025.m` (log `traceBushW025.txt`).
-  H1 (guess, not checked): the simplified outline crosses or touches itself (narrow spikes), which the clean-up does not catch. H2: nearly repeated or nearly collinear corners (the B021 kind) below the clean-up's tolerance.
-  Status: open. Matters for W025's real-bush example.
+  H1 CONFIRMED (2026-12-14 2:12 PM, `scratch\claudeRun_reproB026.m`, log `reproB026.txt`, outline saved in `reproB026_outline.mat`): the 111-corner outline crosses itself (edge 80 meets edges 82 and 83); polyshape repairs it into 3 regions with its warning. `fcn_VSkel_polytopeCleanLoops` has no check for a loop that crosses itself, so the skeleton stops deep inside, at `fcn_VSkel_polytopeFindEnclosedSpheres` line 358 (`rank`). H2 RULED OUT: shortest edge 5.7 cm, no corner turning less than 1.4 degrees.
+  Fix (Q062 A, D035): `fcn_VSkel_polytopeCleanLoops` step 0b finds a loop that crosses or touches itself, cleans the loops up with polyshape, and warns 'VSkel:loopSelfIntersects' (issued after polyshape's work: `lastwarn` records polyshape's own warnings even while they are off, which the new test caught). Guard: BUG case 90001 in its test script (a bow tie repaired with the warning; the 1 mm spike kept; the skeleton runs on the bow tie): 19 pass, 0 warnings (2:36 PM). The traced bush now runs at all three tolerances (`traceBushW025.txt`, 2:37 PM).
+  Found on the way: the traced outlines' skeletons take 5.5 s (111 corners), 28 s (210), 95 s (344), about corners cubed; and their shapes at a cut differ from polybuffer by 1e-3 to 3.5e-2 m^2 (B025).
+  Status: **closed 2026-12-14 3:43 PM**: full check 604 pass / 0 fail / 0 warnings, every demo runs, 450 random shapes 0 errors (`scratch\finalCheckW008.txt`).
 - B024 `script_demo_VSkel` stops at the bootstrap on another computer: "Unrecognized function or variable 'fcn_DebugTools_autoInstallRepos'"   (reported 2026-12-14 12:34 by Sean, screenshot, release VSkel_2026_12_14)
   Symptom: `fcn_INTERNAL_setupWorkspace` line 402, `func_handle_autoInstallRepos(...)`, right after "This VSkel repo needs (dependencies.json): ...".
   Expected: the bootstrap installs DebugTools and the libraries, as it does here.
