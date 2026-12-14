@@ -1,20 +1,17 @@
-# Handoff — 2026-12-13
-Was doing: the cleanup before Sean shares the repo with a newer student (D020): finished 2026-12-13 14:15. Done today: W011 animation function, W010 holes design then build (with the test-shape helper, the clean-up function, Vertices+Faces output), W003 test scripts on template v1.2, W009 small faults, W006 Name=Value options for all functions, W013 fast mode in plotting functions, W007 demo rewrite, W002 README; B019-B023 fixed. Full check 512 sections pass / 0 fail / 0 warnings; demo runs; 450 random shapes clean.
-MRG1 merged by Sean at 14:39 (main d6bac0e; old branches deleted). After it, on `claude/2026-12-13-VertexSkeleton-W015-weighted` (from main, current, pushed at 15:31): W015 weighted straight skeleton (prototype, then `fcn_VSkel_polytopeFindWeightedSkeleton`, README sections 5 and "Background and Literature"), W016 pruning tool `fcn_VSkel_pruneVertexSkeleton` (the warehouse walkway), W018 weight colors in the animator (examples in README section 5). Full suite 577 pass / 0 fail / 0 warnings. MRG2 posted 17:42, updated with the README images 17:53. Next merge request (MRG2) when Sean wants it.
-Files touched (uncommitted): none, after the records commit of 14:16.
-Running now: nothing.
-Usage rule L001 (Sean, 2026-12-13): hold all work when the weekly usage passes 95%; for 2026-12-13 the limit was 99%. Weekly usage was 96% at 14:03, resetting about 11:00 PM 2026-12-13.
-Next step: W019 (six new menu demos with explanation files; Sean's full list is in the work queue), after the weekly usage reset (99% at 19:35; hold per L001); Sean's call on MRG2 for the W015 branch; T003 (Sean judges the rewritten demo from the menu). Open work: W017 (weighted skeleton with holes and parallel walls), W014 (outside checks), W012 (faster clean-up, Someday), W005 (3D, Blocked). Claude's context was nearly full at 15:30: a fresh session should start from this file.
-Open questions: none.
-Waiting on the user: MRG1 (merge), T003, and Sean's own tasks in the work queue (the root stdout file; the Laps images in Images/).
-How to check the code again: `Project_VertexSkeleton\scratch\claudeRun_finalCheckW008.m` runs all tests (warnings counted), the demos, and 450 random shapes; results in `finalCheckW008.txt` there. One script: `claudeRun_testOneW003.m` (name on its first line). Helper-agent briefs: `scratch\briefW003_testLayout.md`, `briefW006_nameValue.md`, `briefW010_part1.md`, `briefW010_part2.md`.
+# Handoff — 2026-12-14 05:59 ET
+Was doing: W019, six new menu demos with explanation files: BUILT 2026-12-14 (session from 05:25). `DemoScripts/script_demo_VSkel_{convex,nonconvex,holes,cleanup,walkway,weighted}.m` are menu items 1-6 of `script_demo_VSkel.m` (shrinkFromEdges is now 7); each has `Documents/Documentation_VSkel_DemoExplanation_<name>.md` with its last frame `Images/VSkel_demo_<name>.png`. All seven demos run hidden with no warnings, and their logged numbers match the hand-worked cuts (`Project_VertexSkeleton\scratch\claudeRun_demosW019.m`, log `demosW019.txt`, which records every title a demo shows). Holes are filled blue in every demo (Sean 05:45, Q039 A, D024). README "Examples" names the six demos.
+Branch: `claude/2026-12-13-VertexSkeleton-W015-weighted` (also holds W015, W016, W018; MRG2 not yet merged). W019 goes onto this branch, so MRG2 now carries it too.
+Files touched (uncommitted until the W019 commit): the six demos, six explanations, six images, `script_demo_VSkel.m`, `README.md`, `Documents/Claude/` (work queue, decisions D024, this file); the root stdout file deleted by Sean.
+Running now: nothing. Full check 2026-12-14 05:54 (`scratch\finalCheckW008.txt`): 577 pass / 0 fail / 0 warnings; all seven demos ran; 450 random shapes, 0 errors. W019 committed on the branch and pushed (this file is in that commit).
+Next step: Sean's T004 (menu items 1-6) and MRG2 (the branch now holds W015, W016, W018, W019); fix whatever T004 finds, each fix a commit on the same branch.
+Open questions: none (Q039 answered A).
+Waiting on the user: T004 (run menu items 1-6, judge pace, clarity, order, colours), T003, MRG2, Sean's own task (the Laps images in Images/).
+Usage rule L001 (Sean, 2026-12-13): hold all work when the weekly usage passes 95%. Weekly usage was 0% at 05:27 (reset).
+How to check the code again: `scratch\claudeRun_finalCheckW008.m` (all tests with warnings counted, every demo, 450 random shapes); `scratch\claudeRun_demosW019.m` (the menu demos one by one, with their narration and last-frame pictures; EDIT HERE list at its top).
 Gotchas found this session:
-- Markdown links in the chat did not open for Sean; open files with the Files pane (show_pane), or send them with SendUserFile when the session is not open in a window.
-- `runtests` clears the variables between test cases, and counts every `%%` section (banners too).
-- In a function with an `arguments` block, `nargin` counts only the positional inputs.
-- `cla` does not delete lines whose handles are hidden (`HandleVisibility` off); use `delete(allchild(ax))` (found in the W007 demo).
-- Where two parallel walls meet, the code leaves a line segment piece (the ring has four pieces at depth 2, not two).
-- Mitered `polybuffer` is not the right answer where a sharp tip hits a wall; the image-erosion and round-corner checks (W014) avoid that.
-- Two hidden MATLAB runs of the same tests at once can collide on temporary files (GIFs in tempdir).
-- Helper agents cost about 0.5 to 1 point of the weekly usage each, per batch.
+- A demo runs in the base workspace: a bare `tic` there resets the user's own timer (and the runner's). Use `timerHandle = tic; toc(timerHandle)`.
+- MATLAB file writes from a running `matlab -batch` appear only when the file is closed, so a log cannot be read part way.
+- A timer that reads the figure's title every 0.25 s logs a demo's whole narration in a hidden run (`claudeRun_demosW019.m`).
+- Earlier ones (2026-12-13): Markdown links in the chat did not open for Sean (use the Files pane or SendUserFile); `cla` leaves lines with hidden handles (use `delete(allchild(ax))`); two hidden MATLAB runs of the same tests at once can collide on GIFs in tempdir.
+Commit message ready: `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\commits\VertexSkeleton\commit_message_VertexSkeleton_2026_12_14_0552_PASTE_THIS.txt`
 Context not carried over: none

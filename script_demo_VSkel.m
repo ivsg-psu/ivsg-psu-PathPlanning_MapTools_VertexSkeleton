@@ -69,6 +69,14 @@
 %   % 30 s; VertexSkeleton W007). Since this release the library also
 %   % handles holes, takes Name=Value options, and makes animated GIFs
 %   % (W010, W006, W011)
+%
+% 2026_12_14 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Six new demos at the top of the menu, a course in order: the convex
+%   % skeleton, non-convex shapes, holes, the clean-up of badly drawn
+%   % input, the walkway found by pruning, and the weighted skeleton; each
+%   % has an explanation file Documents/
+%   % Documentation_VSkel_DemoExplanation_<name>.md (VertexSkeleton W019).
+%   % The shrinkFromEdges demo stays, now last
 
 % TO-DO:
 %
@@ -215,7 +223,16 @@ flagShowDemoMenu = true;
 
 % EDIT HERE: the demos, one row each: the script's name (in DemoScripts),
 % its title, and about how long it takes. This is the only list of demos.
+% Rows 1 to 6 are a course, in order; each has an explanation in
+% Documents/Documentation_VSkel_DemoExplanation_<name>.md, <name> being
+% the end of the script's name (VertexSkeleton W019).
 demoList = {
+	'script_demo_VSkel_convex',          '1. What the vertex skeleton is, on a convex shape', 'about 60 s';
+	'script_demo_VSkel_nonconvex',       '2. Non-convex shapes: inward corners, splits and lines', 'about 70 s';
+	'script_demo_VSkel_holes',           '3. Shapes with holes: holes grow, join the walls, split the shape', 'about 75 s';
+	'script_demo_VSkel_cleanup',         '4. Fixing poorly drawn outlines and holes', 'about 60 s';
+	'script_demo_VSkel_walkway',         '5. Finding the walkway by pruning the skeleton', 'about 35 s';
+	'script_demo_VSkel_weighted',        '6. The weighted skeleton: walls that move in at different speeds', 'about 75 s';
 	'script_demo_VSkel_shrinkFromEdges', 'Shrink a floor plan and a shape with a hole, moving every wall inward', 'about 30 s';
 	};
 

@@ -331,6 +331,8 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
    script_demo_VSkel
    ```
 
+   Its menu's first six demos are a short course, in order: what the skeleton is (a convex shape), non-convex shapes, holes, cleaning up badly drawn input, finding the walkway, and the weighted skeleton. Each has an explanation of what to notice in `Documents/Documentation_VSkel_DemoExplanation_<name>.md`.
+
 2. Run any of the test scripts to see the many cases each function is tested on, for example:
 
    ```sh
