@@ -86,7 +86,7 @@ function [h_fig] = ...
 % This function was written on 2022_02_15 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % Revision History:
 % 2022_02_16 - S. Brennan
@@ -114,9 +114,16 @@ function [h_fig] = ...
 %   % D043)
 % - the vertex paths thinner (1.5 points, was 3); the shape at each event
 %   % thin, dashed and light; a legend (Sean's review T010, Q085 A, D044)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1: the plot keeps the figure's axes handle
+%   % and gives it to every plotting call, the labels' Axes option
+%   % included (no more gca). It still plots into the figure given, or
+%   % the current figure, over what is there (VertexSkeleton W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 % TO DO
-% -- none
+% - Not run by any test (coverage 2026-12-15, W014): lines 177-179, 219-220, 398 (debug printing and debug figure); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -231,10 +238,21 @@ if isempty(get(h_fig,'Children'))
     flag_rescale_axis = 1;
 end
 
-grid on
-grid minor
-hold on
-% axis equal
+% The axes to plot into: the figure's current axes, so the plot goes over
+% anything already drawn there; new axes if it has none (found after the
+% check above, which looks at what was there before). Every plotting call
+% below is given this axes handle, so nothing can land in another figure,
+% even if MATLAB makes another figure current part way through (it can,
+% in hidden runs)
+axesHandle = get(h_fig,'CurrentAxes');
+if isempty(axesHandle)
+    axesHandle = axes('Parent',h_fig);
+end
+
+grid(axesHandle,'on');
+grid(axesHandle,'minor');
+hold(axesHandle,'on');
+% axis(axesHandle,'equal');
 
 
 
@@ -266,9 +284,9 @@ if flag_rescale_axis
     if (0==axis_range_y)
         axis_range_y = 2/percent_larger;
     end
-    axis([min_XY(1,1)-percent_larger*axis_range_x, max_XY(1,1)+percent_larger*axis_range_x,  min_XY(1,2)-percent_larger*axis_range_y, max_XY(1,2)+percent_larger*axis_range_y]);
+    axis(axesHandle,[min_XY(1,1)-percent_larger*axis_range_x, max_XY(1,1)+percent_larger*axis_range_x,  min_XY(1,2)-percent_larger*axis_range_y, max_XY(1,2)+percent_larger*axis_range_y]);
 end
-goodAxis = axis;
+goodAxis = axis(axesHandle);
 
 
 
@@ -307,10 +325,10 @@ for ith_contraction = 1:Ncontractions
                 lineArguments = {'--','Linewidth',0.75};
             end
             if 1==ith_loop
-                h_plot = plot(thisLoop(:,1),thisLoop(:,2),lineArguments{:});
+                h_plot = plot(axesHandle,thisLoop(:,1),thisLoop(:,2),lineArguments{:});
                 last_color(ith_polytope,:) = get(h_plot,'Color');
             else
-                h_plot = plot(thisLoop(:,1),thisLoop(:,2),lineArguments{:}, 'Color',last_color(ith_polytope,:));
+                h_plot = plot(axesHandle,thisLoop(:,1),thisLoop(:,2),lineArguments{:}, 'Color',last_color(ith_polytope,:));
             end
             set(h_plot,'HandleVisibility','off');
             if 1~=ith_contraction
@@ -333,7 +351,7 @@ for ith_contraction = 1:Ncontractions
         % Plot the vectors as arrows going out from the starting point to
         % ending point. Use the color from the previous plot of the points, so
         % the vectors are same color as the points they originate from.
-        h_quiver = quiver(starting_points(:,1),starting_points(:,2),vectors_from_starting_points(:,1),vectors_from_starting_points(:,2),0, ...
+        h_quiver = quiver(axesHandle,starting_points(:,1),starting_points(:,2),vectors_from_starting_points(:,1),vectors_from_starting_points(:,2),0, ...
             'Color',last_color(ith_polytope,:), 'LineWidth',1.5,'MaxHeadSize',0.05,'HandleVisibility','off');
         if isempty(legendHandles.paths)
             legendHandles.paths = h_quiver;
@@ -351,14 +369,14 @@ if ~isequal(options.VertexLabels,false) || ~isequal(options.EdgeLabels,false)
         labelFigNum = -1;
     end
     fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0, VertexLabels=options.VertexLabels, ...
-        EdgeLabels=options.EdgeLabels, LabelTracking='original', Axes=gca, FigNum=labelFigNum);
+        EdgeLabels=options.EdgeLabels, LabelTracking='original', Axes=axesHandle, FigNum=labelFigNum);
 end
 legendList = [legendHandles.original legendHandles.event legendHandles.paths];
 if ~isempty(legendList)
-    legend(gca, legendList, 'Location', 'southoutside', 'Orientation', 'horizontal');
+    legend(axesHandle, legendList, 'Location', 'southoutside', 'Orientation', 'horizontal');
 end
-axis(goodAxis);
-axis equal
+axis(axesHandle,goodAxis);
+axis(axesHandle,'equal');
 
 %% Plot results?
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

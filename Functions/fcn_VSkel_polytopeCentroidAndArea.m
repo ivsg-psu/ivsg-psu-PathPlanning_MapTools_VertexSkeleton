@@ -65,7 +65,7 @@ options ...
 % This function was written on 2021_07_02 by Sean Brennan
 % Questions or comments? contact sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 %
 % REVISION HISTORY:
@@ -94,9 +94,15 @@ options ...
 %   % the signed area, whose sign cancels; only a shape with no area uses
 %   % the mean of its corners. The plot uses the Centroid output, so a
 %   % figure number no longer errors on unset Cx, Cy (VertexSkeleton B020)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1 line; the plot already gave its axes
+%   % handle to every plotting call, so nothing else changed
+%   % (VertexSkeleton W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 % TO DO
-% -- none
+% - Not run by any test (coverage 2026-12-15, W014): lines 153-155, 193-195, 268 (debug printing and debug figure); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the

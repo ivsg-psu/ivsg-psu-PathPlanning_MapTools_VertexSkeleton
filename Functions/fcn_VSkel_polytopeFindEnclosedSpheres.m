@@ -89,7 +89,7 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 % This function was written on 2025_05_02 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % Revision History:
 % 2022_02_13 - S. Brennan
@@ -117,10 +117,19 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - takes Name=Value options (FigNum last), as in the IVSG template; the
 %   % older positional form still works (VertexSkeleton W006, D020)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1: the plot keeps its figure, tiled layout
+%   % and axes handles and gives them to every plotting call; so do the
+%   % debugging plots in the internal functions, through the new helper
+%   % fcn_INTERNAL_figureAxes. fcn_geometry_plotCircle still takes the
+%   % figure number (VertexSkeleton W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 
 
 % TO DO
+% - Not run by any test (coverage 2026-12-15, W014): lines 190-192, 250-252, 491-497, 629 (debug printing and figure), 693-719, 755-791, 815-819, 852-856, 868-870 (debug plots, switched off in code), 842-847 (the second on-edge method, switched off), 476-478 and 519-521 (cannot be reached: a permutation always exists; 3D stops earlier); left as they are
 % -- speed up by checking off which edges were checked previously, and not
 % repeating the calculations again for these. For example, in a 4-sided 2D
 % polytope, vertex 1 contains edges 41. If this hits edge 3, the result
@@ -538,11 +547,15 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 if flag_do_plot
-    
-    figure(figNum);
-    clf;
-    
-    tiledlayout('flow');
+
+    % Prep the figure. Every plotting call below is given the figure,
+    % layout or axes handle, so nothing can land in another figure, even
+    % if MATLAB makes another figure current part way through (it can, in
+    % hidden runs)
+    figHandle = figure(figNum);
+    clf(figHandle);
+
+    layoutHandle = tiledlayout(figHandle,'flow');
 
     % Find size of vertex domain
     max_XY = max(all_vertex_positions);
@@ -559,7 +572,9 @@ if flag_do_plot
         sphereEdgeCenterArray  = sphereEdgeCenters_allPolytopes{thisPoly}{thisVertex};
         edgesConstrainingRadii = definingBoundaries_allPolytopes{thisPoly}{thisVertex};
      
-        nexttile;
+        % A new tile; nexttile also makes it the figure's current axes,
+        % which fcn_VSkel_plotPolytopeDetails plots into
+        axesHandle = nexttile(layoutHandle);
 
         % Plot all the polytopes, with edge and vertex ghostlines and the
         % non-convex vertices marked
@@ -580,10 +595,10 @@ if flag_do_plot
 
         % Keep the axis from this standard plot, so that all subplots are
         % same
-        goodAxis = axis;
+        goodAxis = axis(axesHandle);
 
         % Plot the current vertex with a red circle
-        plot(all_vertex_positions(this_vertex,1), all_vertex_positions(this_vertex,2),'ro','MarkerSize',3);
+        plot(axesHandle,all_vertex_positions(this_vertex,1), all_vertex_positions(this_vertex,2),'ro','MarkerSize',3);
 
         % Plot the edge spheres, and label their centers
         for ith_sphere = 1:length(radiiFromVertexToEdge)
@@ -592,19 +607,21 @@ if flag_do_plot
             circleEdge   = edgesConstrainingRadii(ith_sphere);
 
             % Plot the circle center as a large dot, and store the color
-            h_fig = plot(circleCenter(1,1),circleCenter(1,2),'.','MarkerSize',20);
+            h_fig = plot(axesHandle,circleCenter(1,1),circleCenter(1,2),'.','MarkerSize',20);
             colorUsed = get(h_fig,'Color');
 
-            % Plot the circle boundary in same color
+            % Plot the circle boundary in same color (this library function
+            % takes a figure number, and draws into its current axes, the
+            % tile above)
             fcn_geometry_plotCircle(circleCenter,circleRadius,colorUsed,figNum);
 
-            text(circleCenter(1,1)+nudge, circleCenter(1,2),...
+            text(axesHandle,circleCenter(1,1)+nudge, circleCenter(1,2),...
                 sprintf('%.0dto %.0d',thisVertex,circleEdge), 'Color',colorUsed);
         end
 
         % Make axis back to before
-        axis(goodAxis);
-        title(sprintf('Poly: %.0d, Vertex: %.0d', thisPoly, thisVertex));
+        axis(axesHandle,goodAxis);
+        title(axesHandle,sprintf('Poly: %.0d, Vertex: %.0d', thisPoly, thisVertex));
     end
 end
 
@@ -673,8 +690,8 @@ for ith_edge = 1:length(edgesToTest)
 
     % For debugging
     if 1==flag_do_debug
-        figure(debug_fig_num);
-        clf;
+        debugFigHandle = figure(debug_fig_num);
+        clf(debugFigHandle);
 
         plot_formatting = struct;
         plot_formatting.edgeGhostLines_flagOn = 1;
@@ -686,17 +703,19 @@ for ith_edge = 1:length(edgesToTest)
             (plot_formatting),...  % plot_formatting
             (debug_fig_num));  % fig_num
 
-        goodAxis = axis;
+        % The axes just drawn into, given to every plotting call below
+        debugAxesHandle = fcn_INTERNAL_figureAxes(debugFigHandle);
+        goodAxis = axis(debugAxesHandle);
 
-        title(sprintf('Vertex: %.0d, Edge: %.0d',ith_vertex, current_edge));
+        title(debugAxesHandle,sprintf('Vertex: %.0d, Edge: %.0d',ith_vertex, current_edge));
 
         % Plot the current vertex with a red circle
-        plot(vertices(ith_vertex,1),vertices(ith_vertex,2),'ro','Linewidth',2, 'MarkerSize',10);     
+        plot(debugAxesHandle,vertices(ith_vertex,1),vertices(ith_vertex,2),'ro','Linewidth',2, 'MarkerSize',10);
 
         % Plot the edge being tested in some color, and save the color for
         % later
         edgeData = [edgePointStart; edgePointEnd];
-        h_fig = plot(edgeData(:,1),edgeData(:,2),'-','Linewidth',5);
+        h_fig = plot(debugAxesHandle,edgeData(:,1),edgeData(:,2),'-','Linewidth',5);
         colorUsed = get(h_fig,'Color');
 
 
@@ -733,16 +752,17 @@ for ith_edge = 1:length(edgesToTest)
 
         % For debugging
         if 1==flag_do_debug
-            figure(debug_fig_num);
+            debugAxesHandle = fcn_INTERNAL_figureAxes(figure(debug_fig_num));
 
             % Plot the circle center as a large dot, and store the color
-            plot(sphereCenter(1,1),sphereCenter(1,2),'.','MarkerSize',20,'Color',colorUsed);
+            plot(debugAxesHandle,sphereCenter(1,1),sphereCenter(1,2),'.','MarkerSize',20,'Color',colorUsed);
 
-            % Plot the circle boundary in same color
+            % Plot the circle boundary in same color (this library function
+            % takes a figure number)
             fcn_geometry_plotCircle(sphereCenter,r,colorUsed,debug_fig_num);
 
             % Plot the contact point
-            plot(contactPoint(1,1),contactPoint(1,2),'.','MarkerSize',30, 'Color',colorUsed);
+            plot(debugAxesHandle,contactPoint(1,1),contactPoint(1,2),'.','MarkerSize',30, 'Color',colorUsed);
         end
 
 
@@ -753,9 +773,9 @@ for ith_edge = 1:length(edgesToTest)
 
         isOnEdge = fcn_INTERNAL_isPointOnEdge(new_edgePointStart,new_edgePointEnd,sphereCenter, flag_do_debug, debug_fig_num);
         if 1==flag_do_debug
-            figure(debug_fig_num);
-            axis(goodAxis);
-            title(sprintf('Vertex: %.0d, Edge: %.0d, isOnEdge: %.0f',ith_vertex, current_edge,  isOnEdge));
+            debugAxesHandle = fcn_INTERNAL_figureAxes(figure(debug_fig_num));
+            axis(debugAxesHandle,goodAxis);
+            title(debugAxesHandle,sprintf('Vertex: %.0d, Edge: %.0d, isOnEdge: %.0f',ith_vertex, current_edge,  isOnEdge));
         end
         if ~isOnEdge
             r = nan;
@@ -767,8 +787,8 @@ for ith_edge = 1:length(edgesToTest)
     end
 
     if 1==flag_do_debug
-        figure(debug_fig_num);
-        title(sprintf('Vertex: %.0d, Edge: %.0d, isOnEdge: %.0f',ith_vertex, current_edge,  isOnEdge));
+        debugAxesHandle = fcn_INTERNAL_figureAxes(figure(debug_fig_num));
+        title(debugAxesHandle,sprintf('Vertex: %.0d, Edge: %.0d, isOnEdge: %.0f',ith_vertex, current_edge,  isOnEdge));
     end
 
     % Save results to matricies
@@ -792,10 +812,10 @@ edgeLength     = real(sum((edgeEnd - edgeStart).^2,2).^0.5);
 % For debugging
 
 if 1==flag_do_debug && 1==NtestPoints
-    figure(debug_fig_num);
+    debugAxesHandle = fcn_INTERNAL_figureAxes(figure(debug_fig_num));
 
     inputdata = [edgeStart; edgeEnd];
-    h_fig = plot(inputdata(:,1),inputdata(:,2),'.-','MarkerSize',10,'LineWidth',3);
+    h_fig = plot(debugAxesHandle,inputdata(:,1),inputdata(:,2),'.-','MarkerSize',10,'LineWidth',3);
     colorUsed = get(h_fig,'Color');
 end
 
@@ -829,13 +849,25 @@ else
 end
 
 if 1==flag_do_debug && 1==NtestPoints
-    figure(debug_fig_num);
+    debugAxesHandle = fcn_INTERNAL_figureAxes(figure(debug_fig_num));
     if 1==isOnEdge
-        plot(testPoint(:,1),testPoint(:,2),'o','MarkerSize',20,'Color',colorUsed);
+        plot(debugAxesHandle,testPoint(:,1),testPoint(:,2),'o','MarkerSize',20,'Color',colorUsed);
     else
-        plot(testPoint(:,1),testPoint(:,2),'x','MarkerSize',20,'Color',[1 0 0]);
+        plot(debugAxesHandle,testPoint(:,1),testPoint(:,2),'x','MarkerSize',20,'Color',[1 0 0]);
     end
 end
 
 end % Ends fcn_INTERNAL_isPointOnEdge
+
+%% fcn_INTERNAL_figureAxes
+function axesHandle = fcn_INTERNAL_figureAxes(figHandle)
+% The figure's current axes, so that a plot goes over what is already
+% drawn there; if the figure has no axes yet, new axes are made in it.
+% Used by the debugging plots, so each plotting call can be given the
+% axes handle.
+axesHandle = get(figHandle,'CurrentAxes');
+if isempty(axesHandle)
+    axesHandle = axes('Parent',figHandle);
+end
+end % Ends fcn_INTERNAL_figureAxes
 

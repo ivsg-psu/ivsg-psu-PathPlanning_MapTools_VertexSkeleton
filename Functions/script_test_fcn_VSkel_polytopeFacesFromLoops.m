@@ -7,6 +7,10 @@
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write of the code (VertexSkeleton W010, Q025 A, D016)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20009 for an error line no test ran (coverage,
+%   % VertexSkeleton W014): a loop of the wrong shape is an error
 
 % TO-DO:
 %
@@ -238,6 +242,30 @@ catch ME
     assert(contains(ME.message,'Loop 2 is not closed'));
 end
 assert(flag_errored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A loop of the wrong shape is an error
+% (VertexSkeleton W014: the check no case reached)
+figNum = 20009;
+titleString = sprintf('TEST case: A loop of the wrong shape is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Three columns, one row, and text: each is an error naming the loop
+badLoops = {[0 0 0; 1 0 0; 0 1 0; 0 0 0], [0 0], 'square'};
+for ith_case = 1:numel(badLoops)
+    flag_errored = false;
+    try
+        fcn_VSkel_polytopeFacesFromLoops({[0 0; 1 0; 1 1; 0 0], badLoops{ith_case}});
+    catch ME
+        flag_errored = true;
+        assert(contains(ME.message,'Loop 2 must be a matrix of xy points'));
+    end
+    assert(flag_errored);
+end
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

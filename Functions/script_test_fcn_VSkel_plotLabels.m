@@ -10,6 +10,12 @@
 % - the cut label's fixed width and place below the drawing (TEST 20003),
 %   % and LabelShrink (TEST 20007; the errors case is now 20008) (T010,
 %   % D044)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
+%   % 20009 (more wrong inputs are errors), 20010 (where the labels go
+%   % without the Axes option) and 20011 (a point, and edges of no length,
+%   % worked out by hand)
 
 % TO-DO:
 %
@@ -344,6 +350,117 @@ for ith_case = 1:size(badCases,1)
     end
     assert(flag_errored);
 end
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: More wrong inputs are errors with their own identifiers
+% (VertexSkeleton W014: the checks no case reached)
+figNum = 20009;
+titleString = sprintf('TEST case: More wrong inputs are errors with their own identifiers');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+axes(figHandle); % the case's axes (every call below stops before drawing)
+
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
+% Each case: the whole argument list, and the error identifier expected
+badCases = {
+    {cut_distance, struct('pieces',1), 0.5},                                   'VSkel:plotLabels:badSkeleton';
+    {cut_distance, vertexSkeleton, [0.5 0.6]},                                  'VSkel:plotLabels:badCut';
+    {cut_distance, vertexSkeleton, 0.5, 'CutLabelFormat', 'fancy'},             'VSkel:plotLabels:badOption';
+    {cut_distance, vertexSkeleton, 0.5, 'CutLabelRange', [0 1 2]},              'VSkel:plotLabels:badOption';
+    {cut_distance, vertexSkeleton, 0.5, 'LabelShrink', -1},                     'VSkel:plotLabels:badOption';
+    {cut_distance, vertexSkeleton, 0.5, 'ExpansionZeroCut', [1 2]},             'VSkel:plotLabels:badOption';
+    {cut_distance, vertexSkeleton, 0.5, 'Axes', 7},                             'VSkel:plotLabels:badOption';
+    {cut_distance, vertexSkeleton, 0.5, 'EdgeLabels', struct('Side','left')},   'VSkel:plotLabels:badStyle';
+    {cut_distance, vertexSkeleton, 0.5, 'VertexLabels', struct('Offset',-1)},   'VSkel:plotLabels:badStyle'};
+for ith_case = 1:size(badCases,1)
+    flag_errored = false;
+    try
+        fcn_VSkel_plotLabels(badCases{ith_case,1}{:});
+    catch ME
+        flag_errored = true;
+        assert(strcmp(ME.identifier, badCases{ith_case,2}));
+    end
+    assert(flag_errored);
+end
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: Where the labels go without the Axes option
+% FigNum given: into that figure's axes, made if it has none. Neither
+% given: into the current axes
+figNum = 20010;
+titleString = sprintf('TEST case: Where the labels go without the Axes option');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
+
+% The figure has no axes yet: the function makes them
+labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0, VertexLabels=true, FigNum=figNum);
+madeAxes = findobj(figHandle,'Type','axes');
+assert(isscalar(madeAxes));
+assert(all(arrayfun(@(oneLabel) isequal(oneLabel.Parent, madeAxes), labelHandles.Vertex)));
+
+% No Axes and no FigNum: the current axes (made current here by handle)
+otherAxes = axes(figHandle, 'Position', [0.6 0.6 0.3 0.3]);
+set(groot, 'CurrentFigure', figHandle);
+set(figHandle, 'CurrentAxes', otherAxes);
+labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0, EdgeLabels=true);
+assert(numel(labelHandles.Edge)==4);
+assert(all(arrayfun(@(oneLabel) isequal(oneLabel.Parent, otherAxes), labelHandles.Edge)));
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: A point, and edges of no length, worked out by hand
+% Skeletons written by hand (VertexSkeleton W014).
+% * A single point at (2,3): the shape has no size, so the label offset is
+%   % measured against a size of 1: its label sits 0.06 up and right of it,
+%   % along [1 1]/sqrt(2) (a point has no direction of its own).
+% * A 2 x 2 square with the corner (2,0) listed twice (corners 2 and 3), so
+%   % edge 2 has no length, at two depths (cuts 0 and 0.5). Edge 2 gets no
+%   % label, with the original numbers (at cut 0) or the inherited ones (at
+%   % cut 0.5, the second depth). Inherited, the
+%   % two copies of the corner both take the smaller number, 2, and the
+%   % other edges keep their walls' numbers 1, 3, 4, 5.
+figNum = 20011;
+titleString = sprintf('TEST case: A point, and edges of no length, worked out by hand');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+axesHandle = axes(figHandle);
+
+% The point
+clear pointSkeleton
+pointSkeleton(1).polytope(1).Vertices = [2 3];
+pointSkeleton(1).polytope(1).Faces = zeros(0,2);
+pointSkeleton(1).polytope(1).vector_direction_of_unit_cut = [0 0];
+labelHandles = fcn_VSkel_plotLabels(0, pointSkeleton, 0, VertexLabels=true, Axes=axesHandle);
+assert(isscalar(labelHandles.Vertex));
+assert(max(abs(labelHandles.Vertex.Position(1:2) - ([2 3] + 0.06*[1 1]/sqrt(2))))<1E-12);
+
+% The square with a repeated corner, at two depths
+clear squareSkeleton
+squareVertices = [0 0; 2 0; 2 0; 2 2; 0 2];
+squareFaces = [1 2; 2 3; 3 4; 4 5; 5 1];
+squareCuts = [1 1; -1 1; -1 1; -1 -1; 1 -1];
+squareSkeleton(1).polytope(1).Vertices = squareVertices;
+squareSkeleton(1).polytope(1).Faces = squareFaces;
+squareSkeleton(1).polytope(1).vector_direction_of_unit_cut = squareCuts;
+squareSkeleton(2).polytope(1).Vertices = squareVertices + 0.5*squareCuts;
+squareSkeleton(2).polytope(1).Faces = squareFaces;
+squareSkeleton(2).polytope(1).vector_direction_of_unit_cut = squareCuts;
+squareCutDistance = [0; 0.5];
+
+originalLabels = fcn_VSkel_plotLabels(squareCutDistance, squareSkeleton, 0, VertexLabels=true, EdgeLabels=true, Axes=axesHandle);
+assert(isequal(sort([originalLabels.Edge.UserData]), [1 3 4 5]));
+assert(isequal(sort([originalLabels.Vertex.UserData]), 1:5));
+inheritedLabels = fcn_VSkel_plotLabels(squareCutDistance, squareSkeleton, 0.5, VertexLabels=true, EdgeLabels=true, ...
+    LabelTracking='inherit', Axes=axesHandle);
+assert(isequal(sort([inheritedLabels.Edge.UserData]), [1 3 4 5]));
+assert(isequal(sort([inheritedLabels.Vertex.UserData]), [1 2 2 4 5]));
 
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));

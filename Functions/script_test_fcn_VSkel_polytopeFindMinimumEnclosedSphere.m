@@ -33,6 +33,10 @@
 %   % ring: the smallest cut over the outer loop and the hole, and which
 %   % vertex lands on which edge) and 20015 (one loop: the new fifth output
 %   % touchingInfo, and a one-cell array gives the same as a matrix)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20016 for an error line no test ran (coverage,
+%   % VertexSkeleton W014): 3D vertices are an error
 
 % TO-DO:
 %
@@ -669,6 +673,31 @@ assert(isequal(outCell{2}, outFive{2}));
 assert(isequal(outCell{3}, outFive{3}));
 assert(isequal(outCell{4}{1}, outFive{4}));
 assert(isequal(outCell{5}, outFive{5}));
+
+% Make sure no plot opened up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: 3D vertices are an error
+% The input checks accept 2 or 3 columns, but only 2D is written so far
+figNum = 20016;
+titleString = sprintf('TEST case: 3D vertices are an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% A closed triangle in 3D (four rows, the first repeated), with inputs of
+% the right sizes (their values do not matter here)
+vertices3D = [0 0 0; 1 0 0; 0 1 0; 0 0 0];
+vectors3D = zeros(4,3);
+oneCellPerRow = {1; 1; 1; 1};
+flagErrored = false;
+try
+    fcn_VSkel_polytopeFindMinimumEnclosedSphere(vertices3D, oneCellPerRow, oneCellPerRow, vectors3D, vectors3D, vectors3D, FigNum=[]);
+catch ME
+    flagErrored = true;
+    assert(contains(ME.message, 'other than 2D'));
+end
+assert(flagErrored);
 
 % Make sure no plot opened up
 figHandles = get(groot, 'Children');

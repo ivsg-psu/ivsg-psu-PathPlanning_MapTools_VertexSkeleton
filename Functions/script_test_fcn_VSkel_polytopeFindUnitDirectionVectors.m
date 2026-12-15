@@ -62,6 +62,11 @@
 %   % 20020 (giving the figure number both ways is an error). BUG case
 %   % 90004's unused projection-vector output is marked for the Code
 %   % Analyzer
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20021 for error lines no test ran (coverage,
+%   % VertexSkeleton W014): a 3-column vertex matrix, a structure vertex in
+%   % no polygon, and an edge of no length are errors
 
 % TO-DO:
 %
@@ -951,6 +956,45 @@ catch
     flagErrored = true;
 end
 assert(flagErrored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Inputs the 2D calculation cannot use are errors
+figNum = 20021;
+titleString = sprintf('TEST case: Inputs the 2D calculation cannot use are errors');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% A structure whose fourth vertex is in no polygon: (5,5) has no edges
+notClosed.polyPatch.Vertices = [0 0; 1 0; 0 1; 5 5];
+notClosed.polyPatch.Faces = [1 2 3];
+notClosed.subPolyPatch(1).Vertices = [0 0; 1 0; 0 1];
+notClosed.subPolyPatch(1).Faces = [1 2; 2 3; 3 1];
+
+% A structure with an edge of no length: vertices 2 and 3 are both (1,0),
+% so that edge has no direction, and the corner at vertex 2 cannot be found
+zeroLengthEdge.polyPatch.Vertices = [0 0; 1 0; 1 0; 0 1];
+zeroLengthEdge.polyPatch.Faces = [1 2 3 4];
+zeroLengthEdge.subPolyPatch(1).Vertices = [0 0; 1 0; 1 0; 0 1];
+zeroLengthEdge.subPolyPatch(1).Faces = [1 2; 2 3; 3 4; 4 1];
+
+% Each bad input, and the text its error message must contain
+badCases = {
+    [0 0 0; 1 0 0; 0 1 0; 0 0 0], 'other than 2D';      % a 3-column vertex matrix
+    notClosed,                    'not part of a closed polygon';
+    zeroLengthEdge,               'Degenerate A matrix'};
+for ith_case = 1:size(badCases,1)
+    flagErrored = false;
+    try
+        fcn_VSkel_polytopeFindUnitDirectionVectors(badCases{ith_case,1}, FigNum=[]);
+    catch ME
+        flagErrored = true;
+        assert(contains(ME.message, badCases{ith_case,2}));
+    end
+    assert(flagErrored);
+end
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

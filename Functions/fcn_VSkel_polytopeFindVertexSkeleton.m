@@ -152,7 +152,7 @@ function [cut_distance, vertexSkeleton] = ...
 % This function was written on 2022_02_15 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % Revision History:
 % 2022_02_13 - S. Brennan
@@ -197,10 +197,16 @@ function [cut_distance, vertexSkeleton] = ...
 %   % no time, and is replaced by what its event leaves; finished points
 %   % are never flagged as collapsing again (VertexSkeleton Q037 A, D021,
 %   % B022, B023)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1 line; its plot is drawn by
+%   % fcn_VSkel_plotVertexSkeleton, so nothing else changed here
+%   % (VertexSkeleton W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 
 % TO DO
-% -- none
+% - Not run by any test (coverage 2026-12-15, W014): lines 257-259, 295-297, 621 (debug printing and debug figure), 425-427 and 550-552 (cannot be reached: the clean-up refuses loops under 2 rows, and a 2-row piece is finished, never collapsing); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the

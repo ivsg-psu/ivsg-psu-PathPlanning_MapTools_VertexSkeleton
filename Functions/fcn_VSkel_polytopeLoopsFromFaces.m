@@ -50,18 +50,27 @@ function loops = fcn_VSkel_polytopeLoopsFromFaces(Vertices, Faces, options)
 % This function was written on 2026_12_13 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % REVISION HISTORY:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - wrote the code, for the vertices-and-faces output form of the vertex
 %   % skeleton (VertexSkeleton W010, Q025 A, D016)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1 line; the plot already gave its axes
+%   % handle to every plotting call, so nothing else changed
+%   % (VertexSkeleton W030, Q090 A)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 % TO-DO:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu
 % - 2D edges only; in 3D a face is a polygon, not an edge
+% - Not run by any test (coverage 2026-12-15, W014): lines 111-113, 223 (debug printing); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the

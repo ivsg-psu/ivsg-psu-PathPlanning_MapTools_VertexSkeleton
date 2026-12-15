@@ -103,7 +103,7 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vert
 % This function was written on 2025_05_04 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % Revision History:
 % 2025_05_04 - S. Brennan
@@ -144,10 +144,17 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vert
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - fast mode (FigNum=-1) skips the input checks and plots into the current
 %   % figure; it stopped with an error (VertexSkeleton W013)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1: the plot gives its axes handle to every
+%   % plotting call, also inside the plotND, quiverND and textND helpers
+%   % (VertexSkeleton W030, Q090 A). It still plots into the figure's
+%   % current axes, as before
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 
 % TO DO
-% -- none
+% - Not run by any test (coverage 2026-12-15, W014): lines 208-210, 613 (debug printing), 482, 516, 672, 754-765 (3D paths); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -445,9 +452,20 @@ if flag_do_plot
         flag_rescale_axis = 1;
     end
 
-    % grid on
-    % grid minor
-    hold on
+    % The axes to plot into: the figure's current axes, so the plot goes
+    % over anything already drawn there; new axes if it has none (found
+    % after the check above, which looks at what was there before). Every
+    % plotting call below is given this axes handle, so nothing can land
+    % in another figure, even if MATLAB makes another figure current part
+    % way through (it can, in hidden runs)
+    axesHandle = get(h_fig,'CurrentAxes');
+    if isempty(axesHandle)
+        axesHandle = axes('Parent',h_fig);
+    end
+
+    % grid(axesHandle,'on');
+    % grid(axesHandle,'minor');
+    hold(axesHandle,'on');
 
 
     % Find size of plotting domain
@@ -474,23 +492,23 @@ if flag_do_plot
         stretched_max_vertexValues = max_vertexValuesInPlot + percent_larger.*axis_range;
         axesTogether = [stretched_min_vertexValues; stretched_max_vertexValues];
         newAxis = reshape(axesTogether, 1, []);
-        axis(newAxis);
+        axis(axesHandle,newAxis);
 
     end
-    goodAxis = axis;
+    goodAxis = axis(axesHandle);
 
 
     if ~isempty(polytopeStructure)
-        patch(polytopeStructure.polyPatch);
+        patch(axesHandle,polytopeStructure.polyPatch);
 
         % % Plot all the polytopes with shading
         % for ith_polytope = 1:Npolytopes
-        %     patch(polytopeStructure.subPolyPatch(ith_polytope));
+        %     patch(axesHandle,polytopeStructure.subPolyPatch(ith_polytope));
         % end
 
-        xlabel('X');
-        ylabel('Y');
-        zlabel('Z');
+        xlabel(axesHandle,'X');
+        ylabel(axesHandle,'Y');
+        zlabel(axesHandle,'Z');
 
     else
 
@@ -501,7 +519,7 @@ if flag_do_plot
         % '.-') holds both a marker and a line style, so it is split into
         % the two properties (VertexSkeleton B006)
         [lineStyle, markerStyle] = fcn_INTERNAL_splitLineSpec(plot_formatting.vertices_plot.style);
-        fcn_INTERNAL_plotND(vertices,...
+        fcn_INTERNAL_plotND(axesHandle, vertices,...
             'LineStyle', lineStyle, 'Marker', markerStyle, 'Linewidth',plot_formatting.vertices_plot.LineWidth, 'MarkerSize',plot_formatting.vertices_plot.MarkerSize, 'Color',plot_formatting.vertices_plot.Color);
     end
 
@@ -510,7 +528,7 @@ if flag_do_plot
         nudgedVertices = vertices;
         nudgedVertices(:,1) = nudgedVertices(:,1)+nudge;
         for ith_vertex = 1:Nvertices
-            fcn_INTERNAL_textND(nudgedVertices(ith_vertex,:),...
+            fcn_INTERNAL_textND(axesHandle, nudgedVertices(ith_vertex,:),...
                 sprintf('V%.0d',ith_vertex),'Color',plot_formatting.vertices_plot.vertexLabels_Color);
 
         end
@@ -521,7 +539,7 @@ if flag_do_plot
     %     nudgedEdges = vertices;
     %     nudgedEdges(:,1) = nudgedEdges(:,1)+nudge;
     %     for ith_vertex = 1:Nvertices
-    %         fcn_INTERNAL_textND(nudgedVertices(ith_vertex,:),...
+    %         fcn_INTERNAL_textND(axesHandle, nudgedVertices(ith_vertex,:),...
     %             sprintf('%.0d',ith_vertex),'Color',plot_formatting.vertices_plot.vertexLabels_Color);
     % 
     %     end
@@ -533,7 +551,7 @@ if flag_do_plot
         nudgedMidpoints = midpointsFaces;
         nudgedMidpoints(:,1) = nudgedMidpoints(:,1) + nudge;
         for ith_edge = 1:Nmidpoints
-            fcn_INTERNAL_textND(nudgedMidpoints(ith_edge,:),...
+            fcn_INTERNAL_textND(axesHandle, nudgedMidpoints(ith_edge,:),...
                 sprintf('F%.0d',ith_edge),'Color',plot_formatting.vertices_plot.faceLabels_Color);
         end
     end
@@ -546,7 +564,7 @@ if flag_do_plot
                 vertices(ith_vertex,:)+2*sizePlot*unit_tangent_vectors(ith_vertex,:);
                 vertices(ith_vertex,:)-2*sizePlot*unit_tangent_vectors(ith_vertex,:);
                 ];
-            fcn_INTERNAL_plotND(ghostEnds, ...
+            fcn_INTERNAL_plotND(axesHandle, ghostEnds, ...
                 'LineStyle',plot_formatting.edgeGhostLines_plot.style,'Linewidth',plot_formatting.edgeGhostLines_plot.LineWidth, 'MarkerSize',plot_formatting.edgeGhostLines_plot.MarkerSize, 'Color',plot_formatting.edgeGhostLines_plot.Color);
 
         end
@@ -559,7 +577,7 @@ if flag_do_plot
                 ghostLineStarts(ith_vertex,:)+0*sizePlot*INTERNAL_unit_vertex_vectors(ith_vertex,:);
                 ghostLineStarts(ith_vertex,:)+2*sizePlot*INTERNAL_unit_vertex_vectors(ith_vertex,:);
                 ];
-            fcn_INTERNAL_plotND(ghostEnds, ...
+            fcn_INTERNAL_plotND(axesHandle, ghostEnds, ...
                 'LineStyle', plot_formatting.vertexProjectionGhostLines_plot.style,'Linewidth',plot_formatting.vertexProjectionGhostLines_plot.LineWidth, 'MarkerSize',plot_formatting.vertexProjectionGhostLines_plot.MarkerSize, 'Color',plot_formatting.vertexProjectionGhostLines_plot.Color);
 
         end
@@ -567,13 +585,13 @@ if flag_do_plot
 
     % Draw the face vectors?
     if ~isempty(faceVectorsToPlot)
-        fcn_INTERNAL_quiverND(midpointsFaces,faceVectorsToPlot, ...
+        fcn_INTERNAL_quiverND(axesHandle, midpointsFaces,faceVectorsToPlot, ...
             'LineStyle', plot_formatting.faceVectorsToPlot_plot.style,'Linewidth',plot_formatting.faceVectorsToPlot_plot.LineWidth, 'MarkerSize',plot_formatting.faceVectorsToPlot_plot.MarkerSize, 'Color',plot_formatting.faceVectorsToPlot_plot.Color);
     end
 
     % Draw the vertex vectors?
     if ~isempty(vertexVectorsToPlot)
-        fcn_INTERNAL_quiverND(vertices, vertexVectorsToPlot, ...
+        fcn_INTERNAL_quiverND(axesHandle, vertices, vertexVectorsToPlot, ...
             'LineStyle', plot_formatting.vertexVectorsToPlot_plot.style,'Linewidth',plot_formatting.vertexVectorsToPlot_plot.LineWidth, 'MarkerSize',plot_formatting.vertexVectorsToPlot_plot.MarkerSize, 'Color',plot_formatting.vertexVectorsToPlot_plot.Color);
     end
 
@@ -581,13 +599,13 @@ if flag_do_plot
     if plot_formatting.vertexIsNonConvex_flagOn == 1 
         bad_verticies = INTERNAL_flag_vertexIsNonConvex;
         if any(bad_verticies~=0)
-            fcn_INTERNAL_plotND(vertices(bad_verticies,:),...
+            fcn_INTERNAL_plotND(axesHandle, vertices(bad_verticies,:),...
                 'Marker', plot_formatting.vertexIsNonConvex_plot.Marker ,'Linewidth',plot_formatting.vertexIsNonConvex_plot.LineWidth, 'MarkerSize',plot_formatting.vertexIsNonConvex_plot.MarkerSize, 'Color',plot_formatting.vertexIsNonConvex_plot.Color);
         end
     end
 
-    axis(goodAxis);
-    axis square;
+    axis(axesHandle,goodAxis);
+    axis(axesHandle,'square');
 
 end
 
@@ -642,14 +660,16 @@ end % Ends fcn_INTERNAL_copyStructIntoStruct
 
 
 %% fcn_INTERNAL_plotND
-function fcn_INTERNAL_plotND(vertices, varargin)
+function fcn_INTERNAL_plotND(axesHandle, vertices, varargin)
+% Plots the points into the axes given, then applies the settings given
+% as name/value pairs
 
 % Is this 2D or 3D?
 dimension_of_points = length(vertices(1,:));
 if 2==dimension_of_points
-    h_plot = plot(vertices(:,1), vertices(:,2));
+    h_plot = plot(axesHandle, vertices(:,1), vertices(:,2));
 else
-    h_plot = plot3(vertices(:,1), vertices(:,2));
+    h_plot = plot3(axesHandle, vertices(:,1), vertices(:,2));
 end
 assert(mod(length(varargin),2)==0);
 Narguments = length(varargin)/2;
@@ -700,7 +720,9 @@ vectorRows  = vertcat(vectorsEachVertex{:});
 end % Ends fcn_INTERNAL_listOneRowPerVector
 
 %% fcn_INTERNAL_quiverND
-function fcn_INTERNAL_quiverND(vertices, vectors, varargin)
+function fcn_INTERNAL_quiverND(axesHandle, vertices, vectors, varargin)
+% Draws the vectors as arrows from the points, into the axes given, then
+% applies the settings given as name/value pairs
 
 % Is this 2D or 3D?
 dimension_of_points = length(vertices(1,:));
@@ -709,7 +731,7 @@ if 2==dimension_of_points
     if iscell(vectors)
         [vertices, vectors] = fcn_INTERNAL_listOneRowPerVector(vertices, vectors);
     end
-    h_quiver = quiver(vertices(:,1),vertices(:,2), vectors(:,1), vectors(:,2), 0);
+    h_quiver = quiver(axesHandle, vertices(:,1),vertices(:,2), vectors(:,1), vectors(:,2), 0);
     % Apply the formatting, as in 3D (VertexSkeleton W009: 2D arrows
     % ignored it)
     assert(mod(length(varargin),2)==0);
@@ -718,7 +740,7 @@ if 2==dimension_of_points
     end
 else
     if ~iscell(vectors)
-        h_quiver = quiver3(vertices(:,1),vertices(:,2), vertices(:,3), vectors(:,1), vectors(:,2), vectors(:,3), 0);
+        h_quiver = quiver3(axesHandle, vertices(:,1),vertices(:,2), vertices(:,3), vectors(:,1), vectors(:,2), vectors(:,3), 0);
         assert(mod(length(varargin),2)==0);
         Narguments = length(varargin)/2;
         for ith_argument = 1:Narguments
@@ -732,7 +754,7 @@ else
         for ith_vertex = 1:length(vertices(:,1))
             theseVectors = vectors{ith_vertex};
             for ith_vector = 1:length(theseVectors(:,1))
-                h_quiver = quiver3(vertices(ith_vertex,1),vertices(ith_vertex,2), vertices(ith_vertex,3), theseVectors(ith_vector,1), theseVectors(ith_vector,2), theseVectors(ith_vector,3), 0);
+                h_quiver = quiver3(axesHandle, vertices(ith_vertex,1),vertices(ith_vertex,2), vertices(ith_vertex,3), theseVectors(ith_vector,1), theseVectors(ith_vector,2), theseVectors(ith_vector,3), 0);
                 assert(mod(length(varargin),2)==0);
                 Narguments = length(varargin)/2;
                 for ith_argument = 1:Narguments
@@ -752,14 +774,16 @@ end % End fcn_INTERNAL_quiverND
 
 
 %% fcn_INTERNAL_textND
-function fcn_INTERNAL_textND(vertices, string, varargin)
+function fcn_INTERNAL_textND(axesHandle, vertices, string, varargin)
+% Writes the text at the points, into the axes given, then applies the
+% settings given as name/value pairs
 
 % Is this 2D or 3D?
 dimension_of_points = length(vertices(1,:));
 if 2==dimension_of_points
-    h_text = text(vertices(:,1),vertices(:,2), string);
+    h_text = text(axesHandle, vertices(:,1),vertices(:,2), string);
 else
-    h_text = text(vertices(:,1),vertices(:,2), vertices(:,3), string);    
+    h_text = text(axesHandle, vertices(:,1),vertices(:,2), vertices(:,3), string);
 end
 
 assert(mod(length(varargin),2)==0);

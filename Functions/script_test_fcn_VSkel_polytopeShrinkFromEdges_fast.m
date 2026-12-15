@@ -25,6 +25,12 @@
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - new TEST case 20008: a polytope with a hole, given and returned in the
 %   % field holes (VertexSkeleton W010 part 2)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
+%   % 20009 (a negative cut is an error) and 20010 (separate pieces: a
+%   % point kept from an earlier depth, and the holes field, worked out by
+%   % hand)
 
 % TO-DO:
 %
@@ -413,6 +419,68 @@ shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, 0.5);
 assert(isscalar(shrunk_polytopes));
 assert(isscalar(shrunk_polytopes(1).holes));
 assert(max(abs(shrunk_polytopes(1).holes{1} - [6.5 1.5; 6.5 4.5; 9.5 4.5; 9.5 1.5; 6.5 1.5]),[],'all')<1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A negative cut is an error
+figNum = 20009;
+titleString = sprintf('TEST case: A negative cut is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+test_polytope = struct('vertices',[0 0; 1 0; 1 1; 0 1; 0 0]*5);
+flag_errored = false;
+try
+    fcn_VSkel_polytopeShrinkFromEdges_fast(test_polytope, -0.1);
+catch ME
+    flag_errored = true;
+    assert(contains(ME.message,'zero or more'));
+end
+assert(flag_errored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Separate pieces: a point kept from an earlier depth, and the holes field
+% Worked out by hand (VertexSkeleton W014). The skeleton is found for
+% several separate pieces and given to the function.
+% * A 4 x 4 square and a separate 1 x 1 square: the small one becomes its
+%   % center (10.5, 0.5) at a cut of 0.5, the large one its center (2, 2)
+%   % at a cut of 2. Cut by 2.5 with KeepCollapsed=1, both points are kept:
+%   % the small one from an earlier depth, the large one from this depth.
+% * A 10 x 10 square with a 4 x 4 hole (a ring), and a separate 1 x 1
+%   % square at x = 20, cut by 0.25: the ring keeps its hole, and the square
+%   % gets an empty holes field, as every piece does once one has holes.
+figNum = 20010;
+titleString = sprintf('TEST case: Separate pieces: a point kept from an earlier depth, and the holes field');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Two separate squares
+twoSquares = {[0 0; 4 0; 4 4; 0 4; 0 0], [10 0; 11 0; 11 1; 10 1; 10 0]};
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(twoSquares, FigNum=-1);
+assert(max(abs(cut_distance - [0; 0.5; 2]))<1E-10);
+shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(struct('vertices',twoSquares{1}), 2.5, ...
+    CutDistance=cut_distance, VertexSkeleton=vertexSkeleton, KeepCollapsed=1);
+assert(length(shrunk_polytopes)==2);
+keptPoints = sortrows([shrunk_polytopes(1).vertices(1,:); shrunk_polytopes(2).vertices(1,:)]);
+assert(max(abs(keptPoints - [2 2; 10.5 0.5]),[],'all')<1E-10);
+assert(all(arrayfun(@(onePiece) size(onePiece.vertices,1), shrunk_polytopes)==2));
+
+% A ring and a separate square
+ringAndSquare = {[0 0; 10 0; 10 10; 0 10; 0 0], [3 3; 3 7; 7 7; 7 3; 3 3], [20 0; 21 0; 21 1; 20 1; 20 0]};
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(ringAndSquare, FigNum=-1);
+shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges_fast(struct('vertices',ringAndSquare{1}), 0.25, ...
+    CutDistance=cut_distance, VertexSkeleton=vertexSkeleton);
+assert(length(shrunk_polytopes)==2);
+Nholes = arrayfun(@(onePiece) numel(onePiece.holes), shrunk_polytopes);
+assert(isequal(sort(Nholes), [0 1]));
+squarePiece = shrunk_polytopes(Nholes==0);
+assert(isequal(squarePiece.holes, cell(1,0)));
+assert(max(abs(squarePiece.vertices - [20.25 0.25; 20.75 0.25; 20.75 0.75; 20.25 0.75; 20.25 0.25]),[],'all')<1E-10);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

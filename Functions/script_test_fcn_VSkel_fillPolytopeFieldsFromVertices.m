@@ -33,6 +33,12 @@
 %   % W006, D020): the DEMO call and FAST cases 80001 and 80002 use the
 %   % new form; new TEST cases 20002 (old and new forms give the same
 %   % results) and 20003 (an input given both ways is an error)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
+%   % 20004 (a structure without a vertices field is an error) and 20005 (a
+%   % repeated corner is an error: its vertices are set to NaN, which the
+%   % centroid function's input check refuses)
 
 % TO-DO:
 %
@@ -227,6 +233,52 @@ try
     fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, 0, figNum, FigNum=figNum);
 catch ME
     flag_errored = contains(ME.message,'given twice');
+end
+assert(flag_errored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A structure without a vertices field is an error
+figNum = 20004;
+titleString = sprintf('TEST case: A structure without a vertices field is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+clear polytopes
+polytopes(1).corners = [0 0; 4 2; 2 4; 0 0]; % the wrong field name
+flag_errored = false;
+try
+    fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, FigNum=[]);
+catch ME
+    flag_errored = contains(ME.message,'vertices was not found');
+end
+assert(flag_errored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A repeated corner is an error
+% A corner given twice in a row makes an edge of no length, whose angle is
+% NaN. The function then marks the polytope as degenerate by setting every
+% vertex to NaN, and the input check of fcn_VSkel_polytopeCentroidAndArea,
+% which it calls next, refuses NaN vertices. So today a repeated corner is
+% an error, with a message about NaN (VertexSkeleton W014: found by this
+% case; the code is not changed here)
+figNum = 20005;
+titleString = sprintf('TEST case: A repeated corner is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+clear polytopes
+polytopes(1).vertices = [0 0; 4 0; 4 0; 0 4; 0 0]; % (4,0) twice
+flag_errored = false;
+try
+    fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, FigNum=[]);
+catch ME
+    flag_errored = contains(ME.message,'NaN');
 end
 assert(flag_errored);
 

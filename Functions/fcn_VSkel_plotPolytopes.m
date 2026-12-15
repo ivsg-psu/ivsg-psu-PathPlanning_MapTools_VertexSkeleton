@@ -111,7 +111,7 @@ function [fig] = fcn_VSkel_plotPolytopes(polytopes,varargin)
 % This function was written on 2018_12_10 by Seth Tau
 % Questions or comments? sat5340@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 
 % REVISION HISTORY:
@@ -144,9 +144,16 @@ function [fig] = fcn_VSkel_plotPolytopes(polytopes,varargin)
 %   % longer brings that figure forward (W013)
 % - every plotting call names its axes; the axis limits and style are set
 %   % only when given
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1 line; every plotting call already took the
+%   % axes handle (2026_12_13), so nothing else changed. Fast mode still
+%   % plots into the current figure, as its header says (VertexSkeleton
+%   % W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 % TO DO
-% -- none
+% - Not run by any test (coverage 2026-12-15, W014): lines 246-248, 393 (debug printing); left as they are
 
 %% Split the inputs into the old positional form and the Name=Value options
 % The old form's trailing inputs are found by type, so an arguments block

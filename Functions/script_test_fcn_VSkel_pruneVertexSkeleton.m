@@ -7,6 +7,11 @@
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write of the code (VertexSkeleton W016, D023)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
+%   % 20008 (a wrong skeleton is an error) and 20009 (a skeleton with
+%   % nothing in it gives an empty graph)
 
 % TO-DO:
 %
@@ -345,6 +350,57 @@ for badLevels = {-1, 1.5, [1 2], 'one'}
     end
     assert(flag_errored);
 end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A wrong skeleton is an error
+% (VertexSkeleton W014: the checks no case reached)
+figNum = 20008;
+titleString = sprintf('TEST case: A wrong skeleton is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+vertices = [0 0; 10 0; 10 5; 0 5; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+% Each case: the cut distances and skeleton given, and the text the error
+% message must contain
+badCases = {
+    cut_distance, vertexSkeleton(1),                               'one entry per cut distance';  % too few depths
+    0,            struct('polytope', {struct('Vertices',[0 0])}),  'must have the fields'};       % fields missing
+for ith_case = 1:size(badCases,1)
+    flag_errored = false;
+    try
+        fcn_VSkel_pruneVertexSkeleton(badCases{ith_case,1}, badCases{ith_case,2});
+    catch ME
+        flag_errored = true;
+        assert(contains(ME.message, badCases{ith_case,3}));
+    end
+    assert(flag_errored);
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A skeleton with nothing in it gives an empty graph
+% One depth whose only piece has no vertices: there is no path to list, so
+% no node and no edge, and the shape's size is taken as 1 (VertexSkeleton
+% W014)
+figNum = 20009;
+titleString = sprintf('TEST case: A skeleton with nothing in it gives an empty graph');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+clear emptySkeleton
+emptySkeleton(1).polytope(1).Vertices = zeros(0,2);
+emptySkeleton(1).polytope(1).Faces = zeros(0,2);
+emptySkeleton(1).polytope(1).vector_direction_of_unit_cut = zeros(0,2);
+[nodes, edges, keptEdges] = fcn_VSkel_pruneVertexSkeleton(0, emptySkeleton);
+assert(isequal(size(nodes),[0 2]));
+assert(isequal(size(edges),[0 4]));
+assert(isempty(keptEdges) && islogical(keptEdges));
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

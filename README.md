@@ -404,6 +404,19 @@ This code is still in development (alpha testing).
 
 ## Release notes
 
+### VSkel_2026_12_15
+
+**2026_12_14c, by Sean Brennan (drafted with Claude)**
+* Menu demo 7, timing: a robot probing a field of bushes, finding the skeletons again against reusing them (W025; next release)
+* Menu demo 8, methods: four questions for the skeleton, polybuffer and an eroded image (same shape? faster without and with pre-computing? which finds the first split?), on a floor plan and a bush (W025, D038)
+* Clean-up repairs a loop that crosses itself, with a warning (B026); test shapes 'single bush' and 'random bush'
+* IVSG BOOTSTRAP v1.5 copied verbatim from Templates_2026_12_14 (W028, B024): the folder is checked before the install; a Utilities DebugTools is used only if it holds the installer; no pause under -batch. The rest of this file is still main demo v1.4
+
+**2026_12_15, by Sean Brennan (drafted with Claude)** (not in the demo's history at the time; added here from the release)
+* Labels for the skeleton plots and animations: `fcn_VSkel_plotLabels` (corners V₁, V₂, ..., edges E₁, E₂, ..., and the cut and expansion; labels held on the original shape or riding on the shrinking one, merged corners keeping the smallest number; `LabelShrink`), with the same options in `fcn_VSkel_animateVertexSkeleton` and `fcn_VSkel_plotVertexSkeleton` (W020)
+* `FrameCuts` in the animator: any list of cuts, negative ones growing the shape outward; `fcn_VSkel_polytopeFirstOutwardCut`
+* `fcn_VSkel_plotVertexSkeleton` no longer prints vertex numbers at every depth (ask for labels with `VertexLabels=true`); thinner paths, dashed event outlines and a legend
+
 ### VSkel_2026_12_14b
 
 **2026_12_14b, by Sean Brennan (drafted with Claude)**

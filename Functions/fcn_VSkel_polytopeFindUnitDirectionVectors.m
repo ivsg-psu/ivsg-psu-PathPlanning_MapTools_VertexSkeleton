@@ -92,7 +92,7 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 % This function was written on 2025_05_02 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % Revision History:
 % 2022_02_13 - S. Brennan
@@ -129,10 +129,16 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 %   % polytope structure
 % - two unused inputs of fcn_INTERNAL_calcUnitCuts are marked ~, and an
 %   % unused check value is marked, so the Code Analyzer is clean
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1: the plots keep their figure and axes
+%   % handles and give them to every plotting call (no more gca; the
+%   % view calls name their axes) (VertexSkeleton W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 
 % TO DO
-% -- none
+% - Not run by any test (coverage 2026-12-15, W014): lines 190-192, 228-230, 256, 279, 285-300, 368 (debug printing and plots), 425-427 and 438-440 (cannot be reached: fewer than one vertex fails earlier), 525, 528, 590, 650, 733-734, 882 (3D errors), 659-661 (neither 2D nor 3D), 746-809 (old 3D code, if 1==0); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -277,8 +283,8 @@ end
 
 if 1==flag_do_debug
     debug_fig_temp = 8575;
-    figure(debug_fig_temp);
-    clf;
+    debugFigHandle = figure(debug_fig_temp);
+    clf(debugFigHandle);
 
     plot_formatting.vertices_plot.vertexLabels_flagOn = 1;
     plot_formatting.vertices_plot.faceLabels_flagOn   = 1;
@@ -290,7 +296,8 @@ if 1==flag_do_debug
         (plot_formatting),... % plot_formatting
         (debug_fig_temp));  % fig_num
 
-    view(3)
+    % Turn the axes just drawn into (by handle) to the 3D view
+    view(get(debugFigHandle,'CurrentAxes'),3)
 end
 
 % Calculate the faces for each vertex
@@ -339,17 +346,20 @@ if flag_do_plot
     plot_formatting.vertices_plot.faceLabels_flagOn   = 1;
     plot_formatting.vertexIsNonConvex_flagOn          = 1;
 
-    fcn_VSkel_plotPolytopeDetails(...
+    % The plotting function gives back its figure; its current axes are
+    % the ones just drawn into, and are given to the view call below
+    figHandle = fcn_VSkel_plotPolytopeDetails(...
        polytopeStructure,...
        (unit_normal_vectors), ...  % unit_normal_vectors
        (vector_direction_of_unit_cut), ...  % unit_vertex_projection_vectors
        (plot_formatting),... % plot_formatting
        (figNum));  % fig_num
+    axesHandle = get(figHandle,'CurrentAxes');
 
     allVertices = polytopeStructure.polyPatch.Vertices;
     dimension_of_points = length(allVertices(1,:));
     if 3==dimension_of_points
-        view(3)
+        view(axesHandle,3)
     end
 
 end
@@ -453,8 +463,14 @@ function fcn_INTERNAL_plot2D(vertices, unit_normal_vectors, vector_direction_of_
 % moves for a unit cut. Non-convex vertices are circled.
 % (The 2025_05_16 code called an older form of fcn_VSkel_plotPolytopeDetails
 % that no longer exists, so the 2D form draws its own plot.)
-figure(fig_num);
-ah = gca;
+% The figure's current axes (new axes if it has none), given to every
+% plotting call below; never gca, which can point to another figure in
+% hidden runs
+figHandle = figure(fig_num);
+ah = get(figHandle,'CurrentAxes');
+if isempty(ah)
+    ah = axes('Parent',figHandle);
+end
 hold(ah,'on');
 grid(ah,'on');
 axis(ah,'equal');

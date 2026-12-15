@@ -11,6 +11,14 @@
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - added TEST case 20014: the new wallIndex field names the input edge
 %   % each face lies on (VertexSkeleton W018)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20015 for error lines no test ran (coverage,
+%   % VertexSkeleton W014): wrong weights, and a spike of zero width, are
+%   % errors
+% - TEST case 20008 switches the VSkel:loopClockwise warning on around its
+%   % evalc call: under the coverage runner, which turns all warnings off,
+%   % nothing was printed and the case failed (its checks are unchanged)
 
 % TO-DO:
 %
@@ -403,7 +411,12 @@ figure(figNum); close(figNum);
 % bottom wall, with weight 3. It must give the skeleton of DEMO case 10001,
 % with a warning that the loop was turned around.
 clockwiseVertices = [0 0; 0 5; 10 5; 10 0; 0 0];
+% The warning is switched on for this call, then put back: a test runner
+% may have switched warnings off, and then nothing is printed for evalc
+% to catch (this case failed under the coverage runner, W014)
+warningState = warning('on','VSkel:loopClockwise');
 [printedText, cut_distance] = evalc('fcn_VSkel_polytopeFindWeightedSkeleton(clockwiseVertices, Weights=[1 1 1 3])');
+warning(warningState);
 assert(contains(printedText,'turned counter-clockwise'));
 [~, warningID] = lastwarn;
 assert(strcmp(warningID,'VSkel:loopClockwise'));
@@ -597,6 +610,37 @@ for ith_shape = 1:numel(shapeNames)
 end
 fprintf(1,'   wallIndex checked on %.0f weighted skeletons\n', Nchecked);
 assert(Nchecked>=35);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Wrong weights, and a spike of zero width, are errors
+% (VertexSkeleton W014: the checks no case reached.) A 2 x 2 square given
+% with an extra point at (4,0): the loop runs out to (4,0) and straight
+% back to (2,0), a spike of zero width at its second point.
+figNum = 20015;
+titleString = sprintf('TEST case: Wrong weights, and a spike of zero width, are errors');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+rectangleVertices = [0 0; 10 0; 10 5; 0 5; 0 0];
+% Each case: the vertices, the weights, and the text the error message
+% must contain
+badCases = {
+    rectangleVertices,                     [3 1 1],     'must be 4 positive numbers';  % one too few
+    rectangleVertices,                     [3 1 -1 1],  'must be 4 positive numbers';  % one below 0
+    [0 0; 4 0; 2 0; 2 2; 0 2; 0 0],        [],          'doubles back on itself at point 2'};
+for ith_case = 1:size(badCases,1)
+    flag_errored = false;
+    try
+        fcn_VSkel_polytopeFindWeightedSkeleton(badCases{ith_case,1}, Weights=badCases{ith_case,2});
+    catch ME
+        flag_errored = true;
+        assert(contains(ME.message, badCases{ith_case,3}), 'Case %.0f: the message was: %s', ith_case, ME.message);
+    end
+    assert(flag_errored);
+end
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

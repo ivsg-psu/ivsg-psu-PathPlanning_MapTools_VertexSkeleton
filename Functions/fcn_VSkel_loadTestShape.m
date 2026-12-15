@@ -121,7 +121,7 @@ function [vertices, shapeInfo] = fcn_VSkel_loadTestShape(shapeName, options)
 % This function was written on 2026_12_13 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % REVISION HISTORY:
 %
@@ -142,6 +142,14 @@ function [vertices, shapeInfo] = fcn_VSkel_loadTestShape(shapeName, options)
 %   % for the timing demo (W025, Q064 A)
 % - 'random bush': a seeded lobed bush for the timing demo's field (W025,
 %   % Q057 A3)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1 line; the plot already gave its axes
+%   % handle to every plotting call, so nothing else changed
+%   % (VertexSkeleton W030, Q090 A)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 % TO-DO:
 %
@@ -149,6 +157,7 @@ function [vertices, shapeInfo] = fcn_VSkel_loadTestShape(shapeName, options)
 % - add each shape that breaks the code to the EDIT HERE list, with the
 %   % event it causes
 % - 2D only; 3D shapes to be added when the 3D work starts
+% - Not run by any test (coverage 2026-12-15, W014): lines 198-200, 348 (debug printing), 808-818 (argument defaults every list entry overrides), 929, 956, 965 (safety branches no listed shape reaches); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the

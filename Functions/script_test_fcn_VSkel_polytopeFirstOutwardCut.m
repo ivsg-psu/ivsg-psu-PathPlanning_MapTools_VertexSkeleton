@@ -7,6 +7,11 @@
 %
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write of the code (VertexSkeleton W020, D041)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
+%   % 20004 (a wall of no length is skipped) and 20005 (the plot of a shape
+%   % with no outward event)
 
 % TO-DO:
 %
@@ -153,6 +158,49 @@ assert(flag_errored);
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
+
+%% TEST case: A wall of no length is skipped
+% A 1 x 1 square written by hand with its corner (1,0) listed twice
+% (vertices 2 and 5), so the wall from vertex 2 to vertex 5 has no length.
+% That wall has no direction and is skipped; the square is convex, so
+% there is still no outward event (VertexSkeleton W014)
+figNum = 20004;
+titleString = sprintf('TEST case: A wall of no length is skipped');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+clear vertexSkeleton
+vertexSkeleton(1).polytope(1).Vertices = [0 0; 1 0; 1 1; 0 1; 1 0];
+vertexSkeleton(1).polytope(1).Faces = [1 2; 2 5; 5 3; 3 4; 4 1];
+vertexSkeleton(1).polytope(1).vector_direction_of_unit_cut = [1 1; -1 1; -1 -1; 1 -1; -1 1];
+firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, FigNum=[]);
+assert(isinf(firstOutwardCut) && firstOutwardCut < 0);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: The plot of a shape with no outward event
+% With no event, the plot grows the shape by a tenth of its size instead:
+% for a 2 x 2 square, by 0.2
+figNum = 20005;
+titleString = sprintf('TEST case: The plot of a shape with no outward event');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+[~, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 2 0; 2 2; 0 2; 0 0], FigNum=-1);
+firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, FigNum=figNum);
+assert(isinf(firstOutwardCut));
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% The grown outline is drawn and named for it, from (-0.2,-0.2) to (2.2,2.2)
+grownLine = findobj(figHandle, 'Type', 'line', 'DisplayName', 'Grown by 0.2 (no outward event)');
+assert(isscalar(grownLine));
+assert(max(abs([min(grownLine.XData) max(grownLine.XData) min(grownLine.YData) max(grownLine.YData)] - [-0.2 2.2 -0.2 2.2]))<1E-12);
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
 
 %% Fast Mode Tests

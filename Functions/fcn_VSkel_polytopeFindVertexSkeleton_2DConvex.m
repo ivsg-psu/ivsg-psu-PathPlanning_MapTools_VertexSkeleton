@@ -52,7 +52,7 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 % This function was written on 2022_02_15 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % Revision History:
 % 2022_02_13 - S. Brennan
@@ -68,10 +68,17 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - takes Name=Value options (FigNum last), as in the IVSG template; the
 %   % older positional form still works (VertexSkeleton W006, D020)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1: the debugging plots and the internal
+%   % function's plot keep their figure and axes handles and give them to
+%   % every plotting call; the main plot is drawn by
+%   % fcn_VSkel_plotVertexSkeleton_2DConvex (VertexSkeleton W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 
 % TO DO
-% -- none
+% - Not run by any test (coverage 2026-12-15, W014): lines 129-131, 167-170, 210-214, 274-297, 364, 412, 454-456, 491-492 (debug printing and plots), 487-488, 550-590 (the internal function's plot, used only when debugging), 475 (cannot be reached: the internal call always gives 1 or 2 inputs); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -262,13 +269,19 @@ while 0 == flag_stop_loop
             projection_points = working_vertices(1:end-1,:) + L1.*unit_vectors_vertex_to_vertex;
 
             if flag_do_debug
-                figure(fig_for_debug);
-                grid on
-                grid minor
-                hold on
-                axis equal
+                % The debug figure's current axes (new axes if it has
+                % none), given to every debugging plot call below
+                debugFigHandle = figure(fig_for_debug);
+                debugAxesHandle = get(debugFigHandle,'CurrentAxes');
+                if isempty(debugAxesHandle)
+                    debugAxesHandle = axes('Parent',debugFigHandle);
+                end
+                grid(debugAxesHandle,'on');
+                grid(debugAxesHandle,'minor');
+                hold(debugAxesHandle,'on');
+                axis(debugAxesHandle,'equal');
 
-                plot(projection_points(:,1),projection_points(:,2),'b.','Markersize',20);
+                plot(debugAxesHandle,projection_points(:,1),projection_points(:,2),'b.','Markersize',20);
             end
 
             % We next rotate the unit vectors from one corner to another by 90
@@ -281,7 +294,7 @@ while 0 == flag_stop_loop
             intersection_points = projection_points + Lcuts.*projection_directions;
 
             if flag_do_debug
-                plot(intersection_points(:,1),intersection_points(:,2),'g.','Markersize',20);
+                plot(debugAxesHandle,intersection_points(:,1),intersection_points(:,2),'g.','Markersize',20);
                 % this could be used to find interior vertex normal vectors
             end
 
@@ -348,7 +361,7 @@ while 0 == flag_stop_loop
                 vector_direction_of_unit_cut(vertices_not_merged,:)*min_cut;
 
             if flag_do_debug
-                plot(moved_vertex_locations(:,1),moved_vertex_locations(:,2),'r.','Markersize',20);
+                plot(debugAxesHandle,moved_vertex_locations(:,1),moved_vertex_locations(:,2),'r.','Markersize',20);
             end
 
             % Group unique unit_direction_of_cut vectors
@@ -531,14 +544,21 @@ vector_direction_of_unit_cut = unit_direction_of_cut.*scale_factor;
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 if flag_do_plot
-    figure(fig_num);
-    grid on
-    grid minor
-    hold on
-    axis equal
+    % The figure's current axes (new axes if it has none). Every plotting
+    % call below is given this axes handle, so nothing can land in another
+    % figure
+    figHandle = figure(fig_num);
+    axesHandle = get(figHandle,'CurrentAxes');
+    if isempty(axesHandle)
+        axesHandle = axes('Parent',figHandle);
+    end
+    grid(axesHandle,'on');
+    grid(axesHandle,'minor');
+    hold(axesHandle,'on');
+    axis(axesHandle,'equal');
 
     % Plot the polytope in red
-    plot(vertices(:,1),vertices(:,2),'r-','Linewidth',2);
+    plot(axesHandle,vertices(:,1),vertices(:,2),'r-','Linewidth',2);
 
     % Find size of vertices
     size = max(max(vertices)) - min(min(vertices));
@@ -547,22 +567,22 @@ if flag_do_plot
     % Number the midpoints of vertices with distances
     midpoints = (vertices(2:end,:)+vertices(1:end-1,:))/2;
     for ith_midpoint = 1:length(midpoints(:,1))
-        text(midpoints(ith_midpoint,1)+nudge,midpoints(ith_midpoint,2),...
+        text(axesHandle,midpoints(ith_midpoint,1)+nudge,midpoints(ith_midpoint,2),...
             sprintf('%.2f',distances_vertex_to_vertex(ith_midpoint)));
     end
 
     % Label the vertices with their angles
     for ith_angle = 1:length(angles(:,1))
         ith_vertex = ith_angle;
-        text(vertices(ith_vertex,1)+nudge,vertices(ith_vertex,2),...
+        text(axesHandle,vertices(ith_vertex,1)+nudge,vertices(ith_vertex,2),...
             sprintf('%.0d = %.0f deg',ith_vertex, angles(ith_angle,1)*180/pi));
     end
 
     % Draw the unit vectors in the cut direction
-    quiver(vertices(1:end-1,1),vertices(1:end-1,2),unit_direction_of_cut(:,1),unit_direction_of_cut(:,2),0);
+    quiver(axesHandle,vertices(1:end-1,1),vertices(1:end-1,2),unit_direction_of_cut(:,1),unit_direction_of_cut(:,2),0);
     % this could give interior vertex normal vectors
     % Draw the unit vectors in the vertex direction
-    quiver(vertices(1:end-1,1),vertices(1:end-1,2),unit_vectors_vertex_to_vertex(:,1),unit_vectors_vertex_to_vertex(:,2),0);
+    quiver(axesHandle,vertices(1:end-1,1),vertices(1:end-1,2),unit_vectors_vertex_to_vertex(:,1),unit_vectors_vertex_to_vertex(:,2),0);
     % this could give interior vertex normal vectors
 end
 
