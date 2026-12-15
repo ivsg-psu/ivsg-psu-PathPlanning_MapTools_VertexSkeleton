@@ -39,6 +39,10 @@
 %   % 20004 (a structure without a vertices field is an error) and 20005 (a
 %   % repeated corner is an error: its vertices are set to NaN, which the
 %   % centroid function's input check refuses)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - B028 fixed: TEST case 20005 now expects a degenerate polytope (NaN
+%   % fields), not an error; new BUG case 90003 keeps the fix
 
 % TO-DO:
 %
@@ -260,27 +264,21 @@ assert(flag_errored);
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
-%% TEST case: A repeated corner is an error
+%% TEST case: A repeated corner gives a degenerate polytope
 % A corner given twice in a row makes an edge of no length, whose angle is
-% NaN. The function then marks the polytope as degenerate by setting every
-% vertex to NaN, and the input check of fcn_VSkel_polytopeCentroidAndArea,
-% which it calls next, refuses NaN vertices. So today a repeated corner is
-% an error, with a message about NaN (VertexSkeleton W014: found by this
-% case; the code is not changed here)
+% NaN. The function marks the polytope as degenerate: its vertices, mean,
+% area and radii are NaN. (Until B028 was fixed this was an error; BUG
+% case 90003 below keeps that fix.)
 figNum = 20005;
-titleString = sprintf('TEST case: A repeated corner is an error');
+titleString = sprintf('TEST case: A repeated corner gives a degenerate polytope');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figure(figNum); close(figNum);
 
 clear polytopes
 polytopes(1).vertices = [0 0; 4 0; 4 0; 0 4; 0 0]; % (4,0) twice
-flag_errored = false;
-try
-    fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, FigNum=[]);
-catch ME
-    flag_errored = contains(ME.message,'NaN');
-end
-assert(flag_errored);
+filledPolytopes = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, FigNum=[]);
+assert(all(isnan(filledPolytopes(1).vertices),'all'));
+assert(isequal(size(filledPolytopes(1).vertices),[5 2]));
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
@@ -400,6 +398,30 @@ assert(isequal(filledPolytopes(1).vertices, [0 0; 1 0; 1 1; 0 1; 0 0]));
 assert(isequal(filledPolytopes(1).xv, [0 1 1 0]));
 assert(isequal(filledPolytopes(1).yv, [0 0 1 1]));
 assert(abs(filledPolytopes(1).area - 1)<1E-12);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% BUG case 90003: a repeated corner is filled, not an error (VertexSkeleton B028)
+% The degenerate branch set the vertices to NaN, then called
+% fcn_VSkel_polytopeCentroidAndArea, whose input check refuses NaN, so the
+% call always ended in an error. Now the polytope comes back with NaN fields.
+figNum = 90003;
+titleString = sprintf('BUG case 90003: a repeated corner is filled, not an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+clear polytopes
+polytopes(1).vertices = [0 0; 4 0; 4 0; 0 4; 0 0]; % (4,0) twice
+polytopes(2).vertices = [0 0; 1 0; 1 1; 0 1; 0 0]; % a unit square, after it
+filledPolytopes = fcn_VSkel_fillPolytopeFieldsFromVertices(polytopes, FigNum=[]);
+assert(all(isnan(filledPolytopes(1).mean)));
+assert(isnan(filledPolytopes(1).area));
+assert(isnan(filledPolytopes(1).max_radius));
+% The good polytope after it is still filled
+assert(abs(filledPolytopes(2).area - 1)<1E-12);
+assert(isequal(filledPolytopes(2).mean,[0.5 0.5]));
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

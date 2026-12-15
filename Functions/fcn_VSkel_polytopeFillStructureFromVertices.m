@@ -84,9 +84,12 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 %   % (VertexSkeleton W030, Q090 A)
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the face colours no longer depend on the current figure: lines(256),
+%   % not lines (VertexSkeleton B031, Q099 A)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 137-139, 176-178, 434 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 140-142, 179-181, 441 (debug printing and debug figure); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -294,8 +297,12 @@ end
 % end
 
 
-% Get the color ordering
-colorOrdering = lines; %colormap('parula');
+% Get the color ordering. The number of colours is given, so the result
+% does not depend on (or open) the current figure: lines with no input
+% takes its length from the current figure's colour map (VertexSkeleton
+% B031). 256 rows is what lines gives with no figure open, so the colours
+% are the same as before in that case.
+colorOrdering = lines(256);
 
 %%%%%%%
 % Fill in the structure information for polytopeStructure.polyPatch

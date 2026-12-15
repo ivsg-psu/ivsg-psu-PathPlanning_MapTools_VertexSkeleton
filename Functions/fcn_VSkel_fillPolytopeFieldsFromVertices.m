@@ -97,9 +97,13 @@ function [ ...
 %   % plotting call (VertexSkeleton W030, Q090 A)
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - a repeated corner no longer ends in an error: the degenerate polytope
+%   % is returned with NaN vertices, mean, area and radii (VertexSkeleton
+%   % B028, Q096 A)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 162-164, 208-210, 336 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 166-168, 212-214, 347 (debug printing and debug figure); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -273,9 +277,16 @@ for ith_poly = 1:num_poly
         sum((theseVertices(1:end-1,:) - ...
         theseVertices(2:end,:)).^2,2).^0.5;
 
-    % Calculate the mean and area
-    [filled_polytopes(ith_poly).mean,filled_polytopes(ith_poly).area] = ...
-        fcn_VSkel_polytopeCentroidAndArea(theseVertices);
+    % Calculate the mean and area. A degenerate polytope (its vertices set
+    % to NaN above) has neither, and the centroid function refuses NaN
+    % vertices, so its mean and area are NaN (VertexSkeleton B028)
+    if all(isnan(theseVertices),'all')
+        filled_polytopes(ith_poly).mean = [NaN NaN];
+        filled_polytopes(ith_poly).area = NaN;
+    else
+        [filled_polytopes(ith_poly).mean,filled_polytopes(ith_poly).area] = ...
+            fcn_VSkel_polytopeCentroidAndArea(theseVertices);
+    end
 
     % Find max radius
     radii = sum(...

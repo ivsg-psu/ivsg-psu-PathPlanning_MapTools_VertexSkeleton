@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q121 · S001 · W037 · D050 · T012 · B030 · L004 · R001
+Next IDs: Q121 · S001 · W037 · D051 · T012 · B032 · L004 · R001
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -57,19 +57,19 @@ Next IDs: Q121 · S001 · W037 · D050 · T012 · B030 · L004 · R001
 
 ### #3 The weighted skeleton handles holes and parallel walls of different weights, or says plainly where it is undefined
 *The weighted skeleton (each wall moving at its own speed) works for one loop. Holes and parallel walls of different weights that come onto one line stop with errors today.*
-- **Status:** Waiting
+- **Status:** Now
 - **Goal:** G1
 - **What:** make holes and those parallel walls work, or document them as undefined with tests; study cycles and crossings (Biedl et al. 2015); decide the speed of a line segment's ends.
 - **Why:** weighted walls model walls a robot should keep further from; without holes the weighted skeleton cannot be used on real maps.
 - **How:** design only for now (Q091 A, D047), keeping today's line-segment end speed. It must set clear boundaries between cases known always to work, cases known to fail (from the literature) and the uncertain middle. Known-to-work comes first, so the function can gate its inputs to it. No code until Sean reviews.
 - **Then:** after Sean's review, Claude builds the gating of the design's section 5 with its tests.
-- **Next by:** Sean
-- **Next:** review `Documents/Documentation_VertexSkeleton_weightedLimits.md` (written 2026-12-15 03:33: the function's limits today, Biedl et al. 2015 lemma by lemma, the three zones, the proposed gating) and answer Q092-Q094 there (T011).
-- **Sean's part:** Light: a design review, about 20 min.
-- **Duration:** Claude 2 h to build after the review, Sean 20 min
-- **Can start:** now
-- **Waits on:** Sean's review (T011, Q092-Q094).
-- **As of:** 2026-12-15 03:33
+- **Next by:** Claude
+- **Next:** build the gating of `Documents/Documentation_VertexSkeleton_weightedLimits.md` section 5 with tests, on Q092/Q094/Q120 A (D050): warn under 1 degree, a `Zone` field, a merged-weight option defaulting to the average. Sean reviews design and code together at the merge (Q095 A, T011).
+- **Sean's part:** Light: a design review, about 20 min (T011, at the merge).
+- **Duration:** Claude 2 h, Sean 20 min
+- **Can start:** now (second pass, high effort, D049)
+- **Waits on:** nothing.
+- **As of:** 2026-12-15 05:14
 - **ID:** W017
 
 ### #4 The input clean-up runs without MATLAB's slow polyshape
@@ -97,9 +97,9 @@ Next IDs: Q121 · S001 · W037 · D050 · T012 · B030 · L004 · R001
 - **How:** skill debugging: reproduce, fix the cause, guard with a BUG case; full suite after.
 - **Then:** into the next merge and release (Claude prepares, Sean merges).
 - **Next by:** Claude
-- **Next:** reproduce B028 (TEST case 20005 of the fillPolytopeFields test script records it).
+- **Next:** the run's full check (all four fixed 2026-12-15 05:15-05:23, each function's tests pass; B030 by reading only, as no 3D call reaches it).
 - **Sean's part:** Unattended: none.
-- **Duration:** Claude 2 h
+- **Duration:** Claude 2 h (took about 15 min)
 - **Can start:** now
 - **As of:** 2026-12-15 04:57
 - **ID:** W031
@@ -191,12 +191,11 @@ Next IDs: Q121 · S001 · W037 · D050 · T012 · B030 · L004 · R001
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
-- Q092-Q117 (2026-12-15 04:40): in `Documents/Documentation_VertexSkeleton_nextRunQuestions.md`. Answered 4:41-4:57 AM (D048), except Q092-Q094, Q114, Q115, Q117: ask these again, clickable, at the next session's start.
-- Q092-Q094 (W017, 2026-12-15 03:33): in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, "Open questions": a check for nearly parallel walls of different weights; holes with positive weights next or not; telling the caller which zone a run was in.
+- (none open: Q092-Q120 answered, D048 and D050)
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- T011 (2026-12-15 03:33, W017) Read sections 3-4 of `Documents/Documentation_VertexSkeleton_weightedLimits.md` (no MATLAB): are the zones (known to work, known to fail, uncertain) drawn where Sean wants them; anything missing? Then Q092-Q094.
+- T011 (2026-12-15 03:33, W017) Read sections 3-4 of `Documents/Documentation_VertexSkeleton_weightedLimits.md` (no MATLAB): are the zones (known to work, known to fail, uncertain) drawn where Sean wants them; anything missing? (Q092-Q094 answered A, D050; Claude builds the gating before this review, Q095 A.)
 - T007 (2026-12-14 12:46, B024) On the outside computer, Sean renames the cloned folder to a name without hyphens (for example `VertexSkeleton`), deletes its `Utilities/` folder, `cd`s into it, and runs `script_demo_VSkel` twice (the second run uses what the first installed). Pass: both runs reach the demo menu. This is the live test of the README fix (clone into a folder without hyphens) before the change requests to Templates and DebugTools (Q051).
 
 
@@ -208,9 +207,16 @@ Next IDs: Q121 · S001 · W037 · D050 · T012 · B030 · L004 · R001
 - B028 `fcn_VSkel_fillPolytopeFieldsFromVertices`: a polytope with a repeated corner always ends in an error   (found 2026-12-15 about 4:20 AM by a subagent, W014 coverage)
   Symptom: its "degenerate polytope" branch sets the vertices to NaN, then calls `fcn_VSkel_polytopeCentroidAndArea`, whose input check refuses NaN, so the branch never finishes.
   Expected: the degenerate polytope is filled (NaN fields) and returned, as the branch intends.
-  Repro: TEST case 20005 of `script_test_fcn_VSkel_fillPolytopeFieldsFromVertices.m` (records today's behaviour: an error mentioning NaN). Status: open, not started.
+  Repro: TEST case 20005 of `script_test_fcn_VSkel_fillPolytopeFieldsFromVertices.m` (recorded the error mentioning NaN; it passed in the 04:28 full run).
+  Cause: the branch's NaN vertices go to `fcn_VSkel_polytopeCentroidAndArea`, whose input check refuses NaN. Fix (2026-12-15 05:15): `fcn_VSkel_fillPolytopeFieldsFromVertices` sets mean and area to NaN for an all-NaN polytope instead of calling it. Guard: BUG case 90003 (a degenerate polytope then a good one), TEST 20005 now expects NaN fields; 18 of 18 pass (`scratch\testW031.txt`). No new rule. Status: closed (fixed, Q096 A).
 - B029 `fcn_VSkel_polytopeFindVertexSkeleton_2DConvex` warns that its final cut "does not match" for a convex shape that ends in a line segment, though its cuts are right   (found 2026-12-15 about 4:20 AM by a subagent, W014 coverage)
-  Cause (guess): it predicts the final cut from the first shape's largest edge cut. Repro: TEST case 20010 of its test script (a long hexagon, cuts [0; 1; 4-sqrt(2)] worked out by hand, with the warning). Status: open, not started (the old convex-only method).
+  Cause (guess): it predicts the final cut from the first shape's largest edge cut. Repro: TEST case 20010 of its test script (a long hexagon, cuts [0; 1; 4-sqrt(2)] worked out by hand, with the warning).
+  Cause confirmed: the first shape's largest edge cut is reached only if no wall vanishes first. Fix (2026-12-15 about 5:25 AM): new `fcn_INTERNAL_predictFinalCut` predicts r + L/2 (largest inscribed circle, by trying every three walls; plus half the segment of centres between two opposite walls); the warning's two numbers were also swapped. First try failed (the centre found sat at one end of the segment, touching slanted walls too); fixed by looking for any two opposite walls among those touched. Guard: BUG case 90001 (hexagon, wide rectangle, trapezoid, triangle: none warns; the rectangle's last cut 3 by hand), TEST 20010 now expects no warning; every case passes, and the rectangle cases 20003/20004 no longer warn either. No new rule. Status: closed (fixed, Q097 A).
+- B030 `fcn_VSkel_plotPolytopeDetails`: `fcn_INTERNAL_plotND` called `plot3` with x and y only   (found 2026-12-15 about 4:30 AM by a subagent, W030; Q099 A)
+  Repro (2026-12-15 05:21, `scratch\claudeRun_reproB030B031.m`, log `reproB030B031.txt`): the line cannot be reached today. 3D vertices stop first at the function's own `error('Need to fix this.')`; a 3D structure (a cube) with the non-convex marker on stops in `fcn_VSkel_polytopeFindUnitDirectionVectors` ("Edge found in 3D that has no matching reverse traversal").
+  Fix: z values added, by reading (one line). Guard: none possible until a 3D call reaches it; the function's TO DO says so, for the 3D folder work (W036). Q117 A applied: default taken, recorded here. Status: closed (fixed by reading, not tested).
+- B031 `fcn_VSkel_polytopeFillStructureFromVertices`: face colours came from `lines` with no input, so they depended on the current figure   (found 2026-12-15 about 4:30 AM by a subagent, W030; Q099 A)
+  Repro (05:21, same log): no figure is opened in R2025b, but with a current figure whose colour map has 5 rows `lines` gives 5 colours. Fix: `lines(256)` (what `lines` gives with no figure open, so colours are unchanged then). Guard: BUG case 90002 (a current 2-colour figure; three polytopes must get the first three colours of `lines`); 24 of 24 pass (05:23). Not run against the old code. Status: closed (fixed).
 *Full B-items are kept here until closed (skill debugging).*
 - B024 `script_demo_VSkel` stops at the bootstrap on another computer: "Unrecognized function or variable 'fcn_DebugTools_autoInstallRepos'"   (reported 2026-12-14 12:34 by Sean, screenshot, release VSkel_2026_12_14)
   Symptom: `fcn_INTERNAL_setupWorkspace` line 402, `func_handle_autoInstallRepos(...)`, right after "This VSkel repo needs (dependencies.json): ...".

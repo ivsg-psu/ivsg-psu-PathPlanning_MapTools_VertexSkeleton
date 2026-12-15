@@ -272,3 +272,14 @@ Affects: cards W031-W035, W017, W012, W005; the next run's plan.
 ## D049 · 2026-12-15 05:01 ET · Sean Brennan
 Effort by cognitive load (Q119 A, "Passes; Claude switches"). Sean, 05:00: "much of the staged work is more ho-hum. An option, as well, is to separate work out by anticipated cognitive loading, so that the right types of tasks are done with the right types of settings." The next run starts at medium; Claude switches the session to high for the weighted gating (W017) and the maximum edge cut rewrite (W033), then back to medium; mechanical subagent work runs at low effort, checked by tests and diff. Sean's answer gives Claude permission to change the session's effort itself for this.
 Affects: the next run (handoff), subagent briefs.
+
+## D050 · 2026-12-15 05:14 ET (clickable answers 5:09-5:14 AM) · Sean Brennan
+The seven questions left open by D048, asked again at the new session's start: all Recommended (A).
+- Q092 A: nearly parallel adjacent walls of different weights: warn under 1 degree, naming the walls.
+- Q093 A: holes with positive weights get their own design next, after the gating.
+- Q094 A: an output field `Zone` ('works' or 'uncertain') plus a warning the first time a run enters an uncertain case.
+- Q114 A: the run ends with the merge request and release notes (VSkel_2026_12_16 or the next date); Sean merges and releases.
+- Q115 A: subagents for large mechanical work, checked by tests and diff.
+- Q117 A: a mid-run question takes the recommended option, is recorded for the morning, and the run goes on.
+- Q120 A: the merged weight of two parallel walls is an option, default the average (Sean's inheritance idea, 05:05), with 'max' and 'min', and a warning naming the walls.
+Affects: card #3 W017 (gating now buildable; T011 review stays open, per Q095 A), the run's end (release), subagent use.
