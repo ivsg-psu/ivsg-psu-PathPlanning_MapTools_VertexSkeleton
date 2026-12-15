@@ -73,7 +73,7 @@ Next IDs: Q095 · S001 · W031 · D048 · T012 · B028 · L004 · R001
 - **ID:** W017
 
 ### #4 The holes design's outside checks and a code coverage report are built
-*The holes design planned two outside checks (image erosion and round-corner polybuffer) and a coverage report; the mitered polybuffer check exists, the others do not.*
+*Both outside checks are built and pass (2026-12-15: TEST 20023, erosion by a disk, exact for convex shapes and off by the known corner area otherwise; TEST 20024, an eroded image of pixels). The first coverage report is in (28 functions, 69-97% of lines run; holes design section 8 step 2). Left: going through the unreached lines.*
 - **Status:** Now
 - **Goal:** G1
 - **What:** TEST cases for the two outside checks, and one code coverage report.
@@ -81,11 +81,11 @@ Next IDs: Q095 · S001 · W031 · D048 · T012 · B028 · L004 · R001
 - **How:** design section 5 items 1-2 and section 8 step 2 of the holes design; unreached code gets a case or is noted as dead.
 - **Then:** goes into the next release (Claude).
 - **Next by:** Claude
-- **Next:** write the round-corner polybuffer TEST case.
+- **Next:** go through `scratch\coverageW014.txt` function by function, lowest first: give each unreached range a TEST or fail case, or note it as dead (debug printing, debug plots, 3D paths) in the function's TO-DO.
 - **Sean's part:** Unattended: none.
-- **Duration:** Claude 2 h
+- **Duration:** Claude 2 h left
 - **Can start:** now
-- **As of:** 2026-12-15 02:11
+- **As of:** 2026-12-15 03:45
 - **ID:** W014
 
 ### #5 The input clean-up runs without MATLAB's slow polyshape

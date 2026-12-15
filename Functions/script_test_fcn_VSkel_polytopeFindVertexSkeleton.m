@@ -77,6 +77,10 @@
 % - new BUG case 90005: the skeleton is the true wavefront; where it and a
 %   % single polybuffer call differ, polybuffer in small steps agrees with
 %   % the skeleton (VertexSkeleton B025, B027, W029; Sean's scaling test)
+% - new TEST cases 20023 (against erosion by a disk: polybuffer with round
+%   % corners, exact for convex shapes and off by the known corner area
+%   % otherwise) and 20024 (against an eroded image of pixels)
+%   % (VertexSkeleton W014, holes design section 5)
 
 % TO-DO:
 %
@@ -1181,6 +1185,113 @@ for ith_shape = 1:length(shapesToRun(:,1))
     end
 end
 warning(warningState);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Against erosion by a disk (polybuffer with round corners)
+% An outside check (holes design, section 5 item 2; W014). Eroding a shape
+% by a disk of radius c keeps every point at least c from every wall: for
+% a convex shape that is exactly the skeleton's shape at a cut of c (the
+% walls simply move in). For a non-convex shape, before its first event,
+% erosion rounds each inward corner instead of keeping it sharp, so it
+% keeps a known extra area at each one: c^2*(tan(b) - b), with b = (the
+% corner's inside angle - 180 degrees)/2, in radians. polybuffer with round
+% corners computes the erosion exactly (its arcs drawn as short segments).
+figNum = 20023;
+titleString = sprintf('TEST case: Against erosion by a disk (polybuffer with round corners)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Convex shapes: the same area at every cut
+for seed = 1:10
+    theseLoops = fcn_VSkel_loadTestShape('random convex', Seed=seed, FigNum=-1);
+    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(theseLoops, FigNum=-1);
+    shapeToBuffer = fcn_INTERNAL_polyshapeFromLoops(theseLoops);
+    for thisCut = [0.2 0.5 0.8]*cut_distance(end)
+        thisDepth = find(cut_distance <= thisCut, 1, 'last');
+        areaSkeleton = 0;
+        for ith_polytope = 1:length(vertexSkeleton(thisDepth).polytope)
+            areaSkeleton = areaSkeleton + fcn_INTERNAL_signedArea(vertexSkeleton(thisDepth).polytope(ith_polytope), thisCut - cut_distance(thisDepth));
+        end
+        areaRound = area(polybuffer(shapeToBuffer, -thisCut, 'JointType','round'));
+        assert(abs(areaSkeleton - areaRound) < 1E-6*max(1,area(shapeToBuffer)), 'Random convex seed %.0f at cut %.4f: skeleton %.8f, round polybuffer %.8f', seed, thisCut, areaSkeleton, areaRound);
+    end
+end
+
+% Non-convex shapes, before their first event: the erosion's extra area
+% is the sum over inward corners of c^2*(tan(b) - b)
+for shapeName = {'L shape', 'showcase floor plan'}
+    if strcmp(shapeName{1}, 'L shape')
+        theseLoops = {[0 0; 4 0; 4 1.5; 1.5 1.5; 1.5 3; 0 3; 0 0]};
+    else
+        theseLoops = fcn_VSkel_loadTestShape(shapeName{1}, FigNum=-1);
+    end
+    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(theseLoops, FigNum=-1);
+    shapeToBuffer = fcn_INTERNAL_polyshapeFromLoops(theseLoops);
+    corners = theseLoops{1}(1:end-1,:);
+    edgeIn = corners - corners([end 1:end-1],:);
+    edgeOut = corners([2:end 1],:) - corners;
+    turn = atan2(edgeIn(:,1).*edgeOut(:,2) - edgeIn(:,2).*edgeOut(:,1), sum(edgeIn.*edgeOut,2)); % left turn > 0 (counter-clockwise loop)
+    halfExcess = -turn(turn < 0)/2; % b for each inward corner: inside angle 180 + 2b degrees
+    for thisCut = [0.3 0.6]*cut_distance(2)
+        areaSkeleton = 0;
+        for ith_polytope = 1:length(vertexSkeleton(1).polytope)
+            areaSkeleton = areaSkeleton + fcn_INTERNAL_signedArea(vertexSkeleton(1).polytope(ith_polytope), thisCut);
+        end
+        areaRound = area(polybuffer(shapeToBuffer, -thisCut, 'JointType','round'));
+        expectedExtra = sum(thisCut^2*(tan(halfExcess) - halfExcess));
+        assert(abs((areaRound - areaSkeleton) - expectedExtra) < 0.01*expectedExtra + 1E-7, ...
+            '%s at cut %.4f: erosion keeps %.3e more than the skeleton; expected %.3e', shapeName{1}, thisCut, areaRound - areaSkeleton, expectedExtra);
+    end
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Against an eroded image (pixels), which checks the round polybuffer
+% The other outside check (holes design, section 5 item 1; W014; Sean,
+% 2026-12-13: "treat the polytope essentially as an image ... a numerical
+% method and inexact. But it does give outside validation"). The shape is
+% drawn on a grid of 1 cm pixels; a pixel is kept at cut c if its center is
+% inside the shape and at least c from every wall (computed directly, no
+% toolbox). Its area must match polybuffer's round erosion to within one
+% pixel's width along the outline, and every point of the skeleton's shape
+% must be kept (the skeleton cuts at least as much as the erosion).
+figNum = 20024;
+titleString = sprintf('TEST case: Against an eroded image (pixels), which checks the round polybuffer');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+pixelSize = 0.01;
+for shapeName = {'L shape', 'square'}
+    if strcmp(shapeName{1}, 'L shape')
+        thisLoop = [0 0; 4 0; 4 1.5; 1.5 1.5; 1.5 3; 0 3; 0 0];
+    else
+        thisLoop = [0 0; 2 0; 2 2; 0 2; 0 0];
+    end
+    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(thisLoop, FigNum=-1);
+    thisCut = 0.5*cut_distance(2);
+    [xGrid, yGrid] = meshgrid(min(thisLoop(:,1))+pixelSize/2:pixelSize:max(thisLoop(:,1)), min(thisLoop(:,2))+pixelSize/2:pixelSize:max(thisLoop(:,2)));
+    flagKept = inpolygon(xGrid, yGrid, thisLoop(:,1), thisLoop(:,2));
+    for ith_wall = 1:size(thisLoop,1)-1
+        wallStart = thisLoop(ith_wall,:);
+        wallVector = thisLoop(ith_wall+1,:) - wallStart;
+        along = max(0, min(1, ((xGrid - wallStart(1))*wallVector(1) + (yGrid - wallStart(2))*wallVector(2))/sum(wallVector.^2)));
+        distanceToWall = hypot(xGrid - wallStart(1) - along*wallVector(1), yGrid - wallStart(2) - along*wallVector(2));
+        flagKept = flagKept & distanceToWall >= thisCut;
+    end
+    areaImage = sum(flagKept(:))*pixelSize^2;
+    roundShape = polybuffer(polyshape(thisLoop(1:end-1,:)), -thisCut, 'JointType','round');
+    assert(abs(areaImage - area(roundShape)) < perimeter(roundShape)*pixelSize, ...
+        '%s: eroded image %.5f, round polybuffer %.5f', shapeName{1}, areaImage, area(roundShape));
+    % The skeleton's shape lies inside the eroded image: its pixels are all kept
+    movedCorners = vertexSkeleton(1).polytope(1).Vertices + vertexSkeleton(1).polytope(1).vector_direction_of_unit_cut*thisCut;
+    flagInSkeleton = inpolygon(xGrid, yGrid, movedCorners(:,1), movedCorners(:,2));
+    assert(~any(flagInSkeleton(:) & ~flagKept(:)), '%s: a pixel of the skeleton''s shape is not in the eroded image', shapeName{1});
+end
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
