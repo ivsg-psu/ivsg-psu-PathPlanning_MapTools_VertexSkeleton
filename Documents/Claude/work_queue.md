@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q121 · S001 · W037 · D051 · T012 · B032 · L005 · R001
+Next IDs: Q123 · S001 · W037 · D051 · T012 · B032 · L005 · R001
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -129,11 +129,11 @@ Next IDs: Q121 · S001 · W037 · D051 · T012 · B032 · L005 · R001
 - **How:** time it first; rewrite; compare results on every test shape and random shapes; time again.
 - **Then:** into the next release (Claude).
 - **Next by:** Claude
-- **Next:** first check whether PathClass already has a vectorized intersection (Sean, Q106: "check PathClass to see if vectorized version is already in there ... Sean likes the idea of cutting dependencies if unneeded"); then time, rewrite, compare. A large speed-up can be offered to PathClass by change request.
+- **Next:** the run's full check. Done 2026-12-15 05:40-05:45: PathClass checked first (Q106): `fcn_Path_findSensorHitOnWall` is vectorized over walls but takes one sensor, so no pairwise version exists; the edge cut now solves all edges at once in closed form with PathClass's own test and tolerances; same edge cuts and skeleton cuts on all 58 test shapes (`scratch\timeW033_after.txt`), new TEST case 20011 (55 shapes against the PathClass call), 24 of 24 and the 4 calling scripts pass. Snapshot (L002): edge cut 0.026 s to 0.003 s over all shapes, all skeletons 2.07 s to 1.87 s. Not done: random shapes (test shapes only). Found: the slowest step is EnclosedSpheres, not this (Q122); dropping PathClass from `dependencies.json` waits (Q121). No change request to PathClass: its single-sensor function is not what this needed.
 - **Sean's part:** Unattended: none.
-- **Duration:** Claude 3 h
+- **Duration:** Claude 3 h (took about 40 min)
 - **Can start:** now
-- **As of:** 2026-12-15 04:57
+- **As of:** 2026-12-15 05:46
 - **ID:** W033
 
 ### #8 A menu demo shows the labels and negative cuts
@@ -191,7 +191,7 @@ Next IDs: Q121 · S001 · W037 · D051 · T012 · B032 · L005 · R001
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
-- (none open: Q092-Q120 answered, D048 and D050)
+- Q121, Q122 (2026-12-15 about 5:46 AM, raised during the run; their recommended answers are in use, Q117 A): in `Documents/Documentation_VertexSkeleton_nextRunQuestions.md` section J: drop PathClass from `dependencies.json` now or after a live install test; next speed card for the `rank` calls in EnclosedSpheres.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*

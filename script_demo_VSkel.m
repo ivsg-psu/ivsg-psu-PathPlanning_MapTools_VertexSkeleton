@@ -68,15 +68,12 @@
 % TO-DO:
 %
 % 2025_10_02 by Sean Brennan, sbrennan@psu.edu
-% - In fcn_VSkel_polytopeFindMaxEdgeCut, the call to the path library to
-%   % find intersections is VERY slow. This is because of 2 factors: 1)
-%   % the path library is not yet optimized to allow -1 "fast mode"
-%   % inputs, and 2) the intersection call was not vectorized to allow
-%   % many inputs, and thus needs to be done in a for-loop. There's
-%   % probably a MUCH faster way to do this function, it's one of the
-%   % slowest in the library. See, for example, the method used in the
-%   % fcn_VSkel_polytopeFindVertexSkeleton_2DConvex which uses tan
-%   % functions for fast calculation.
+% - (Done 2026-12-15, VertexSkeleton W033: fcn_VSkel_polytopeFindMaxEdgeCut
+%   % now solves every edge at once, with the same results, and no
+%   % longer calls the path library.) The slowest step is now
+%   % fcn_VSkel_polytopeFindEnclosedSpheres (about 78% of the time on a
+%   % 56-edge bush, profiled 2026-12-15), where MATLAB's rank is called
+%   % tens of thousands of times (Q122)
 % - There's a warning in fcn_VSkel_polytopeFindVertexSkeleton (look for
 %   % error) that discourages the use of unit vector calculations, or that
 %   % this needs to be fixed. Suspect this is for the 3D case. Need to

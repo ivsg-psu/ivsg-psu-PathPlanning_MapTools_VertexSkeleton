@@ -29,6 +29,11 @@
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - new TEST case 20010 for an error line no test ran (coverage,
 %   % VertexSkeleton W014): 3D vertices are an error
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20011: the function, now solved for all edges at once,
+%   % gives the same cuts as the PathClass call it replaced, on every test
+%   % shape (VertexSkeleton W033)
 
 % TO-DO:
 %
@@ -390,6 +395,47 @@ assert(flagErrored);
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
+%% TEST case: The same cuts as the PathClass call it replaced, on every test shape
+% (VertexSkeleton W033.) The function finds, for all edges at once, where
+% the rays from each edge's two vertices cross. It used to call
+% fcn_Path_findProjectionHitOntoPath (PathClass) once per edge; the helper
+% below still does, and the two must agree on the outer loop of every test
+% shape. Skipped, with a note, if PathClass is not on the path.
+figNum = 20011;
+titleString = sprintf('TEST case: The same cuts as the PathClass call it replaced, on every test shape');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+if exist('fcn_Path_findProjectionHitOntoPath','file')~=2
+    fprintf(1,'   Skipped: PathClass (fcn_Path_findProjectionHitOntoPath) is not on the path.\n');
+else
+    [shapeNames, shapeInfo] = fcn_VSkel_loadTestShape('list');
+    Ncompared = 0;
+    for ith_shape = 1:numel(shapeNames)
+        if shapeInfo(ith_shape).IsCleanupCase
+            continue
+        end
+        loops = fcn_VSkel_loadTestShape(shapeNames{ith_shape});
+        outerLoop = loops{1};
+        if size(outerLoop,1)<=4
+            continue % a triangle or less: no edge cut is used
+        end
+        [unitNormals, unitProjections] = fcn_VSkel_polytopeFindUnitDirectionVectors(outerLoop, -1);
+        newCuts = fcn_VSkel_polytopeFindMaxEdgeCut(outerLoop, unitNormals, unitProjections, FigNum=-1);
+        oldCuts = fcn_INTERNAL_maxEdgeCutsByPathClass(outerLoop, unitNormals, unitProjections);
+        assert(isequal(isinf(newCuts), isinf(oldCuts)), 'Shape ''%s'': different edges have a cut', shapeNames{ith_shape});
+        finiteCuts = ~isinf(newCuts);
+        assert(max([0; abs(newCuts(finiteCuts) - oldCuts(finiteCuts))]) <= 1E-9*max([1; abs(oldCuts(finiteCuts))]), 'Shape ''%s'': the cuts differ', shapeNames{ith_shape});
+        Ncompared = Ncompared + 1;
+    end
+    fprintf(1,'   %.0f shapes compared\n', Ncompared);
+    assert(Ncompared>=30);
+end
+
+% Make sure no plot opened up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -535,3 +581,27 @@ end
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_maxEdgeCutsByPathClass
+function maxEdgeCuts = fcn_INTERNAL_maxEdgeCutsByPathClass(vertices, unitNormals, unitProjections)
+% The max edge cuts as fcn_VSkel_polytopeFindMaxEdgeCut found them before
+% VertexSkeleton W033: one PathClass call per edge, for the crossing of the
+% ray from the edge's start vertex with the ray from its end vertex (both
+% of length twice the shape's size). Used only to check the new code.
+NumUniqueVerticies = size(vertices,1)-1;
+maxEdgeCuts = inf(NumUniqueVerticies+1,1);
+edgeStartVectors = unitProjections(1:NumUniqueVerticies,:);
+edgeEndVectors   = unitProjections(2:NumUniqueVerticies+1,:);
+sizePlot = 2*(max(max(vertices)) - min(min(vertices)));
+crossValues = edgeStartVectors(:,1).*edgeEndVectors(:,2) - edgeStartVectors(:,2).*edgeEndVectors(:,1);
+for thisEdgeID = find(crossValues>0)'
+    vertexStart = vertices(thisEdgeID,:);
+    vertexEnd   = vertices(thisEdgeID+1,:);
+    path = [vertexStart; vertexStart + sizePlot*edgeStartVectors(thisEdgeID,:)];
+    [distance, location] = fcn_Path_findProjectionHitOntoPath(path, ...
+        vertexEnd, vertexEnd + sizePlot*edgeEndVectors(thisEdgeID,:), (0), ([]));
+    if ~isnan(distance)
+        maxEdgeCuts(thisEdgeID) = sum(unitNormals(thisEdgeID,:).*(location - vertexStart),2);
+    end
+end
+end % Ends fcn_INTERNAL_maxEdgeCutsByPathClass
