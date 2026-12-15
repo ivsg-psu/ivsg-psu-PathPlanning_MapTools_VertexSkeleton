@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q133 · S001 · W043 · D058 · T013 · B033 · L006 · R002
+Next IDs: Q134 · S001 · W043 · D060 · T013 · B033 · L006 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -20,7 +20,7 @@ Next IDs: Q133 · S001 · W043 · D058 · T013 · B033 · L006 · R002
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-15 11:15. The card number is the priority (Sean, 11:02, L005, proposed). This order is Claude's proposal (Q132): Sean asked to see the cards before agreeing it. Finished cards (W028, W017, W012, and earlier W031-W033) are in "Finished cards", near the end.*
+*As of: 2026-12-15 11:21. The card number is the priority (Sean, 11:02, L005, proposed); this order agreed by Sean (Q132 A, D059). Merge request and release wait until a few more items are finished (D059). Finished cards (W028, W017, W012, and earlier W031-W033) are in "Finished cards", near the end.*
 
 ### #1 The library needs nothing but MATLAB (a standalone repo)
 *Sean, 2026-12-15 09:26: "The idea would be to turn this into a standalone repo." Built 10:04-11:15 on branch `claude/2026-12-15-VertexSkeleton-standalone` (from return point R001).*
@@ -29,9 +29,9 @@ Next IDs: Q133 · S001 · W043 · D058 · T013 · B033 · L006 · R002
 - **What:** no IVSG library needed: GeometryClass out (W040, done), every DebugTools input check replaced by the library's own `fcn_VSkel_checkInput` (in the arguments block for required inputs), and the demo's own setup and menu instead of the IVSG bootstrap; `Installer/` removed; `dependencies.json` kept as `[]` (D057).
 - **Why:** anyone can copy the functions into a project and run them; the checks are about 100 times faster (0.2 against 28 µs a call).
 - **How:** `Documents/Documentation_VertexSkeleton_standalone.md` section 6; style exceptions in `Documents/Claude/style_exceptions.md` (D053, D056).
-- **Then:** the merge request and release notes at the end of today's work (Sean merges and releases).
+- **Then:** one merge request and the release, after a few more items are finished (D059; Sean merges and releases).
 - **Next by:** Claude
-- **Next:** commit, push, merge request. Checked: fresh-copy full check 10:54-11:06 with nothing but MATLAB (`scratch\freshStandaloneW041.txt`): 751 of 752 tests, 9 demos ran, 450 random shapes in fast mode with no error, the menu ran demo 9 and quit. The one failure (shrinkFromEdges' shrinker check now ran in fast mode on a vertices-only polytope) is fixed by moving that check back behind the gate: shrinkFromEdges 26 of 26, its fast form 22 of 22 (11:15).
+- **Next:** the merge request when Sean says the remaining items are done (committed and pushed as a632458). Checked: fresh-copy full check 10:54-11:06 with nothing but MATLAB (`scratch\freshStandaloneW041.txt`): 751 of 752 tests, 9 demos ran, 450 random shapes in fast mode with no error, the menu ran demo 9 and quit. The one failure (shrinkFromEdges' shrinker check now ran in fast mode on a vertices-only polytope) is fixed by moving that check back behind the gate: shrinkFromEdges 26 of 26, its fast form 22 of 22 (11:15).
 - **Sean's part:** Light: review and merge, about 15 min.
 - **Duration:** Claude 30 min left
 - **Can start:** now
@@ -149,7 +149,6 @@ Next IDs: Q133 · S001 · W043 · D058 · T013 · B033 · L006 · R002
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
-- Q132 (2026-12-15 11:15): agree the card order now posted under Priorities (#1 W041 standalone, #2 W034 demo 9 review, #3 W038 EnclosedSpheres speed, #4 W036 3D helpers, #5 W026 navigator to DebugTools, #6 W035 fields, #7 W042 weighted holes), or reorder.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*

@@ -323,3 +323,7 @@ Card review (Sean, 11:02: "I want to close out soon with clear items"):
 - Q131 A: card W012 (clean-up without polyshape) closes, not done; Sean, 11:02: "fixing with speed-up work seems like poor use of time". Reopen only if a profile shows the clean-up matters.
 - Q132: "Please post cards first, then we can reorder. Hard to understand decision without cards." The cards are posted in Claude's proposed order; the order waits on Sean.
 - Card W026 (navigator to DebugTools) moved down (Sean, 11:02: "Card #2 is not 2nd priority now").
+
+## D059 · 2026-12-15 11:21 ET (clickable answers between 11:17 and 11:21 AM) · Sean Brennan
+- Q132 A: the cards keep the order posted at 11:15 (#1 W041, #2 W034, #3 W038, #4 W036, #5 W026, #6 W035, #7 W042).
+- Q133, in Sean's words: "Hold until we finish up few more remaining items. Release is planned after that." So: no merge request for the standalone branch yet; the remaining items go on as commits on `claude/2026-12-15-VertexSkeleton-standalone`; then one merge request and the release.
