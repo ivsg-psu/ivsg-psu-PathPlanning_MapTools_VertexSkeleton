@@ -1,5 +1,5 @@
 function [new_vertices, new_projection_vectors, cut_distance] = ...
-    fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, fig_num, options)
+    fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, figNumPositional, options)
 % Calculates the VertexSkeleton for a polytope, i.e. where the vertices
 % would land if the polytope were shrunk.
 %
@@ -11,7 +11,7 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 % The older positional form (vertices, fig_num) still works, for existing
 % callers; it will be removed once no caller uses it.
 %
-% Old input name -> new option name: fig_num -> FigNum
+% Old input name -> new option name: fig_num (positional; figNumPositional inside the code) -> FigNum
 %
 % INPUTS:
 %
@@ -81,6 +81,10 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 %   % largest edge cut, so a shape that ends in a line segment no longer
 %   % warns wrongly; the warning's two numbers are in the right order
 %   % (VertexSkeleton B029, Q097 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the old positional figure-number input is now called figNumPositional
+%   % (it was fig_num), without the underscore the template asks to avoid;
+%   % callers are unchanged (VertexSkeleton W036, Q108)
 
 
 % TO DO
@@ -94,15 +98,15 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 % MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
 arguments
     vertices
-    fig_num = []          % old positional form, kept for existing callers
+    figNumPositional = [] % old positional form, kept for existing callers
     options.FigNum = []   % new Name=Value form; figure to plot in, -1 for fast mode
 end
 
 % Merge the two forms of the figure number. Giving it both ways is an
 % error; otherwise use the one given (an empty one counts as not given).
 if isempty(options.FigNum)
-    figNum = fig_num;
-elseif isempty(fig_num)
+    figNum = figNumPositional;
+elseif isempty(figNumPositional)
     figNum = options.FigNum;
 else
     error('The figure number was given twice: give either the positional fig_num or FigNum=..., not both.');

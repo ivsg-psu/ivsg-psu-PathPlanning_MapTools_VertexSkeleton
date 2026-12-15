@@ -4,7 +4,7 @@ Area ...
 ] = ...
 fcn_VSkel_polytopeCentroidAndArea( ...
 vertices, ...
-fig_num, ...
+figNumPositional, ...
 options ...
 )
 % fcn_VSkel_polytopeCentroidAndArea
@@ -26,7 +26,7 @@ options ...
 %    The older positional form (vertices, fig_num) still works, for
 %    existing callers; it will be removed once no caller uses it. Giving
 %    the figure number both ways at once is an error.
-%    Old name -> new name: fig_num -> FigNum
+%    Old name -> new name: fig_num (positional; figNumPositional inside the code) -> FigNum
 %
 % INPUTS:
 %
@@ -100,9 +100,13 @@ options ...
 %   % (VertexSkeleton W030, Q090 A)
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the old positional figure-number input is now called figNumPositional
+%   % (it was fig_num), without the underscore the template asks to avoid;
+%   % callers are unchanged (VertexSkeleton W036, Q108)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 153-155, 193-195, 268 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 157-159, 197-199, 272 (debug printing and debug figure); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -111,7 +115,7 @@ options ...
 % below, which can be skipped with FigNum=-1.
 arguments
     vertices
-    fig_num = []        % old positional form, kept for existing callers
+    figNumPositional = [] % old positional form, kept for existing callers
     options.FigNum = [] % new Name=Value form; figure to plot in, -1 for fast mode
 end
 
@@ -119,11 +123,11 @@ end
 % error; otherwise use the one given. (An empty value counts as not
 % given.)
 figNum = options.FigNum;
-if ~isempty(fig_num)
+if ~isempty(figNumPositional)
     if ~isempty(figNum)
         error('The figure number was given twice: as the old positional input and as FigNum. Give only FigNum.');
     end
-    figNum = fig_num;
+    figNum = figNumPositional;
 end
 
 %% Debugging and Input checks

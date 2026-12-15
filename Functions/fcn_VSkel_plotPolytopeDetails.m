@@ -1,4 +1,4 @@
-function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vertexVectorsToPlot, userPlotFormatting, fig_num, options)
+function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vertexVectorsToPlot, userPlotFormatting, figNumPositional, options)
 
 %% fcn_VSkel_plotPolytopeDetails
 % plots a single poloytpe allowing added user-defined details
@@ -19,7 +19,7 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vert
 %      existing callers; it will be removed once no caller uses it. Old
 %      name -> new name: faceVectorsToPlot -> FaceVectorsToPlot,
 %      vertexVectorsToPlot -> VertexVectorsToPlot, plot_formatting ->
-%      PlotFormatting, fig_num -> FigNum.
+%      PlotFormatting, fig_num (positional; figNumPositional inside the code) -> FigNum.
 %
 % INPUTS:
 %
@@ -154,12 +154,16 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vert
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - fcn_INTERNAL_plotND gives plot3 its z values too (VertexSkeleton B030,
 %   % Q099 A). Fixed by reading: no 3D call reaches it yet (see TO DO)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the old positional figure-number input is now called figNumPositional
+%   % (it was fig_num), without the underscore the template asks to avoid;
+%   % callers are unchanged (VertexSkeleton W036, Q108)
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 217-219, 622 (debug printing), 491, 525, 681, 763-774 (3D paths); left as they are
-% - No test can reach the 3D plot3 call (line 681) yet: 3D vertices stop
-%   % at the "Need to fix this." error (line 525), and a 3D structure with
+% - Not run by any test (coverage 2026-12-15, W014): lines 221-223, 626 (debug printing), 495, 529, 685, 767-778 (3D paths); left as they are
+% - No test can reach the 3D plot3 call (line 685) yet: 3D vertices stop
+%   % at the "Need to fix this." error (line 529), and a 3D structure with
 %   % the non-convex marker on stops in
 %   % fcn_VSkel_polytopeFindUnitDirectionVectors ("Edge found in 3D that
 %   % has no matching reverse traversal", for a cube). For the 3D folder
@@ -176,7 +180,7 @@ arguments
     faceVectorsToPlot = []            % old positional form, kept for existing callers
     vertexVectorsToPlot = []          % old positional form
     userPlotFormatting = []           % old positional form (plot_formatting)
-    fig_num = []                      % old positional form
+    figNumPositional = []             % old positional form (fig_num)
     options.FaceVectorsToPlot = []    % Vectors drawn at the middle of each face (edge in 2D)
     options.VertexVectorsToPlot = []  % Vectors drawn at each vertex
     options.PlotFormatting = []       % Plot style; fields left out use defaults
@@ -188,7 +192,7 @@ end
 faceVectorsToPlot   = fcn_INTERNAL_mergeForms(faceVectorsToPlot,   options.FaceVectorsToPlot,   'faceVectorsToPlot',   'FaceVectorsToPlot');
 vertexVectorsToPlot = fcn_INTERNAL_mergeForms(vertexVectorsToPlot, options.VertexVectorsToPlot, 'vertexVectorsToPlot', 'VertexVectorsToPlot');
 userPlotFormatting  = fcn_INTERNAL_mergeForms(userPlotFormatting,  options.PlotFormatting,      'plot_formatting',     'PlotFormatting');
-figNum              = fcn_INTERNAL_mergeForms(fig_num,             options.FigNum,              'fig_num',             'FigNum');
+figNum              = fcn_INTERNAL_mergeForms(figNumPositional,    options.FigNum,              'fig_num',             'FigNum');
 
 %% Debugging and Input checks
 

@@ -72,6 +72,10 @@ These three are already in the design file (section "Open questions"); repeated 
 
 - **Q122.** The profiler (2026-12-15 05:42, `scratch\profileW033.txt`) shows the slowest step is not the max edge cut (13% of the skeleton's time on the bush) but `fcn_VSkel_polytopeFindEnclosedSpheres` (78%), where MATLAB's `rank` alone is called 55,268 times for one 56-edge shape. Card W033 was done as asked (edge cut vectorized). Next? (A) *Recommended:* a new card: replace those `rank` calls with a direct 2x2 test (a determinant against a scaled tolerance), checked against today's results on every test shape, as W033 was; (B) leave speed for now (L002: a snapshot, not a target); (C) a wider speed review of EnclosedSpheres.
 
+- **Q123.** In `Documentation_VertexSkeleton_3Dstaging.md` (W036): how to stage the 3D code, which is branches inside five 2D-path functions. (A) *Recommended:* take them out into `fcn_VSkel3D_*` helpers in a later run; (B) copies; (C) only a cross-reference now. Nothing moves until answered.
+
+- **Q124.** B032: with `LabelTracking='inherit'`, two walls on one straight line but in different places (the two rooms' tops after the split) get the same number (demo 9, panel 4). (A) *Recommended, in use:* leave the rule as it is in this run and say so in demo 9's explanation; fix it next run by matching an edge to the old wall that lies on the same line AND covers the same stretch of it, with a BUG case; (B) fix it now; (C) keep the rule (smallest number per line) as designed.
+
 ## Change log
 - 2026-12-15 04:40, Claude: written (25 questions, Q092-Q094 repeated from the weighted design file).
 - 2026-12-15 5:09-5:14 AM: Q092-Q094, Q114, Q115, Q117, Q120 answered by Sean, all A (D050); all others answered at 4:41-4:57 AM (D048).

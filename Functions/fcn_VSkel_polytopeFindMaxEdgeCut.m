@@ -1,4 +1,4 @@
-function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, fig_num, options)
+function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, figNumPositional, options)
 %% fcn_VSkel_polytopeFindMaxEdgeCut
 % for each edge in a 2D polytope, finds the maximum cut that is possible
 % before the edge disappears. This is done by examining when the vertex
@@ -15,7 +15,7 @@ function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_
 % number both ways at once is an error.
 %
 % Old name -> new name of the optional inputs:
-%     fig_num -> FigNum
+%     fig_num (positional; figNumPositional inside the code) -> FigNum
 %
 % INPUTS:
 %
@@ -87,9 +87,13 @@ function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_
 %   % PathClass call (fcn_Path_findProjectionHitOntoPath) it replaces, so
 %   % this function no longer calls PathClass; the switched-off debug plot
 %   % inside the old loop went with it (VertexSkeleton W033)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the old positional figure-number input is now called figNumPositional
+%   % (it was fig_num), without the underscore the template asks to avoid;
+%   % callers are unchanged (VertexSkeleton W036, Q108)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 142-144, 192-194, 333 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 146-148, 196-198, 337 (debug printing and debug figure); left as they are
 
 % Declare the inputs. This block only names the inputs and sets the
 % defaults: it has no class, size, or validator checks, so it adds little
@@ -100,17 +104,17 @@ arguments
     vertices
     unit_normal_vectors
     unit_vertex_projection_vectors
-    fig_num = []           % old positional form, kept for existing callers
+    figNumPositional = []  % old positional form, kept for existing callers
     options.FigNum = []    % new Name=Value form: figure to plot into; [] for no plot, -1 for fast mode
 end
 
 % Merge the two forms of the figure number: giving it both ways is an
 % error; otherwise use the one that was given ([] if neither)
-if ~isempty(fig_num) && ~isempty(options.FigNum)
+if ~isempty(figNumPositional) &&~isempty(options.FigNum)
     error('The figure number was given both as a positional input (fig_num) and as FigNum=...; give it only one way.');
 end
 if isempty(options.FigNum)
-    figNum = fig_num;
+    figNum = figNumPositional;
 else
     figNum = options.FigNum;
 end

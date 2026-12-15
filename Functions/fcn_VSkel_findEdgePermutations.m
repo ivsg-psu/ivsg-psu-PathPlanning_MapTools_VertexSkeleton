@@ -1,5 +1,5 @@
 function [edge_permutations, edge_not_in_vertex] = ...
-    fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, NE, fig_num, options)
+    fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, NE, figNumPositional, options)
 %% fcn_VSkel_findEdgePermutations
 % Given the edges engaged by each vertex, and the total number of edges to
 % consider, finds all the permutations of edge numbers that need to be
@@ -35,7 +35,7 @@ function [edge_permutations, edge_not_in_vertex] = ...
 % uses it. Giving the figure number both ways at once is an error.
 %
 % Old name -> new name of the optional inputs:
-%     fig_num -> FigNum
+%     fig_num (positional; figNumPositional inside the code) -> FigNum
 %
 % INPUTS:
 %
@@ -90,11 +90,15 @@ function [edge_permutations, edge_not_in_vertex] = ...
 %   % so nothing else changed (VertexSkeleton W030, Q090 A)
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the old positional figure-number input is now called figNumPositional
+%   % (it was fig_num), without the underscore the template asks to avoid;
+%   % callers are unchanged (VertexSkeleton W036, Q108)
 
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 151-153, 191-193, 619 (debug printing and debug figure), 541 and 565-567 (cannot be reached: the sizes and the dimension are set just above); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 155-157, 195-197, 623 (debug printing and debug figure), 545 and 569-571 (cannot be reached: the sizes and the dimension are set just above); left as they are
 % -- speed up by checking off which edges were checked previously, and not
 % repeating the calculations again for these. For example, in a 4-sided 2D
 % polytope, vertex 1 contains edges 41. If this hits edge 3, the result
@@ -109,17 +113,17 @@ function [edge_permutations, edge_not_in_vertex] = ...
 arguments
     cell_array_edges_in_vertices
     NE
-    fig_num = []           % old positional form, kept for existing callers
+    figNumPositional = []  % old positional form, kept for existing callers
     options.FigNum = []    % new Name=Value form: [] prints nothing, a number prints the results, -1 for fast mode
 end
 
 % Merge the two forms of the figure number: giving it both ways is an
 % error; otherwise use the one that was given ([] if neither)
-if ~isempty(fig_num) && ~isempty(options.FigNum)
+if ~isempty(figNumPositional) &&~isempty(options.FigNum)
     error('The figure number was given both as a positional input (fig_num) and as FigNum=...; give it only one way.');
 end
 if isempty(options.FigNum)
-    figNum = fig_num;
+    figNum = figNumPositional;
 else
     figNum = options.FigNum;
 end

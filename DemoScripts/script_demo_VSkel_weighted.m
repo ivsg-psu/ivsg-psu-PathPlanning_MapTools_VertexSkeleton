@@ -43,6 +43,11 @@
 %   % show, collapsed pieces as thick as the two walls that made them,
 %   % skeleton lines thin; the all-weights-1 skeleton in light gray on
 %   % each example, with a note at the bottom; shorter pauses
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the "not supported" panel's narration: parallel walls of different
+%   % weights are now merged (ParallelWeightRule), no longer an error
+%   % (VertexSkeleton W017, W036 task 4)
 
 % TO-DO:
 %
@@ -170,8 +175,8 @@ for ith_shape = 1:numel(shapeData)
 		@(demoAxes, stepIndex) fcn_INTERNAL_drawFrame(demoAxes, thisShape, numel(thisShape.FrameCuts), originalGray, weightRange)); %#ok<SAGROW>
 end
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{sprintf('Step 4: not supported yet, each with a clear error: holes (%s), and two walls of different', errorText);
-	'weights that come to lie on one straight line (VSkel:weightedParallelWalls), where the weighted skeleton is not defined'}, ...
+	{sprintf('Step 4: not supported yet, with a clear error: holes (%s). Two walls of different weights on one straight line,', errorText);
+	'where the weighted skeleton is not uniquely defined, are merged into one wall (option ParallelWeightRule)'}, ...
 	1, secondsPerPanel+1, @(demoAxes, stepIndex) fcn_INTERNAL_drawRing(demoAxes, ringLoops, originalGray));
 panels(end+1) = fcn_INTERNAL_panel( ...
 	{'Summary: a wall''s weight is its inward speed; heavier walls push the shrunk shape and its middle line away.';

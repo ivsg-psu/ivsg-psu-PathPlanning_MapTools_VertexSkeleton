@@ -64,6 +64,16 @@
 %   % outside the bootstrap block was already that of v1.6); every
 %   % function is function v1.1, its plot giving its axes handle to every
 %   % plotting call (W030, Q090 A)
+%
+% 2026_12_15b by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Release in progress, VSkel_2026_12_16 (details in README.md, "Release
+%   % notes"): the weighted skeleton's gating (parallel walls merged by
+%   % ParallelWeightRule, a third output skeletonInfo with Zone, a warning
+%   % for nearly parallel walls; W017); the max edge cut solved for all
+%   % edges at once, without PathClass (W033); fcn_VSkel_storeSkeleton and
+%   % fcn_VSkel_shapeAtCut (W032); menu demo 9, labels (W034); four small
+%   % faults fixed (B028-B031); the positional figure-number input is
+%   % called figNumPositional (W036, Q108)
 
 % TO-DO:
 %
@@ -220,6 +230,7 @@ demoList = {
 	'script_demo_VSkel_weighted',        '6. The weighted skeleton: walls that move in at different speeds', 'plays about 95 s';
 	'script_demo_VSkel_timing',          '7. Timing: a robot probing bushes; find the skeletons again, or reuse them?', 'plays about 60 s';
 	'script_demo_VSkel_methods',         '8. Skeleton, polybuffer or an eroded image: same shape? faster? the split?', 'plays about 75 s';
+	'script_demo_VSkel_labels',          '9. Labels: which corner is which, the cut and expansion line, growing outward', 'plays about 50 s';
 	};
 
 if flagShowDemoMenu

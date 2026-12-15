@@ -4,7 +4,7 @@ function [ ...
     fcn_VSkel_fillPolytopeFieldsFromVertices( ...
     polytopes, ...
     is_nonconvex, ...
-    fig_num, ...
+    figNumPositional, ...
     options ...
     )
 % fcn_VSkel_fillPolytopeFieldsFromVertices
@@ -27,7 +27,8 @@ function [ ...
 %    The older positional form (polytopes, is_nonconvex, fig_num) still
 %    works, for existing callers; it will be removed once no caller uses
 %    it. Giving an input both ways at once is an error.
-%    Old name -> new name: is_nonconvex -> IsNonconvex, fig_num -> FigNum
+%    Old name -> new name: is_nonconvex -> IsNonconvex,
+%    fig_num (positional; figNumPositional inside the code) -> FigNum
 %
 % INPUTS:
 %
@@ -101,9 +102,13 @@ function [ ...
 % - a repeated corner no longer ends in an error: the degenerate polytope
 %   % is returned with NaN vertices, mean, area and radii (VertexSkeleton
 %   % B028, Q096 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the old positional figure-number input is now called figNumPositional
+%   % (it was fig_num), without the underscore the template asks to avoid;
+%   % callers are unchanged (VertexSkeleton W036, Q108)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 166-168, 212-214, 347 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 172-174, 218-220, 353 (debug printing and debug figure); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -113,7 +118,7 @@ function [ ...
 arguments
     polytopes
     is_nonconvex = []        % old positional form, kept for existing callers
-    fig_num = []             % old positional form, kept for existing callers
+    figNumPositional = []    % old positional form, kept for existing callers
     options.IsNonconvex = [] % new Name=Value form; 1 if the polytopes may be non-convex
     options.FigNum = []      % new Name=Value form; figure to plot in, -1 for fast mode
 end
@@ -132,11 +137,11 @@ if isempty(isNonconvex)
     isNonconvex = 0; % The default: all polytopes must be convex
 end
 figNum = options.FigNum;
-if ~isempty(fig_num)
+if ~isempty(figNumPositional)
     if ~isempty(figNum)
         error('The figure number was given twice: as the old positional input and as FigNum. Give only FigNum.');
     end
-    figNum = fig_num;
+    figNum = figNumPositional;
 end
 
 %% Debugging and Input checks

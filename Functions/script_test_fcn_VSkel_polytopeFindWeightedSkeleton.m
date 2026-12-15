@@ -29,7 +29,8 @@
 %   % 20016 (inside the known-to-work zone: Zone 'works', no warning),
 %   % 20017 (nearly parallel walls warned) and 20018 (an unequal head-on
 %   % squeeze marks the run uncertain); the fail condition for parallel
-%   % walls is now one for a wrong rule
+%   % walls is now one for a wrong rule; FAST case 80003 switches the
+%   % head-on squeeze warning off around its 40 timed calls
 
 % TO-DO:
 %
@@ -849,6 +850,11 @@ loops = fcn_VSkel_loadTestShape('two rooms');
 weights = ones(12,1);
 weights(3) = 3;
 
+% The corridor's walls (weights 3 and 1) meet head-on, which warns once
+% per call (TEST case 20018 checks that warning); switched off here so
+% the 40 timed calls do not print it 40 times, then put back
+warningState = warning('off','VSkel:weightedUnequalSqueeze');
+
 tic;
 for ith_test = 1:Niterations
     [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(loops{1}, Weights=weights, FigNum=[]);
@@ -860,6 +866,8 @@ for ith_test = 1:Niterations
     [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(loops{1}, Weights=weights, FigNum=-1);
 end
 fast_method = toc;
+
+warning(warningState);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

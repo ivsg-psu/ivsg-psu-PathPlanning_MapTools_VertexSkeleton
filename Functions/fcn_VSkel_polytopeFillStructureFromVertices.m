@@ -1,4 +1,4 @@
-function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, fig_num, options)
+function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, figNumPositional, options)
 
 %% fcn_VSkel_polytopeFillStructureFromVertices
 % given a set of vertices, fills key details for a 2D or 3D polytope in a
@@ -12,7 +12,7 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 %     The older positional form (vertices, fig_num) still works, for
 %     existing callers; it will be removed once no caller uses it. Giving
 %     the figure number both ways at once is an error.
-%     Old name -> new name: fig_num -> FigNum
+%     Old name -> new name: fig_num (positional; figNumPositional inside the code) -> FigNum
 %
 % INPUTS:
 %
@@ -87,9 +87,13 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - the face colours no longer depend on the current figure: lines(256),
 %   % not lines (VertexSkeleton B031, Q099 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the old positional figure-number input is now called figNumPositional
+%   % (it was fig_num), without the underscore the template asks to avoid;
+%   % callers are unchanged (VertexSkeleton W036, Q108)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 140-142, 179-181, 441 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 144-146, 183-185, 445 (debug printing and debug figure); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -98,7 +102,7 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 % below, which can be skipped with FigNum=-1.
 arguments
     vertices
-    fig_num = []        % old positional form, kept for existing callers
+    figNumPositional = [] % old positional form, kept for existing callers
     options.FigNum = [] % new Name=Value form; figure to plot in, -1 for fast mode
 end
 
@@ -106,11 +110,11 @@ end
 % error; otherwise use the one given. (An empty value counts as not
 % given.)
 figNum = options.FigNum;
-if ~isempty(fig_num)
+if ~isempty(figNumPositional)
     if ~isempty(figNum)
         error('The figure number was given twice: as the old positional input and as FigNum. Give only FigNum.');
     end
-    figNum = fig_num;
+    figNum = figNumPositional;
 end
 
 %% Debugging and Input checks

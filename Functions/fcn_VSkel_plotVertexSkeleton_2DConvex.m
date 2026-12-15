@@ -1,5 +1,5 @@
 function [h_fig] = ...
-    fcn_VSkel_plotVertexSkeleton_2DConvex(vertices, projection_vectors, cut_distance, fig_num, options)
+    fcn_VSkel_plotVertexSkeleton_2DConvex(vertices, projection_vectors, cut_distance, figNumPositional, options)
 % plots the skelton of a polytope, e.g. where the polytope will shrink if
 % the edges are all brought in at exactly the same rate.
 %
@@ -13,8 +13,8 @@ function [h_fig] = ...
 %
 %      The older positional form (vertices, projection_vectors,
 %      cut_distance, fig_num) still works, for existing callers; it will be
-%      removed once no caller uses it. Old name -> new name: fig_num ->
-%      FigNum.
+%      removed once no caller uses it. Old name -> new name: fig_num
+%      (positional; figNumPositional inside the code) -> FigNum.
 %
 % INPUTS:
 %
@@ -76,9 +76,13 @@ function [h_fig] = ...
 %   % in the figure (VertexSkeleton W030, Q090 A)
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the old positional figure-number input is now called figNumPositional
+%   % (it was fig_num), without the underscore the template asks to avoid;
+%   % callers are unchanged (VertexSkeleton W036, Q108)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 131-133, 263 (debug printing); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 135-137, 267 (debug printing); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -90,18 +94,18 @@ arguments
     vertices
     projection_vectors
     cut_distance
-    fig_num = []           % old positional form, kept for existing callers
+    figNumPositional = []  % old positional form, kept for existing callers
     options.FigNum = []    % Figure to plot into
 end
 
 % Merge the two forms of the figure number: giving it both ways is an
 % error; otherwise use the one given
-if ~isempty(fig_num) && ~isempty(options.FigNum)
+if ~isempty(figNumPositional) &&~isempty(options.FigNum)
     error('The figure number was given twice, as fig_num and as FigNum=...; give it one way only.');
 end
 figNum = options.FigNum;
 if isempty(figNum)
-    figNum = fig_num;
+    figNum = figNumPositional;
 end
 
 %% Debugging and Input checks
