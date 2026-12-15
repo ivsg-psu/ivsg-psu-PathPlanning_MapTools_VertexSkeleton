@@ -72,6 +72,11 @@
 %   %   % B022, B023, Q037 A), with shapes from fcn_VSkel_loadTestShape
 %   % * new local functions fcn_INTERNAL_signedArea and
 %   %   % fcn_INTERNAL_polyshapeFromLoops
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new BUG case 90005: the skeleton is the true wavefront; where it and a
+%   % single polybuffer call differ, polybuffer in small steps agrees with
+%   % the skeleton (VertexSkeleton B025, B027, W029; Sean's scaling test)
 
 % TO-DO:
 %
@@ -1475,6 +1480,64 @@ assert(max(abs(cut_distance - [0; 0.5; 2; 3]))<1E-8);
 % The same pieces as the two rooms of BUG case 90001: at depth 3, the two
 % rooms' points and the neck's line
 assert(isequal(arrayfun(@(onePiece) size(onePiece.Vertices,1), vertexSkeleton(3).polytope), [1 2 1]));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% BUG case 90005: the skeleton is the true wavefront; one polybuffer call is not (VertexSkeleton B025, B027, W029)
+% On some bushes, the skeleton's shape at a cut and a single mitered
+% polybuffer call differ by up to 2e-3 m^2, and the skeleton finds a split
+% polybuffer misses. Sean's scaling test (2026-12-15) showed the skeleton
+% exact at any scale (1e-14). The skeleton's offset is a wavefront:
+% offsetting by a, then by b, equals offsetting by a + b. A single
+% polybuffer call offsets every wall at once and merges the overlaps, so a
+% region that survives only step by step is lost. Polybuffer applied in
+% many small steps agrees with the skeleton, so the skeleton is right.
+% Scaled by 1000, where polybuffer's own rounding is smallest.
+figNum = 90005;
+titleString = sprintf('BUG case: the skeleton is the true wavefront; one polybuffer call is not (VertexSkeleton B025, B027, W029)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+scaleUp = 1000;
+theseLoops = fcn_VSkel_loadTestShape('random bush', Seed=4, FigNum=-1);
+bushOutline = theseLoops{1}*scaleUp;
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(bushOutline, FigNum=-1);
+worstOneStep = 0;
+worstSteps = 0;
+for thisCut = linspace(0.01, 0.99, 25)*cut_distance(end)
+    thisDepth = find(cut_distance <= thisCut, 1, 'last');
+    skeletonArea = 0;
+    for ith_piece = 1:numel(vertexSkeleton(thisDepth).polytope)
+        skeletonArea = skeletonArea + fcn_INTERNAL_signedArea(vertexSkeleton(thisDepth).polytope(ith_piece), thisCut - cut_distance(thisDepth));
+    end
+    oneStepShape = polybuffer(polyshape(bushOutline(1:end-1,:)), -thisCut, 'JointType','miter','MiterLimit',1000);
+    stepShape = polyshape(bushOutline(1:end-1,:));
+    for ith_step = 1:20
+        stepShape = polybuffer(stepShape, -thisCut/20, 'JointType','miter','MiterLimit',1000);
+    end
+    worstOneStep = max(worstOneStep, abs(skeletonArea - area(oneStepShape))/scaleUp^2);
+    worstSteps = max(worstSteps, abs(skeletonArea - area(stepShape))/scaleUp^2);
+end
+% In 20 steps polybuffer agrees with the skeleton (measured 8.8e-10 m^2);
+% in one step it does not (measured up to 2.1e-3 m^2 over 50 cuts)
+assert(worstSteps < 1E-8);
+assert(worstOneStep > 1E-4);
+
+% Seed 3: a tiny piece (3.8e-6 m^2) pinches off at 0.426766 m and is gone
+% 0.23 mm later; polybuffer in 400 steps of about 1 mm sees it too
+theseLoops = fcn_VSkel_loadTestShape('random bush', Seed=3, FigNum=-1);
+bushOutline = theseLoops{1}*scaleUp;
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(bushOutline, FigNum=-1);
+splitDepth = find(abs(cut_distance/scaleUp - 0.426766) < 1E-6);
+assert(isscalar(splitDepth));
+assert(isequal(sort(arrayfun(@(onePiece) size(onePiece.Vertices,1), vertexSkeleton(splitDepth).polytope)), [3 10]));
+stepShape = polyshape(bushOutline(1:end-1,:));
+for ith_step = 1:400
+    stepShape = polybuffer(stepShape, -0.4268*scaleUp/400, 'JointType','miter','MiterLimit',1000);
+end
+assert(stepShape.NumRegions==2);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

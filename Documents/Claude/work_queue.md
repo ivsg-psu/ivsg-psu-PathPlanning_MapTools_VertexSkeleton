@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q090 · S001 · W031 · D047 · T011 · B028 · L003 · R001
+Next IDs: Q092 · S001 · W031 · D048 · T011 · B028 · L004 · R001
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -20,25 +20,9 @@ Next IDs: Q090 · S001 · W031 · D047 · T011 · B028 · L003 · R001
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-15 02:28*
+*As of: 2026-12-15 02:59*
 
-### #1 The skeleton's small sliver on finely detailed outlines is explained, and fixed if the skeleton is wrong
-*On outlines with edges of a few millimetres, the skeleton's shape at some cuts keeps a small sliver that polybuffer does not (0.0022 m² on the B2 stand-in at 0.3 m). The cracks and spikes first reported turned out correct; only this sliver is left, and it is not known which side is wrong.*
-- **Status:** Now
-- **Goal:** G1
-- **What:** find whether the skeleton or polybuffer is right about the sliver, and fix the skeleton if it is the one wrong.
-- **Why:** traced outlines (bushes from photos) are a real use; a skeleton that disagrees with polybuffer there cannot be trusted for them. Sean, 2026-12-14 3:57 PM: "may be a necessary fix, later, but it isn't the main goal right now".
-- **How:** start where the difference first passes 1e-6 m² (depth 43, 49, 58 of B1, B2, B3), with the repro scripts `scratch\claudeRun_reproB025*.m`; debugging skill, one hypothesis at a time; a BUG case for the cause. May share a cause with bug B027.
-- **Then:** if the skeleton is wrong, the fix goes into the next release (Claude); either way bug B025 closes.
-- **Next by:** Claude
-- **Next:** rerun `scratch\claudeRun_reproB025d.m` and compare the skeleton and polybuffer around the sliver at depth 49 of B2.
-- **Sean's part:** Unattended: none until the cause is known; then a few minutes to read it.
-- **Duration:** Claude 2 h, Sean 5 min
-- **Can start:** now
-- **As of:** 2026-12-15 02:11
-- **ID:** W029
-
-### #2 A fresh clone installs and runs the demo on Sean's outside computer, with the new bootstrap block
+### #1 A fresh clone installs and runs the demo on Sean's outside computer, with the new bootstrap block
 *The bootstrap block v1.5 from the Templates repo (checks the folder path before installing; uses an old DebugTools folder only if it holds the installer) is copied into the demo and tested here on a hyphen-named copy, and released in VSkel_2026_12_15. Left: the live test on the outside computer.*
 - **Status:** Now
 - **Goal:** G3
@@ -54,55 +38,56 @@ Next IDs: Q090 · S001 · W031 · D047 · T011 · B028 · L003 · R001
 - **As of:** 2026-12-15 02:28
 - **ID:** W028
 
-### #3 Other IVSG repos are offered the demo navigator, through DebugTools or the Templates repo
+### #2 Other IVSG repos are offered the demo navigator, through DebugTools or the Templates repo
 *`fcn_VSkel_demoPanels` plays any demo as panels with back, forward and speed buttons; every menu demo here uses it. Sean (Q041 A) wants it here first, then offered to DebugTools.*
-- **Status:** Now
+- **Status:** Blocked
 - **Goal:** G2
 - **What:** send a change request offering the navigator to DebugTools (or the Templates repo) for every IVSG repo's demos.
 - **Why:** all IVSG demos could share one navigator instead of each repo writing its own.
 - **How:** a change request (skill change-requests) with the function, its test script and how the demos use it; the receiver decides.
 - **Then:** the receiving repo answers with a receipt; when Done, this repo may switch to the library's copy (Claude).
-- **Next by:** Claude
-- **Next:** draft the request and show it to Sean before sending.
-- **Sean's part:** Light: read the request, about 5 min.
-- **Duration:** Claude 30 min, Sean 5 min
+- **Next by:** DebugTools
+- **Next:** DebugTools and the Templates repo answer REQ_VertexSkeleton_W026 (both sent 2026-12-15 02:53, the code copied to `scratch\repro_W026\`); Claude reads the receipts at session start.
+- **Sean's part:** Unattended: none; he starts the DebugTools and Templates sessions when he wishes.
+- **Duration:** Claude 30 min
 - **Can start:** now
-- **As of:** 2026-12-15 02:11
+- **Waits on:** receipts from DebugTools and Templates (REQ_VertexSkeleton_W026); a Templates answer may change the template card (W030).
+- **As of:** 2026-12-15 02:53
 - **ID:** W026
 
-### #4 Every file is on IVSG template v1.5
+### #3 Every file is on IVSG template v1.5
 *The bootstrap block is v1.5, but the demo outside it is main demo v1.4, and the functions and test scripts follow older versions.*
 - **Status:** Now
 - **Goal:** G3
 - **What:** bring the main demo to v1.6, the functions to v1.1 (plot handles given to every plotting call) and the test scripts to v1.2 (plots checked by the figure's handle, not gcf), then set the release line to v1.5.
 - **Why:** files on old template versions drift from the IVSG rules other repos follow, and old test checks (gcf) can fail in hidden runs.
-- **How:** follow the Templates README's "Updating an existing repo" table, file by file; the full test suite after.
-- **Then:** goes into the next release (Claude).
+- **How:** follow the Templates README's "Updating an existing repo" table, file by file, the plot-handle changes included (Q090 A); each function's test script run after it; the full test suite at the end.
+- **Then:** goes into tomorrow's merge (Sean reviews), then the next release.
 - **Next by:** Claude
 - **Next:** read the Templates README's version table and list what changes in each file.
-- **Sean's part:** Unattended: none.
+- **Sean's part:** Unattended: none tonight; he reviews the merge.
 - **Duration:** Claude 3 h
 - **Can start:** now
-- **As of:** 2026-12-15 02:11
+- **As of:** 2026-12-15 02:53
 - **ID:** W030
 
-### #5 The weighted skeleton handles holes and parallel walls of different weights, or says plainly where it is undefined
+### #4 The weighted skeleton handles holes and parallel walls of different weights, or says plainly where it is undefined
 *The weighted skeleton (each wall moving at its own speed) works for one loop. Holes and parallel walls of different weights that come onto one line stop with errors today.*
 - **Status:** Now
 - **Goal:** G1
 - **What:** make holes and those parallel walls work, or document them as undefined with tests; study cycles and crossings (Biedl et al. 2015); decide the speed of a line segment's ends.
 - **Why:** weighted walls model walls a robot should keep further from; without holes the weighted skeleton cannot be used on real maps.
-- **How:** design first (with the literature), then build with tests.
-- **Then:** README section 5 updated (Claude).
-- **Next by:** Sean
-- **Next:** Sean says whether to take this up now, and how a line segment's ends should move (now the capping wall's weight).
-- **Sean's part:** Light: one decision, then a design review, about 20 min.
-- **Duration:** Claude 4 h, Sean 20 min
+- **How:** design only for now (Q091 A, D047), keeping today's line-segment end speed. It must set clear boundaries between cases known always to work, cases known to fail (from the literature) and the uncertain middle. Known-to-work comes first, so the function can gate its inputs to it. No code until Sean reviews.
+- **Then:** Sean reviews the design (questions numbered in it); then building (Claude).
+- **Next by:** Claude
+- **Next:** write `Documents/Documentation_VertexSkeleton_weightedLimits.md` from the template: Sean's words, the literature's fail cases (Biedl et al. 2015, Eppstein and Erickson 1999, Aichholzer and Aurenhammer), the always-works rules, the middle, proposed gating.
+- **Sean's part:** Light: a design review, about 20 min, tomorrow.
+- **Duration:** Claude 2 h, Sean 20 min
 - **Can start:** now
-- **As of:** 2026-12-15 02:11
+- **As of:** 2026-12-15 02:53
 - **ID:** W017
 
-### #6 The holes design's outside checks and a code coverage report are built
+### #5 The holes design's outside checks and a code coverage report are built
 *The holes design planned two outside checks (image erosion and round-corner polybuffer) and a coverage report; the mitered polybuffer check exists, the others do not.*
 - **Status:** Now
 - **Goal:** G1
@@ -118,7 +103,7 @@ Next IDs: Q090 · S001 · W031 · D047 · T011 · B028 · L003 · R001
 - **As of:** 2026-12-15 02:11
 - **ID:** W014
 
-### #7 The input clean-up runs without MATLAB's slow polyshape
+### #6 The input clean-up runs without MATLAB's slow polyshape
 *The clean-up of wrong polygon inputs uses polyshape's union and subtraction; Sean (D017) finds polyshape "exceptionally slow compared to hand-coded equivalents".*
 - **Status:** Someday
 - **Goal:** G1
@@ -152,21 +137,7 @@ Next IDs: Q090 · S001 · W031 · D047 · T011 · B028 · L003 · R001
 - (none)
 
 ## Bugs (open)
-- B027 'random bush' seed 4 (48 corners, shortest edge about 14 cm, not a finely detailed outline): the skeleton's shape differs from polybuffer's (mitered) by up to 2.08e-3 m^2 over 50 cuts; and seed 3's first split comes at 0.426766 m by the skeleton but 0.429701 m by polybuffer's NumRegions (2.9 mm apart; other shapes agree to 1e-7 m)   (found 2026-12-14 7:24 PM by Claude, T009 measurements)
-  Expected: areas within about 1e-7 m^2, split cuts within 1e-6 m, as for seeds 1-2 and the single bush.
-  Repro: `Project_VertexSkeleton\scratch\claudeRun_compareW025.m` (log `compareW025.txt`).
-  Note: seed 4 is one of demo 7's field bushes. Not yet known which side is wrong; may share a cause with W029. Status: open, not started (Sean, 3:57 PM: demo work first).
 *Full B-items are kept here until closed (skill debugging).*
-- B025 Finely detailed outlines (edges of a few mm, like a hand tracing of a bush): small area differences against polybuffer at some cuts (first reported as slits and spikes; those turned out correct, see CORRECTION)   (found 2026-12-14 13:46 by Claude, W025 Q057 comparison sheet)
-  Symptom: three seeded "traced-bush stand-ins" (90 corners, shortest edges 4.7-9.2 mm, first events at cuts of 2-11 mm): at a cut of 0.2 m the shrunk outline has long zero-width cracks or spikes into the shape (picture `Project_VertexSkeleton\scratch\bushSheetW025.png`, tiles B1-B3); the area against polybuffer (mitered) is off by 9.2e-5 m^2 (B1, cut 0.2), 0.0022 m^2 (B2, cut 0.3); at other cuts it matches to about 1e-8.
-  Expected: the shape at any cut matches polybuffer's, with no slits (as it does for the lobed bushes, 48 corners, shortest edge about 14 cm: within 7e-8 m^2 at cuts 0.05-0.3).
-  Repro: `Project_VertexSkeleton\scratch\claudeRun_checkBushB.m` (log `checkBushB.txt`; the B outlines saved in `bushB_outlines.mat`).
-  H1 (guess): many events within a few mm of each other near cut 0 (tiny edges vanishing), merged or ordered wrongly, leaving a degenerate edge pair (a slit) in a piece. H2: the tolerance (1e-10 times the shape size) is fine, but two events closer than it are taken as one.
-  Not explained yet: for B1 the outline has a deep V at cut 0.2 m, yet its area matches polybuffer's to 9e-5 m^2 (guess: wrong loops cancel in the area sum).
-  CORRECTION (2026-12-14 2:42 PM): the cracks, spikes and deep V are NOT a bug. Drawn against polybuffer (mitered) at B2's 0.3 m cut (`scratch\claudeRun_reproB025d.m`, picture `reproB025d.png`), the two outlines lie on top of each other, cracks included: a very sharp inward notch of a traced outline moves inward fast (1/sin of half its angle) and cuts a deep wedge; that is what a mitered offset is. Claude's 1:46 PM claim ("impossible for a blob") was wrong, and so was the sheet's caption "a library bug (B025)".
-  H1 RULED OUT (about 2:40 PM, `claudeRun_reproB025b.m`): no edge collapses before its depth ends (no missed edge event). H2 RULED OUT (about 2:41 PM, `claudeRun_reproB025c.m`): no piece's outline crosses itself at the end of any depth (no missed split). H3 RULED OUT: polybuffer's MiterLimit (50, 1000, 1e6) changes nothing.
-  What is left: small local differences. B2 at 0.3 m: one sliver of 0.0022 m^2 at (0.39, 0.59) kept by the skeleton but not by polybuffer; the rest under 2e-7 m^2. The first difference above 1e-6 m^2 appears during depth 43 (B1), 49 (B2), 58 (B3), right after the area matched. Not yet known which of the two is right there.
-  Status: open (narrowed to the sliver); the shape is otherwise right. Moved to its own work item W029 (Sean, 3:57 PM: a fast fix or set aside; it is not fast).
 - B024 `script_demo_VSkel` stops at the bootstrap on another computer: "Unrecognized function or variable 'fcn_DebugTools_autoInstallRepos'"   (reported 2026-12-14 12:34 by Sean, screenshot, release VSkel_2026_12_14)
   Symptom: `fcn_INTERNAL_setupWorkspace` line 402, `func_handle_autoInstallRepos(...)`, right after "This VSkel repo needs (dependencies.json): ...".
   Expected: the bootstrap installs DebugTools and the libraries, as it does here.
@@ -192,6 +163,7 @@ Next IDs: Q090 · S001 · W031 · D047 · T011 · B028 · L003 · R001
 *`L### (<who>, YYYY-MM-DD HH:MM) "<their words>" → proposed layer: global / skill / project`*
 - L001 (Sean, 2026-12-13 11:34) "For the runs, please keep an eye out on the weekly usage. I think we'll be okay, but if the usage gets beyond 95%, please hold. This is the main repo doing work, but there's one other agent that's also active, but should be lightly so. They also have same instruction about holding at 95% for week quota" → proposed layer: global (check the weekly limit with the usage tool before and during large or parallel runs; hold at 95%). Changed by Sean 2026-12-13 12:39 for today: "Since this is the only item for Sean today, go ahead and put the hold limit at 99 percent instead of 95 percent, for the usage."
 - L002 (Sean, 2026-12-14 23:52) "There's not really a need to refine the numbers so exactly ... it will also change significantly from computer to computer. As well, we've not made much effort to optimize the speed of the code, and so this is more of a snapshot of where we are now than it is a boast or even a good metric of what the algorithm can do. So if the effort being done here is to refine the exact numbers, let's pause that because there's much other work that needs to be done." → proposed layer: project (timing demos: measure once, print what the run measures, call it a snapshot; do not chase run-to-run or method-to-method differences in the numbers).
+- L003 (Sean, 2026-12-15 02:54) "When Claude thinks that Sean's inputs are no longer likely needed for a long unattended run, please let Sean know." → proposed layer: global (before a long unattended run, ask the questions it needs, check that nothing will stop for a permission prompt, then tell the user plainly that they can leave).
 
 ## Item notes
 *The old priority lines, kept unchanged but for `- [ ] ` (moved to cards 2026-12-15 02:11, skill session-handoff cards.md §4), and the old `## Now` note.*
@@ -207,6 +179,22 @@ Next IDs: Q090 · S001 · W031 · D047 · T011 · B028 · L003 · R001
 
 ## Closed bugs
 *Closed B-items, moved here unchanged from "Bugs (open)" on 2026-12-15 02:22 (Sean, Q089), so the start-up text, which stops at Item notes, is not cut for length.*
+- B027 'random bush' seed 4 (48 corners, shortest edge about 14 cm, not a finely detailed outline): the skeleton's shape differs from polybuffer's (mitered) by up to 2.08e-3 m^2 over 50 cuts; and seed 3's first split comes at 0.426766 m by the skeleton but 0.429701 m by polybuffer's NumRegions (2.9 mm apart; other shapes agree to 1e-7 m)   (found 2026-12-14 7:24 PM by Claude, T009 measurements)
+  Expected: areas within about 1e-7 m^2, split cuts within 1e-6 m, as for seeds 1-2 and the single bush.
+  Repro: `Project_VertexSkeleton\scratch\claudeRun_compareW025.m` (log `compareW025.txt`).
+  Note: seed 4 is one of demo 7's field bushes. Not yet known which side is wrong; may share a cause with W029. Status: open, not started (Sean, 3:57 PM: demo work first).
+  Cause (2026-12-15 02:56, `scratch\claudeRun_stepsB027.m`, `claudeRun_splitB027.m`): the same as B025: the skeleton is right. Seed 4: polybuffer in 20 small steps agrees with the skeleton to 8.8e-10 m^2 (one step: 2.1e-3). Seed 3: a tiny piece (3.8e-6 m^2) pinches off at 0.426766 m and is gone 0.23 mm later; polybuffer in 400 steps of about 1 mm sees it too (2.78e-6 m^2 at 0.4268 m); one step misses it, so its first split came later. Guard: BUG case 90005 in `script_test_fcn_VSkel_polytopeFindVertexSkeleton.m` (passes, 40 of 40). Status: **closed 2026-12-15 02:59** (not a skeleton bug).
+- B025 Finely detailed outlines (edges of a few mm, like a hand tracing of a bush): small area differences against polybuffer at some cuts (first reported as slits and spikes; those turned out correct, see CORRECTION)   (found 2026-12-14 13:46 by Claude, W025 Q057 comparison sheet)
+  Symptom: three seeded "traced-bush stand-ins" (90 corners, shortest edges 4.7-9.2 mm, first events at cuts of 2-11 mm): at a cut of 0.2 m the shrunk outline has long zero-width cracks or spikes into the shape (picture `Project_VertexSkeleton\scratch\bushSheetW025.png`, tiles B1-B3); the area against polybuffer (mitered) is off by 9.2e-5 m^2 (B1, cut 0.2), 0.0022 m^2 (B2, cut 0.3); at other cuts it matches to about 1e-8.
+  Expected: the shape at any cut matches polybuffer's, with no slits (as it does for the lobed bushes, 48 corners, shortest edge about 14 cm: within 7e-8 m^2 at cuts 0.05-0.3).
+  Repro: `Project_VertexSkeleton\scratch\claudeRun_checkBushB.m` (log `checkBushB.txt`; the B outlines saved in `bushB_outlines.mat`).
+  H1 (guess): many events within a few mm of each other near cut 0 (tiny edges vanishing), merged or ordered wrongly, leaving a degenerate edge pair (a slit) in a piece. H2: the tolerance (1e-10 times the shape size) is fine, but two events closer than it are taken as one.
+  Not explained yet: for B1 the outline has a deep V at cut 0.2 m, yet its area matches polybuffer's to 9e-5 m^2 (guess: wrong loops cancel in the area sum).
+  CORRECTION (2026-12-14 2:42 PM): the cracks, spikes and deep V are NOT a bug. Drawn against polybuffer (mitered) at B2's 0.3 m cut (`scratch\claudeRun_reproB025d.m`, picture `reproB025d.png`), the two outlines lie on top of each other, cracks included: a very sharp inward notch of a traced outline moves inward fast (1/sin of half its angle) and cuts a deep wedge; that is what a mitered offset is. Claude's 1:46 PM claim ("impossible for a blob") was wrong, and so was the sheet's caption "a library bug (B025)".
+  H1 RULED OUT (about 2:40 PM, `claudeRun_reproB025b.m`): no edge collapses before its depth ends (no missed edge event). H2 RULED OUT (about 2:41 PM, `claudeRun_reproB025c.m`): no piece's outline crosses itself at the end of any depth (no missed split). H3 RULED OUT: polybuffer's MiterLimit (50, 1000, 1e6) changes nothing.
+  What is left: small local differences. B2 at 0.3 m: one sliver of 0.0022 m^2 at (0.39, 0.59) kept by the skeleton but not by polybuffer; the rest under 2e-7 m^2. The first difference above 1e-6 m^2 appears during depth 43 (B1), 49 (B2), 58 (B3), right after the area matched. Not yet known which of the two is right there.
+  Status: open (narrowed to the sliver); the shape is otherwise right. Moved to its own work item W029 (Sean, 3:57 PM: a fast fix or set aside; it is not fast).
+  Cause (2026-12-15 02:56, W029; Sean's scaling test, D047): the skeleton is right. Scaled by 0.01, 100 and 1000, the skeleton's cuts and areas scale exactly (to 1e-14), while polybuffer's own rounding is about 1e-7 at scale 1 and 3e-5 at 0.01 (`scratch\claudeRun_scaleW029.m`, `scaleW029.txt`). The sliver's difference (B2 at 0.3 m: 2.17e-3) does not change with scale, so it is not numerics. Polybuffer applied in small steps agrees with the skeleton to about 1e-10 (B1 from 2 steps, B2 from 10; `claudeRun_stepsW029.m`, `stepsW029.txt`): the skeleton's offset is a wavefront (a then b equals a + b), while one polybuffer call offsets every wall at once and merges the overlaps, losing a region that survives only step by step. Guard: BUG case 90005 in `script_test_fcn_VSkel_polytopeFindVertexSkeleton.m`. Status: **closed 2026-12-15 02:59** (not a skeleton bug).
 - B026 The skeleton stops with "Input matrix must not contain NaN or Inf values" (in `rank`) on the outline traced from `Images/SingleBush/SingleBush.jpg`   (found 2026-12-14 about 1:52 PM by Claude, W025)
   Symptom: the bush traced by colour (2.5 x 1.7 m), simplified with `reducepoly` to 111, 210 and 344 corners: all three error. The traced outline itself looks right (picture `Project_VertexSkeleton\scratch\traceBushW025.png`).
   Expected: a skeleton, or a clean-up warning or error naming what is wrong with the input.
@@ -306,6 +294,7 @@ Next IDs: Q090 · S001 · W031 · D047 · T011 · B028 · L003 · R001
   Symptom: `two rooms, 1e-9 apart` gives one event at 2 instead of 2 and 2+1e-9. Decision (D021, Q037 A): expected for a 10-unit shape (tolerance about 1.2e-9); the helper's expected cuts now say so. Guard: BUG case 90004. Status: **closed 2026-12-13 13:42** (as intended behaviour).
 
 ## Done (last two weeks)
+- [x] W029 The sliver on finely detailed outlines explained, finished 2026-12-15 02:59: not a skeleton bug. Sean's scaling test (D047) showed the skeleton exact at any scale and polybuffer with its own rounding; polybuffer applied in small steps agrees with the skeleton, so one polybuffer call (all walls offset at once, then merged) is what loses the sliver. Closes B025 and B027 (the same cause). Guard: BUG case 90005 in the skeleton's test script. On branch `claude/2026-12-15-VertexSkeleton-next`.
 - [x] Release VSkel_2026_12_15 (MRG5, merged as 6896adb #4; released by Sean, tag checked 2026-12-15 02:28): W025 timing demos 7-8, W020 plot labels, bootstrap v1.5 (W028), B026, the work queue as cards
 - [x] W020 Label options for the plotting tools, finished 2026-12-15 2:01 AM (T010b passed: "The inheritance of vertices is intuitive and seems to work well"; D040-D045). New `fcn_VSkel_plotLabels` (corner, edge and c/e labels; LabelTracking 'original' or 'inherit' by Sean's minimum rule; LabelShrink, 7 pt minimum) and `fcn_VSkel_polytopeFirstOutwardCut`; the animation's FrameCuts (negative cuts grow the shape), ShowLeftovers and labels; `plotVertexSkeleton` labels, thinner paths, dashed event outlines, legend. Design and Figures 1-10: `Documents/Documentation_VertexSkeleton_labelOptions.md`. On branch `claude/2026-12-14-VertexSkeleton-W025-timing` (13eed9c and the next commit).
 - [x] W025 Timing demos, finished 2026-12-14 11:57 PM (T008 passed for demo 7, T009c for demo 8; D034-D039, L002): menu demo 7, `script_demo_VSkel_timing.m` (a robot probing a field of bushes mapped beforehand: reusing their skeletons against finding them again), and menu demo 8, `script_demo_VSkel_methods.m` (four questions for the skeleton, polybuffer and an eroded image: same shape, faster with and without pre-computing, the first split; the skeleton stored with its loops chained once per stretch; a tiled summary). Designs: `Documents/Documentation_VertexSkeleton_timingDemo.md`; explanations `Documentation_VSkel_DemoExplanation_timing.md` and `..._methods.md`. Commits 00f192a, 4dd656f, 9aa25f3, f5164d6 on branch `claude/2026-12-14-VertexSkeleton-W025-timing`. B027 found while measuring (open).
