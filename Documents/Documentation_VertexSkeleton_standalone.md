@@ -64,6 +64,12 @@ Decided (D053): validators, the fastest form that still checks (Q125 "A, but fas
 7. **Words.** README (install: clone and run, no internet needed; Dependencies: none, MATLAB release named), CLAUDE.md (Commands, Layout, Related repos), the demo's header.
 8. **Full check with nothing but MATLAB:** a fresh copy, DebugTools not on the path; every test script, every menu demo, the random shapes; then the merge request and a release.
 
+**Progress 2026-12-15 10:07 (Claude):**
+- Step 2 done: `Documents/Claude/style_exceptions.md` (commit 5e95a0e).
+- Step 3 done (`scratch\claudeRun_validatorVariantsW041.m`, log `validatorVariantsW041.txt`, 10:04): every validator form cost within 0.1 µs of no check (0.88-1.01 µs a call), DebugTools 28 µs. So speed does not choose between them; what they refuse does. DebugTools also refuses NaN, an empty 0 x 2 and `[]`, which no built-in form does. Chosen: one function of this repo, `fcn_VSkel_checkInput(value, type, rowRange)`, used as the validator (`vertices {fcn_VSkel_checkInput(vertices,'2column_of_numbers')}`), with DebugTools' six type names and rules (NaN and empty refused, 'positive' meaning 0 or more, DebugTools' row rule), and one deliberate difference: complex numbers are refused. Its own messages, identifier `VSkel:badInput`. Measured inside its test script: 0.22 µs a call with the check, 0.06 µs without.
+- Step 4 done: the pilot `fcn_VSkel_polytopeCentroidAndArea` checks its vertices in the arguments block; the CHECK_INPUTS flag is no longer read there (only DO_DEBUG); new TEST 20005 (five bad inputs refused with `VSkel:badInput`, with and without fast mode). Tests: checkInput 19 of 19, CentroidAndArea 18 of 18, its one caller fillPolytopeFieldsFromVertices 18 of 18.
+- Waiting: Sean's look at the pilot (Q129) before steps 5-8.
+
 What is lost: DebugTools' release test (`fcn_DebugTools_testRepoForRelease`; this repo's own full-check script stands in), the shared IVSG menu and path cleaning, and automatic updates of the bootstrap from the Templates repo.
 
 ## Tests for the user

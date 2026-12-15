@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q129 · S001 · W042 · D056 · T013 · B033 · L005 · R002
+Next IDs: Q130 · S001 · W042 · D056 · T013 · B033 · L005 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -165,7 +165,7 @@ Next IDs: Q129 · S001 · W042 · D056 · T013 · B033 · L005 · R002
 - **How:** `Documents/Documentation_VertexSkeleton_standalone.md` (findings, sections 3-5); then function by function, each test script rerun.
 - **Then:** a recorded exception to the template's bare `arguments` block, or a Templates change (Q127).
 - **Next by:** Sean
-- **Next:** Q125 A "but faster if possible", Q126 B (the demo too), Q127 C (D053). Sean agrees the build plan (design file section 6) before the large edit starts.
+- **Next:** Sean looks at the pilot (Q129): `fcn_VSkel_checkInput` and the converted `fcn_VSkel_polytopeCentroidAndArea` (design file section 6, progress 10:07), on branch `claude/2026-12-15-VertexSkeleton-standalone` (from 234570b, return point R001, tag `VSkel_2026_12_15_R001_standalone`). Earlier: Q125 A "but faster if possible", Q126 B, Q127 C (D053); Q128 passed over, its A followed (D055).
 - **Sean's part:** Light: agree the plan, about 5 min.
 - **Duration:** Claude 4-6 h
 - **Can start:** after the plan is agreed
@@ -182,6 +182,7 @@ Next IDs: Q129 · S001 · W042 · D056 · T013 · B033 · L005 · R002
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
+- Q129 (2026-12-15 10:07, W041): the standalone pilot (`Functions/fcn_VSkel_checkInput.m`, `Functions/fcn_VSkel_polytopeCentroidAndArea.m`): convert the other 25 functions the same way, and approve the third exception row (checkInput has no FigNum or debug block)?
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
