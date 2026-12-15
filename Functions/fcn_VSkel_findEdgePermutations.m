@@ -88,10 +88,13 @@ function [edge_permutations, edge_not_in_vertex] = ...
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - IVSG function template v1.1 line; this function has no plotting code,
 %   % so nothing else changed (VertexSkeleton W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 
 
 % TO DO
+% - Not run by any test (coverage 2026-12-15, W014): lines 151-153, 191-193, 619 (debug printing and debug figure), 541 and 565-567 (cannot be reached: the sizes and the dimension are set just above); left as they are
 % -- speed up by checking off which edges were checked previously, and not
 % repeating the calculations again for these. For example, in a 4-sided 2D
 % polytope, vertex 1 contains edges 41. If this hits edge 3, the result

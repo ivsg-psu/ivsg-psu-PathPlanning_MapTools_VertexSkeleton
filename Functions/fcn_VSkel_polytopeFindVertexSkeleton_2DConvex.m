@@ -73,10 +73,12 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 %   % function's plot keep their figure and axes handles and give them to
 %   % every plotting call; the main plot is drawn by
 %   % fcn_VSkel_plotVertexSkeleton_2DConvex (VertexSkeleton W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 
 % TO DO
-% -- none
+% - Not run by any test (coverage 2026-12-15, W014): lines 129-131, 167-170, 210-214, 274-297, 364, 412, 454-456, 491-492 (debug printing and plots), 487-488, 550-590 (the internal function's plot, used only when debugging), 475 (cannot be reached: the internal call always gives 1 or 2 inputs); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the

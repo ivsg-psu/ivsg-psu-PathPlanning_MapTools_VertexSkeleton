@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q095 · S001 · W031 · D048 · T012 · B028 · L004 · R001
+Next IDs: Q095 · S001 · W031 · D048 · T012 · B030 · L004 · R001
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -20,7 +20,7 @@ Next IDs: Q095 · S001 · W031 · D048 · T012 · B028 · L004 · R001
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-15 03:32*
+*As of: 2026-12-15 04:31*
 
 ### #1 A fresh clone installs and runs the demo on Sean's outside computer, with the new bootstrap block
 *The bootstrap block v1.5 from the Templates repo (checks the folder path before installing; uses an old DebugTools folder only if it holds the installer) is copied into the demo and tested here on a hyphen-named copy, and released in VSkel_2026_12_15. Left: the live test on the outside computer.*
@@ -72,23 +72,7 @@ Next IDs: Q095 · S001 · W031 · D048 · T012 · B028 · L004 · R001
 - **As of:** 2026-12-15 03:33
 - **ID:** W017
 
-### #4 The holes design's outside checks and a code coverage report are built
-*Both outside checks are built and pass (2026-12-15: TEST 20023, erosion by a disk, exact for convex shapes and off by the known corner area otherwise; TEST 20024, an eroded image of pixels). The first coverage report is in (28 functions, 69-97% of lines run; holes design section 8 step 2). Left: going through the unreached lines.*
-- **Status:** Now
-- **Goal:** G1
-- **What:** TEST cases for the two outside checks, and one code coverage report.
-- **Why:** an outside check catches errors the code's own tests share; coverage shows code no test reaches.
-- **How:** design section 5 items 1-2 and section 8 step 2 of the holes design; unreached code gets a case or is noted as dead.
-- **Then:** goes into the next release (Claude).
-- **Next by:** Claude
-- **Next:** go through `scratch\coverageW014.txt` function by function, lowest first: give each unreached range a TEST or fail case, or note it as dead (debug printing, debug plots, 3D paths) in the function's TO-DO.
-- **Sean's part:** Unattended: none.
-- **Duration:** Claude 2 h left
-- **Can start:** now
-- **As of:** 2026-12-15 03:45
-- **ID:** W014
-
-### #5 The input clean-up runs without MATLAB's slow polyshape
+### #4 The input clean-up runs without MATLAB's slow polyshape
 *The clean-up of wrong polygon inputs uses polyshape's union and subtraction; Sean (D017) finds polyshape "exceptionally slow compared to hand-coded equivalents".*
 - **Status:** Someday
 - **Goal:** G1
@@ -124,6 +108,12 @@ Next IDs: Q095 · S001 · W031 · D048 · T012 · B028 · L004 · R001
 - (none)
 
 ## Bugs (open)
+- B028 `fcn_VSkel_fillPolytopeFieldsFromVertices`: a polytope with a repeated corner always ends in an error   (found 2026-12-15 about 4:20 AM by a subagent, W014 coverage)
+  Symptom: its "degenerate polytope" branch sets the vertices to NaN, then calls `fcn_VSkel_polytopeCentroidAndArea`, whose input check refuses NaN, so the branch never finishes.
+  Expected: the degenerate polytope is filled (NaN fields) and returned, as the branch intends.
+  Repro: TEST case 20005 of `script_test_fcn_VSkel_fillPolytopeFieldsFromVertices.m` (records today's behaviour: an error mentioning NaN). Status: open, not started.
+- B029 `fcn_VSkel_polytopeFindVertexSkeleton_2DConvex` warns that its final cut "does not match" for a convex shape that ends in a line segment, though its cuts are right   (found 2026-12-15 about 4:20 AM by a subagent, W014 coverage)
+  Cause (guess): it predicts the final cut from the first shape's largest edge cut. Repro: TEST case 20010 of its test script (a long hexagon, cuts [0; 1; 4-sqrt(2)] worked out by hand, with the warning). Status: open, not started (the old convex-only method).
 *Full B-items are kept here until closed (skill debugging).*
 - B024 `script_demo_VSkel` stops at the bootstrap on another computer: "Unrecognized function or variable 'fcn_DebugTools_autoInstallRepos'"   (reported 2026-12-14 12:34 by Sean, screenshot, release VSkel_2026_12_14)
   Symptom: `fcn_INTERNAL_setupWorkspace` line 402, `func_handle_autoInstallRepos(...)`, right after "This VSkel repo needs (dependencies.json): ...".
@@ -281,6 +271,7 @@ Next IDs: Q095 · S001 · W031 · D048 · T012 · B028 · L004 · R001
   Symptom: `two rooms, 1e-9 apart` gives one event at 2 instead of 2 and 2+1e-9. Decision (D021, Q037 A): expected for a 10-unit shape (tolerance about 1.2e-9); the helper's expected cuts now say so. Guard: BUG case 90004. Status: **closed 2026-12-13 13:42** (as intended behaviour).
 
 ## Done (last two weeks)
+- [x] W014 Outside checks and code coverage, finished 2026-12-15 04:31: TEST 20023 (erosion by a disk: round polybuffer equals the skeleton on convex shapes, and is larger by exactly c^2*(tan(b) - b) per inward corner before the first event) and 20024 (an eroded image of pixels); the coverage report (MATLAB's CodeCoveragePlugin): every unreached line range of the 28 functions either got a TEST case (38 new cases) or is noted in that function's TO-DO as debug printing, a switched-off debug plot, a 3D path or unreachable; coverage now 71-100% (the lowest are the old convex-only method and the 3D direction code). Suite 687 pass, 0 fail (`scratch\testW014.txt`). Found: B028, B029. The test that failed only under coverage was a warning test that needs warnings on; fixed in the test. On branch `claude/2026-12-15-VertexSkeleton-next`.
 - [x] W030 Every file on IVSG template v1.5, finished 2026-12-15 03:32 (Q090 A): main demo v1.6 and release line v1.5 (the demo's layout outside the bootstrap was already v1.6; its released history entry moved to the README's release notes); all 28 functions function v1.1, the 12 that plot now giving their axes handle to every plotting call (5 deliberate gca/gcf lines left where a function draws into "the current figure" when none is given); test scripts already v1.2. Full suite 647 pass, 0 fail (`scratch\testW030.txt`). Found, not fixed: `fcn_INTERNAL_plotND` in plotPolytopeDetails calls plot3 with x and y only (3D would error); `lines` with no argument in polytopeFillStructureFromVertices reads the current figure's colormap. On branch `claude/2026-12-15-VertexSkeleton-next`.
 - [x] W029 The sliver on finely detailed outlines explained, finished 2026-12-15 02:59: not a skeleton bug. Sean's scaling test (D047) showed the skeleton exact at any scale and polybuffer with its own rounding; polybuffer applied in small steps agrees with the skeleton, so one polybuffer call (all walls offset at once, then merged) is what loses the sliver. Closes B025 and B027 (the same cause). Guard: BUG case 90005 in the skeleton's test script. On branch `claude/2026-12-15-VertexSkeleton-next`.
 - [x] Release VSkel_2026_12_15 (MRG5, merged as 6896adb #4; released by Sean, tag checked 2026-12-15 02:28): W025 timing demos 7-8, W020 plot labels, bootstrap v1.5 (W028), B026, the work queue as cards

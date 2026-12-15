@@ -141,11 +141,14 @@ function vertexSkeletonStartingPolytopes = ...
 %   % it to the axis and colour-order calls (no more gca); the loops are
 %   % drawn by fcn_VSkel_plotPolytopeDetails into the same axes
 %   % (VertexSkeleton W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 % To-DO
 % 2025-05-05
 % - need to remove unused arguments (flag_vertexIsNonConvex: only its size is
 % checked since 2026_12_12; vertices gives the size of the shape)
+% - Not run by any test (coverage 2026-12-15, W014): lines 203-205, 272-274, 478 (debug printing and debug figure), 765 (safety error that should not happen), 784 (a loop of a piece with holes merged to one point; no test shape reaches it); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the

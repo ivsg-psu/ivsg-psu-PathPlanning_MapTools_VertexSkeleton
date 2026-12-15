@@ -149,10 +149,12 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vert
 %   % plotting call, also inside the plotND, quiverND and textND helpers
 %   % (VertexSkeleton W030, Q090 A). It still plots into the figure's
 %   % current axes, as before
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 
 % TO DO
-% -- none
+% - Not run by any test (coverage 2026-12-15, W014): lines 208-210, 613 (debug printing), 482, 516, 672, 754-765 (3D paths); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the

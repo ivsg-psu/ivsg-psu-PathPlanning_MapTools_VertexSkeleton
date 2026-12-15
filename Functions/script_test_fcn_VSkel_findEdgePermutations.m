@@ -33,6 +33,11 @@
 %   % DEMO call and FAST cases 80001, 80002 use FigNum=...; new TEST cases
 %   % 20010 (old and new forms give the same results) and 20011 (the
 %   % figure number given both ways is an error)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20012 for error lines no test ran (coverage,
+%   % VertexSkeleton W014): one edge per vertex, and a 3D vertex with no
+%   % other face to test against, are errors
 
 % TO-DO:
 %
@@ -616,6 +621,32 @@ catch
     flagErrored = true;
 end
 assert(flagErrored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Too few edges at a vertex, or in all, are errors
+figNum = 20012;
+titleString = sprintf('TEST case: Too few edges at a vertex, or in all, are errors');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Each bad input (the edges at each vertex, and the number of edges), and
+% the text its error message must contain
+badCases = {
+    {1; 2},         2, 'Dimension 0 or 1';                 % one edge per vertex
+    {[1 2 3]},      3, 'must be greater than 1'};          % 3D: no other face to test against
+for ith_case = 1:size(badCases,1)
+    flagErrored = false;
+    try
+        fcn_VSkel_findEdgePermutations(badCases{ith_case,1}, badCases{ith_case,2}, FigNum=[]);
+    catch ME
+        flagErrored = true;
+        assert(contains(ME.message, badCases{ith_case,3}));
+    end
+    assert(flagErrored);
+end
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

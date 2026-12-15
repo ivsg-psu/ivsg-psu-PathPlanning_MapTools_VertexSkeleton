@@ -49,6 +49,11 @@
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - new TEST case 20006: a skeleton in the old closed-loop form (before
 %   % Vertices and Faces, VertexSkeleton W010, D016) is an error
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20007 for plot lines no test ran (coverage,
+%   % VertexSkeleton W014): the plot of a kept point, with the skeleton
+%   % given, into an empty figure
 
 % TO-DO:
 %
@@ -585,6 +590,35 @@ assert(flag_errored);
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
+
+%% TEST case: The plot of a kept point, with the skeleton given
+% A 5 x 5 square shrunk by 2.6, past its end at 2.5, with KeepCollapsed=1:
+% what is left is its center, (2.5, 2.5). The skeleton is given, so the
+% function draws into an empty figure (it makes the axes) and shows the
+% point with a marker (VertexSkeleton W014)
+figNum = 20007;
+titleString = sprintf('TEST case: The plot of a kept point, with the skeleton given');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+vertices = [0 0; 1 0; 1 1; 0 1; 0 0]*5;
+test_polytope = struct('vertices',vertices);
+test_polytope = fcn_VSkel_fillPolytopeFieldsFromVertices(test_polytope);
+[~, squareCut, squareSkeleton] = fcn_VSkel_polytopeShrinkFromEdges(test_polytope, 0.1, -1);
+shrunk_polytopes = fcn_VSkel_polytopeShrinkFromEdges(test_polytope, 2.6, CutDistance=squareCut, VertexSkeleton=squareSkeleton, KeepCollapsed=1, FigNum=figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+assert(isscalar(shrunk_polytopes));
+assert(max(abs(shrunk_polytopes(1).vertices - [2.5 2.5; 2.5 2.5]),[],'all') < 1E-8);
+
+% The point is drawn with a marker
+pointLine = findobj(figHandle, 'Type', 'line', 'Marker', '.');
+assert(isscalar(pointLine));
+assert(max(abs([pointLine.XData(:); pointLine.YData(:)] - 2.5)) < 1E-8);
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
 
 %% Fast Mode Tests

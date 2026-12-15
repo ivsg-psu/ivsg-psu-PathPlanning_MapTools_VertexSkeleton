@@ -29,6 +29,12 @@
 %   % cases 20007 (the old positional and new Name=Value calls give the
 %   % same results) and 20008 (giving the figure number both ways is an
 %   % error)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
+%   % 20009 (a clockwise square and a 3-column input are errors) and 20010
+%   % (a long hexagon ends in a line segment, with hand-worked cuts and the
+%   % warning that the last cut differs from the predicted one)
 
 % TO-DO:
 %
@@ -434,6 +440,68 @@ catch
     flagErrored = true;
 end
 assert(flagErrored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Wrong vertices are errors
+figNum = 20009;
+titleString = sprintf('TEST case: Wrong vertices are errors');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Each bad input, and the text its error message must contain ('' means
+% any error will do: the message comes from DebugTools)
+badCases = {
+    [0 0; 0 1; 1 1; 1 0; 0 0]*10,      'counter-clockwise';  % a clockwise square
+    [0 0 0; 1 0 0; 1 1 0; 0 0 0],      ''};                  % three columns, not two
+for ith_case = 1:size(badCases,1)
+    flagErrored = false;
+    try
+        fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(badCases{ith_case,1}, FigNum=[]);
+    catch ME
+        flagErrored = true;
+        assert(contains(ME.message, badCases{ith_case,2}));
+    end
+    assert(flagErrored);
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A long hexagon ends in a line segment, with a warning
+% Worked out by hand (VertexSkeleton W014). The hexagon's left and right
+% tips are right angles, and its other four corners are 135 degrees. Its
+% four slanted walls vanish together at a cut of 1, leaving the line
+% segment from (sqrt(2)-1, 1) to (5-sqrt(2), 1). That segment then shrinks
+% to its middle, (2, 1), after a further cut of half its length, 3-sqrt(2):
+% a total cut of 4-sqrt(2). The function predicts its last cut from the
+% first shape alone (the bottom wall's own cut, 2+2*sqrt(2)), so the two
+% do not match and it warns.
+figNum = 20010;
+titleString = sprintf('TEST case: A long hexagon ends in a line segment, with a warning');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+vertices = [0 0; 4 0; 5 1; 4 2; 0 2; -1 1; 0 0];
+
+% The warning is checked with lastwarn, so warnings are switched on for
+% this call (a test runner may have switched them off), then put back
+oldWarningState = warning('on','all');
+lastwarn('');
+[new_vertices, new_projection_vectors, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, FigNum=[]);
+warningText = lastwarn;
+warning(oldWarningState);
+
+% Three shapes: the hexagon, the segment, the point
+assert(length(new_vertices)==3);
+assert(length(new_projection_vectors)==3);
+assert(max(abs(cut_distance - [0; 1; 4-sqrt(2)]))<1E-10);
+assert(max(abs(new_vertices{2} - [5-sqrt(2) 1; sqrt(2)-1 1; 5-sqrt(2) 1]),[],'all')<1E-10);
+assert(max(abs(new_vertices{3} - [2 1; 2 1]),[],'all')<1E-10);
+assert(contains(warningText, 'does not match'));
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

@@ -35,6 +35,10 @@
 %   % DEMO call and FAST cases 80001, 80002 use FigNum=...; new TEST cases
 %   % 20011 (old and new forms give the same results) and 20012 (the
 %   % figure number given both ways is an error)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20013 for an error line no test ran (coverage,
+%   % VertexSkeleton W014): 3D vertices are an error
 
 % TO-DO:
 %
@@ -624,6 +628,30 @@ try
     fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, -1, FigNum=-1);
 catch
     flagErrored = true;
+end
+assert(flagErrored);
+
+% Make sure no plot opened up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: 3D vertices are an error
+% The input checks accept 2 or 3 columns, but only 2D is written so far
+figNum = 20013;
+titleString = sprintf('TEST case: 3D vertices are an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% A closed triangle in 3D (four rows, the first repeated), with vectors of
+% the right sizes (their values do not matter here)
+vertices3D = [0 0 0; 1 0 0; 0 1 0; 0 0 0];
+vectors3D = zeros(4,3);
+flagErrored = false;
+try
+    fcn_VSkel_polytopeFindEnclosedSpheres(vertices3D, vectors3D, vectors3D, vectors3D, false(4,1), ones(4,1), FigNum=[]);
+catch ME
+    flagErrored = true;
+    assert(contains(ME.message, '3D case not yet coded'));
 end
 assert(flagErrored);
 

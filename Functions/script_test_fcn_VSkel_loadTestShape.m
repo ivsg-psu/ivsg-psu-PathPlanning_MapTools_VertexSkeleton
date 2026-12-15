@@ -10,6 +10,11 @@
 %
 % 2026_12_14 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - 'random bush' checked with the other random shapes (W025)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20009 for error lines no test ran (coverage,
+%   % VertexSkeleton W014): wrong inputs are errors with their own
+%   % identifiers
 
 % TO-DO:
 %
@@ -441,6 +446,34 @@ lineHandles = findobj(axesHandle,'Type','line');
 assert(length(lineHandles)==3);
 lineColors = unique(cell2mat(get(lineHandles,'Color')),'rows');
 assert(length(lineColors(:,1))==2);
+
+%% TEST case: Wrong inputs are errors with their own identifiers
+% (VertexSkeleton W014: the checks no case reached)
+figNum = 20009;
+titleString = sprintf('TEST case: Wrong inputs are errors with their own identifiers');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Each case: the whole argument list, and the error identifier expected
+badCases = {
+    {5},                                  'VSkel:loadTestShape:badName';      % not text
+    {'ring', 'Seed', -1},                 'VSkel:loadTestShape:badSeed';      % below 0
+    {'ring', 'FigNum', 0.5},              'VSkel:loadTestShape:badFigNum';    % not a whole number
+    {'no such shape'},                    'VSkel:loadTestShape:unknownName'};
+for ith_case = 1:size(badCases,1)
+    flag_errored = false;
+    try
+        fcn_VSkel_loadTestShape(badCases{ith_case,1}{:});
+    catch ME
+        flag_errored = true;
+        assert(strcmp(ME.identifier, badCases{ith_case,2}));
+    end
+    assert(flag_errored);
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
 
 
 %% Fast Mode Tests

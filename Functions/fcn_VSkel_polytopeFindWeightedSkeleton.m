@@ -124,6 +124,9 @@ function [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton
 % - IVSG function template v1.1 line; the plot already gave its axes
 %   % handle to every plotting call, so nothing else changed
 %   % (VertexSkeleton W030, Q090 A)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 % TO-DO:
 %
@@ -137,6 +140,7 @@ function [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton
 %   % elsewhere stops with an error (identifier 'VSkel:weightedUnsupported')
 % - with unequal weights, non-convex skeletons can have cycles and
 %   % crossings (Biedl et al. 2015); not studied yet
+% - Not run by any test (coverage 2026-12-15, W014): lines 181-183, 327, 383 (debug printing), 315 and 351 (safety errors that should not happen), 782-784, 857, 870, 878-882, 896-897, 933 (rare events no test shape reaches yet); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the

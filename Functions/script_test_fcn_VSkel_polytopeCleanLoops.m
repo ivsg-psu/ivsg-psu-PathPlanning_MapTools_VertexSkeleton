@@ -14,6 +14,14 @@
 % 2026_12_14 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - BUG case 90001: a loop that crosses itself is repaired with a warning
 %   % (VertexSkeleton B026, Q062 A)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
+%   % 20007 (wrong loops are errors), 20008 (loops with no area: a point,
+%   % and a spike that doubles back), 20009 (the warnings name many
+%   % crossings and several loops touched; a hole touching an inward
+%   % corner), all worked out by hand, and 20010 (the plot shows holes in
+%   % red)
 
 % TO-DO:
 %
@@ -298,6 +306,135 @@ assert(loopInfo.IsHole(2));
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
+
+%% TEST case: Wrong loops are errors
+% (VertexSkeleton W014: the checks no case reached)
+figNum = 20007;
+titleString = sprintf('TEST case: Wrong loops are errors');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Each bad input, and the text its error message must contain
+badCases = {
+    {[0 0 0; 1 0 0; 0 1 0; 0 0 0]},   '2 columns';            % three columns
+    {[0 0]},                          'at least 2 rows';      % one row
+    {[0 0; 1 0; 1 1; 0 1]},           'must be closed'};      % last row is not the first
+for ith_case = 1:size(badCases,1)
+    flag_errored = false;
+    try
+        fcn_VSkel_polytopeCleanLoops(badCases{ith_case,1});
+    catch ME
+        flag_errored = true;
+        assert(contains(ME.message, badCases{ith_case,2}));
+    end
+    assert(flag_errored);
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Loops with no area: a point, and a spike that doubles back
+% Worked out by hand (VertexSkeleton W014).
+% * A loop whose vertices are all at (2,3) is that point: [2 3; 2 3].
+% * The unit square with a spike from (1,1) out to (2,1) and back: the
+%   % spike's tip has its two neighbours at one place, so it is not taken as
+%   % a vertex on a straight wall; the outline then touches itself at (1,1),
+%   % and polyshape's clean-up leaves the unit square (area 1), with the
+%   % warning VSkel:loopSelfIntersects.
+figNum = 20008;
+titleString = sprintf('TEST case: Loops with no area: a point, and a spike that doubles back');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+[cleanLoops, loopInfo] = fcn_VSkel_polytopeCleanLoops({[2 3; 2 3; 2 3]});
+assert(isequal(cleanLoops, {[2 3; 2 3]}));
+assert(loopInfo.FlagTidied);
+
+warningState = warning('off','VSkel:loopSelfIntersects'); % keep the test output clean
+lastwarn('');
+cleanLoops = fcn_VSkel_polytopeCleanLoops({[0 0; 1 0; 1 1; 2 1; 1 1; 0 1; 0 0]});
+[~, warningIdentifier] = lastwarn;
+warning(warningState);
+assert(strcmp(warningIdentifier,'VSkel:loopSelfIntersects'));
+assert(isscalar(cleanLoops));
+assert(abs(fcn_INTERNAL_signedArea(cleanLoops{1}) - 1)<1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: The warnings name many crossings, and several loops touched
+% Worked out by hand (VertexSkeleton W014).
+% * A five-pointed star drawn in one stroke crosses itself 5 times: the
+%   % warning names 3 pairs of edges and "2 more". With a separate square,
+%   % the loops' directions decide which are outer loops (both are), and
+%   % the square comes through the clean-up as its own piece, of area 1.
+% * The 10 x 6 rectangle with two holes that each cross its bottom wall
+%   % (2 x 3 holes reaching 2 into it): the outline touches loops 2 and 3,
+%   % and becomes one loop with two notches, area 60 - 2*4 = 52.
+% * An L-shaped room (area 12) with a small triangular hole (area 0.375)
+%   % whose corner touches the room's inward corner (2,2): one loop, area
+%   % 11.625.
+figNum = 20009;
+titleString = sprintf('TEST case: The warnings name many crossings, and several loops touched');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The star and a square
+starAngles = (90 + 144*(0:4))'*pi/180;
+starLoop = [cos(starAngles) sin(starAngles)];
+starLoop = [starLoop; starLoop(1,:)];
+warningState = warning('off','VSkel:loopSelfIntersects'); % keep the test output clean
+lastwarn('');
+[cleanLoops, loopInfo] = fcn_VSkel_polytopeCleanLoops({starLoop, [5 0; 6 0; 6 1; 5 1; 5 0]});
+[warningText, warningIdentifier] = lastwarn;
+warning(warningState);
+assert(strcmp(warningIdentifier,'VSkel:loopSelfIntersects'));
+assert(contains(warningText, 'loop 1 (its edges') && contains(warningText, '2 more'));
+% (How polyshape splits the star itself is polyshape's own rule; the
+% square comes through as a loop of area 1, the only one right of x = 4)
+assert(loopInfo.FlagCleaned);
+flagIsSquare = cellfun(@(oneLoop) min(oneLoop(:,1))>4, cleanLoops);
+assert(1==sum(flagIsSquare));
+assert(abs(fcn_INTERNAL_signedArea(cleanLoops{flagIsSquare}) - 1)<1E-10);
+
+% The rectangle with two holes across its bottom wall
+warningState = warning('off','VSkel:holeNotInside'); % keep the test output clean
+lastwarn('');
+cleanLoops = fcn_VSkel_polytopeCleanLoops({[0 0; 10 0; 10 6; 0 6; 0 0], [2 -1; 2 2; 4 2; 4 -1; 2 -1], [6 -1; 6 2; 8 2; 8 -1; 6 -1]});
+[warningText, warningIdentifier] = lastwarn;
+assert(strcmp(warningIdentifier,'VSkel:holeNotInside'));
+assert(contains(warningText, 'loop 1 touches or crosses loop 2 and 3'));
+assert(isscalar(cleanLoops));
+assert(abs(fcn_INTERNAL_signedArea(cleanLoops{1}) - 52)<1E-10);
+
+% The L-shaped room with a hole touching its inward corner
+cleanLoops = fcn_VSkel_polytopeCleanLoops({[0 0; 4 0; 4 2; 2 2; 2 4; 0 4; 0 0], [2 2; 1.5 1; 1 1.5; 2 2]});
+warning(warningState);
+assert(isscalar(cleanLoops));
+assert(abs(fcn_INTERNAL_signedArea(cleanLoops{1}) - 11.625)<1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: The plot shows holes in red
+figNum = 20010;
+titleString = sprintf('TEST case: The plot shows holes in red');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The ring of the design's section 2: the outer loop blue, the hole red
+fcn_VSkel_polytopeCleanLoops({[0 0; 10 0; 10 5; 0 5; 0 0], [4 1; 4 4; 6 4; 6 1; 4 1]}, FigNum=figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+assert(isscalar(findobj(figHandle,'Type','line','Color',[1 0 0])));
+assert(isscalar(findobj(figHandle,'Type','line','Color',[0 0 1])));
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
 
 %% Fast Mode Tests

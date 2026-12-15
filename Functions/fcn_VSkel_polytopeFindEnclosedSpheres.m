@@ -123,10 +123,13 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %   % debugging plots in the internal functions, through the new helper
 %   % fcn_INTERNAL_figureAxes. fcn_geometry_plotCircle still takes the
 %   % figure number (VertexSkeleton W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 
 
 % TO DO
+% - Not run by any test (coverage 2026-12-15, W014): lines 190-192, 250-252, 491-497, 629 (debug printing and figure), 693-719, 755-791, 815-819, 852-856, 868-870 (debug plots, switched off in code), 842-847 (the second on-edge method, switched off), 476-478 and 519-521 (cannot be reached: a permutation always exists; 3D stops earlier); left as they are
 % -- speed up by checking off which edges were checked previously, and not
 % repeating the calculations again for these. For example, in a 4-sided 2D
 % polytope, vertex 1 contains edges 41. If this hits edge 3, the result

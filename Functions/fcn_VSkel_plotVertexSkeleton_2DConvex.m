@@ -74,9 +74,11 @@ function [h_fig] = ...
 % - IVSG function template v1.1: the plot keeps the figure's axes handle
 %   % and gives it to every plotting call; it still plots over what is
 %   % in the figure (VertexSkeleton W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 % TO DO
-% -- none
+% - Not run by any test (coverage 2026-12-15, W014): lines 131-133, 263 (debug printing); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the

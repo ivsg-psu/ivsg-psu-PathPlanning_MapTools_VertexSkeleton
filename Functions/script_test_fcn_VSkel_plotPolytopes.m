@@ -42,6 +42,12 @@
 %   % draws the same plot as normal mode), BUG cases 90001 (both forms of
 %   % fast mode run and draw) and 90002 (an axes handle gives back the
 %   % figure, and only those axes are drawn into)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
+%   % 20007 (wrong numbers of inputs are errors) and 20008 (the default
+%   % line style and width, and an old-form input of the wrong size is
+%   % ignored with a warning)
 
 % TO-DO:
 %
@@ -460,6 +466,68 @@ end
 
 % Nothing was drawn
 assert(isempty(findobj(figHandle,'Type','line')));
+
+%% TEST case: Wrong numbers of inputs are errors
+% (VertexSkeleton W014: the checks no case reached)
+figNum = 20007;
+titleString = sprintf('TEST case: Wrong numbers of inputs are errors');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+clear polytopes;
+polytopes(1).vertices = [0 0; 4 2; 2 4; -1 3; -2 1; 0 0];
+
+% Each call, and the text its error message must contain
+badCalls = {
+    @() fcn_VSkel_plotPolytopes(polytopes, figNum),                                   'needs POLYTOPES';        % old form, LINE_SPEC and LINE_WIDTH missing
+    @() fcn_VSkel_plotPolytopes(polytopes, figNum, '-', 2, [], [], [], [], [], 'AxisStyle', 'equal'), 'too many positional'};
+for ith_call = 1:size(badCalls,1)
+    flag_errored = false;
+    try
+        badCalls{ith_call,1}();
+    catch ME
+        flag_errored = true;
+        assert(contains(ME.message, badCalls{ith_call,2}));
+    end
+    assert(flag_errored);
+end
+
+% Nothing was drawn
+assert(isempty(findobj(figHandle,'Type','line')));
+
+%% TEST case: The defaults, and an old-form input of the wrong size
+% Name=Value calls without LineSpec or LineWidth draw solid lines of width
+% 1. In the old form, a trailing input of a size that means nothing (2
+% numbers) is ignored with a warning (VertexSkeleton W014)
+figNum = 20008;
+titleString = sprintf('TEST case: The defaults, and an old-form input of the wrong size');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+clear polytopes;
+polytopes(1).vertices = [0 0; 4 2; 2 4; -1 3; -2 1; 0 0];
+
+% The defaults
+fcn_VSkel_plotPolytopes(polytopes, FigNum=figNum);
+drawnLines = findobj(figHandle,'Type','line');
+assert(isscalar(drawnLines));
+assert(strcmp(drawnLines.LineStyle,'-') && drawnLines.LineWidth==1);
+
+% The wrong size: warned, ignored, and the line still drawn. The warning is
+% checked with lastwarn, so warnings are switched on for this call (a test
+% runner may have switched them off), then put back
+oldWarningState = warning('on','all');
+lastwarn('');
+fcn_VSkel_plotPolytopes(polytopes, figNum, 'r-', 3, [1 2]);
+warningText = lastwarn;
+warning(oldWarningState);
+assert(contains(warningText, 'Invalid argument'));
+assert(numel(findobj(figHandle,'Type','line'))==2);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
 
 %% Fast Mode Tests

@@ -133,10 +133,12 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 % - IVSG function template v1.1: the plots keep their figure and axes
 %   % handles and give them to every plotting call (no more gca; the
 %   % view calls name their axes) (VertexSkeleton W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 
 % TO DO
-% -- none
+% - Not run by any test (coverage 2026-12-15, W014): lines 190-192, 228-230, 256, 279, 285-300, 368 (debug printing and plots), 425-427 and 438-440 (cannot be reached: fewer than one vertex fails earlier), 525, 528, 590, 650, 733-734, 882 (3D errors), 659-661 (neither 2D nor 3D), 746-809 (old 3D code, if 1==0); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the

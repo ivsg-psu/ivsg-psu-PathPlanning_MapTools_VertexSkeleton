@@ -156,9 +156,11 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 % - IVSG function template v1.1: the plot finds its axes first and gives
 %   % that handle to every plotting call, fcn_VSkel_plotPolytopes included
 %   % (VertexSkeleton W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 % TO DO
-% -- none
+% - Not run by any test (coverage 2026-12-15, W014): lines 240-242, 295-297, 392 (debug printing and debug figure); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the

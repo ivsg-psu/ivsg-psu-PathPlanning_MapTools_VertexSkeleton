@@ -11,6 +11,12 @@
 %   % the keyboard case 20003
 % - tiles a step makes are cleared before the next step (W025, D039):
 %   % TEST 20009
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
+%   % 20010 (more wrong panels and options are errors) and 20011 (a hidden
+%   % figure does not wait, with WaitAtEnd left at its default; a key
+%   % pressed after the figure is closed does nothing)
 
 % TO-DO:
 %
@@ -366,6 +372,57 @@ assert(~isempty(get(mainAxes,'Children')));
 
 % Make sure plot opened up
 assert(~isempty(findobj(demoFigure,'Type','axes')));
+
+%% TEST case: More wrong panels and options are errors
+% (VertexSkeleton W014: the checks no case reached)
+figNum = 20010;
+titleString = sprintf('TEST case: More wrong panels and options are errors');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+drawCounter = containers.Map('KeyType','char','ValueType','double');
+goodPanels = fcn_INTERNAL_threePanels(drawCounter);
+badCases = {
+    {fcn_INTERNAL_setField(goodPanels,2,'Lines','Panel two')}, 'VSkel:demoPanels:badPanels';  % Lines not a cell array
+    {goodPanels, 'Goal', 5},                                    'VSkel:demoPanels:badOption';  % Goal not text
+    {goodPanels, 'WaitAtEnd', [true true]},                     'VSkel:demoPanels:badOption'}; % not one true or false
+for ith_case = 1:size(badCases,1)
+    flag_errored = false;
+    try
+        fcn_VSkel_demoPanels(badCases{ith_case,1}{:}, 'AutoPlay', false, 'FigNum', figNum);
+    catch ME
+        flag_errored = true;
+        assert(strcmp(ME.identifier, badCases{ith_case,2}));
+    end
+    assert(flag_errored);
+end
+close all;
+
+% Make sure plot did NOT stay open
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A hidden figure does not wait; a key after closing does nothing
+% WaitAtEnd is true by default, but with no one to press the buttons (a
+% hidden figure) the function returns once paused. A key press that comes
+% after the figure is closed is ignored (VertexSkeleton W014)
+figNum = 20011;
+titleString = sprintf('TEST case: A hidden figure does not wait; a key after closing does nothing');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+drawCounter = containers.Map('KeyType','char','ValueType','double');
+panels = fcn_INTERNAL_threePanels(drawCounter);
+hiddenFigure = figure('Visible','off','Tag','test_demoPanels_hidden');
+demoFigure = fcn_VSkel_demoPanels(panels, FigureTag='test_demoPanels_hidden', AutoPlay=false);
+assert(demoFigure==hiddenFigure);
+state = getappdata(demoFigure, 'demoPanelsState');
+assert(1==state.Panel && 1==state.Step && ~state.IsPlaying);
+
+% The key handler, kept, then called after the figure is closed
+keyFcn = get(demoFigure, 'WindowKeyPressFcn');
+close(demoFigure);
+keyFcn(demoFigure, struct('Key','rightarrow'));
+assert(~ishghandle(demoFigure));
 
 
 %% Fast Mode Tests

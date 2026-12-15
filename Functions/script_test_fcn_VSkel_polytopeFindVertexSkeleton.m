@@ -81,6 +81,11 @@
 %   % corners, exact for convex shapes and off by the known corner area
 %   % otherwise) and 20024 (against an eroded image of pixels)
 %   % (VertexSkeleton W014, holes design section 5)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
+%   % 20025 (an empty cell array is an error) and 20026 (a ring moves
+%   % inward while a separate square shrinks to a point, worked out by hand)
 
 % TO-DO:
 %
@@ -1292,6 +1297,67 @@ for shapeName = {'L shape', 'square'}
     flagInSkeleton = inpolygon(xGrid, yGrid, movedCorners(:,1), movedCorners(:,2));
     assert(~any(flagInSkeleton(:) & ~flagKept(:)), '%s: a pixel of the skeleton''s shape is not in the eroded image', shapeName{1});
 end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: An empty cell array is an error
+figNum = 20025;
+titleString = sprintf('TEST case: An empty cell array is an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+flagErrored = false;
+try
+    fcn_VSkel_polytopeFindVertexSkeleton({}, FigNum=[]);
+catch ME
+    flagErrored = true;
+    assert(contains(ME.message, 'empty cell array'));
+end
+assert(flagErrored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A ring moves inward while a separate square shrinks to a point
+% Worked out by hand (VertexSkeleton W014). Two pieces: a 10 x 10 square
+% with a 4 x 4 hole in its middle (walls 3 thick), and a separate 1 x 1
+% square at x = 20. The small square shrinks to its middle, (20.5, 0.5), at
+% a cut of 0.5. At that cut the ring has no event of its own (it has one
+% at 1.5, when its walls meet), so it simply moves inward by 0.5: its
+% outer loop to the square from 0.5 to 9.5, its hole to the square from
+% 2.5 to 7.5.
+figNum = 20026;
+titleString = sprintf('TEST case: A ring moves inward while a separate square shrinks to a point');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+clear vertices
+vertices{1} = [0 0; 10 0; 10 10; 0 10; 0 0];       % outer loop, counter-clockwise
+vertices{2} = [3 3; 3 7; 7 7; 7 3; 3 3];           % its hole, clockwise
+vertices{3} = [20 0; 21 0; 21 1; 20 1; 20 0];      % a separate square
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=[]);
+
+% The first two cuts: the start, and the small square's point
+assert(max(abs(cut_distance(1:2) - [0; 0.5]))<1E-10);
+
+% Depth 2: the ring, moved in by 0.5 (8 vertices: outer loop and hole),
+% and the small square's point
+expectedRing = sortrows([0.5 0.5; 9.5 0.5; 9.5 9.5; 0.5 9.5; 2.5 2.5; 2.5 7.5; 7.5 7.5; 7.5 2.5]);
+flagFoundRing = false;
+flagFoundPoint = false;
+for ith_polytope = 1:length(vertexSkeleton(2).polytope)
+    pieceVertices = vertexSkeleton(2).polytope(ith_polytope).Vertices;
+    if size(pieceVertices,1)==8
+        flagFoundRing = max(abs(sortrows(pieceVertices) - expectedRing),[],'all')<1E-10;
+    elseif max(abs(pieceVertices - [20.5 0.5]),[],'all')<1E-10
+        flagFoundPoint = true;
+    end
+end
+assert(flagFoundRing);
+assert(flagFoundPoint);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

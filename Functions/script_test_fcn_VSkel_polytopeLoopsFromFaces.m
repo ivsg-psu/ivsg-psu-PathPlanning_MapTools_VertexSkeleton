@@ -7,6 +7,10 @@
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write of the code (VertexSkeleton W010, Q025 A, D016)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20008 for an error line no test ran (coverage,
+%   % VertexSkeleton W014): vertices that are not xy points are an error
 
 % TO-DO:
 %
@@ -226,6 +230,30 @@ end
 % The first depth is the shape given
 firstPiece = vertexSkeleton(1).polytope(1);
 assert(isequal(fcn_VSkel_polytopeLoopsFromFaces(firstPiece.Vertices, firstPiece.Faces),{vertices}));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Vertices that are not xy points are an error
+% (VertexSkeleton W014: the check no case reached)
+figNum = 20008;
+titleString = sprintf('TEST case: Vertices that are not xy points are an error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Three columns, and text
+badVertices = {[0 0 0; 1 0 0; 0 1 0], 'abc'};
+for ith_case = 1:numel(badVertices)
+    flag_errored = false;
+    try
+        fcn_VSkel_polytopeLoopsFromFaces(badVertices{ith_case}, [1 2; 2 3; 3 1]);
+    catch ME
+        flag_errored = true;
+        assert(contains(ME.message,'Vertices must be a matrix of xy points'));
+    end
+    assert(flag_errored);
+end
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

@@ -201,10 +201,12 @@ function [cut_distance, vertexSkeleton] = ...
 % - IVSG function template v1.1 line; its plot is drawn by
 %   % fcn_VSkel_plotVertexSkeleton, so nothing else changed here
 %   % (VertexSkeleton W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
 
 
 % TO DO
-% -- none
+% - Not run by any test (coverage 2026-12-15, W014): lines 257-259, 295-297, 621 (debug printing and debug figure), 425-427 and 550-552 (cannot be reached: the clean-up refuses loops under 2 rows, and a 2-row piece is finished, never collapsing); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the

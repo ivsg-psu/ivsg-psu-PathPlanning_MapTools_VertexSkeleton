@@ -45,6 +45,10 @@
 %   % EdgeLabels on the original shape (VertexSkeleton W020, D040, D043)
 % - TEST case 20003 also checks the thinner paths, the dashed event
 %   % outlines and the legend (T010, Q085 A, D044)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20006 for a line no test ran (coverage, VertexSkeleton
+%   % W014): fast mode with labels draws into the current figure
 
 % TO-DO:
 %
@@ -291,6 +295,25 @@ assert(isequal(sort([cornerLabels.UserData])', (1:12)'));
 assert(isequal(sort([edgeLabels.UserData])', (1:12)'));
 labelPlaces = vertcat(cornerLabels.Position, edgeLabels.Position);
 assert(~any(inpolygon(labelPlaces(:,1), labelPlaces(:,2), vertices(:,1), vertices(:,2))));
+
+%% TEST case: Fast mode with labels draws into the current figure
+% FigNum=-1 plots into the current figure, and passes fast mode on to the
+% labels (VertexSkeleton W014)
+figNum = 20006;
+titleString = sprintf('TEST case: Fast mode with labels draws into the current figure');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% A 4 x 2 rectangle (4 corners)
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
+set(groot, 'CurrentFigure', figHandle); % the current figure, set by handle
+h_fig = fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, VertexLabels=true, FigNum=-1);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+assert(isequal(h_fig, figHandle));
+cornerLabels = findall(figHandle,'Tag','VSkel_vertexLabel');
+assert(isequal(sort([cornerLabels.UserData])', (1:4)'));
 
 
 %% Fast Mode Tests

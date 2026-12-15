@@ -31,6 +31,12 @@
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - FrameCuts, ShowLeftovers and the label options (VertexSkeleton W020,
 %   % D040-D043): TEST cases 20013 and 20014
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
+%   % 20015 (wrong inputs and options are errors), 20016 (a GIF with labels
+%   % gets more colours) and 20017 (a weighted piece with a hole is filled
+%   % with the hole left open)
 
 % TO-DO:
 %
@@ -573,6 +579,93 @@ catch ME
     assert(contains(ME.message, 'Side is for EdgeLabels only'));
 end
 assert(flag_errored);
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: Wrong inputs and options are errors
+% (VertexSkeleton W014: the checks no case reached)
+figNum = 20015;
+titleString = sprintf('TEST case: Wrong inputs and options are errors');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
+[weightedCuts, weightedSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1], FigNum=-1);
+% Each case: the whole argument list, and the text the error message must
+% contain
+badCases = {
+    {cut_distance, vertexSkeleton(1)},                               'one entry per cut distance';
+    {cut_distance, vertexSkeleton, 'GifFile', 7},                    'GifFile option';
+    {cut_distance, vertexSkeleton, 'ShortPause', -1},                'must each be one number, 0 or more';
+    {cut_distance, vertexSkeleton, 'Nframes', 2.5},                  'Nframes option';
+    {cut_distance, vertexSkeleton, 'FrameSize', [480 20]},           'FrameSize option';
+    {cut_distance, vertexSkeleton, 'Weights', [1 NaN 1 1]},          'Weights option must be a vector';
+    {weightedCuts, weightedSkeleton, 'Weights', [3 1]},              'has 2 weights, but the skeleton names wall 4';
+    {cut_distance, vertexSkeleton, 'ShowLeftovers', [true false]},   'ShowLeftovers option'};
+for ith_case = 1:size(badCases,1)
+    flag_errored = false;
+    try
+        fcn_VSkel_animateVertexSkeleton(badCases{ith_case,1}{:});
+    catch ME
+        flag_errored = true;
+        assert(contains(ME.message, badCases{ith_case,2}), 'Case %.0f: the message was: %s', ith_case, ME.message);
+    end
+    assert(flag_errored);
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A GIF with labels gets more colours
+% With labels, the GIF's colour map has 256 colours (the most a GIF holds;
+% 32 without labels or weights), for the shades of smoothed text
+% (VertexSkeleton W014)
+figNum = 20016;
+titleString = sprintf('TEST case: A GIF with labels gets more colours');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 1.5; 1.5 1.5; 1.5 3; 0 3; 0 0], FigNum=-1);
+gifFile = fullfile(tempdir,'VSkel_test_labelColours.gif');
+frameCuts = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile=gifFile, Nframes=2, VertexLabels=true, FigNum=[]);
+gifInfo = imfinfo(gifFile);
+assert(numel(gifInfo)==numel(frameCuts));
+assert(size(gifInfo(1).ColorTable,1) > 32);
+
+% The frames were drawn hidden: no figure is left open
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A weighted piece with a hole is filled with the hole left open
+% The ring of TEST case 20007 (a 10 x 5 rectangle with a hole from 4 to 6
+% in x and 1 to 4 in y), with a wall number for each of its 8 faces and
+% the weights 1 to 8, so that it is drawn as a weighted piece. Its last
+% frame, at a cut of 0.25, is filled as one shape with one hole: 9.5 x 4.5
+% minus 2.5 x 3.5 (VertexSkeleton W014)
+figNum = 20017;
+titleString = sprintf('TEST case: A weighted piece with a hole is filled with the hole left open');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+loops = {[0 0; 10 0; 10 5; 0 5; 0 0], [4 1; 4 4; 6 4; 6 1; 4 1]};
+[~, ringSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+firstPiece = ringSkeleton(1).polytope(1);
+clear vertexSkeleton
+vertexSkeleton(1).polytope(1) = struct('Vertices',firstPiece.Vertices, 'Faces',firstPiece.Faces, ...
+    'vector_direction_of_unit_cut',firstPiece.vector_direction_of_unit_cut, 'wallIndex',(1:8)');
+vertexSkeleton(2).polytope(1) = struct('Vertices',firstPiece.Vertices + 0.25*firstPiece.vector_direction_of_unit_cut, ...
+    'Faces',firstPiece.Faces, 'vector_direction_of_unit_cut',firstPiece.vector_direction_of_unit_cut, 'wallIndex',(1:8)');
+cut_distance = [0; 0.25];
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Weights=1:8, Nframes=4, FigNum=figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+filledShapes = findall(figHandle,'Type','polygon');
+assert(isscalar(filledShapes));
+assert(filledShapes.Shape.NumHoles==1);
+assert(abs(area(filledShapes.Shape) - (9.5*4.5 - 2.5*3.5))<1E-10);
 
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));
