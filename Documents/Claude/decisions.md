@@ -327,3 +327,12 @@ Card review (Sean, 11:02: "I want to close out soon with clear items"):
 ## D059 · 2026-12-15 11:21 ET (clickable answers between 11:17 and 11:21 AM) · Sean Brennan
 - Q132 A: the cards keep the order posted at 11:15 (#1 W041, #2 W034, #3 W038, #4 W036, #5 W026, #6 W035, #7 W042).
 - Q133, in Sean's words: "Hold until we finish up few more remaining items. Release is planned after that." So: no merge request for the standalone branch yet; the remaining items go on as commits on `claude/2026-12-15-VertexSkeleton-standalone`; then one merge request and the release.
+
+## D060 · 2026-12-15 11:34 ET (message 11:29; clickable answers between 11:29 and 11:33 AM) · Sean Brennan
+Second card review. Sean, 11:29: "The goal of this code set is not to help 3D code, nor to expect help from 3D code. Any 3D codes in this repo should be intentionally set aside with the intent to create a new repo later. So the terminology here as referring these as helper functions is very confusing to Sean." By click:
+- Q134 B (not the recommended A): cut the 3D code out of the 2D functions now, before the release; the 2D functions refuse 3-column input. Supersedes Q123 A (helpers), D051.
+- Q138 A: the cut code is kept in `Archive3D/` in this repo, never on the path: whole copies of today's files and their 3D tests, with a README.
+- Q135 B (not the recommended A): card W038 (faster EnclosedSpheres) now, before the release, after the 3D cut.
+- Q136, in Sean's words: "B, but as Someday item. (Sean's goal is to have his PhD student work on this, to practice working with an agent. This would be done after release)". Demo 9 itself: "Demo 9 is fine and does require a little bit of polish, but Sean doesn't want this to affect deployment" (T012 passed).
+- Q137, in Sean's words: "A. But - please update the cards before any work. Sean uses an external viewer to track these, so unless the changes are written, Sean cannot see them." Order: #1 W041, #2 W043, #3 W038, #4 W034, #5 W026, #6 W035, #7 W042.
+- Card W026: "out of our hands, and it will probably end up in templates as one of its work items here soon."

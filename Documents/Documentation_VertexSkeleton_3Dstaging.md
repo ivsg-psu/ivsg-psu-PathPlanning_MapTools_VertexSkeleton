@@ -2,10 +2,10 @@
 
 *How the library's 3D code moves into a folder named for 3D work without leaving it orphaned when the 2D code changes. Words: a **3D branch** is code inside a function that runs only for 3-column vertices; a **2D path** is code every 2D skeleton runs through.*
 
-**Status:** DESIGN, 2026-12-15 about 5:55 AM, Claude (unattended run). No code moved: the move changes functions on the 2D path, so it waits for Sean's answer to Q123.
+**Status:** SUPERSEDED, 2026-12-15 11:34 (D060). Sean, 11:29: "The goal of this code set is not to help 3D code, nor to expect help from 3D code. Any 3D codes in this repo should be intentionally set aside with the intent to create a new repo later." So none of the options in section 3 is taken: the 3D branches are cut out of the 2D functions, and whole copies of today's files go to `Archive3D/`, off the path (Q134 B, Q138 A; card W043). Section 2's survey is still the list of where the 3D code is.
 
 ## Review now
-- **(Claude to user)** Section 2, what the survey found (it changes what "move the 3D code" can mean), and Q123.
+(nothing)
 
 ## 1. What it is for
 
@@ -49,7 +49,9 @@ So "move the 3D code to a 3D folder" cannot mean moving files: every file holdin
 ## Open questions
 
 ### Question list
-- **Q123.** The 3D code is branches inside five functions on the 2D path (section 2), not separate files. How should it be staged (Q101)? (A) *Recommended:* the branches taken out into `fcn_VSkel3D_*` helpers in `Functions3D/`, one function at a time in a later run, each 2D function and its helper naming each other, with a test that checks the pairs; (B) copies of the five functions as 3D versions; (C) only the cross-reference now, the move when 3D work starts (W005).
+(none open)
 
 ## Change log
 - 2026-12-15 about 5:55 AM, Claude: first write (W036, Q101), from the survey of 05:27.
+- 2026-12-15 about 8:12 AM: Q123 answered A by Sean (D051). As asked: **Q123.** The 3D code is branches inside five functions on the 2D path (section 2), not separate files. How should it be staged (Q101)? (A) *Recommended:* the branches taken out into `fcn_VSkel3D_*` helpers in `Functions3D/`, one function at a time in a later run, each 2D function and its helper naming each other, with a test that checks the pairs; (B) copies of the five functions as 3D versions; (C) only the cross-reference now, the move when 3D work starts (W005).
+- 2026-12-15 11:34: superseded before any code moved (D060, Q134 B, Q138 A): the 3D code is cut out and set aside in `Archive3D/` for a future 3D repo, not kept as helpers.

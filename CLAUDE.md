@@ -43,6 +43,7 @@ Goal, in order (Sean, 2026-12-11): first show and complete vertex skeleton opera
 - Known open problems in the code (TO-DO list): the `% TO-DO:` block in the header of `script_demo_VSkel.m`.
 
 ## Conventions for this repo
+- In the chat, work is named by its card, never by its W number alone: "card #3 (faster EnclosedSpheres)", linked to the card's line in `Documents/Claude/work_queue.md`, with what it needs said in the message; every list of work items says "Card #N" first (Sean, 2026-12-15 11:23 and 11:24, L006).
 - Units: meters, kilograms, seconds by default (Sean, 2026-12-11, D004).
 - A polytope is a structure (or structure array) whose `vertices` field is filled first; `fcn_VSkel_fillPolytopeFieldsFromVertices` computes the other fields. 2D vertices are N×2 and counter-clockwise (the fill function checks and fixes the order); the demo repeats the first vertex at the end (E: whether that is required is not yet checked).
 - Calling convention: follow the template, not the current code. Required inputs in order, then optional inputs as Name=Value pairs, `FigNum` always last; `FigNum=-1` is fast mode (no debugging or plots, and no checks outside the arguments block; checks declared in the arguments block always run, W041). The functions here still use the older positional `fig_num` and are to be moved to the template's form (Sean, 2026-12-11, D004).
