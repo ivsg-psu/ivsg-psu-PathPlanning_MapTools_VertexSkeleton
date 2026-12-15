@@ -102,7 +102,7 @@ function vertexSkeletonStartingPolytopes = ...
 % This function was written on 2025_05_03 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % Revision History:
 % 2025_05_03 - S. Brennan
@@ -136,6 +136,11 @@ function vertexSkeletonStartingPolytopes = ...
 %   % shape's size, for all vertices; this was a fixed 1E-3 for vertices
 %   % known to touch, and 1E-8 times the size for others (VertexSkeleton
 %   % Q037 A, D021, B022)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1: the plot keeps its axes handle and gives
+%   % it to the axis and colour-order calls (no more gca); the loops are
+%   % drawn by fcn_VSkel_plotPolytopeDetails into the same axes
+%   % (VertexSkeleton W030, Q090 A)
 
 % To-DO
 % 2025-05-05
@@ -395,6 +400,16 @@ if flag_do_plot
         flag_rescale_axis = 1;
     end
 
+    % The axes to plot into: the figure's current axes, or new axes if it
+    % has none (found after the check above). Every plotting call below
+    % is given this axes handle, so nothing can land in another figure,
+    % even if MATLAB makes another figure current part way through (it
+    % can, in hidden runs)
+    axesHandle = get(temp_h,'CurrentAxes');
+    if isempty(axesHandle)
+        axesHandle = axes('Parent',temp_h);
+    end
+
     % The loops given (one, or several), for plotting
     if iscell(vertices)
         loopsGiven = vertices;
@@ -410,8 +425,8 @@ if flag_do_plot
         axis_range_x = max_XY(1,1)-min_XY(1,1);
         axis_range_y = max_XY(1,2)-min_XY(1,2);
         percent_larger = 0.3;
-        axis([min_XY(1,1)-percent_larger*axis_range_x, max_XY(1,1)+percent_larger*axis_range_x,  min_XY(1,2)-percent_larger*axis_range_y, max_XY(1,2)+percent_larger*axis_range_y]);
-        goodAxis = axis;
+        axis(axesHandle,[min_XY(1,1)-percent_larger*axis_range_x, max_XY(1,1)+percent_larger*axis_range_x,  min_XY(1,2)-percent_larger*axis_range_y, max_XY(1,2)+percent_larger*axis_range_y]);
+        goodAxis = axis(axesHandle);
     end
 
     for ith_loop = 1:length(loopsGiven)
@@ -423,7 +438,7 @@ if flag_do_plot
             (figNum));  % fig_num
     end
 
-    colors = get(gca,'ColorOrder');
+    colors = get(axesHandle,'ColorOrder');
 
     for ith_polytope = 1:length(vertexSkeletonStartingPolytopes.polytope)
         % Get the vertices for this polytope: one loop, or the loops of a
@@ -452,7 +467,7 @@ if flag_do_plot
 
     % Make axis slightly larger?
     if flag_rescale_axis
-        axis(goodAxis);
+        axis(axesHandle,goodAxis);
     end
 end
 

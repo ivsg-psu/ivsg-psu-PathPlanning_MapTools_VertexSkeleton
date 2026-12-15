@@ -66,7 +66,7 @@ function [ ...
 % This function was written on 2021_07_02 by Sean Brennan
 % Questions or comments? contact sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 %
 % REVISION HISTORY:
@@ -92,6 +92,9 @@ function [ ...
 % - takes Name=Value options (IsNonconvex, FigNum last), as in the IVSG
 %   % template; the older positional form still works (VertexSkeleton
 %   % W006, D020)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1: the plot gives its axes handle to every
+%   % plotting call (VertexSkeleton W030, Q090 A)
 
 % TO DO
 % -- none
@@ -303,18 +306,27 @@ end
 
 
 if flag_do_plot
-    figure(figNum);
-    hold on
+    % Prep the figure. Every plotting call below is given the figure or
+    % axes handle, so nothing can land in another figure, even if MATLAB
+    % makes another figure current part way through (it can, in hidden
+    % runs). The figure's current axes are used, so the plot goes over
+    % anything already drawn there, as before.
+    figHandle = figure(figNum);
+    axesHandle = get(figHandle,'CurrentAxes');
+    if isempty(axesHandle)
+        axesHandle = axes('Parent',figHandle);
+    end
+    hold(axesHandle,'on');
 
     % plot the polytopes
-    fcn_VSkel_plotPolytopes(filled_polytopes,figNum,'b',2);
+    fcn_VSkel_plotPolytopes(filled_polytopes,axesHandle,'b',2);
 
     % plot the means in black
     temp = zeros(length(filled_polytopes),2);
     for ith_poly = 1:length(filled_polytopes)
         temp(ith_poly,:) = filled_polytopes(ith_poly).mean;
     end
-    plot(temp(:,1),temp(:,2),'ko','Markersize',3);
+    plot(axesHandle,temp(:,1),temp(:,2),'ko','Markersize',3);
     
 end % Ends the flag_do_plot if statement
 

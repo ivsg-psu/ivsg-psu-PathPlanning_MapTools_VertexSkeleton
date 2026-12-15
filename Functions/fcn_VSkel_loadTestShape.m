@@ -121,7 +121,7 @@ function [vertices, shapeInfo] = fcn_VSkel_loadTestShape(shapeName, options)
 % This function was written on 2026_12_13 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % REVISION HISTORY:
 %
@@ -142,6 +142,11 @@ function [vertices, shapeInfo] = fcn_VSkel_loadTestShape(shapeName, options)
 %   % for the timing demo (W025, Q064 A)
 % - 'random bush': a seeded lobed bush for the timing demo's field (W025,
 %   % Q057 A3)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1 line; the plot already gave its axes
+%   % handle to every plotting call, so nothing else changed
+%   % (VertexSkeleton W030, Q090 A)
 
 % TO-DO:
 %

@@ -117,7 +117,7 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 % This function was written on 2021_08_02 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % Revision History:
 % 2021_08_02 - S. Brennan
@@ -154,6 +154,9 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 %   % loop in vertices and its holes in a new field holes, a cell array of
 %   % closed clockwise loops (the field is there only when some piece has
 %   % holes)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1 line; this function has no plotting code,
+%   % so nothing else changed (VertexSkeleton W030, Q090 A)
 
 % TO DO
 % -- none

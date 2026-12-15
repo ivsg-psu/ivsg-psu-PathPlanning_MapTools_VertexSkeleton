@@ -72,7 +72,7 @@ function [edge_permutations, edge_not_in_vertex] = ...
 % This function was written on 2025_05_02 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % REVISION HISTORY:
 % 2025_05_18 by Sean Brennan
@@ -85,6 +85,9 @@ function [edge_permutations, edge_not_in_vertex] = ...
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - takes Name=Value options (FigNum last), as in the IVSG template; the
 %   % older positional form still works (VertexSkeleton W006, D020)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1 line; this function has no plotting code,
+%   % so nothing else changed (VertexSkeleton W030, Q090 A)
 
 
 

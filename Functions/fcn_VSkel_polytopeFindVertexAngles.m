@@ -59,7 +59,7 @@ function [angles, unit_in_vectors, unit_out_vectors] = ...
 % This function was written on 2021_08_01 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % Revision History:
 % 2021_08_01 - S. Brennan
@@ -74,6 +74,9 @@ function [angles, unit_in_vectors, unit_out_vectors] = ...
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - takes Name=Value options (FigNum last), as in the IVSG template; the
 %   % older positional form still works (VertexSkeleton W006, D020)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1: the plot gives its axes handle to every
+%   % plotting call (VertexSkeleton W030, Q090 A)
 
 % TO DO
 % -- (none)
@@ -227,14 +230,19 @@ angles(1:Nangles,1)  = angles_dot.*sign(angles_cross);
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 if flag_do_plot
-    figure(figNum);
-    clf;
-    grid on;
-    hold on
-    axis equal;
+    % Prep the figure. Every plotting call below is given the figure or
+    % axes handle, so nothing can land in another figure, even if MATLAB
+    % makes another figure current part way through (it can, in hidden
+    % runs)
+    figHandle = figure(figNum);
+    clf(figHandle);
+    axesHandle = axes('Parent',figHandle);
+    grid(axesHandle,'on');
+    hold(axesHandle,'on');
+    axis(axesHandle,'equal');
 
     % Plot the polytope in red
-    plot(vertices(:,1),vertices(:,2),'r-','Linewidth',2);
+    plot(axesHandle,vertices(:,1),vertices(:,2),'r-','Linewidth',2);
 
     % Find size of vertices
     size = max(max(vertices)) - min(min(vertices));
@@ -243,7 +251,7 @@ if flag_do_plot
     % Label the vertices
     for ith_angle = 1:Nangles
         ith_vertex = ith_angle;
-        text(vertices(ith_vertex,1)+nudge,vertices(ith_vertex,2),...
+        text(axesHandle,vertices(ith_vertex,1)+nudge,vertices(ith_vertex,2),...
             sprintf('%.0f deg',180-angles(ith_angle,1)*180/pi));
     end
 

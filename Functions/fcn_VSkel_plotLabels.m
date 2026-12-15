@@ -145,7 +145,7 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 % This function was written on 2026_12_15 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % REVISION HISTORY:
 %
@@ -155,6 +155,10 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 % - the cut label centred below the drawing, with no border, in a
 %   % fixed-width font with fixed decimals (option CutLabelRange); new
 %   % option LabelShrink (Sean's review T010, D044)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1 line; every label was already drawn with
+%   % the axes handle, so nothing else changed (VertexSkeleton W030,
+%   % Q090 A)
 
 % TO-DO:
 %

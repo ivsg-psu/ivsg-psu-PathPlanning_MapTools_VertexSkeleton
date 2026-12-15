@@ -64,13 +64,18 @@ function [Vertices, Faces] = fcn_VSkel_polytopeFacesFromLoops(loops, options)
 % This function was written on 2026_12_13 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % REVISION HISTORY:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - wrote the code, for the vertices-and-faces output form of the vertex
 %   % skeleton (VertexSkeleton W010, Q025 A, D016)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1 line; the plot already gave its axes
+%   % handle to every plotting call, so nothing else changed
+%   % (VertexSkeleton W030, Q090 A)
 
 % TO-DO:
 %

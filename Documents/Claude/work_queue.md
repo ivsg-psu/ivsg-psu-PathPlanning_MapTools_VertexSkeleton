@@ -20,7 +20,7 @@ Next IDs: Q092 · S001 · W031 · D048 · T011 · B028 · L004 · R001
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-15 02:59*
+*As of: 2026-12-15 03:32*
 
 ### #1 A fresh clone installs and runs the demo on Sean's outside computer, with the new bootstrap block
 *The bootstrap block v1.5 from the Templates repo (checks the folder path before installing; uses an old DebugTools folder only if it holds the installer) is copied into the demo and tested here on a hyphen-named copy, and released in VSkel_2026_12_15. Left: the live test on the outside computer.*
@@ -55,23 +55,7 @@ Next IDs: Q092 · S001 · W031 · D048 · T011 · B028 · L004 · R001
 - **As of:** 2026-12-15 02:53
 - **ID:** W026
 
-### #3 Every file is on IVSG template v1.5
-*The bootstrap block is v1.5, but the demo outside it is main demo v1.4, and the functions and test scripts follow older versions.*
-- **Status:** Now
-- **Goal:** G3
-- **What:** bring the main demo to v1.6, the functions to v1.1 (plot handles given to every plotting call) and the test scripts to v1.2 (plots checked by the figure's handle, not gcf), then set the release line to v1.5.
-- **Why:** files on old template versions drift from the IVSG rules other repos follow, and old test checks (gcf) can fail in hidden runs.
-- **How:** follow the Templates README's "Updating an existing repo" table, file by file, the plot-handle changes included (Q090 A); each function's test script run after it; the full test suite at the end.
-- **Then:** goes into tomorrow's merge (Sean reviews), then the next release.
-- **Next by:** Claude
-- **Next:** read the Templates README's version table and list what changes in each file.
-- **Sean's part:** Unattended: none tonight; he reviews the merge.
-- **Duration:** Claude 3 h
-- **Can start:** now
-- **As of:** 2026-12-15 02:53
-- **ID:** W030
-
-### #4 The weighted skeleton handles holes and parallel walls of different weights, or says plainly where it is undefined
+### #3 The weighted skeleton handles holes and parallel walls of different weights, or says plainly where it is undefined
 *The weighted skeleton (each wall moving at its own speed) works for one loop. Holes and parallel walls of different weights that come onto one line stop with errors today.*
 - **Status:** Now
 - **Goal:** G1
@@ -87,7 +71,7 @@ Next IDs: Q092 · S001 · W031 · D048 · T011 · B028 · L004 · R001
 - **As of:** 2026-12-15 02:53
 - **ID:** W017
 
-### #5 The holes design's outside checks and a code coverage report are built
+### #4 The holes design's outside checks and a code coverage report are built
 *The holes design planned two outside checks (image erosion and round-corner polybuffer) and a coverage report; the mitered polybuffer check exists, the others do not.*
 - **Status:** Now
 - **Goal:** G1
@@ -103,7 +87,7 @@ Next IDs: Q092 · S001 · W031 · D048 · T011 · B028 · L004 · R001
 - **As of:** 2026-12-15 02:11
 - **ID:** W014
 
-### #6 The input clean-up runs without MATLAB's slow polyshape
+### #5 The input clean-up runs without MATLAB's slow polyshape
 *The clean-up of wrong polygon inputs uses polyshape's union and subtraction; Sean (D017) finds polyshape "exceptionally slow compared to hand-coded equivalents".*
 - **Status:** Someday
 - **Goal:** G1
@@ -294,6 +278,7 @@ Next IDs: Q092 · S001 · W031 · D048 · T011 · B028 · L004 · R001
   Symptom: `two rooms, 1e-9 apart` gives one event at 2 instead of 2 and 2+1e-9. Decision (D021, Q037 A): expected for a 10-unit shape (tolerance about 1.2e-9); the helper's expected cuts now say so. Guard: BUG case 90004. Status: **closed 2026-12-13 13:42** (as intended behaviour).
 
 ## Done (last two weeks)
+- [x] W030 Every file on IVSG template v1.5, finished 2026-12-15 03:32 (Q090 A): main demo v1.6 and release line v1.5 (the demo's layout outside the bootstrap was already v1.6; its released history entry moved to the README's release notes); all 28 functions function v1.1, the 12 that plot now giving their axes handle to every plotting call (5 deliberate gca/gcf lines left where a function draws into "the current figure" when none is given); test scripts already v1.2. Full suite 647 pass, 0 fail (`scratch\testW030.txt`). Found, not fixed: `fcn_INTERNAL_plotND` in plotPolytopeDetails calls plot3 with x and y only (3D would error); `lines` with no argument in polytopeFillStructureFromVertices reads the current figure's colormap. On branch `claude/2026-12-15-VertexSkeleton-next`.
 - [x] W029 The sliver on finely detailed outlines explained, finished 2026-12-15 02:59: not a skeleton bug. Sean's scaling test (D047) showed the skeleton exact at any scale and polybuffer with its own rounding; polybuffer applied in small steps agrees with the skeleton, so one polybuffer call (all walls offset at once, then merged) is what loses the sliver. Closes B025 and B027 (the same cause). Guard: BUG case 90005 in the skeleton's test script. On branch `claude/2026-12-15-VertexSkeleton-next`.
 - [x] Release VSkel_2026_12_15 (MRG5, merged as 6896adb #4; released by Sean, tag checked 2026-12-15 02:28): W025 timing demos 7-8, W020 plot labels, bootstrap v1.5 (W028), B026, the work queue as cards
 - [x] W020 Label options for the plotting tools, finished 2026-12-15 2:01 AM (T010b passed: "The inheritance of vertices is intuitive and seems to work well"; D040-D045). New `fcn_VSkel_plotLabels` (corner, edge and c/e labels; LabelTracking 'original' or 'inherit' by Sean's minimum rule; LabelShrink, 7 pt minimum) and `fcn_VSkel_polytopeFirstOutwardCut`; the animation's FrameCuts (negative cuts grow the shape), ShowLeftovers and labels; `plotVertexSkeleton` labels, thinner paths, dashed event outlines, legend. Design and Figures 1-10: `Documents/Documentation_VertexSkeleton_labelOptions.md`. On branch `claude/2026-12-14-VertexSkeleton-W025-timing` (13eed9c and the next commit).

@@ -93,7 +93,7 @@ function [cleanLoops, loopInfo] = fcn_VSkel_polytopeCleanLoops(loops, options)
 % This function was written on 2026_12_13 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % REVISION HISTORY:
 %
@@ -110,6 +110,11 @@ function [cleanLoops, loopInfo] = fcn_VSkel_polytopeCleanLoops(loops, options)
 %   % polyshape, with the warning 'VSkel:loopSelfIntersects'; before, it got
 %   % through and the skeleton stopped deep inside with "NaN or Inf"
 %   % (VertexSkeleton B026, Q062 A)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1 line; the plot already gave its axes
+%   % handle to every plotting call, so nothing else changed
+%   % (VertexSkeleton W030, Q090 A)
 
 % TO-DO:
 %

@@ -62,7 +62,7 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 % This function was written on 2025_05_02 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % Revision History:
 % 2025_05_02 - S. Brennan
@@ -78,6 +78,10 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - takes Name=Value options (FigNum last), as in the IVSG template; the
 %   % older positional form still works (VertexSkeleton W006, D020)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1: the plot keeps its figure, tiled layout
+%   % and axes handles and gives them to every plotting call
+%   % (VertexSkeleton W030, Q090 A)
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -359,14 +363,20 @@ end
 if flag_do_plot
 
 
-    figure(figNum);
-    clf;
-     
-    tiledlayout('flow');
+    % Prep the figure. Every plotting call below is given the figure,
+    % layout or axes handle, so nothing can land in another figure, even
+    % if MATLAB makes another figure current part way through (it can, in
+    % hidden runs)
+    figHandle = figure(figNum);
+    clf(figHandle);
 
-    nexttile;
+    layoutHandle = tiledlayout(figHandle,'flow');
 
-    % Plot all the polytopes with shading   
+    % The first tile; nexttile also makes it the figure's current axes,
+    % which fcn_VSkel_plotPolytopeDetails plots into
+    axesHandle = nexttile(layoutHandle);
+
+    % Plot all the polytopes with shading
     fcn_VSkel_plotPolytopeDetails(...
         polytopeStructure,...
         ([]), ...  % unit_normal_vectors
@@ -375,15 +385,15 @@ if flag_do_plot
         (figNum));  % fig_num
 
     if 3==dimension_of_points
-        view(3)
+        view(axesHandle,3)
     end
 
-    goodAxis = axis;
-    title('All faces');
+    goodAxis = axis(axesHandle);
+    title(axesHandle,'All faces');
 
     for ith_face = 1:Npolytopes
 
-        nexttile;
+        axesHandle = nexttile(layoutHandle);
 
         clear tempPatch
         tempPatch = struct;
@@ -396,19 +406,19 @@ if flag_do_plot
         tempPatch.FaceAlpha = 0.3;
 
 
-        patch(tempPatch);
-        title(sprintf('Face: %.0d',ith_face));
+        patch(axesHandle,tempPatch);
+        title(axesHandle,sprintf('Face: %.0d',ith_face));
 
-        xlabel('X');
-        ylabel('Y');
-        zlabel('Z');
+        xlabel(axesHandle,'X');
+        ylabel(axesHandle,'Y');
+        zlabel(axesHandle,'Z');
 
 
         % Make axis back to before
-        axis(goodAxis);
+        axis(axesHandle,goodAxis);
 
         if 3==dimension_of_points
-            view(3)
+            view(axesHandle,3)
         end
 
     end

@@ -92,7 +92,7 @@ function [nodes, edges, keptEdges] = fcn_VSkel_pruneVertexSkeleton(cut_distance,
 % This function was written on 2026_12_13 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % REVISION HISTORY:
 %
@@ -100,6 +100,11 @@ function [nodes, edges, keptEdges] = fcn_VSkel_pruneVertexSkeleton(cut_distance,
 % - wrote the code: the skeleton as a graph, and pruning of dead-end
 %   % branches, to show the walkway around the pillars of a warehouse
 %   % (VertexSkeleton W016, D023)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1 line; the plot already gave its axes
+%   % handle to every plotting call, so nothing else changed
+%   % (VertexSkeleton W030, Q090 A)
 
 % TO-DO:
 %

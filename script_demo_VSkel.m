@@ -8,8 +8,8 @@
 % If you have questions or comments, please contact Sean Brennan at
 % sbrennan@psu.edu
 %
-% IVSG template: main demo v1.4 (2026-12-06)
-% IVSG template release: v1.4 (2026-12-06)
+% IVSG template: main demo v1.6 (2026-12-14)
+% IVSG template release: v1.5 (2026-12-14)
 %
 % The purpose of the code is to determine the paths that verticies follow
 % if the edges of polytopes defined by the verticies are shrunk inward.
@@ -56,17 +56,14 @@
 %   % README.md, "Release notes")
 %
 % 2026_12_14c by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
-% - Menu demo 7, timing: a robot probing a field of bushes, finding the
-%   % skeletons again against reusing them (W025; next release)
-% - Menu demo 8, methods: four questions for the skeleton, polybuffer and
-%   % an eroded image (same shape? faster without and with pre-computing?
-%   % which finds the first split?), on a floor plan and a bush (W025, D038)
-% - Clean-up repairs a loop that crosses itself, with a warning (B026);
-%   % test shapes 'single bush' and 'random bush'
-% - IVSG BOOTSTRAP v1.5 copied verbatim from Templates_2026_12_14 (W028,
-%   % B024): the folder is checked before the install; a Utilities
-%   % DebugTools is used only if it holds the installer; no pause under
-%   % -batch. The rest of this file is still main demo v1.4
+% - Demos 7 and 8, labels, bootstrap v1.5 (release VSkel_2026_12_15;
+%   % details in README.md, "Release notes")
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG template release v1.5: this file is main demo v1.6 (its layout
+%   % outside the bootstrap block was already that of v1.6); every
+%   % function is function v1.1, its plot giving its axes handle to every
+%   % plotting call (W030, Q090 A)
 
 % TO-DO:
 %

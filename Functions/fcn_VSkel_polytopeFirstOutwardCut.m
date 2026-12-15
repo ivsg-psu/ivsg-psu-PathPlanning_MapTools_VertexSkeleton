@@ -51,7 +51,7 @@ function firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, opt
 % This function was written on 2026_12_15 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % REVISION HISTORY:
 %
@@ -59,6 +59,11 @@ function firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, opt
 % - wrote the code, for negative cuts in the plotting tools (VertexSkeleton
 %   % W020, D041: measured exact against polybuffer's outward offset up to
 %   % this cut)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1 line; the plot already gave its axes
+%   % handle to every plotting call, so nothing else changed
+%   % (VertexSkeleton W030, Q090 A)
 
 % TO-DO:
 %

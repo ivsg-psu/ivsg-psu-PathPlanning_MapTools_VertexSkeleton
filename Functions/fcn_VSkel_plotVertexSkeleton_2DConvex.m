@@ -54,7 +54,7 @@ function [h_fig] = ...
 % This function was written on 2022_02_15 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % Revision History:
 % 2022_02_16 - S. Brennan
@@ -70,6 +70,10 @@ function [h_fig] = ...
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - fast mode (FigNum=-1) skips the input checks and plots into the current
 %   % figure; it stopped with an error (VertexSkeleton W013)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1: the plot keeps the figure's axes handle
+%   % and gives it to every plotting call; it still plots over what is
+%   % in the figure (VertexSkeleton W030, Q090 A)
 
 % TO DO
 % -- none
@@ -180,16 +184,26 @@ if 1==flag_max_speed
 else
     h_fig = figure(figNum);
 end
-grid on
-grid minor
-hold on
-axis equal
+
+% The axes to plot into: the figure's current axes, so the plot goes over
+% anything already drawn there; new axes if it has none. Every plotting
+% call below is given this axes handle, so nothing can land in another
+% figure, even if MATLAB makes another figure current part way through
+% (it can, in hidden runs)
+axesHandle = get(h_fig,'CurrentAxes');
+if isempty(axesHandle)
+    axesHandle = axes('Parent',h_fig);
+end
+grid(axesHandle,'on');
+grid(axesHandle,'minor');
+hold(axesHandle,'on');
+axis(axesHandle,'equal');
 
 % Grab the original vertices
 original_vertices = vertices{1};
 
 % Plot the original polytope in red using the vertices
-h_plot = plot(original_vertices(:,1),original_vertices(:,2),'r-','Linewidth',2);
+h_plot = plot(axesHandle,original_vertices(:,1),original_vertices(:,2),'r-','Linewidth',2);
 last_color = get(h_plot,'Color');
 
 % Find size of vertices so we can figure out nudging
@@ -199,7 +213,7 @@ nudge = size*0.003;
 % Number the original vertices with labels, nudging a litte so they don't
 % land right on top of the points
 for ith_vertex = 1:(length(original_vertices(:,1))-1)
-    text(original_vertices(ith_vertex,1)+nudge,original_vertices(ith_vertex,2),...
+    text(axesHandle,original_vertices(ith_vertex,1)+nudge,original_vertices(ith_vertex,2),...
         sprintf('%.0d',ith_vertex));
 end
 
@@ -217,12 +231,12 @@ for ith_contraction = 2:Ncontractions
     % Plot the vectors as arrows going out from the starting point to
     % ending point. Use the color from the previous plot of the points, so
     % the vectors are same color as the points they originate from.
-    quiver(starting_points(:,1),starting_points(:,2),vectors_from_starting_points(:,1),vectors_from_starting_points(:,2),0,'Color',last_color);
+    quiver(axesHandle,starting_points(:,1),starting_points(:,2),vectors_from_starting_points(:,1),vectors_from_starting_points(:,2),0,'Color',last_color);
 
     % Plot the ending points, and save the color since they will be the new
     % start points on the next iteration.
     ending_points = vertices{ith_contraction}(1:end-1,:);
-    h_plot = plot(ending_points(:,1),ending_points(:,2),'.','Markersize',20);
+    h_plot = plot(axesHandle,ending_points(:,1),ending_points(:,2),'.','Markersize',20);
     last_color = get(h_plot,'Color');
 
 end

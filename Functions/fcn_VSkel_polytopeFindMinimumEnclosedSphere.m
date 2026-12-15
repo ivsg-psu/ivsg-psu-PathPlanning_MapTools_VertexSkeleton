@@ -113,7 +113,7 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 % This function was written on 2025_05_03 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: function v1.0 (2026-11-29)
+% IVSG template: function v1.1 (2026-12-14)
 
 % Revision History:
 % 2022_02_13 - S. Brennan
@@ -138,6 +138,11 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 %   % for each vertex that touches, its loop and number and the loop and
 %   % edge it lands on. One loop gives what it gave before (VertexSkeleton
 %   % W010 part 2)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1: the plot keeps its figure, tiled layout
+%   % and axes handles and gives them to every plotting call (no more
+%   % gca); fcn_geometry_plotCircle still takes the figure number
+%   % (VertexSkeleton W030, Q090 A)
 
 % To-DO
 % 2025-05-05 - need to remove unused arguments
@@ -358,7 +363,13 @@ if flag_do_plot
         flag_rescale_axis = 1;
     end
 
-    tiledlayout('flow');
+    % One tile in a flow layout. Every plotting call below is given the
+    % layout or axes handle, so nothing can land in another figure, even
+    % if MATLAB makes another figure current part way through (it can, in
+    % hidden runs). nexttile also makes the tile the figure's current
+    % axes, which fcn_VSkel_plotPolytopeDetails plots into.
+    layoutHandle = tiledlayout(temp_h,'flow');
+    axesHandle = nexttile(layoutHandle);
 
     % Find size of vertex domain
     max_XY = max(vertices);
@@ -370,8 +381,8 @@ if flag_do_plot
         axis_range_x = max_XY(1,1)-min_XY(1,1);
         axis_range_y = max_XY(1,2)-min_XY(1,2);
         percent_larger = 0.3;
-        axis([min_XY(1,1)-percent_larger*axis_range_x, max_XY(1,1)+percent_larger*axis_range_x,  min_XY(1,2)-percent_larger*axis_range_y, max_XY(1,2)+percent_larger*axis_range_y]);
-        goodAxis = axis;
+        axis(axesHandle,[min_XY(1,1)-percent_larger*axis_range_x, max_XY(1,1)+percent_larger*axis_range_x,  min_XY(1,2)-percent_larger*axis_range_y, max_XY(1,2)+percent_larger*axis_range_y]);
+        goodAxis = axis(axesHandle);
     end
 
 
@@ -386,7 +397,7 @@ if flag_do_plot
         (figNum));  % fig_num
 
     % Plot the intersection_points
-    plot(intersection_points(:,1), intersection_points(:,2),'.','MarkerSize',30);
+    plot(axesHandle,intersection_points(:,1), intersection_points(:,2),'.','MarkerSize',30);
 
 
     % Plot the spheres, and label their centers
@@ -397,13 +408,15 @@ if flag_do_plot
         circleEdge = boundariesEngagedAtMinCut(ith_vertex,1);
 
         % Plot the circle center as a large dot, and store the color
-        h_fig = plot(circleCenter(1,1),circleCenter(1,2),'.','MarkerSize',20);
+        h_fig = plot(axesHandle,circleCenter(1,1),circleCenter(1,2),'.','MarkerSize',20);
         colorUsed = get(h_fig,'Color');
 
-        % Plot the circle boundary in same color
+        % Plot the circle boundary in same color (this library function
+        % takes a figure number, and draws into its current axes, the
+        % tile above)
         fcn_geometry_plotCircle(circleCenter,circleRadius,colorUsed,figNum);
 
-        text(circleCenter(1,1)+nudge, circleCenter(1,2)+4*nudge*(this_repeat-1),...
+        text(axesHandle,circleCenter(1,1)+nudge, circleCenter(1,2)+4*nudge*(this_repeat-1),...
             sprintf('%.0dto %.0d',ith_vertex,circleEdge), 'Color',colorUsed);
     end
 
@@ -411,7 +424,7 @@ if flag_do_plot
 
     % Make axis slightly larger?
     if flag_rescale_axis
-        axis(goodAxis);
+        axis(axesHandle,goodAxis);
     end
 end
 
@@ -499,7 +512,12 @@ function fcn_INTERNAL_plotLoops(vertices, unit_normal_vectors, unit_vertex_proje
 % Plots each loop with its vectors, and where its vertices are at the
 % smallest cut (large dots)
 figHandle = figure(figNum);
-axesHandle = gca(figHandle);
+% The figure's current axes (new axes if it has none), given to every
+% plotting call below
+axesHandle = get(figHandle,'CurrentAxes');
+if isempty(axesHandle)
+    axesHandle = axes('Parent',figHandle);
+end
 hold(axesHandle,'on');
 plot_formatting = struct;
 plot_formatting.edgeGhostLines_flagOn = 1;
