@@ -138,7 +138,7 @@ What Claude sees in them:
 
 **Numbering (D043):**
 - `plotVertexSkeleton` labels the original shape only (Q083 A).
-- The animation (and `fcn_VSkel_plotLabels`) takes `LabelTracking` (Q084 A). `'original'` (default) puts the labels on the original corners and walls, held still, while the shape shrinks inside. `'inherit'` makes the labels ride on the moving shape by Sean's minimum rule: when corners merge, the survivor takes the smallest of their numbers; at a split, both new corners keep the number of the corner that split; an edge keeps the number of the wall it lies on, and the smallest if two walls come onto one line. At each event the plotter matches each new corner to the old corners that arrive at the same point, and each new edge to the old edge on the same line. The skeleton finder is not changed.
+- The animation (and `fcn_VSkel_plotLabels`) takes `LabelTracking` (Q084 A). `'original'` (default) puts the labels on the original corners and walls, held still, while the shape shrinks inside. `'inherit'` makes the labels ride on the moving shape by Sean's minimum rule: when corners merge, the survivor takes the smallest of their numbers; at a split, both new corners keep the number of the corner that split; an edge keeps the number of the wall it lies on, and the smallest if two walls come onto one line and cover the same stretch of it (walls on one line but in different places, such as two rooms' tops, keep their own numbers: B032, Q124 B, D052). At each event the plotter matches each new corner to the old corners that arrive at the same point, and each new edge to the old edge on the same line that covers part of it. The skeleton finder is not changed.
 
 ## 6. Built (2026-12-15 01:19)
 

@@ -129,11 +129,14 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 % - the old positional figure-number input is now called figNumPositional
 %   % (it was fig_num), without the underscore the template asks to avoid;
 %   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - circles drawn by the new internal fcn_INTERNAL_plotCircle into the given
+%   % axes, not GeometryClass's fcn_geometry_plotCircle (VertexSkeleton W040)
 
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 194-196, 254-256, 495-501, 633 (debug printing and figure), 697-723, 759-795, 819-823, 856-860, 872-874 (debug plots, switched off in code), 846-851 (the second on-edge method, switched off), 480-482 and 523-525 (cannot be reached: a permutation always exists; 3D stops earlier); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 197-199, 257-259, 498-504, 634 (debug printing and figure), 698-724, 760-795, 819-823, 856-860, 872-874 (debug plots, switched off in code), 846-851 (the second on-edge method, switched off), 483-485 and 526-528 (cannot be reached: a permutation always exists; 3D stops earlier); left as they are
 % -- speed up by checking off which edges were checked previously, and not
 % repeating the calculations again for these. For example, in a 4-sided 2D
 % polytope, vertex 1 contains edges 41. If this hits edge 3, the result
@@ -614,10 +617,8 @@ if flag_do_plot
             h_fig = plot(axesHandle,circleCenter(1,1),circleCenter(1,2),'.','MarkerSize',20);
             colorUsed = get(h_fig,'Color');
 
-            % Plot the circle boundary in same color (this library function
-            % takes a figure number, and draws into its current axes, the
-            % tile above)
-            fcn_geometry_plotCircle(circleCenter,circleRadius,colorUsed,figNum);
+            % Plot the circle boundary in same color
+            fcn_INTERNAL_plotCircle(axesHandle, circleCenter, circleRadius, colorUsed);
 
             text(axesHandle,circleCenter(1,1)+nudge, circleCenter(1,2),...
                 sprintf('%.0dto %.0d',thisVertex,circleEdge), 'Color',colorUsed);
@@ -761,9 +762,8 @@ for ith_edge = 1:length(edgesToTest)
             % Plot the circle center as a large dot, and store the color
             plot(debugAxesHandle,sphereCenter(1,1),sphereCenter(1,2),'.','MarkerSize',20,'Color',colorUsed);
 
-            % Plot the circle boundary in same color (this library function
-            % takes a figure number)
-            fcn_geometry_plotCircle(sphereCenter,r,colorUsed,debug_fig_num);
+            % Plot the circle boundary in same color
+            fcn_INTERNAL_plotCircle(debugAxesHandle, sphereCenter, r, colorUsed);
 
             % Plot the contact point
             plot(debugAxesHandle,contactPoint(1,1),contactPoint(1,2),'.','MarkerSize',30, 'Color',colorUsed);
@@ -874,4 +874,14 @@ if isempty(axesHandle)
     axesHandle = axes('Parent',figHandle);
 end
 end % Ends fcn_INTERNAL_figureAxes
+
+%% fcn_INTERNAL_plotCircle
+function fcn_INTERNAL_plotCircle(axesHandle, circleCenter, circleRadius, circleColor)
+% Draws one circle's boundary as a line in the given axes and colour.
+% Replaces the GeometryClass call fcn_geometry_plotCircle, so this library
+% needs no other repo for its plots (VertexSkeleton W040).
+angles = linspace(0, 2*pi, 629)';
+plot(axesHandle, circleCenter(1,1) + circleRadius*cos(angles), ...
+    circleCenter(1,2) + circleRadius*sin(angles), '-', 'Color', circleColor);
+end % Ends fcn_INTERNAL_plotCircle
 

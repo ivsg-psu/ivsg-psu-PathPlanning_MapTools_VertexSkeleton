@@ -132,10 +132,8 @@ The following are the top level directories within the repository:
 ### Dependencies
 
 * [Errata_Tutorials_DebugTools](https://github.com/ivsg-psu/Errata_Tutorials_DebugTools) - The DebugTools repo is used for the initial automated folder setup, and for input checking and general debugging calls within subfunctions.
-* [PathPlanning_PathTools_PathClassLibrary](https://github.com/ivsg-psu/PathPlanning_PathTools_PathClassLibrary) - path and intersection functions.
-* [PathPlanning_GeomTools_GeomClassLibrary](https://github.com/ivsg-psu/PathPlanning_GeomTools_GeomClassLibrary) - geometry functions (circles, planes).
 
-The list lives in `dependencies.json` at the repo root; `script_demo_VSkel` installs the latest release of each into `./Utilities/`, so there is nothing to install by hand.
+No other IVSG library is needed: the list of libraries, `dependencies.json` at the repo root, is empty. `script_demo_VSkel` installs DebugTools' latest release into `./Utilities/`, so there is nothing to install by hand.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
 

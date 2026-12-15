@@ -283,3 +283,29 @@ The seven questions left open by D048, asked again at the new session's start: a
 - Q117 A: a mid-run question takes the recommended option, is recorded for the morning, and the run goes on.
 - Q120 A: the merged weight of two parallel walls is an option, default the average (Sean's inheritance idea, 05:05), with 'max' and 'min', and a warning naming the walls.
 Affects: card #3 W017 (gating now buildable; T011 review stays open, per Q095 A), the run's end (release), subagent use.
+
+## D051 · 2026-12-15 08:13 ET (clickable answers about 8:12 AM) · Sean Brennan
+After the merge and release of VSkel_2026_12_16 (Sean, 08:10: "Merged and released VSkel_2026_12_16"), section J of the next-run questions:
+- Q121 B (not the recommended A): drop PathClass from `dependencies.json` now, not after an outside install test. (W039; Claude checks it with a fresh install here.)
+- Q122 A: a new card: replace the `rank` calls in `fcn_VSkel_polytopeFindEnclosedSpheres` with a direct 2x2 determinant test against a scaled tolerance, checked against today's results on every test shape. (W038)
+- Q123 A: the 3D branches of the five 2D-path functions are pulled out into `fcn_VSkel3D_*` helpers in a 3D folder, called from the 2D functions, in a later run (card W036 task 1).
+Affects: `dependencies.json`, README Dependencies, CLAUDE.md Related repos; new card W038; card W036.
+
+## D052 · 2026-12-15 08:34 ET (clickable answer between 8:18 and 8:30 AM) · Sean Brennan
+Q124 B (not the recommended A): fix B032 now. With `LabelTracking='inherit'`, an edge takes the number of a wall on its line only if that wall, moved to the event, also covers part of the edge; walls on one line but in different places keep their own numbers. Among walls that do cover it, the smallest number still wins (D043). If none covers it, the old rule (smallest on the line) stays as a fallback.
+Affects: `fcn_VSkel_plotLabels` and its BUG case 90001; demo 9's explanation file (panel 4 note); B032.
+
+## D053 · 2026-12-15 09:47 ET (clickable answers between 9:30 and 9:47 AM) · Sean Brennan
+A standalone VertexSkeleton (Sean, 09:26: "The idea would be to turn this into a standalone repo."). GeometryClass removed first (W040, as asked). Then, by click:
+- Q125, in Sean's words: "A, but faster if possible": input checks by MATLAB `arguments` validators (with this repo's own small validators for its messages), choosing the fastest form that still checks.
+- Q126 B (not the recommended A): standalone includes the demo: its own path setup and menu instead of the IVSG bootstrap, leaving the IVSG template.
+- Q127 C (not the recommended A): no change requests to Templates or DebugTools about the timing.
+Affects: W041 (card #9), every library function's input checks, `script_demo_VSkel.m`, `Installer/`, the style rules MUST 3 and MUST 6 for this repo (exceptions to be recorded in `Documents/Claude/style_exceptions.md`).
+
+## D054 · 2026-12-15 09:53 ET · Sean Brennan
+"Please hold merge requests until end of work today."
+So: MRG8 (posted 09:49) is on hold, not waiting on Sean; today's work goes on as commits on `claude/2026-12-15-VertexSkeleton-records`; one merge request at the end of the day's work.
+
+## D055 · 2026-12-15 09:56 ET · Sean Brennan
+Supersedes D054. "On second hand, let's go ahead and merge. And that way we have a rollback point if something goes really wrong."
+So: MRG8 is merged now, before the standalone build (W041), as return point R001 (skill git-workflow section 5): its message opens with the RETURN POINT line, Claude copies the files the build will change to `Project_VertexSkeleton\backups\2026_12_15_R001_standalone\`, and Sean tags the merged commit `R001-standalone`. Q128 was passed over (not answered); the build follows its recommended answer A (the pilot function shown to Sean first).

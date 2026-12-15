@@ -149,10 +149,13 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 % - the old positional figure-number input is now called figNumPositional
 %   % (it was fig_num), without the underscore the template asks to avoid;
 %   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - circles drawn by the new internal fcn_INTERNAL_plotCircle into the given
+%   % axes, not GeometryClass's fcn_geometry_plotCircle (VertexSkeleton W040)
 
 % To-DO
 % 2025-05-05 - need to remove unused arguments
-% - Not run by any test (coverage 2026-12-15, W014): lines 208-210, 277-279, 303, 439 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 211-213, 280-282, 306, 440 (debug printing and debug figure); left as they are
 
 % Declare the inputs. This block only names the inputs and sets the
 % defaults: it has no class, size, or validator checks, so it adds little
@@ -418,10 +421,8 @@ if flag_do_plot
         h_fig = plot(axesHandle,circleCenter(1,1),circleCenter(1,2),'.','MarkerSize',20);
         colorUsed = get(h_fig,'Color');
 
-        % Plot the circle boundary in same color (this library function
-        % takes a figure number, and draws into its current axes, the
-        % tile above)
-        fcn_geometry_plotCircle(circleCenter,circleRadius,colorUsed,figNum);
+        % Plot the circle boundary in same color
+        fcn_INTERNAL_plotCircle(axesHandle, circleCenter, circleRadius, colorUsed);
 
         text(axesHandle,circleCenter(1,1)+nudge, circleCenter(1,2)+4*nudge*(this_repeat-1),...
             sprintf('%.0dto %.0d',ith_vertex,circleEdge), 'Color',colorUsed);
@@ -539,3 +540,13 @@ for ith_loop = 1:length(vertices)
     plot(axesHandle, intersection_points{ith_loop}(:,1), intersection_points{ith_loop}(:,2),'.','MarkerSize',30);
 end
 end % Ends fcn_INTERNAL_plotLoops
+
+%% fcn_INTERNAL_plotCircle
+function fcn_INTERNAL_plotCircle(axesHandle, circleCenter, circleRadius, circleColor)
+% Draws one circle's boundary as a line in the given axes and colour.
+% Replaces the GeometryClass call fcn_geometry_plotCircle, so this library
+% needs no other repo for its plots (VertexSkeleton W040).
+angles = linspace(0, 2*pi, 629)';
+plot(axesHandle, circleCenter(1,1) + circleRadius*cos(angles), ...
+    circleCenter(1,2) + circleRadius*sin(angles), '-', 'Color', circleColor);
+end % Ends fcn_INTERNAL_plotCircle
