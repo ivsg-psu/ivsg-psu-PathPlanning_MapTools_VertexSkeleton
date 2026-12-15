@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q139 · S001 · W044 · D061 · T013 · B033 · L007 · R002
+Next IDs: Q139 · S001 · W044 · D062 · T013 · B033 · L007 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -28,7 +28,7 @@ Next IDs: Q139 · S001 · W044 · D061 · T013 · B033 · L007 · R002
 - **Goal:** G2
 - **What:** the polish Sean names, on `DemoScripts/script_demo_VSkel_labels.m` and its explanation `Documents/Documentation_VSkel_DemoExplanation_labels.md`.
 - **Why:** Sean (Q136): "Sean's goal is to have his PhD student work on this, to practice working with an agent. This would be done after release."
-- **How:** the student works with an agent; the explanation file's "Tests for the user" is the place for the review.
+- **How:** the student works with an agent, on a branch of their own made from `main` after the records branch `claude/2026-12-15-VertexSkeleton-records2` is merged (so no branch of Claude's is open). To avoid merge conflicts (Sean, 2026-12-15 12:41, D061), the student's work touches only `DemoScripts/script_demo_VSkel_labels.m`, `Documents/Documentation_VSkel_DemoExplanation_labels.md`, `Images/VSkel_demo_labels_*.png` and this card; Claude starts no work in this repo while the student's branch is open, unless Sean says so. The explanation file's "Tests for the user" is the place for the review.
 - **Then:** a later release.
 - **Next by:** Sean (the list of what to polish; T012, the review of demo 9, is passed)
 - **Next:** none until after the release.
