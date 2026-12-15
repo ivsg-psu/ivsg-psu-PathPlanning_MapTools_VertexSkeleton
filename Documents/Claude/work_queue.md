@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q125 · S001 · W038 · D051 · T013 · B033 · L005 · R001
+Next IDs: Q125 · S001 · W040 · D052 · T013 · B033 · L005 · R001
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -20,7 +20,7 @@ Next IDs: Q125 · S001 · W038 · D051 · T013 · B033 · L005 · R001
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-15 04:57*
+*As of: 2026-12-15 08:11 (cards W031, W032, W033 finished: moved to "Finished cards", near the end)*
 
 ### #1 A fresh clone installs and runs the demo on Sean's outside computer, with the new bootstrap block
 *The bootstrap block v1.5 from the Templates repo (checks the folder path before installing; uses an old DebugTools folder only if it holds the installer) is copied into the demo and tested here on a hyphen-named copy, and released in VSkel_2026_12_15. Left: the live test on the outside computer.*
@@ -31,7 +31,7 @@ Next IDs: Q125 · S001 · W038 · D051 · T013 · B033 · L005 · R001
 - **How:** Sean runs T007 (rename the clone's folder, delete `Utilities/`, run `script_demo_VSkel` twice).
 - **Then:** Claude closes B024 and this card.
 - **Next by:** Sean
-- **Next:** run T007 on the outside computer, with a fresh clone of release VSkel_2026_12_15.
+- **Next:** run T007 on the outside computer, with a fresh clone of the newest release (VSkel_2026_12_16 since 2026-12-15 08:10).
 - **Sean's part:** Light: one test, about 10 min.
 - **Duration:** Claude 10 min, Sean 10 min
 - **Can start:** now
@@ -88,55 +88,7 @@ Next IDs: Q125 · S001 · W038 · D051 · T013 · B033 · L005 · R001
 - **As of:** 2026-12-15 02:11
 - **ID:** W012
 
-### #5 The four small faults found overnight are fixed, each with a BUG case
-*The coverage and template work found four faults in code no test reached: B028 (a branch of fillPolytopeFields always errors), B029 (the convex-only method warns wrongly), and two in plotting helpers (plot3 with x and y only; `lines` reading the current figure).*
-- **Status:** Now
-- **Goal:** G1
-- **What:** fix B028, B029 and the two plotting faults (to be B030, B031), each with a BUG case (Q096-Q099 A, D048).
-- **Why:** they are real faults; each would surprise a user on an unusual input.
-- **How:** skill debugging: reproduce, fix the cause, guard with a BUG case; full suite after.
-- **Then:** into the next merge and release (Claude prepares, Sean merges).
-- **Next by:** Claude
-- **Next:** the run's full check (all four fixed 2026-12-15 05:15-05:23, each function's tests pass; B030 by reading only, as no 3D call reaches it).
-- **Sean's part:** Unattended: none.
-- **Duration:** Claude 2 h (took about 15 min)
-- **Can start:** now
-- **As of:** 2026-12-15 04:57
-- **ID:** W031
-
-### #6 The stored skeleton of demo 8 is a library function pair
-*Demo 8 stores the skeleton with each stretch's loops chained once, so the shape at any cut is one multiply-add, 21-44 times faster than polybuffer. It lives only inside the demo.*
-- **Status:** Now
-- **Goal:** G1
-- **What:** `fcn_VSkel_storeSkeleton` (skeleton to stored form) and `fcn_VSkel_shapeAtCut` (stored form and a cut to closed outlines), each with a test script; demo 8 calls them.
-- **Why:** the fast reuse of a mapped site's skeleton is the library's main advantage (D039); users should not copy it out of a demo.
-- **How:** move the demo's two internal functions into the template's function form; tests against polybuffer in small steps (BUG case 90005's method).
-- **Then:** into the next release; the README's Functions list (Claude).
-- **Next by:** Claude
-- **Next:** the run's full check. Done 2026-12-15 05:52: `fcn_VSkel_storeSkeleton` and `fcn_VSkel_shapeAtCut` written by a low-effort subagent (Q115 A, D049; no Bash), checked by Claude: 16 of 16 and 21 of 21 tests pass (square by hand, areas against the skeleton on 4 shapes, a negative cut an error); demo 8 calls them (diff read: only the calls, its two internal functions removed); README lists them. Differs from the demo: each loop in `Base` is closed (first corner repeated), as `fcn_VSkel_polytopeLoopsFromFaces` gives it, the same as before. Not done: the polybuffer-in-steps test of the card's How (the area check against the skeleton stands in).
-- **Sean's part:** Unattended: none.
-- **Duration:** Claude 2 h (took about 20 min)
-- **Can start:** now
-- **As of:** 2026-12-15 05:55
-- **ID:** W032
-
-### #7 The slowest step, the maximum edge cut, is vectorized
-*`fcn_VSkel_polytopeFindMaxEdgeCut` calls PathClass's intersection one pair at a time in a loop (the demo's TO-DO); it is the slowest step of the skeleton.*
-- **Status:** Now
-- **Goal:** G1
-- **What:** a vectorized version in this repo, giving the same results on every test shape; PathClass dropped from `dependencies.json` if nothing else uses it.
-- **Why:** finding skeletons of detailed shapes (traced bushes: 5 s at 111 corners, 95 s at 344) is slow.
-- **How:** time it first; rewrite; compare results on every test shape and random shapes; time again.
-- **Then:** into the next release (Claude).
-- **Next by:** Claude
-- **Next:** the run's full check. Done 2026-12-15 05:40-05:45: PathClass checked first (Q106): `fcn_Path_findSensorHitOnWall` is vectorized over walls but takes one sensor, so no pairwise version exists; the edge cut now solves all edges at once in closed form with PathClass's own test and tolerances; same edge cuts and skeleton cuts on all 58 test shapes (`scratch\timeW033_after.txt`), new TEST case 20011 (55 shapes against the PathClass call), 24 of 24 and the 4 calling scripts pass. Snapshot (L002): edge cut 0.026 s to 0.003 s over all shapes, all skeletons 2.07 s to 1.87 s. Not done: random shapes (test shapes only). Found: the slowest step is EnclosedSpheres, not this (Q122); dropping PathClass from `dependencies.json` waits (Q121). No change request to PathClass: its single-sensor function is not what this needed.
-- **Sean's part:** Unattended: none.
-- **Duration:** Claude 3 h (took about 40 min)
-- **Can start:** now
-- **As of:** 2026-12-15 05:46
-- **ID:** W033
-
-### #8 A menu demo shows the labels and negative cuts
+### #5 A menu demo shows the labels and negative cuts
 *The label options (W020) are shown only in the label design file's GIFs.*
 - **Status:** Now
 - **Goal:** G2
@@ -144,15 +96,15 @@ Next IDs: Q125 · S001 · W038 · D051 · T013 · B033 · L005 · R001
 - **Why:** users learn the options from the menu demos, as for demos 1-8.
 - **How:** built like demos 7-8 (panels with `fcn_VSkel_demoPanels`, hidden runs, snapshots into the explanation).
 - **Then:** Sean reviews it (a T-step); into the next release.
-- **Next by:** Claude
-- **Next:** the run's full check, then Sean runs it (T012, in its explanation file). Done 2026-12-15 05:52-06:01: panels designed first in `Documents/Documentation_VSkel_DemoExplanation_labels.md`, built by a subagent (`DemoScripts/script_demo_VSkel_labels.m`, menu item 9), run hidden by Claude; snapshots showed the c and e line over the x-axis label and the summary running off the figure (both fixed), and B032 (labels of walls on one line, Q124; not fixed).
+- **Next by:** Sean
+- **Next:** Sean runs it (T012, in its explanation file); released in VSkel_2026_12_16 (merged as 9b97833, MRG7, checked 2026-12-15 08:11). Done 2026-12-15 05:52-06:01: panels designed first in `Documents/Documentation_VSkel_DemoExplanation_labels.md`, built by a subagent (`DemoScripts/script_demo_VSkel_labels.m`, menu item 9), run hidden by Claude; snapshots showed the c and e line over the x-axis label and the summary running off the figure (both fixed), and B032 (labels of walls on one line, Q124; not fixed).
 - **Sean's part:** Light: a demo review, about 10 min.
 - **Duration:** Claude 2 h, Sean 10 min
 - **Can start:** now
 - **As of:** 2026-12-15 04:57
 - **ID:** W034
 
-### #9 Fields of shapes have a design: one cut for all, or one expansion for all
+### #6 Fields of shapes have a design: one cut for all, or one expansion for all
 *Sean's future scenarios (D041): a field eroded by one cut, where shapes vanish at different times; a field grown from seed skeletons by one expansion.*
 - **Status:** Someday
 - **Goal:** G2
@@ -168,15 +120,17 @@ Next IDs: Q125 · S001 · W038 · D051 · T013 · B033 · L005 · R001
 - **As of:** 2026-12-15 04:57
 - **ID:** W035
 
-### #10 The release clean-up answered on 2026-12-15 is done
+### #7 The release clean-up answered on 2026-12-15 is done
 *Five small tasks Sean decided in the next-run questions (D048), gathered on one card so the list does not grow.*
-- **Status:** Now
+- **Status:** Waiting
 - **Goal:** G3
 - **What:** (1) stage the 3D code in a folder named for 3D work, with its callers and dependents noted so 2D input/output changes are mirrored into it (Q101); (2) rename the positional `fig_num` input to `figNum` in every function, and list every caller of the positional form (Q108); (3) a README section "Plotting and animation options" with one example call each and the label GIFs (Q109); (4) review the explanation files of menu demos 1-6 for stale statements (Q110); (5) a change request to MapGen pointing to VertexSkeleton's release as the maintained version (Q112).
 - **Why:** Sean's goal is "a very solid release point" (Q103); these finish the decisions made for it.
 - **How:** one task at a time, the test suite after each code change; (1) and (2) touch many files, so a checked subagent may do them (Q115, if answered A).
 - **Then:** into the next release with cards #5-#8 (Claude prepares, Sean merges and releases).
 - **Next by:** Claude
+- **Progress 2026-12-15 08:13:** Q123 A (D051): (1) is done in a later run by pulling the 3D branches out into `fcn_VSkel3D_*` helpers in a 3D folder, called from the 2D functions.
+- **Progress 2026-12-15 08:11:** tasks (2)-(5) released in VSkel_2026_12_16 (9b97833, MRG7). Only (1), the 3D staging, is left: it waits on Q123.
 - **Progress 2026-12-15 05:55:** (1) designed, not moved: `Documents/Documentation_VertexSkeleton_3Dstaging.md`, waits on Q123; (3) README section "Plotting and animation options" written, its 6 example calls all run (`scratch\readmeCallsW036.txt`); (5) REQ_VertexSkeleton_W037 sent to MapGenClassLibrary. Left: (2) the figNum rename, (4) the review of demos 1-6's explanation files.
 - **Progress 2026-12-15 06:01:** (2) done: the positional input is `figNumPositional` (Sean's "e.g. figNum" is taken by the merged value; Q117 A) in 15 functions, by a subagent, diff read; error messages naming `fig_num` kept; 455 positional calls listed (28 inside library functions, the rest in test scripts; `scratch\positionalCallsW036.txt`, MATLAB text search). (4) done for the weighted demo (its narration and explanation said parallel walls are refused; fixed); the review of demos 1-5 was partial (statements and image links checked, panel and step counts not) and found nothing stale.
 - **Next:** the full check, then the merge request; (1) waits on Q123. Earlier note on (1): design how to stage the 3D code (Q101), from the survey of 2026-12-15 05:27 (`scratch\claudeRun_survey3D_W036.m`, log `survey3D_W036.txt`, MATLAB text search per L004): no `fcn_VSkel_*` is 3D-only; the 3D code is branches inside functions the 2D skeleton calls (UnitDirectionVectors lines 361-824, plotPolytopeDetails, FillStructureFromVertices, findEdgePermutations, EnclosedSpheres' "3D case not yet coded"; MaxEdgeCut, MinimumEnclosedSphere, MergeIntersectingVertices only accept 3 columns). So whole files cannot move: the options are 3D branches pulled out into `fcn_VSkel3D_*` helpers in the 3D folder, called from the 2D functions, or forks (Claude's view: helpers, since forks orphan as the 2D code changes, which Q101 asks to avoid).
@@ -185,6 +139,22 @@ Next IDs: Q125 · S001 · W038 · D051 · T013 · B033 · L005 · R001
 - **Can start:** now
 - **As of:** 2026-12-15 04:57
 - **ID:** W036
+
+### #8 The slowest step now, EnclosedSpheres, stops calling `rank` tens of thousands of times
+*The profiler (2026-12-15 05:42, `scratch\profileW033.txt`) puts 78% of the skeleton's time on the bush in `fcn_VSkel_polytopeFindEnclosedSpheres`, where MATLAB's `rank` is called 55,268 times for one 56-edge shape.*
+- **Status:** Next
+- **Goal:** G1
+- **What:** replace those `rank` calls with a direct 2x2 test (a determinant against a scaled tolerance) (Q122 A, D051).
+- **Why:** detailed traced shapes are slow to skeletonize; this is where the time goes.
+- **How:** as W033: snapshot first, rewrite, same results on every test shape and on random shapes, snapshot after (L002: a snapshot, not a target).
+- **Then:** into the next release (Claude).
+- **Next by:** Claude
+- **Next:** start in the next working run.
+- **Sean's part:** Unattended: none.
+- **Duration:** Claude 1 h
+- **Can start:** now
+- **As of:** 2026-12-15 08:13
+- **ID:** W038
 
 ## Waiting on other repos
 - W037 Waiting on MapGenClassLibrary: REQ_VertexSkeleton_W037 (sent 2026-12-15 05:51; card #10 task 5, Q112 A): a note in MapGen that VertexSkeleton is the maintained version of the shrinking code, and the polybuffer finding.
@@ -196,9 +166,7 @@ Next IDs: Q125 · S001 · W038 · D051 · T013 · B033 · L005 · R001
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
-- Q121, Q122 (2026-12-15 about 5:46 AM, raised during the run; their recommended answers are in use, Q117 A): in `Documents/Documentation_VertexSkeleton_nextRunQuestions.md` section J: drop PathClass from `dependencies.json` now or after a live install test; next speed card for the `rank` calls in EnclosedSpheres.
 - Q124 (2026-12-15 05:57, B032): in `Documents/Documentation_VertexSkeleton_nextRunQuestions.md` section J: fix the label numbering of collinear walls next run (recommended, in use) or now, or keep the rule.
-- Q123 (2026-12-15 about 5:55 AM, W036): in `Documents/Documentation_VertexSkeleton_3Dstaging.md`: the 3D code is branches inside five 2D-path functions; take them out into `fcn_VSkel3D_*` helpers (recommended, in a later run), copy the functions, or only cross-reference now. Nothing is moved until answered.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
@@ -212,19 +180,7 @@ Next IDs: Q125 · S001 · W038 · D051 · T013 · B033 · L005 · R001
 - (none)
 
 ## Bugs (open)
-- B028 `fcn_VSkel_fillPolytopeFieldsFromVertices`: a polytope with a repeated corner always ends in an error   (found 2026-12-15 about 4:20 AM by a subagent, W014 coverage)
-  Symptom: its "degenerate polytope" branch sets the vertices to NaN, then calls `fcn_VSkel_polytopeCentroidAndArea`, whose input check refuses NaN, so the branch never finishes.
-  Expected: the degenerate polytope is filled (NaN fields) and returned, as the branch intends.
-  Repro: TEST case 20005 of `script_test_fcn_VSkel_fillPolytopeFieldsFromVertices.m` (recorded the error mentioning NaN; it passed in the 04:28 full run).
-  Cause: the branch's NaN vertices go to `fcn_VSkel_polytopeCentroidAndArea`, whose input check refuses NaN. Fix (2026-12-15 05:15): `fcn_VSkel_fillPolytopeFieldsFromVertices` sets mean and area to NaN for an all-NaN polytope instead of calling it. Guard: BUG case 90003 (a degenerate polytope then a good one), TEST 20005 now expects NaN fields; 18 of 18 pass (`scratch\testW031.txt`). No new rule. Status: closed (fixed, Q096 A).
-- B029 `fcn_VSkel_polytopeFindVertexSkeleton_2DConvex` warns that its final cut "does not match" for a convex shape that ends in a line segment, though its cuts are right   (found 2026-12-15 about 4:20 AM by a subagent, W014 coverage)
-  Cause (guess): it predicts the final cut from the first shape's largest edge cut. Repro: TEST case 20010 of its test script (a long hexagon, cuts [0; 1; 4-sqrt(2)] worked out by hand, with the warning).
-  Cause confirmed: the first shape's largest edge cut is reached only if no wall vanishes first. Fix (2026-12-15 about 5:25 AM): new `fcn_INTERNAL_predictFinalCut` predicts r + L/2 (largest inscribed circle, by trying every three walls; plus half the segment of centres between two opposite walls); the warning's two numbers were also swapped. First try failed (the centre found sat at one end of the segment, touching slanted walls too); fixed by looking for any two opposite walls among those touched. Guard: BUG case 90001 (hexagon, wide rectangle, trapezoid, triangle: none warns; the rectangle's last cut 3 by hand), TEST 20010 now expects no warning; every case passes, and the rectangle cases 20003/20004 no longer warn either. No new rule. Status: closed (fixed, Q097 A).
-- B030 `fcn_VSkel_plotPolytopeDetails`: `fcn_INTERNAL_plotND` called `plot3` with x and y only   (found 2026-12-15 about 4:30 AM by a subagent, W030; Q099 A)
-  Repro (2026-12-15 05:21, `scratch\claudeRun_reproB030B031.m`, log `reproB030B031.txt`): the line cannot be reached today. 3D vertices stop first at the function's own `error('Need to fix this.')`; a 3D structure (a cube) with the non-convex marker on stops in `fcn_VSkel_polytopeFindUnitDirectionVectors` ("Edge found in 3D that has no matching reverse traversal").
-  Fix: z values added, by reading (one line). Guard: none possible until a 3D call reaches it; the function's TO DO says so, for the 3D folder work (W036). Q117 A applied: default taken, recorded here. Status: closed (fixed by reading, not tested).
-- B031 `fcn_VSkel_polytopeFillStructureFromVertices`: face colours came from `lines` with no input, so they depended on the current figure   (found 2026-12-15 about 4:30 AM by a subagent, W030; Q099 A)
-  Repro (05:21, same log): no figure is opened in R2025b, but with a current figure whose colour map has 5 rows `lines` gives 5 colours. Fix: `lines(256)` (what `lines` gives with no figure open, so colours are unchanged then). Guard: BUG case 90002 (a current 2-colour figure; three polytopes must get the first three colours of `lines`); 24 of 24 pass (05:23). Not run against the old code. Status: closed (fixed).
+*B028-B031 closed 2026-12-15 (released in VSkel_2026_12_16): moved to "Closed bugs".*
 - B032 `fcn_VSkel_plotLabels` with `LabelTracking='inherit'`: two different walls that lie on one straight line get the same edge number   (found 2026-12-15 05:57 by Claude, in menu demo 9's snapshots, W034)
   Symptom: the two rooms after the neck closes (panel 4, step 6, cut 1.36 m; `scratch\W034_labels_panel4_step6.png`): both rooms' top walls show E₇ (the left room's was E₁₁), both bottoms E₁ (the right room's was E₅), and E₂ appears on two walls of the left room.
   Expected: each wall keeps its own number (E₁₁ on the left room's top, E₅ on the right room's bottom).
@@ -273,6 +229,19 @@ Next IDs: Q125 · S001 · W038 · D051 · T013 · B033 · L005 · R001
 
 ## Closed bugs
 *Closed B-items, moved here unchanged from "Bugs (open)" on 2026-12-15 02:22 (Sean, Q089), so the start-up text, which stops at Item notes, is not cut for length.*
+- B028 `fcn_VSkel_fillPolytopeFieldsFromVertices`: a polytope with a repeated corner always ends in an error   (found 2026-12-15 about 4:20 AM by a subagent, W014 coverage)
+  Symptom: its "degenerate polytope" branch sets the vertices to NaN, then calls `fcn_VSkel_polytopeCentroidAndArea`, whose input check refuses NaN, so the branch never finishes.
+  Expected: the degenerate polytope is filled (NaN fields) and returned, as the branch intends.
+  Repro: TEST case 20005 of `script_test_fcn_VSkel_fillPolytopeFieldsFromVertices.m` (recorded the error mentioning NaN; it passed in the 04:28 full run).
+  Cause: the branch's NaN vertices go to `fcn_VSkel_polytopeCentroidAndArea`, whose input check refuses NaN. Fix (2026-12-15 05:15): `fcn_VSkel_fillPolytopeFieldsFromVertices` sets mean and area to NaN for an all-NaN polytope instead of calling it. Guard: BUG case 90003 (a degenerate polytope then a good one), TEST 20005 now expects NaN fields; 18 of 18 pass (`scratch\testW031.txt`). No new rule. Status: closed (fixed, Q096 A).
+- B029 `fcn_VSkel_polytopeFindVertexSkeleton_2DConvex` warns that its final cut "does not match" for a convex shape that ends in a line segment, though its cuts are right   (found 2026-12-15 about 4:20 AM by a subagent, W014 coverage)
+  Cause (guess): it predicts the final cut from the first shape's largest edge cut. Repro: TEST case 20010 of its test script (a long hexagon, cuts [0; 1; 4-sqrt(2)] worked out by hand, with the warning).
+  Cause confirmed: the first shape's largest edge cut is reached only if no wall vanishes first. Fix (2026-12-15 about 5:25 AM): new `fcn_INTERNAL_predictFinalCut` predicts r + L/2 (largest inscribed circle, by trying every three walls; plus half the segment of centres between two opposite walls); the warning's two numbers were also swapped. First try failed (the centre found sat at one end of the segment, touching slanted walls too); fixed by looking for any two opposite walls among those touched. Guard: BUG case 90001 (hexagon, wide rectangle, trapezoid, triangle: none warns; the rectangle's last cut 3 by hand), TEST 20010 now expects no warning; every case passes, and the rectangle cases 20003/20004 no longer warn either. No new rule. Status: closed (fixed, Q097 A).
+- B030 `fcn_VSkel_plotPolytopeDetails`: `fcn_INTERNAL_plotND` called `plot3` with x and y only   (found 2026-12-15 about 4:30 AM by a subagent, W030; Q099 A)
+  Repro (2026-12-15 05:21, `scratch\claudeRun_reproB030B031.m`, log `reproB030B031.txt`): the line cannot be reached today. 3D vertices stop first at the function's own `error('Need to fix this.')`; a 3D structure (a cube) with the non-convex marker on stops in `fcn_VSkel_polytopeFindUnitDirectionVectors` ("Edge found in 3D that has no matching reverse traversal").
+  Fix: z values added, by reading (one line). Guard: none possible until a 3D call reaches it; the function's TO DO says so, for the 3D folder work (W036). Q117 A applied: default taken, recorded here. Status: closed (fixed by reading, not tested).
+- B031 `fcn_VSkel_polytopeFillStructureFromVertices`: face colours came from `lines` with no input, so they depended on the current figure   (found 2026-12-15 about 4:30 AM by a subagent, W030; Q099 A)
+  Repro (05:21, same log): no figure is opened in R2025b, but with a current figure whose colour map has 5 rows `lines` gives 5 colours. Fix: `lines(256)` (what `lines` gives with no figure open, so colours are unchanged then). Guard: BUG case 90002 (a current 2-colour figure; three polytopes must get the first three colours of `lines`); 24 of 24 pass (05:23). Not run against the old code. Status: closed (fixed).
 - B027 'random bush' seed 4 (48 corners, shortest edge about 14 cm, not a finely detailed outline): the skeleton's shape differs from polybuffer's (mitered) by up to 2.08e-3 m^2 over 50 cuts; and seed 3's first split comes at 0.426766 m by the skeleton but 0.429701 m by polybuffer's NumRegions (2.9 mm apart; other shapes agree to 1e-7 m)   (found 2026-12-14 7:24 PM by Claude, T009 measurements)
   Expected: areas within about 1e-7 m^2, split cuts within 1e-6 m, as for seeds 1-2 and the single bush.
   Repro: `Project_VertexSkeleton\scratch\claudeRun_compareW025.m` (log `compareW025.txt`).
@@ -387,7 +356,15 @@ Next IDs: Q125 · S001 · W038 · D051 · T013 · B033 · L005 · R001
 - B023 Two events 1e-9 apart come back as one   (found 2026-12-13 13:03, same test)
   Symptom: `two rooms, 1e-9 apart` gives one event at 2 instead of 2 and 2+1e-9. Decision (D021, Q037 A): expected for a 10-unit shape (tolerance about 1.2e-9); the helper's expected cuts now say so. Guard: BUG case 90004. Status: **closed 2026-12-13 13:42** (as intended behaviour).
 
+## Finished cards
+*Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
+- **W031 The four small faults found overnight are fixed, each with a BUG case** (G1). B028, B029, B031 fixed with BUG cases; B030 fixed by reading only (no 3D call reaches it). Fixed 2026-12-15 05:15-05:23; released in VSkel_2026_12_16 (9b97833, MRG7). Full B-items under "Closed bugs".
+- **W032 The stored skeleton of demo 8 is a library function pair** (G1). `fcn_VSkel_storeSkeleton` and `fcn_VSkel_shapeAtCut`, written by a subagent and checked by Claude: 16 of 16 and 21 of 21 tests pass; demo 8 calls them; README lists them. Not done: the polybuffer-in-steps test of the card's How (an area check against the skeleton stands in). Released in VSkel_2026_12_16.
+- **W033 The slowest step, the maximum edge cut, is vectorized** (G1). `fcn_VSkel_polytopeFindMaxEdgeCut` solves all edges at once in closed form, with PathClass's own test and tolerances; same results on all 58 test shapes; TEST 20011 compares with the PathClass call on 55 shapes. Snapshot (L002): edge cut 0.026 s to 0.003 s, all skeletons 2.07 s to 1.87 s. Not done: random shapes. Found: the slowest step is now EnclosedSpheres (Q122); dropping PathClass waits on Q121. Released in VSkel_2026_12_16.
+
 ## Done (last two weeks)
+- [x] W039 PathClass dropped from `dependencies.json` (Q121 B, D051), 2026-12-15 08:18: a fresh copy with no `Utilities/` installed DebugTools_2026_12_14 and GeometryClass_v2026_06_01 only, PathClass not on the path, and every test script passed, 732 of 732 (`scratch\claudeRun_freshNoPathClassW039.m`, `freshNoPathClassW039.txt`). README Dependencies and CLAUDE.md updated. Left: the outside computer (T007) will also show it.
+- [x] Unattended run #2 merged as 9b97833 (#6, MRG7) and released as VSkel_2026_12_16 by Sean, 2026-12-15 about 8:10 AM (tag checked 08:11): W031, W032, W033 finished; W017 gating, W034 demo 9 and W036 tasks 2-5 in it.
 - [x] Overnight run merged as 489b5c8 (#5) by Sean, 2026-12-15 4:39 AM (MRG6): W014, W029, W030 done; W017 design; B025, B027 closed. (The items below that say "on branch claude/2026-12-15-VertexSkeleton-next" are in it.)
 - [x] W014 Outside checks and code coverage, finished 2026-12-15 04:31: TEST 20023 (erosion by a disk: round polybuffer equals the skeleton on convex shapes, and is larger by exactly c^2*(tan(b) - b) per inward corner before the first event) and 20024 (an eroded image of pixels); the coverage report (MATLAB's CodeCoveragePlugin): every unreached line range of the 28 functions either got a TEST case (38 new cases) or is noted in that function's TO-DO as debug printing, a switched-off debug plot, a 3D path or unreachable; coverage now 71-100% (the lowest are the old convex-only method and the 3D direction code). Suite 687 pass, 0 fail (`scratch\testW014.txt`). Found: B028, B029. The test that failed only under coverage was a warning test that needs warnings on; fixed in the test. On branch `claude/2026-12-15-VertexSkeleton-next`.
 - [x] W030 Every file on IVSG template v1.5, finished 2026-12-15 03:32 (Q090 A): main demo v1.6 and release line v1.5 (the demo's layout outside the bootstrap was already v1.6; its released history entry moved to the README's release notes); all 28 functions function v1.1, the 12 that plot now giving their axes handle to every plotting call (5 deliberate gca/gcf lines left where a function draws into "the current figure" when none is given); test scripts already v1.2. Full suite 647 pass, 0 fail (`scratch\testW030.txt`). Found, not fixed: `fcn_INTERNAL_plotND` in plotPolytopeDetails calls plot3 with x and y only (3D would error); `lines` with no argument in polytopeFillStructureFromVertices reads the current figure's colormap. On branch `claude/2026-12-15-VertexSkeleton-next`.

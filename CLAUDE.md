@@ -50,7 +50,7 @@ Goal, in order (Sean, 2026-12-11): first show and complete vertex skeleton opera
 
 ## Related repos
 - Change requests to any repo go to the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<that repo>\`, never into that repo (skill `change-requests`, KIT-D052).   <!-- kit line: update_repo_kit.ps1 keeps it current -->
-- DebugTools, PathClass, GetUserInputPath, PlotRoad, GeometryClass: used at pinned releases, downloaded into `Utilities/` by the demo (versions: the demo's library block, above). PathClass supplies the slow intersection calls in `fcn_VSkel_polytopeFindMaxEdgeCut`.
+- DebugTools and GeometryClass: downloaded into `Utilities/` by the demo (latest releases; the list is `dependencies.json`). PathClass was dropped on 2026-12-15 (Q121 B): no function calls it since W033; TEST 20011 of `script_test_fcn_VSkel_polytopeFindMaxEdgeCut.m` compares against it only when it is on the path.
 - MapGen: where the polytope-shrinking functions came from (2025-04-29); changes there are not copied here automatically.
 
 ## Glossary

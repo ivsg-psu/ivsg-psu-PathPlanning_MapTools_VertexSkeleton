@@ -283,3 +283,10 @@ The seven questions left open by D048, asked again at the new session's start: a
 - Q117 A: a mid-run question takes the recommended option, is recorded for the morning, and the run goes on.
 - Q120 A: the merged weight of two parallel walls is an option, default the average (Sean's inheritance idea, 05:05), with 'max' and 'min', and a warning naming the walls.
 Affects: card #3 W017 (gating now buildable; T011 review stays open, per Q095 A), the run's end (release), subagent use.
+
+## D051 · 2026-12-15 08:13 ET (clickable answers about 8:12 AM) · Sean Brennan
+After the merge and release of VSkel_2026_12_16 (Sean, 08:10: "Merged and released VSkel_2026_12_16"), section J of the next-run questions:
+- Q121 B (not the recommended A): drop PathClass from `dependencies.json` now, not after an outside install test. (W039; Claude checks it with a fresh install here.)
+- Q122 A: a new card: replace the `rank` calls in `fcn_VSkel_polytopeFindEnclosedSpheres` with a direct 2x2 determinant test against a scaled tolerance, checked against today's results on every test shape. (W038)
+- Q123 A: the 3D branches of the five 2D-path functions are pulled out into `fcn_VSkel3D_*` helpers in a 3D folder, called from the 2D functions, in a later run (card W036 task 1).
+Affects: `dependencies.json`, README Dependencies, CLAUDE.md Related repos; new card W038; card W036.
