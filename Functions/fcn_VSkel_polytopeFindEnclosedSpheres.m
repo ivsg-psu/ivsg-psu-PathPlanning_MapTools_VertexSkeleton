@@ -1,5 +1,5 @@
 function [sphereEdgeRadii, definingBoundaries] = ...
-    fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, fig_num, options)
+    fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, figNumPositional, options)
 %% fcn_VSkel_polytopeFindEnclosedSpheres
 % finds the enclosed sphere radii for each vertex point, to each other edge
 %
@@ -15,7 +15,7 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 % figure number both ways at once is an error.
 %
 % Old name -> new name of the optional inputs:
-%     fig_num -> FigNum
+%     fig_num (positional; figNumPositional inside the code) -> FigNum
 %
 % INPUTS:
 %
@@ -125,11 +125,15 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %   % figure number (VertexSkeleton W030, Q090 A)
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the old positional figure-number input is now called figNumPositional
+%   % (it was fig_num), without the underscore the template asks to avoid;
+%   % callers are unchanged (VertexSkeleton W036, Q108)
 
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 190-192, 250-252, 491-497, 629 (debug printing and figure), 693-719, 755-791, 815-819, 852-856, 868-870 (debug plots, switched off in code), 842-847 (the second on-edge method, switched off), 476-478 and 519-521 (cannot be reached: a permutation always exists; 3D stops earlier); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 194-196, 254-256, 495-501, 633 (debug printing and figure), 697-723, 759-795, 819-823, 856-860, 872-874 (debug plots, switched off in code), 846-851 (the second on-edge method, switched off), 480-482 and 523-525 (cannot be reached: a permutation always exists; 3D stops earlier); left as they are
 % -- speed up by checking off which edges were checked previously, and not
 % repeating the calculations again for these. For example, in a 4-sided 2D
 % polytope, vertex 1 contains edges 41. If this hits edge 3, the result
@@ -148,17 +152,17 @@ arguments
     vector_direction_of_unit_cut
     flag_vertexIsNonConvex
     max_edge_cuts
-    fig_num = []           % old positional form, kept for existing callers
+    figNumPositional = []  % old positional form, kept for existing callers
     options.FigNum = []    % new Name=Value form: figure to plot into; [] for no plot, -1 for fast mode
 end
 
 % Merge the two forms of the figure number: giving it both ways is an
 % error; otherwise use the one that was given ([] if neither)
-if ~isempty(fig_num) && ~isempty(options.FigNum)
+if ~isempty(figNumPositional) &&~isempty(options.FigNum)
     error('The figure number was given both as a positional input (fig_num) and as FigNum=...; give it only one way.');
 end
 if isempty(options.FigNum)
-    figNum = fig_num;
+    figNum = figNumPositional;
 else
     figNum = options.FigNum;
 end

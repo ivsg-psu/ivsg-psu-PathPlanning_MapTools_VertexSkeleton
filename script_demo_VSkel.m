@@ -64,19 +64,26 @@
 %   % outside the bootstrap block was already that of v1.6); every
 %   % function is function v1.1, its plot giving its axes handle to every
 %   % plotting call (W030, Q090 A)
+%
+% 2026_12_15b by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Release in progress, VSkel_2026_12_16 (details in README.md, "Release
+%   % notes"): the weighted skeleton's gating (parallel walls merged by
+%   % ParallelWeightRule, a third output skeletonInfo with Zone, a warning
+%   % for nearly parallel walls; W017); the max edge cut solved for all
+%   % edges at once, without PathClass (W033); fcn_VSkel_storeSkeleton and
+%   % fcn_VSkel_shapeAtCut (W032); menu demo 9, labels (W034); four small
+%   % faults fixed (B028-B031); the positional figure-number input is
+%   % called figNumPositional (W036, Q108)
 
 % TO-DO:
 %
 % 2025_10_02 by Sean Brennan, sbrennan@psu.edu
-% - In fcn_VSkel_polytopeFindMaxEdgeCut, the call to the path library to
-%   % find intersections is VERY slow. This is because of 2 factors: 1)
-%   % the path library is not yet optimized to allow -1 "fast mode"
-%   % inputs, and 2) the intersection call was not vectorized to allow
-%   % many inputs, and thus needs to be done in a for-loop. There's
-%   % probably a MUCH faster way to do this function, it's one of the
-%   % slowest in the library. See, for example, the method used in the
-%   % fcn_VSkel_polytopeFindVertexSkeleton_2DConvex which uses tan
-%   % functions for fast calculation.
+% - (Done 2026-12-15, VertexSkeleton W033: fcn_VSkel_polytopeFindMaxEdgeCut
+%   % now solves every edge at once, with the same results, and no
+%   % longer calls the path library.) The slowest step is now
+%   % fcn_VSkel_polytopeFindEnclosedSpheres (about 78% of the time on a
+%   % 56-edge bush, profiled 2026-12-15), where MATLAB's rank is called
+%   % tens of thousands of times (Q122)
 % - There's a warning in fcn_VSkel_polytopeFindVertexSkeleton (look for
 %   % error) that discourages the use of unit vector calculations, or that
 %   % this needs to be fixed. Suspect this is for the 3D case. Need to
@@ -223,6 +230,7 @@ demoList = {
 	'script_demo_VSkel_weighted',        '6. The weighted skeleton: walls that move in at different speeds', 'plays about 95 s';
 	'script_demo_VSkel_timing',          '7. Timing: a robot probing bushes; find the skeletons again, or reuse them?', 'plays about 60 s';
 	'script_demo_VSkel_methods',         '8. Skeleton, polybuffer or an eroded image: same shape? faster? the split?', 'plays about 75 s';
+	'script_demo_VSkel_labels',          '9. Labels: which corner is which, the cut and expansion line, growing outward', 'plays about 50 s';
 	};
 
 if flagShowDemoMenu

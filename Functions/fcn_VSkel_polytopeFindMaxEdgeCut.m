@@ -1,4 +1,4 @@
-function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, fig_num, options)
+function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, figNumPositional, options)
 %% fcn_VSkel_polytopeFindMaxEdgeCut
 % for each edge in a 2D polytope, finds the maximum cut that is possible
 % before the edge disappears. This is done by examining when the vertex
@@ -15,7 +15,7 @@ function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_
 % number both ways at once is an error.
 %
 % Old name -> new name of the optional inputs:
-%     fig_num -> FigNum
+%     fig_num (positional; figNumPositional inside the code) -> FigNum
 %
 % INPUTS:
 %
@@ -81,9 +81,19 @@ function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_
 %   % (VertexSkeleton W030, Q090 A)
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the crossing of each edge's two vertex rays is found for all edges at
+%   % once, in closed form, with the same test and tolerances as the
+%   % PathClass call (fcn_Path_findProjectionHitOntoPath) it replaces, so
+%   % this function no longer calls PathClass; the switched-off debug plot
+%   % inside the old loop went with it (VertexSkeleton W033)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the old positional figure-number input is now called figNumPositional
+%   % (it was fig_num), without the underscore the template asks to avoid;
+%   % callers are unchanged (VertexSkeleton W036, Q108)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 136-138, 187-189, 335 (debug printing and debug figure), 260-265 (debug plot, if 1==0); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 146-148, 196-198, 337 (debug printing and debug figure); left as they are
 
 % Declare the inputs. This block only names the inputs and sets the
 % defaults: it has no class, size, or validator checks, so it adds little
@@ -94,17 +104,17 @@ arguments
     vertices
     unit_normal_vectors
     unit_vertex_projection_vectors
-    fig_num = []           % old positional form, kept for existing callers
+    figNumPositional = []  % old positional form, kept for existing callers
     options.FigNum = []    % new Name=Value form: figure to plot into; [] for no plot, -1 for fast mode
 end
 
 % Merge the two forms of the figure number: giving it both ways is an
 % error; otherwise use the one that was given ([] if neither)
-if ~isempty(fig_num) && ~isempty(options.FigNum)
+if ~isempty(figNumPositional) &&~isempty(options.FigNum)
     error('The figure number was given both as a positional input (fig_num) and as FigNum=...; give it only one way.');
 end
 if isempty(options.FigNum)
-    figNum = fig_num;
+    figNum = figNumPositional;
 else
     figNum = options.FigNum;
 end
@@ -246,43 +256,35 @@ for ith_polytope = 1:Npolytopes
         flag_edgesHaveIntersections = cross_result(:,3)>0;
         edgesToCheck = find(flag_edgesHaveIntersections);
 
-        for ith_search = 1:length(edgesToCheck)
-            thisEdgeID = edgesToCheck(ith_search);
-            vertexStart = thisPolytopeVertices(thisEdgeID,:);
-            vertexEnd   = thisPolytopeVertices(thisEdgeID+1,:);
-            projectionStart = sizePlot*edgeStartVectors(thisEdgeID,:);
-            projectionEnd   = sizePlot*edgeEndVectors(thisEdgeID,:);
-            edgeUnitNormal = unit_normal_vectors{ith_polytope}(thisEdgeID,:);
+        % For each edge to check, where does the ray from its start vertex
+        % (along that vertex's projection) cross the ray from its end
+        % vertex? Both rays are cut to the length sizePlot, and solved all
+        % at once (VertexSkeleton W033): with p the start vertex, r its
+        % ray, q the end vertex and s its ray, p + t*r = q + u*s gives
+        %     t = ((q-p) x s)/(r x s),   u = ((q-p) x r)/(r x s)
+        % and the rays cross if 0 <= t <= 1 and 0 <= u <= 1. This is the
+        % same test, with the same tolerances, as the PathClass call it
+        % replaces (fcn_Path_findProjectionHitOntoPath, search type 0,
+        % which uses fcn_Path_findSensorHitOnWall with tolerance eps*1000),
+        % so the results are the same; it was called once per edge.
+        p = thisPolytopeVertices(edgesToCheck,:);
+        q = thisPolytopeVertices(edgesToCheck+1,:);
+        r = sizePlot*edgeStartVectors(edgesToCheck,:);
+        s = sizePlot*edgeEndVectors(edgesToCheck,:);
+        crossTolerance = eps*1000;
+        r_cross_s = r(:,1).*s(:,2) - r(:,2).*s(:,1);
+        q_minus_p = q - p;
+        tValues = (q_minus_p(:,1).*s(:,2) - q_minus_p(:,2).*s(:,1))./r_cross_s;
+        uValues = (q_minus_p(:,1).*r(:,2) - q_minus_p(:,2).*r(:,1))./r_cross_s;
+        flag_hit = abs(r_cross_s) > crossTolerance ...
+            & tValues >= -crossTolerance & tValues <= 1 + crossTolerance ...
+            & uValues >= -crossTolerance & uValues <= 1 + crossTolerance;
 
-
-            % For debugging
-            if 1==0
-                fcn_VSkel_plotPolytopeDetails(...
-                    [vertexStart; vertexEnd; vertexStart],...
-                    ([]), ...  % faceVectorsToPlot
-                    ([projectionStart; projectionEnd; projectionStart]), ... % vertexVectorsToPlot
-                    ([]),...  % plot_formatting
-                    (8888));
-            end
-
-            % Call the path library to find intersections
-            % FORMAT:
-            % [distance, location, path_segment, t, u] = ...
-            %     fcn_Path_findProjectionHitOntoPath(path,...
-            %     sensor_vector_start,sensor_vector_end,...
-            %     (flag_search_type),(fig_num))
-            path = [vertexStart; vertexStart+projectionStart];
-            [distance, location] = ...
-                fcn_Path_findProjectionHitOntoPath(path,...
-                vertexEnd,vertexEnd+projectionEnd,...
-                (0),([]));
-            if ~isnan(distance)
-                projectionVector = location - vertexStart;
-                % Do the dot product to find the cutDistance
-                cutDistance = sum((edgeUnitNormal.*projectionVector),2);
-                max_edge_cuts_allPolys{ith_polytope}(thisEdgeID) = cutDistance;
-            end
-        end
+        % The cut distance of each hit: how far the crossing point is from
+        % the edge, along the edge's inward normal (the dot product)
+        edgeUnitNormals = unit_normal_vectors{ith_polytope}(edgesToCheck,:);
+        cutDistances = sum(edgeUnitNormals.*(tValues.*r),2);
+        max_edge_cuts_allPolys{ith_polytope}(edgesToCheck(flag_hit)) = cutDistances(flag_hit);
     else
         warning('on','backtrace');
         warning('A vector was given that has dimension: %.0d, where 2D was expected',dimension_of_points);

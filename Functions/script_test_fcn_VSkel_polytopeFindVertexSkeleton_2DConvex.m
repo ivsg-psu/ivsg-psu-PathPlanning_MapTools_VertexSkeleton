@@ -35,6 +35,10 @@
 %   % 20009 (a clockwise square and a 3-column input are errors) and 20010
 %   % (a long hexagon ends in a line segment, with hand-worked cuts and the
 %   % warning that the last cut differs from the predicted one)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - B029 fixed: TEST case 20010 now expects no warning; new BUG case
+%   % 90001 (four shapes, none warns; the wide rectangle's last cut by hand)
 
 % TO-DO:
 %
@@ -471,17 +475,17 @@ end
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
-%% TEST case: A long hexagon ends in a line segment, with a warning
+%% TEST case: A long hexagon ends in a line segment
 % Worked out by hand (VertexSkeleton W014). The hexagon's left and right
 % tips are right angles, and its other four corners are 135 degrees. Its
 % four slanted walls vanish together at a cut of 1, leaving the line
 % segment from (sqrt(2)-1, 1) to (5-sqrt(2), 1). That segment then shrinks
 % to its middle, (2, 1), after a further cut of half its length, 3-sqrt(2):
-% a total cut of 4-sqrt(2). The function predicts its last cut from the
-% first shape alone (the bottom wall's own cut, 2+2*sqrt(2)), so the two
-% do not match and it warns.
+% a total cut of 4-sqrt(2). The function's own check predicts the same
+% last cut (largest inscribed circle, radius 1, plus half the segment), so
+% it does not warn. (Before B029 was fixed it warned here.)
 figNum = 20010;
-titleString = sprintf('TEST case: A long hexagon ends in a line segment, with a warning');
+titleString = sprintf('TEST case: A long hexagon ends in a line segment');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figure(figNum); close(figNum);
 
@@ -501,7 +505,7 @@ assert(length(new_projection_vectors)==3);
 assert(max(abs(cut_distance - [0; 1; 4-sqrt(2)]))<1E-10);
 assert(max(abs(new_vertices{2} - [5-sqrt(2) 1; sqrt(2)-1 1; 5-sqrt(2) 1]),[],'all')<1E-10);
 assert(max(abs(new_vertices{3} - [2 1; 2 1]),[],'all')<1E-10);
-assert(contains(warningText, 'does not match'));
+assert(isempty(warningText));
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
@@ -593,8 +597,41 @@ assert(~any(figHandles==figNum));
 
 % close all;
 
-%% BUG
-% (none yet)
+%% BUG case 90001: a shape that ends in a line segment does not warn (VertexSkeleton B029)
+% The check of the final cut used the first shape's largest edge cut as
+% its prediction, which is wrong whenever the walls change before the end,
+% so it warned for correct results. It now predicts from the largest
+% inscribed circle. None of these four shapes may warn: the long hexagon
+% (which warned), a wide rectangle and a long trapezoid (both end in a
+% segment), and a triangle (ends in a point).
+figNum = 90001;
+titleString = sprintf('BUG case 90001: a shape that ends in a line segment does not warn');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+testShapes = {...
+    [0 0; 4 0; 5 1; 4 2; 0 2; -1 1; 0 0], ... % the long hexagon
+    [0 0; 6 0; 6 2; 0 2; 0 0], ...            % a wide rectangle
+    [0 0; 10 0; 8 2; 1 2; 0 0], ...           % a long trapezoid
+    [0 0; 3 0; 1 2; 0 0]};                    % a triangle
+oldWarningState = warning('on','all');
+for ith_shape = 1:length(testShapes)
+    lastwarn('');
+    [~, ~, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(testShapes{ith_shape}, FigNum=[]);
+    assert(isempty(lastwarn), 'Shape %d warned: %s', ith_shape, lastwarn);
+    assert(cut_distance(end) > 0);
+end
+warning(oldWarningState);
+
+% The wide rectangle's last cut is worked out by hand: its long walls meet
+% at a cut of 1, leaving a segment of length 4, whose middle is reached at
+% a further cut of 2
+[~, ~, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(testShapes{2}, FigNum=[]);
+assert(abs(cut_distance(end) - 3)<1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
 
 %% Fail conditions
 if 1==0

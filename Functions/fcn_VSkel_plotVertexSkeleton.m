@@ -1,5 +1,5 @@
 function [h_fig] = ...
-    fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, fig_num, options)
+    fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, figNumPositional, options)
 % plots the vertex skelton of a polytope, e.g. where the polytope will move if
 % the edges are all cut with exactly the same rates.
 %
@@ -13,7 +13,7 @@ function [h_fig] = ...
 %
 %      The older positional form (cut_distance, vertexSkeleton, fig_num)
 %      still works, for existing callers; it will be removed once no caller
-%      uses it. Old name -> new name: fig_num -> FigNum.
+%      uses it. Old name -> new name: fig_num (positional; figNumPositional inside the code) -> FigNum.
 %
 % INPUTS:
 %
@@ -121,9 +121,13 @@ function [h_fig] = ...
 %   % the current figure, over what is there (VertexSkeleton W030, Q090 A)
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the old positional figure-number input is now called figNumPositional
+%   % (it was fig_num), without the underscore the template asks to avoid;
+%   % callers are unchanged (VertexSkeleton W036, Q108)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 177-179, 219-220, 398 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 181-183, 223-224, 402 (debug printing and debug figure); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -134,7 +138,7 @@ function [h_fig] = ...
 arguments
     cut_distance
     vertexSkeleton
-    fig_num = []           % old positional form, kept for existing callers
+    figNumPositional = []  % old positional form, kept for existing callers
     options.VertexLabels = false % Corner labels on the original shape: false, true or a style structure
     options.EdgeLabels = false   % Edge labels on the original shape: false, true or a style structure
     options.FigNum = []    % Figure to plot into; [] for the current figure, -1 for fast mode
@@ -142,12 +146,12 @@ end
 
 % Merge the two forms of the figure number: giving it both ways is an
 % error; otherwise use the one given
-if ~isempty(fig_num) && ~isempty(options.FigNum)
+if ~isempty(figNumPositional) &&~isempty(options.FigNum)
     error('The figure number was given twice, as fig_num and as FigNum=...; give it one way only.');
 end
 figNum = options.FigNum;
 if isempty(figNum)
-    figNum = fig_num;
+    figNum = figNumPositional;
 end
 
 %% Debugging and Input checks

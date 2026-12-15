@@ -5,7 +5,7 @@ function vertexSkeletonStartingPolytopes = ...
     boundaryEngagedAtMinCut, ...
     indices_repeated, ...
     intersection_points, ...
-    fig_num, ...
+    figNumPositional, ...
     options)
 
 %% fcn_VSkel_polytopeMergeIntersectingVertices
@@ -28,7 +28,7 @@ function vertexSkeletonStartingPolytopes = ...
 % still works, for existing callers; it will be removed once no caller
 % uses it.
 %
-% Old input name -> new option name: fig_num -> FigNum
+% Old input name -> new option name: fig_num (positional; figNumPositional inside the code) -> FigNum
 %
 % INPUTS:
 %
@@ -143,12 +143,16 @@ function vertexSkeletonStartingPolytopes = ...
 %   % (VertexSkeleton W030, Q090 A)
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the old positional figure-number input is now called figNumPositional
+%   % (it was fig_num), without the underscore the template asks to avoid;
+%   % callers are unchanged (VertexSkeleton W036, Q108)
 
 % To-DO
 % 2025-05-05
 % - need to remove unused arguments (flag_vertexIsNonConvex: only its size is
 % checked since 2026_12_12; vertices gives the size of the shape)
-% - Not run by any test (coverage 2026-12-15, W014): lines 203-205, 272-274, 478 (debug printing and debug figure), 765 (safety error that should not happen), 784 (a loop of a piece with holes merged to one point; no test shape reaches it); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 207-209, 276-278, 482 (debug printing and debug figure), 769 (safety error that should not happen), 788 (a loop of a piece with holes merged to one point; no test shape reaches it); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -162,15 +166,15 @@ arguments
     boundaryEngagedAtMinCut
     indices_repeated
     intersection_points
-    fig_num = []          % old positional form, kept for existing callers
+    figNumPositional = [] % old positional form, kept for existing callers
     options.FigNum = []   % new Name=Value form; figure to plot in, -1 for fast mode
 end
 
 % Merge the two forms of the figure number. Giving it both ways is an
 % error; otherwise use the one given (an empty one counts as not given).
 if isempty(options.FigNum)
-    figNum = fig_num;
-elseif isempty(fig_num)
+    figNum = figNumPositional;
+elseif isempty(figNumPositional)
     figNum = options.FigNum;
 else
     error('The figure number was given twice: give either the positional fig_num or FigNum=..., not both.');

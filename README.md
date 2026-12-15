@@ -226,7 +226,7 @@ The change to the mathematics is small, because every step of the skeleton is a 
   <figcaption>The same shapes shrinking: the floor plan in blues, the two rooms in green to red.</figcaption>
 </pre>
 
-Status: `fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=w)` computes it for one loop, convex or not, and returns the same output form as `fcn_VSkel_polytopeFindVertexSkeleton`, so the plot, animation and pruning functions work on it unchanged. It is checked three ways: with all weights 1 it gives exactly the library's skeleton on every single-loop test shape; with random weights every edge lies on its wall's moved line and the area shrinks at the rate the weights predict (dA/dt = −Σ wᵢ·lengthᵢ); and a first prototype matched a weighted erosion of a pixel image. Not yet supported, each with a clear error: holes, and two parallel walls with different weights that come to lie on one line, where the weighted skeleton is not uniquely defined. The literature (below) also warns that with unequal weights a non-convex skeleton may have cycles and crossings; that is not yet studied here.
+Status: `fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=w)` computes it for one loop, convex or not, and returns the same output form as `fcn_VSkel_polytopeFindVertexSkeleton`, so the plot, animation and pruning functions work on it unchanged. It is checked three ways: with all weights 1 it gives exactly the library's skeleton on every single-loop test shape; with random weights every edge lies on its wall's moved line and the area shrinks at the rate the weights predict (dA/dt = −Σ wᵢ·lengthᵢ); and a first prototype matched a weighted erosion of a pixel image. Not yet supported, with a clear error: holes. Two parallel walls with different weights that come to lie on one line, where the weighted skeleton is not uniquely defined, are merged into one wall whose weight the option `ParallelWeightRule` sets (`'average'`, the default, `'max'` or `'min'`). A third output, `skeletonInfo`, says whether a run stayed in the cases known to work (`Zone` is `'works'`) or met a case that is defined here but not confirmed by any source (`'uncertain'`: such a merge, two walls of different weights meeting head-on, or two nearly parallel walls of different weights), with a warning the first time each kind is met; `Documents/Documentation_VertexSkeleton_weightedLimits.md` draws these zones from the literature. The literature (below) also warns that with unequal weights a non-convex skeleton may have cycles and crossings; that is not yet studied here.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
 
@@ -280,7 +280,8 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 * `fcn_VSkel_animateVertexSkeleton` - an animated GIF of the shrinking (the animations above). Options: `FrameCuts` (any list of cuts; a negative cut grows the shape outward), `ShowLeftovers`, and the label options below.
 * `fcn_VSkel_plotVertexSkeleton` - plots a skeleton. Options: `VertexLabels`, `EdgeLabels` (labels on the original shape).
 * `fcn_VSkel_plotLabels` - labels a shape drawn at a cut: corners V₁, V₂, ... (`VertexLabels`), edges E₁, E₂, ... (`EdgeLabels`), each `true` or a style structure, and the cut c and expansion e (`CutLabel`, `CutLabelFormat`, `ExpansionZeroCut`); `LabelTracking` keeps the labels on the original shape or lets them ride on the shrinking one, and `LabelShrink` makes riding labels smaller as the shape shrinks. See its help for every option.
-* `fcn_VSkel_polytopeFindWeightedSkeleton` - the weighted straight skeleton: each wall moves at its own speed (section 5).
+* `fcn_VSkel_storeSkeleton`, `fcn_VSkel_shapeAtCut` - a skeleton found once, stored with each stretch's outlines chained (`storeSkeleton`), then the shape at any cut in one multiply-add (`shapeAtCut`): closed loops with a NaN row between them, ready for `plot` or `fill`. This is the fast reuse of a mapped site's skeleton (menu demos 7 and 8).
+* `fcn_VSkel_polytopeFindWeightedSkeleton` - the weighted straight skeleton: each wall moves at its own speed (section 5). Options: `Weights`, `ParallelWeightRule`; a third output, `skeletonInfo`, says whether the run stayed in the cases known to work.
 * `fcn_VSkel_pruneVertexSkeleton` - removes dead-end branches of a skeleton, leaving its middle corridors, for example the walkway around the pillars of a warehouse.
 * `fcn_VSkel_loadTestShape` - named test shapes, each made to cause particular events, and random shapes from a seed. `fcn_VSkel_loadTestShape('list')` lists them.
 * `fcn_VSkel_demoPanels` - shows a demo as panels in one figure: it plays by itself, with buttons (and keys) to step back and forward, pause, and play slower or faster, and a "Panel 3 of 9, step 7 of 52" count so a reader can be pointed to an exact place (used by the menu demos).
@@ -299,6 +300,22 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 * `fcn_VSkel_polytopeFirstOutwardCut` - how far a shape can be grown outward (a negative cut) before the simple rule of moving its corners outward stops being exact.
 * `fcn_VSkel_plotPolytopes`, `fcn_VSkel_plotPolytopeDetails` - plotting.
 * `fcn_VSkel_polytopeFindVertexSkeleton_2DConvex`, `fcn_VSkel_plotVertexSkeleton_2DConvex` - an older, faster method for convex shapes only.
+
+### Plotting and animation options
+
+One example call for each option, on the two rooms of the test shapes (`loops = fcn_VSkel_loadTestShape('two rooms'); [cuts, skeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);`). Menu demo 9 shows them all, step by step.
+
+* Plot the skeleton with the original corners and walls labelled: `fcn_VSkel_plotVertexSkeleton(cuts, skeleton, VertexLabels=true, EdgeLabels=true, FigNum=1);`
+* Label a shape drawn at one cut, with the cut and expansion line below: `fcn_VSkel_plotLabels(cuts, skeleton, 0.4, VertexLabels=true, CutLabel='both', FigNum=2);`
+* Animate, labels held on the original shape: `fcn_VSkel_animateVertexSkeleton(cuts, skeleton, LabelTracking='original', VertexLabels=true, EdgeLabels=true, CutLabel='both', FigNum=3);`
+* Animate, labels riding on the shrinking shape and getting smaller with it: `fcn_VSkel_animateVertexSkeleton(cuts, skeleton, LabelTracking='inherit', LabelShrink=true, VertexLabels=true, FigNum=4);`
+* Animate from a negative cut (the shape grown outward first) to past the last event: `fcn_VSkel_animateVertexSkeleton(cuts, skeleton, FrameCuts=linspace(-0.6, 3.3, 60), ShowLeftovers=true, CutLabel='both', CutLabelFormat='worded', FigNum=5);`
+
+Each function's help lists every option and its default; `Documents/Documentation_VertexSkeleton_labelOptions.md` explains how the labels were designed.
+
+![Animated: the two rooms shrink inside fixed corner and edge labels; below the drawing, the c and e line counts c up and e down without changing width.](Images/VSkel_labels_animateOriginal_W020.gif)
+
+![Animated: the shape starts grown outward, shrinks to its original outline, its neck closes and it splits; merged corners take the smallest number; past the last event only the c and e line remains, with a negative expansion.](Images/VSkel_labels_animateInherit_W020.gif)
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
 
@@ -372,7 +389,7 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
 
 * **Faster clean-up:** MATLAB's `polyshape`, used by the clean-up when a hole is not wholly inside, is slow; a hand-coded replacement is planned.
 * **More outside checks:** comparing the skeleton against image erosion and against `polybuffer` with round corners, and a code coverage report to find code no test reaches.
-* **Weighted walls, the rest:** holes and parallel walls of different weights in `fcn_VSkel_polytopeFindWeightedSkeleton`, mindful of the cycles and crossings found by Biedl et al. (Background, item 13).
+* **Weighted walls, the rest:** holes in `fcn_VSkel_polytopeFindWeightedSkeleton`, mindful of the cycles and crossings found by Biedl et al. (Background, item 13).
 * **Labels in the plots:** an optional label giving the cut (and its dual, the expansion from the final point back to the original shape), and optional corner and edge labels (V₁, E₁, ...) with their own styling.
 * **A timing demo:** how long a complex skeleton takes to find once, against reusing it to draw the shape at many cuts.
 * **The demo panels for every IVSG repo:** `fcn_VSkel_demoPanels` offered to the shared DebugTools library.
@@ -395,6 +412,8 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 This code is still in development (alpha testing).
 
+* **VSkel_2026_12_16** - the weighted skeleton's known-to-work zone (parallel walls merged by a rule, `skeletonInfo`), stored skeletons as library functions, menu demo 9 (labels), a faster edge cut without PathClass, four small fixes.
+* **VSkel_2026_12_15** - menu demos 7 and 8, labels for plots and animations, IVSG BOOTSTRAP v1.5.
 * **VSkel_2026_12_14b** - a fix: a fresh clone installs and runs whatever its folder is called (the installer from DebugTools_2026_12_14), and the README's installation steps and troubleshooting cover the two install errors seen with VSkel_2026_12_14.
 * **VSkel_2026_12_14** - the first release on the IVSG template: 2D vertex skeletons of convex and non-convex shapes, with holes, cleaned-up input, the weighted skeleton for one loop, pruning to find walkways, animations, and six menu demos with explanations. Details in the release notes below.
 
@@ -403,6 +422,17 @@ This code is still in development (alpha testing).
 ***
 
 ## Release notes
+
+### VSkel_2026_12_16
+
+**2026_12_15b, by Sean Brennan (drafted with Claude)**
+* The weighted skeleton says where it is known to work (W017; `Documents/Documentation_VertexSkeleton_weightedLimits.md`): two walls of different weights on one straight line are merged into one wall, whose weight the new option `ParallelWeightRule` sets (`'average'`, the default, `'max'` or `'min'`), instead of an error; a third output, `skeletonInfo`, gives `Zone` (`'works'` or `'uncertain'`) and lists every merge, every pair of nearly parallel walls of different weights (under 1 degree, also warned about) and every head-on squeeze of walls of different weights
+* `fcn_VSkel_storeSkeleton` and `fcn_VSkel_shapeAtCut`: store a skeleton once, then get the shape at any cut in one multiply-add (moved out of menu demo 8, W032)
+* Menu demo 9, labels: which corner and wall is which, the cut and expansion line, growing outward (W034)
+* `fcn_VSkel_polytopeFindMaxEdgeCut` solves every edge at once, with the same results, and no longer calls PathClass (W033)
+* Fixed: a repeated corner in `fcn_VSkel_fillPolytopeFieldsFromVertices` (B028); a wrong warning in the convex-only method (B029); `plot3` without z values (B030); face colours that depended on the open figure (B031)
+* README section "Plotting and animation options"; the positional figure-number input is called `figNumPositional` inside the code (callers unchanged)
+* From the run of 2026-12-15 (after VSkel_2026_12_15): every file on IVSG template v1.5 (W030); the sliver seen against polybuffer explained (one polybuffer call is not a wavefront, W029); 38 new test cases for lines no test ran (W014)
 
 ### VSkel_2026_12_15
 

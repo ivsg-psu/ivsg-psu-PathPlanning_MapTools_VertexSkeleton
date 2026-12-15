@@ -1,17 +1,14 @@
-# Handoff — 2026-12-15 04:31 ET
-Was doing: the overnight unattended run Sean asked for at 02:38 (D047), DONE. Everything is on branch `claude/2026-12-15-VertexSkeleton-next` (from origin/main 6896adb) for ONE merge Sean does today: MRG6, posted in the chat at about 4:35 AM.
-Done overnight:
-- W026: navigator offered to DebugTools and Templates (REQ_VertexSkeleton_W026, 02:53); the card waits on their receipts.
-- W029: the sliver is not a skeleton bug (the skeleton scales exactly; one polybuffer call is not a wavefront; polybuffer in small steps agrees). B025, B027 closed; BUG case 90005; CLAUDE.md gotcha.
-- W030: every file on template v1.5 (main demo v1.6, release line v1.5, 28 functions v1.1 with plot handles).
-- W017: design only, `Documents/Documentation_VertexSkeleton_weightedLimits.md`; waits on Sean (T011, Q092-Q094).
-- W014: outside checks (TEST 20023 round polybuffer with the exact corner formula, 20024 eroded image) and coverage: every unreached range got a case (38 new) or a TO-DO note; found B028, B029.
-Checks: full check 03:45: 649 pass, 0 warnings, 8 demos, 450 random shapes, 0 errors; after that only test scripts and comment lines changed, and the whole suite then passed 687 of 687 (04:28, `scratch\testW014.txt`).
+# Handoff — 2026-12-15 06:13 ET
+Was doing: the unattended run #2 of 2026-12-15 (5:09-6:13 AM), finished; merge request posted for Sean.
+Branch now: `claude/2026-12-15-VertexSkeleton-run2` (from origin/main 489b5c8), pushed; ONE merge for the whole run, then release VSkel_2026_12_16 (Q114 A).
+Done this run (all A answers: D050): W031 (B028-B031 fixed; B030 by reading only), W017 gating (ParallelWeightRule, skeletonInfo/Zone, near-parallel warning), W033 (max edge cut solved for all edges at once, no PathClass call), W032 (fcn_VSkel_storeSkeleton, fcn_VSkel_shapeAtCut), W034 (menu demo 9, labels, with explanation and snapshots), W036 tasks 2-5 (figNumPositional rename in 15 functions and the positional-call list; README "Plotting and animation options"; demo 6 stale text fixed; REQ_VertexSkeleton_W037 to MapGenClassLibrary). W036 task 1 (3D staging) designed only: `Documents/Documentation_VertexSkeleton_3Dstaging.md`, waits on Q123.
+Full check 06:00-06:12 (`scratch\claudeRun_finalCheckW008.m`): 732 pass, 0 fail; 9 demos ran; 450 random shapes, no errors. Warnings: the new VSkel:weightedUnequalSqueeze (expected; the timing loop's 40 silenced after, 40 of 40 at 06:13) and 6 from W014's error-path cases.
 Running now: nothing.
-Next step: Sean merges MRG6; then cards in order (#1 T007 live install, Sean; #2 W026 receipts; #3 W017 review; #4 W012 someday); bugs B028, B029 when Sean ranks them.
-Open questions: Q092-Q094 (W017 design file).
-Waiting on the user: T007; T011 (W017 review); the MRG6 merge.
-Waiting on other repos: DebugTools and Templates receipts for REQ_VertexSkeleton_W026.
-Gotchas found this session: one polybuffer call is not a wavefront (CLAUDE.md); a coverage runner with warnings off breaks tests that catch printed warnings; runtests sections share nothing; plotting into axes without hold resets their Tag; keep a GIF's background colour exactly in its colour map.
-Commit message ready: the next pending file in `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\commits\VertexSkeleton\`.
+Waiting on the user: Q121 (drop PathClass from dependencies.json later), Q122 (next speed card: rank calls in EnclosedSpheres, 78% of the time), Q123 (3D staging), Q124 (B032, label numbering of walls on one line), all in `Documents/Documentation_VertexSkeleton_nextRunQuestions.md` section J, each running on its recommended answer; T011 (weighted design + code review, at the merge); T012 (run demo 9); T007 (live install).
+Waiting on other repos: Templates receipt for REQ_VertexSkeleton_W026 (DebugTools took it as its W066); MapGenClassLibrary receipt for REQ_VertexSkeleton_W037.
+Next for Claude (after the merge): the cards' left-overs: an exact check for weighted runs with merged walls; holes with positive weights as their own design (Q093 A); B032 fix if Q124 A; a speed card for EnclosedSpheres if Q122 A; W036 task 1 if Q123 answered.
+Lessons this run: L004 (text searches in MATLAB, never Bash; subagent briefs say no Bash). A subagent that hits a permission prompt is stopped, not left waiting.
+How to check the code: `scratch\claudeRun_finalCheckW008.m` (all tests, demos, random shapes); `scratch\claudeRun_testW031.m` (named test scripts, log + diary in scratch); `scratch\claudeRun_demosW034.m` (named demos hidden, snapshots).
+Gotchas: a warning switched off still sets lastwarn; one polybuffer call is not a wavefront (CLAUDE.md); runtests sections share nothing; large batch output is read from a diary file in scratch, never from the tool-results folder.
+Commit message: the newest COMMITTED_ file in `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\commits\VertexSkeleton\`.
 Context not carried over: none

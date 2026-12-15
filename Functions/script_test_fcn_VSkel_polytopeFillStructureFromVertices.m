@@ -34,6 +34,10 @@
 %   % DEMO calls and FAST cases 80001 and 80002 use the new form; new TEST
 %   % cases 20009 (old and new forms give the same results) and 20010 (the
 %   % figure number given both ways is an error)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new BUG case 90002: face colours do not depend on the current figure
+%   % (VertexSkeleton B031)
 
 % TO-DO:
 %
@@ -583,6 +587,31 @@ assert(isequal(polytopeStructure.polyPatch.Vertices,[0 0; 1 0; 1 1]));
 
 polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices([0 2; 0 2], (-1));
 assert(isequal(polytopeStructure.polyPatch.Vertices,[0 2]));
+
+%% BUG case 90002: face colours do not depend on the current figure (VertexSkeleton B031)
+% The colours came from lines with no input, whose length is that of the
+% current figure's colour map. With a current figure whose colour map has
+% only 2 rows, the third polytope got the first colour again. Each of three
+% polytopes must get its own colour, the first three of lines.
+figNum = 90002;
+titleString = sprintf('BUG case: face colours do not depend on the current figure (VertexSkeleton B031)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% A hidden figure with a 2-row colour map, made current (for automatic
+% testing only)
+otherFigure = figure('Visible','off');
+colormap(otherFigure, [0 0 0; 1 1 1]);
+
+clear vertices
+vertices{1} = [0 0; 1 0; 1 1];
+vertices{2} = [2 0; 3 0; 3 1];
+vertices{3} = [4 0; 5 0; 5 1];
+polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (-1));
+close(otherFigure);
+
+expectedColours = lines(7);
+assert(isequal(polytopeStructure.polyPatch.FaceVertexCData, expectedColours(1:3,:)));
 
 
 %% Fail conditions

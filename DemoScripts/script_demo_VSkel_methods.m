@@ -63,6 +63,12 @@
 %   adds the skeleton given beforehand (a map handed to the robot) to
 %   the pay-back plots, each step named by its shape; the summary is a
 %   picture in tiles, not a table (T009b review, D039, Q070 A)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - storing the skeleton and reading the outline at a cut are now the
+%   library functions fcn_VSkel_storeSkeleton and fcn_VSkel_shapeAtCut
+%   (called with FigNum=-1 where timed); the two internal functions are
+%   gone (VertexSkeleton W032, Q102 A)
 
 % TO-DO:
 %
@@ -211,11 +217,11 @@ oneShape.SkeletonSeconds = median(skeletonTimes);
 
 % (S) stored: each stretch's loops chained once (the median of 3), and
 % how much memory the stored form takes against the skeleton's structure
-fcn_INTERNAL_storeSkeleton(oneShape.Cuts, oneShape.Skeleton);
+fcn_VSkel_storeSkeleton(oneShape.Cuts, oneShape.Skeleton, FigNum=-1);
 storeTimes = zeros(1,3);
 for ith_repeat = 1:3
 	storeTimer = tic;
-	storedSkeleton = fcn_INTERNAL_storeSkeleton(oneShape.Cuts, oneShape.Skeleton);
+	storedSkeleton = fcn_VSkel_storeSkeleton(oneShape.Cuts, oneShape.Skeleton, FigNum=-1);
 	storeTimes(ith_repeat) = toc(storeTimer);
 end
 oneShape.Stored = storedSkeleton;
@@ -229,13 +235,13 @@ oneShape.StructureBytes = structureInfo.bytes;
 % Per cut, at NtimingCuts cuts from 1% to 99% of the last event: (S) read
 % from the stored skeleton, and (P)
 timingCuts = linspace(0.01, 0.99, NtimingCuts)*oneShape.Cuts(end);
-fcn_INTERNAL_outlineAtCut(oneShape.Stored, timingCuts(2)); % warm-ups: not timed
+fcn_VSkel_shapeAtCut(oneShape.Stored, timingCuts(2), FigNum=-1); % warm-ups: not timed
 polybuffer(oneShape.Outline, -timingCuts(2), 'JointType', 'miter', 'MiterLimit', 1000);
 storedTimes = zeros(1,NtimingCuts);
 bufferTimes = zeros(1,NtimingCuts);
 for ith_cut = 1:NtimingCuts
 	cutTimer = tic;
-	fcn_INTERNAL_outlineAtCut(oneShape.Stored, timingCuts(ith_cut));
+	fcn_VSkel_shapeAtCut(oneShape.Stored, timingCuts(ith_cut), FigNum=-1);
 	storedTimes(ith_cut) = toc(cutTimer);
 	cutTimer = tic;
 	polybuffer(oneShape.Outline, -timingCuts(ith_cut), 'JointType', 'miter', 'MiterLimit', 1000);
@@ -250,7 +256,7 @@ oneShape.OnceSeconds = oneShape.SkeletonSeconds + oneShape.StoreSeconds;
 % (polybuffer with round corners) is the shape an eroded image tends to
 % as its pixels shrink.
 comparePieces = fcn_INTERNAL_shapeAtCut(oneShape.Cuts, oneShape.Skeleton, compareCut);
-oneShape.SkeletonArea = fcn_INTERNAL_outlineArea(fcn_INTERNAL_outlineAtCut(oneShape.Stored, compareCut));
+oneShape.SkeletonArea = fcn_INTERNAL_outlineArea(fcn_VSkel_shapeAtCut(oneShape.Stored, compareCut, FigNum=-1));
 oneShape.BufferShape = polybuffer(oneShape.Outline, -compareCut, 'JointType', 'miter', 'MiterLimit', 1000);
 oneShape.BufferArea = area(oneShape.BufferShape);
 oneShape.RoundArea = area(polybuffer(oneShape.Outline, -compareCut, 'JointType', 'round'));
@@ -328,53 +334,6 @@ for ith_piece = 1:numel(depthPieces)
 	end
 end
 end % Ends fcn_INTERNAL_shapeAtCut
-
-%% fcn_INTERNAL_storeSkeleton
-function storedSkeleton = fcn_INTERNAL_storeSkeleton(cut_distance, vertexSkeleton)
-% The skeleton in the form a robot would be handed with its map: for each
-% stretch of cut between two events (each depth), every loop of every
-% piece chained once, as one list of points with a NaN row between loops
-% (Base), and beside each point its direction of travel for a cut of 1
-% (Direction, zeros beside the NaN rows). Which corners join which does
-% not change within a stretch, so the shape at any cut c in it is
-% Base + Direction*(c - the stretch's first cut): one multiply-add. A
-% finished point (a piece with no edges) has no outline and is left out.
-Ndepths = numel(cut_distance);
-storedSkeleton.Cuts = cut_distance;
-storedSkeleton.Base = cell(1, Ndepths);
-storedSkeleton.Direction = cell(1, Ndepths);
-for ith_depth = 1:Ndepths
-	basePoints = zeros(0,2);
-	directions = zeros(0,2);
-	depthPieces = vertexSkeleton(ith_depth).polytope;
-	for ith_piece = 1:numel(depthPieces)
-		thisPiece = depthPieces(ith_piece);
-		if isempty(thisPiece.Faces)
-			continue
-		end
-		% Chain the edges into loops by corner number: the loop function
-		% walks the edges only, so corner numbers stand in for the corners
-		Ncorners = size(thisPiece.Vertices,1);
-		numberLoops = fcn_VSkel_polytopeLoopsFromFaces([(1:Ncorners)' (1:Ncorners)'], thisPiece.Faces, FigNum=-1);
-		for ith_loop = 1:numel(numberLoops)
-			cornerNumbers = numberLoops{ith_loop}(:,1);
-			basePoints = [basePoints; thisPiece.Vertices(cornerNumbers,:); NaN NaN]; %#ok<AGROW>
-			directions = [directions; thisPiece.vector_direction_of_unit_cut(cornerNumbers,:); 0 0]; %#ok<AGROW>
-		end
-	end
-	storedSkeleton.Base{ith_depth} = basePoints;
-	storedSkeleton.Direction{ith_depth} = directions;
-end
-end % Ends fcn_INTERNAL_storeSkeleton
-
-%% fcn_INTERNAL_outlineAtCut
-function outlinePoints = fcn_INTERNAL_outlineAtCut(storedSkeleton, thisCut)
-% The shape at the cut thisCut, read from the stored skeleton: find the
-% stretch the cut is in, then one multiply-add. The result is closed
-% loops with a NaN row between them, as MATLAB's plot and fill take them.
-thisDepth = find(storedSkeleton.Cuts <= thisCut + 1E-12, 1, 'last');
-outlinePoints = storedSkeleton.Base{thisDepth} + storedSkeleton.Direction{thisDepth}*(thisCut - storedSkeleton.Cuts(thisDepth));
-end % Ends fcn_INTERNAL_outlineAtCut
 
 %% fcn_INTERNAL_outlineArea
 function totalArea = fcn_INTERNAL_outlineArea(outlinePoints)

@@ -1,5 +1,5 @@
 function [new_vertices, new_projection_vectors, cut_distance] = ...
-    fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, fig_num, options)
+    fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, figNumPositional, options)
 % Calculates the VertexSkeleton for a polytope, i.e. where the vertices
 % would land if the polytope were shrunk.
 %
@@ -11,7 +11,7 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 % The older positional form (vertices, fig_num) still works, for existing
 % callers; it will be removed once no caller uses it.
 %
-% Old input name -> new option name: fig_num -> FigNum
+% Old input name -> new option name: fig_num (positional; figNumPositional inside the code) -> FigNum
 %
 % INPUTS:
 %
@@ -75,10 +75,20 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 %   % fcn_VSkel_plotVertexSkeleton_2DConvex (VertexSkeleton W030, Q090 A)
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the check of the final cut predicts it from the largest inscribed
+%   % circle (new fcn_INTERNAL_predictFinalCut), not the first shape's
+%   % largest edge cut, so a shape that ends in a line segment no longer
+%   % warns wrongly; the warning's two numbers are in the right order
+%   % (VertexSkeleton B029, Q097 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the old positional figure-number input is now called figNumPositional
+%   % (it was fig_num), without the underscore the template asks to avoid;
+%   % callers are unchanged (VertexSkeleton W036, Q108)
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 129-131, 167-170, 210-214, 274-297, 364, 412, 454-456, 491-492 (debug printing and plots), 487-488, 550-590 (the internal function's plot, used only when debugging), 475 (cannot be reached: the internal call always gives 1 or 2 inputs); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 129-131, 167-170, 210-214, 274-297, 364, 412, 454-456, 491-492 (debug printing and plots), 487-488, 550-590 (the internal function's plot, used only when debugging), 475 (cannot be reached: the internal call always gives 1 or 2 inputs); left as they are. These line numbers are from before the B029 change; the next coverage run recounts them
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -88,15 +98,15 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 % MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
 arguments
     vertices
-    fig_num = []          % old positional form, kept for existing callers
+    figNumPositional = [] % old positional form, kept for existing callers
     options.FigNum = []   % new Name=Value form; figure to plot in, -1 for fast mode
 end
 
 % Merge the two forms of the figure number. Giving it both ways is an
 % error; otherwise use the one given (an empty one counts as not given).
 if isempty(options.FigNum)
-    figNum = fig_num;
-elseif isempty(fig_num)
+    figNum = figNumPositional;
+elseif isempty(figNumPositional)
     figNum = options.FigNum;
 else
     error('The figure number was given twice: give either the positional fig_num or FigNum=..., not both.');
@@ -240,11 +250,17 @@ while 0 == flag_stop_loop
             last_cut_dist = sum((new_vertices{iteration}(1,:) - working_vertices(1,:)).^2,2).^0.5; % Calculate this last cut distance
             cut_distance(iteration) = total_cut+last_cut_dist; %#ok<AGROW>
 
-            % Check that final cut distance is as expected, within tolerance
-            if cut_distance(iteration)>(max_cut_depth + eps*1000) || cut_distance(iteration)<(max_cut_depth - eps*1000)
+            % Check that the final cut distance is as expected, within a
+            % tolerance that grows with the size of the shape. The
+            % prediction comes from the starting shape alone, by a
+            % different method (largest inscribed circle), so a mismatch
+            % points to an error in the loop above (VertexSkeleton B029)
+            predicted_cut = fcn_INTERNAL_predictFinalCut(vertices);
+            shapeSize = max(max(vertices,[],1) - min(vertices,[],1));
+            if ~isnan(predicted_cut) && abs(cut_distance(iteration) - predicted_cut) > 1E-9*max(1,shapeSize)
                 st = dbstack;
                 warning('Within function: %s, in file: %s',st(1).name,st(1).file);
-                warning('The predicted cut distance of %f does not match actual cut distance, %f. The results may be in error.\n',cut_distance(iteration),max_cut_depth);
+                warning('The predicted cut distance of %f does not match actual cut distance, %f. The results may be in error.\n',predicted_cut,cut_distance(iteration));
             end
             new_projection_vectors{iteration} = [0 0; 0 0]; %#ok<AGROW>
 
@@ -304,11 +320,6 @@ while 0 == flag_stop_loop
             % previous one is shrunk.
             min_cut = min(Lcuts);
             total_cut = total_cut + min_cut;
-
-            % If on the first iteration, check the maximum cut depth
-            if 1 == iteration
-                max_cut_depth = max(Lcuts);
-            end
 
             %% Merge points together, if they are close to each other
             % The minimum cut distance defines how far we can cut inward before
@@ -591,4 +602,92 @@ if flag_do_debug
 end
 
 end % Ends INTERNAL_fcn_findUnitDirectionVectors
+
+
+%% fcn_INTERNAL_predictFinalCut
+function predicted_cut = fcn_INTERNAL_predictFinalCut(vertices)
+% Predicts the final cut of a convex polytope from its starting vertices
+% alone (VertexSkeleton B029). As all walls move inward, they first meet at
+% a cut equal to r, the radius of the largest circle that fits inside. What
+% is left then is the set of centres of such circles: one point, or a line
+% segment between two parallel walls. By this library's rule, a segment
+% then shrinks to its middle, which takes a further cut of half its length
+% L. So the final cut is r + L/2.
+%
+% The largest circle touches three walls (or two parallel walls and a
+% third), so r is found by trying every three walls: the point equally far
+% from all three, kept if it is inside all the other walls. Returns NaN if
+% the polytope has fewer than three walls.
+%
+% vertices: N x 2, counter-clockwise, first vertex repeated at the end.
+
+startPoints = vertices(1:end-1,:);
+edgeVectors = vertices(2:end,:) - startPoints;
+edgeLengths = sum(edgeVectors.^2,2).^0.5;
+keep = edgeLengths > 0;
+startPoints = startPoints(keep,:);
+edgeVectors = edgeVectors(keep,:)./edgeLengths(keep);
+Nwalls = length(startPoints(:,1));
+if Nwalls < 3
+    predicted_cut = NaN;
+    return
+end
+
+% Inward unit normals (the left side of each wall, for counter-clockwise
+% order) and each wall's offset, so a point x is inside wall i when
+% normals(i,:)*x' - offsets(i) >= 0, and that value is its distance from
+% the wall
+shapeSize = max(max(vertices,[],1) - min(vertices,[],1));
+tolerance = 1E-9*max(1,shapeSize);
+normals = [-edgeVectors(:,2) edgeVectors(:,1)];
+offsets = sum(normals.*startPoints,2);
+
+% Try every three walls
+best_r = -inf;
+best_centre = [NaN NaN];
+wallTriples = nchoosek(1:Nwalls,3);
+for ith_triple = 1:length(wallTriples(:,1))
+    thisTriple = wallTriples(ith_triple,:);
+    % Solve normals*x - r = offsets for the three walls
+    A = [normals(thisTriple,:) -ones(3,1)];
+    if abs(det(A)) < 1E-12
+        continue % no single point equally far from these three walls
+    end
+    solution = A\offsets(thisTriple);
+    centre = solution(1:2)';
+    r = solution(3);
+    distancesToWalls = normals*centre' - offsets;
+    if r > best_r && all(distancesToWalls >= r - tolerance)
+        best_r = r;
+        best_centre = centre;
+    end
+end
+if ~isfinite(best_r)
+    predicted_cut = NaN;
+    return
+end
+
+% The walls the circle touches. If two of them face each other (opposite
+% normals), the centres form a segment along them: find its two ends. (The
+% centre found above may be at one end of that segment, where it also
+% touches other walls, so those are not checked.)
+distancesToWalls = normals*best_centre' - offsets;
+touchingNormals = normals(abs(distancesToWalls - best_r) <= tolerance,:);
+dotProducts = touchingNormals*touchingNormals';
+[firstWall, ~] = find(dotProducts < -1 + 1E-9, 1);
+segmentLength = 0;
+if ~isempty(firstWall)
+    direction = [-touchingNormals(firstWall,2) touchingNormals(firstWall,1)];
+    % Along best_centre + t*direction, wall i stays at least best_r away
+    % while slope(i)*t >= best_r - distancesToWalls(i)
+    slopes = normals*direction';
+    limits = (best_r - distancesToWalls)./slopes;
+    tMax = min(limits(slopes < -1E-12));
+    tMin = max(limits(slopes > 1E-12));
+    segmentLength = tMax - tMin;
+end
+
+predicted_cut = best_r + segmentLength/2;
+
+end % Ends fcn_INTERNAL_predictFinalCut
 

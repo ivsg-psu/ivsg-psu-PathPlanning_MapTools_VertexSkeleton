@@ -1,5 +1,5 @@
 function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
-    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure, fig_num, options)
+    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure, figNumPositional, options)
 %% fcn_VSkel_polytopeFindUnitDirectionVectors
 % finds the vector_direction_of_unit_cut to use out of each vertex point,
 % e.g. the direction and distance needed to move each point, given a
@@ -15,7 +15,7 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 % existing callers; it will be removed once no caller uses it. Either form
 % takes any of the three kinds of polytopeStructure below.
 %
-% Old input name -> new option name: fig_num -> FigNum
+% Old input name -> new option name: fig_num (positional; figNumPositional inside the code) -> FigNum
 %
 % INPUTS:
 %
@@ -135,10 +135,14 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 %   % view calls name their axes) (VertexSkeleton W030, Q090 A)
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the old positional figure-number input is now called figNumPositional
+%   % (it was fig_num), without the underscore the template asks to avoid;
+%   % callers are unchanged (VertexSkeleton W036, Q108)
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 190-192, 228-230, 256, 279, 285-300, 368 (debug printing and plots), 425-427 and 438-440 (cannot be reached: fewer than one vertex fails earlier), 525, 528, 590, 650, 733-734, 882 (3D errors), 659-661 (neither 2D nor 3D), 746-809 (old 3D code, if 1==0); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 194-196, 232-234, 260, 283, 289-304, 372 (debug printing and plots), 429-431 and 442-444 (cannot be reached: fewer than one vertex fails earlier), 529, 532, 594, 654, 737-738, 886 (3D errors), 663-665 (neither 2D nor 3D), 750-813 (old 3D code, if 1==0); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -149,15 +153,15 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 % MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
 arguments
     polytopeStructure
-    fig_num = []          % old positional form, kept for existing callers
+    figNumPositional = [] % old positional form, kept for existing callers
     options.FigNum = []   % new Name=Value form; figure to plot in, -1 for fast mode
 end
 
 % Merge the two forms of the figure number. Giving it both ways is an
 % error; otherwise use the one given (an empty one counts as not given).
 if isempty(options.FigNum)
-    figNum = fig_num;
-elseif isempty(fig_num)
+    figNum = figNumPositional;
+elseif isempty(figNumPositional)
     figNum = options.FigNum;
 else
     error('The figure number was given twice: give either the positional fig_num or FigNum=..., not both.');
