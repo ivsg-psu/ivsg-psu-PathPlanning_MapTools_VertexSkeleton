@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q121 · S001 · W037 · D051 · T012 · B032 · L004 · R001
+Next IDs: Q121 · S001 · W037 · D051 · T012 · B032 · L005 · R001
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -63,8 +63,8 @@ Next IDs: Q121 · S001 · W037 · D051 · T012 · B032 · L004 · R001
 - **Why:** weighted walls model walls a robot should keep further from; without holes the weighted skeleton cannot be used on real maps.
 - **How:** design only for now (Q091 A, D047), keeping today's line-segment end speed. It must set clear boundaries between cases known always to work, cases known to fail (from the literature) and the uncertain middle. Known-to-work comes first, so the function can gate its inputs to it. No code until Sean reviews.
 - **Then:** after Sean's review, Claude builds the gating of the design's section 5 with its tests.
-- **Next by:** Claude
-- **Next:** build the gating of `Documents/Documentation_VertexSkeleton_weightedLimits.md` section 5 with tests, on Q092/Q094/Q120 A (D050): warn under 1 degree, a `Zone` field, a merged-weight option defaulting to the average. Sean reviews design and code together at the merge (Q095 A, T011).
+- **Next by:** Sean
+- **Next:** T011 at the merge: review design section 4-5 and the code together. Built 2026-12-15 about 5:37 AM (design section 5): merge rule `ParallelWeightRule` (default 'average'), the under-1-degree warning, third output `skeletonInfo` with `Zone`; 40 of 40 tests, animate 33 of 33 (05:38). Left for later: a check that runs with merged walls are exact (today only that they finish: 1 of 86 random runs merged), and holes with positive weights as their own design (Q093 A). Note for Sean: the weighted demo now prints the unequal head-on squeeze warning (design 5 item 6).
 - **Sean's part:** Light: a design review, about 20 min (T011, at the merge).
 - **Duration:** Claude 2 h, Sean 20 min
 - **Can start:** now (second pass, high effort, D049)
@@ -177,7 +177,7 @@ Next IDs: Q121 · S001 · W037 · D051 · T012 · B032 · L004 · R001
 - **How:** one task at a time, the test suite after each code change; (1) and (2) touch many files, so a checked subagent may do them (Q115, if answered A).
 - **Then:** into the next release with cards #5-#8 (Claude prepares, Sean merges and releases).
 - **Next by:** Claude
-- **Next:** list the 3D-only functions and code paths, and every caller of each, before moving anything (Q101).
+- **Next:** design how to stage the 3D code (Q101), from the survey of 2026-12-15 05:27 (`scratch\claudeRun_survey3D_W036.m`, log `survey3D_W036.txt`, MATLAB text search per L004): no `fcn_VSkel_*` is 3D-only; the 3D code is branches inside functions the 2D skeleton calls (UnitDirectionVectors lines 361-824, plotPolytopeDetails, FillStructureFromVertices, findEdgePermutations, EnclosedSpheres' "3D case not yet coded"; MaxEdgeCut, MinimumEnclosedSphere, MergeIntersectingVertices only accept 3 columns). So whole files cannot move: the options are 3D branches pulled out into `fcn_VSkel3D_*` helpers in the 3D folder, called from the 2D functions, or forks (Claude's view: helpers, since forks orphan as the 2D code changes, which Q101 asks to avoid).
 - **Sean's part:** Unattended: none; reviews in the merge.
 - **Duration:** Claude 4 h
 - **Can start:** now
@@ -244,6 +244,7 @@ Next IDs: Q121 · S001 · W037 · D051 · T012 · B032 · L004 · R001
 - L001 (Sean, 2026-12-13 11:34) "For the runs, please keep an eye out on the weekly usage. I think we'll be okay, but if the usage gets beyond 95%, please hold. This is the main repo doing work, but there's one other agent that's also active, but should be lightly so. They also have same instruction about holding at 95% for week quota" → proposed layer: global (check the weekly limit with the usage tool before and during large or parallel runs; hold at 95%). Changed by Sean 2026-12-13 12:39 for today: "Since this is the only item for Sean today, go ahead and put the hold limit at 99 percent instead of 95 percent, for the usage."
 - L002 (Sean, 2026-12-14 23:52) "There's not really a need to refine the numbers so exactly ... it will also change significantly from computer to computer. As well, we've not made much effort to optimize the speed of the code, and so this is more of a snapshot of where we are now than it is a boast or even a good metric of what the algorithm can do. So if the effort being done here is to refine the exact numbers, let's pause that because there's much other work that needs to be done." → proposed layer: project (timing demos: measure once, print what the run measures, call it a snapshot; do not chase run-to-run or method-to-method differences in the numbers).
 - L003 (Sean, 2026-12-15 02:54) "When Claude thinks that Sean's inputs are no longer likely needed for a long unattended run, please let Sean know." → proposed layer: global (before a long unattended run, ask the questions it needs, check that nothing will stop for a permission prompt, then tell the user plainly that they can leave).
+- L004 (Sean, 2026-12-15 05:26, after a survey subagent stopped on a Bash permission prompt) "Please use MATLAB toolsets for text searches to avoid posting permission requests" → proposed layer: global (text searches that Claude's own Grep/Glob/Read cannot do are written as a `claudeRun_` MATLAB script, the pre-approved form; every subagent brief says: no Bash, only Grep, Glob, Read, and `claudeRun_` scripts run by the main session).
 
 ## Item notes
 *The old priority lines, kept unchanged but for `- [ ] ` (moved to cards 2026-12-15 02:11, skill session-handoff cards.md §4), and the old `## Now` note.*

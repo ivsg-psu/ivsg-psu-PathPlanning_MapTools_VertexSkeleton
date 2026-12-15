@@ -1,4 +1,4 @@
-function [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, options)
+function [cut_distance, vertexSkeleton, skeletonInfo] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, options)
 % fcn_VSkel_polytopeFindWeightedSkeleton
 % Finds the WEIGHTED vertex skeleton of a 2D polygon: the paths its
 % vertices follow when each wall (edge) moves inward at its own speed, its
@@ -26,8 +26,8 @@ function [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton
 %
 % FORMAT:
 %
-%       [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, ...
-%           (Weights=weights), (FigNum=figNum))
+%       [cut_distance, vertexSkeleton, skeletonInfo] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, ...
+%           (Weights=weights), (ParallelWeightRule=rule), (FigNum=figNum))
 %
 %      Optional inputs are given as Name=Value pairs after the required
 %      input, in any order. Any option not given takes its default.
@@ -49,6 +49,20 @@ function [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton
 %
 %      Weights: one positive number per edge (N of them), the speed at
 %      which that edge moves inward. Default is all 1.
+%
+%      ParallelWeightRule: what to do when two walls of DIFFERENT weights,
+%      facing the same way, lie on one straight line: in the input, or
+%      brought together during the run when the wall between them
+%      vanishes. The weighted skeleton is not uniquely defined there
+%      (Biedl et al. 2015, section 4.1), so the two are merged into one
+%      wall whose weight follows this rule:
+%         'average' (default): the mean of the two weights (the merged
+%            wall inherits from both, VertexSkeleton W017);
+%         'max': the larger weight (the faster wall wins: the shape never
+%            comes closer to the heavier wall than its weight asks);
+%         'min': the smaller weight.
+%      A warning ('VSkel:weightedParallelMerged') names the walls the first
+%      time this happens in a run; skeletonInfo lists every merge.
 %
 %      FigNum: a figure number to plot the skeleton in (walls with a
 %      weight other than 1 are drawn in red, with their weight). If set
@@ -91,6 +105,32 @@ function [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton
 %      at the time it became a point, and not after. Where a split leaves
 %      two walls on one straight line (the same weight), the vertex
 %      between them is kept and moves straight in, as the library does.
+%      A wall merged from two (see ParallelWeightRule) gives the first of
+%      the two input edges as its wallIndex, although its weight is the
+%      merged one (listed in skeletonInfo.Merges).
+%
+%      skeletonInfo: says whether the run stayed where the weighted
+%      skeleton is known to work (Documentation_VertexSkeleton_
+%      weightedLimits.md, section 4), so a caller can check it:
+%         Zone: 'works' (every step in the known-to-work zone) or
+%            'uncertain' (the run passed through at least one of the cases
+%            below, which are defined here but not confirmed by any
+%            source). The first time a run meets each kind of case, a
+%            warning says so.
+%         Reasons: a string array, one line per kind of case met
+%         Merges: K-by-4, one row per merge of two parallel walls of
+%            different weights: [time, edgeA, edgeB, mergedWeight]
+%            (warning 'VSkel:weightedParallelMerged')
+%         NearlyParallel: K-by-4, one row per pair of adjacent walls of
+%            different weights meeting at under 1 degree, facing nearly
+%            the same way: [edgeA, edgeB, angleDegrees, cornerSpeed]. The
+%            corner between them moves very fast, so its place is less
+%            accurate (warning 'VSkel:weightedNearlyParallel')
+%         UnequalSqueezes: K-by-3, one row per line segment left where two
+%            walls of different weights met head-on: [time, edgeA, edgeB]
+%            (warning 'VSkel:weightedUnequalSqueeze')
+%      Edges are numbered as in the input (edge i runs from row i to row
+%      i+1 of vertices).
 %
 % DEPENDENCIES:
 %
@@ -127,15 +167,30 @@ function [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton
 %
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - gating of the known-to-work zone (VertexSkeleton W017, design
+%   % Documentation_VertexSkeleton_weightedLimits.md section 5; Q092,
+%   % Q094, Q120 A, D050):
+%   % * two walls of different weights on one straight line are merged
+%   %   % into one wall (new option ParallelWeightRule: 'average', the
+%   %   % default, 'max' or 'min'), no longer an error
+%   %   % ('VSkel:weightedParallelWalls' is gone)
+%   % * new third output skeletonInfo: Zone ('works' or 'uncertain'),
+%   %   % Reasons, Merges, NearlyParallel, UnequalSqueezes, with a warning
+%   %   % the first time a run meets each kind of uncertain case
+%   % * adjacent walls of different weights at under 1 degree, facing
+%   %   % nearly the same way, are warned about
 
 % TO-DO:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - holes are not supported yet (one outer loop only)
-% - two walls on one straight line with DIFFERENT weights (given in the
-%   % input, or brought together by an event) stop with an error
-%   % (identifier 'VSkel:weightedParallelWalls'): the weighted skeleton is
-%   % not uniquely defined there (Biedl et al. 2015, README item 13)
+% - holes are not supported yet (one outer loop only); with positive
+%   % weights they are well defined, and get their own design next
+%   % (Q093 A)
+% - a merged wall gives the first of its two input edges as wallIndex,
+%   % so a plot that colours walls by Weights(wallIndex) shows that
+%   % edge's weight, not the merged one
 % - a loop squeezed to zero width in one part while it still has area
 %   % elsewhere stops with an error (identifier 'VSkel:weightedUnsupported')
 % - with unequal weights, non-convex skeletons can have cycles and
@@ -151,6 +206,7 @@ function [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton
 arguments
     vertices
     options.Weights = []   % One positive speed per edge; [] for all 1
+    options.ParallelWeightRule = 'average' % Weight of two merged parallel walls: 'average', 'max' or 'min'
     options.FigNum = []    % Figure to plot in; [] for none, -1 for fast mode
 end
 
@@ -223,8 +279,15 @@ if 0==flag_max_speed
                 error('The Weights option must be %.0f positive numbers, one per edge (edge i runs from row i to row i+1).',Nedges);
             end
         end
+
+        % Check the ParallelWeightRule option: one of three words
+        if ~(ischar(options.ParallelWeightRule) || isstring(options.ParallelWeightRule)) ...
+                || ~any(strcmpi(options.ParallelWeightRule, {'average','max','min'}))
+            error('The ParallelWeightRule option must be ''average'', ''max'' or ''min''.');
+        end
     end
 end
+parallelWeightRule = lower(char(options.ParallelWeightRule));
 
 % Does user want to show the plots?
 flag_do_plots = 0; % Default is to NOT show plots
@@ -266,9 +329,23 @@ tolerances.length = lengthTolerance;
 tolerances.angle  = 1E-10;                 % sine of the angle below which two walls are parallel
 tolerances.speed  = 1E-9*max(weights);     % a speed below this is zero
 
+% EDIT HERE: the angle (degrees) under which two adjacent walls of
+% different weights, facing nearly the same way, are warned about (Q092 A)
+nearlyParallelDegrees = 1;
+
+% What the run met outside the known-to-work zone (design section 4):
+% filled as the run goes, and warned about the first time each kind is met
+skeletonInfo.Zone            = 'works';
+skeletonInfo.Reasons         = strings(0,1);
+skeletonInfo.Merges          = zeros(0,4);  % [time edgeA edgeB mergedWeight]
+skeletonInfo.NearlyParallel  = zeros(0,4);  % [edgeA edgeB angleDegrees cornerSpeed]
+skeletonInfo.UnequalSqueezes = zeros(0,3);  % [time edgeA edgeB]
+
 % Tidy the loop: open (no repeated last row), counter-clockwise, no
-% repeated points, no points in the middle of a straight wall
-[loopPoints, weights, inputEdges] = fcn_INTERNAL_cleanInput(vertices, weights, tolerances);
+% repeated points, no points in the middle of a straight wall (two walls
+% on one line with different weights are merged by the rule)
+[loopPoints, weights, inputEdges, inputMerges] = fcn_INTERNAL_cleanInput(vertices, weights, tolerances, parallelWeightRule);
+skeletonInfo = fcn_INTERNAL_noteMerges(skeletonInfo, inputMerges, parallelWeightRule);
 
 % The walls: inward unit normal, offset, and weight. Wall i at time t is
 % the line  walls.normals(i,:)*x = walls.offsets(i) + walls.weights(i)*t
@@ -295,6 +372,7 @@ for ith_vertex = 1:Nwalls
         fcn_INTERNAL_cornerPositionAndVelocity(walls, previousWall, ith_vertex, 0);
 end
 loops = firstLoop;
+skeletonInfo = fcn_INTERNAL_noteNearlyParallel(skeletonInfo, loops, walls, nearlyParallelDegrees, tolerances);
 
 % The first depth: the shape as given, at time 0
 currentTime  = 0;
@@ -326,8 +404,9 @@ for ith_step = 1:maxSteps
         if flag_do_debug
             fprintf(1,'   t = %.10g: event type %d in loop %d\n',currentTime,nextEvent.type,nextEvent.loop);
         end
-        [loops, newPoints] = fcn_INTERNAL_applyEvent(loops, walls, nextEvent, currentTime, tolerances);
+        [loops, newPoints, walls, eventMerges] = fcn_INTERNAL_applyEvent(loops, walls, nextEvent, currentTime, tolerances, parallelWeightRule);
         finishedPoints = [finishedPoints; newPoints]; %#ok<AGROW>
+        skeletonInfo = fcn_INTERNAL_noteMerges(skeletonInfo, eventMerges, parallelWeightRule);
 
         nextEvent = fcn_INTERNAL_findNextEvent(loops, walls, currentTime, tolerances);
         if nextEvent.time > currentTime + timeTolerance
@@ -340,8 +419,12 @@ for ith_step = 1:maxSteps
     end
 
     % Loops squeezed to zero width become line segments (or points)
-    [loops, newPoints] = fcn_INTERNAL_finishSqueezedLoops(loops, walls, tolerances);
+    [loops, newPoints, unequalSqueezes] = fcn_INTERNAL_finishSqueezedLoops(loops, walls, tolerances);
     finishedPoints = [finishedPoints; newPoints]; %#ok<AGROW>
+    skeletonInfo = fcn_INTERNAL_noteUnequalSqueezes(skeletonInfo, unequalSqueezes, currentTime, walls);
+
+    % New corners made by this step's events: any nearly parallel pair?
+    skeletonInfo = fcn_INTERNAL_noteNearlyParallel(skeletonInfo, loops, walls, nearlyParallelDegrees, tolerances);
 
     % Record this depth
     cut_distance(end+1,1) = currentTime; %#ok<AGROW>
@@ -408,11 +491,15 @@ end
 end % Ends fcn_INTERNAL_countEdges
 
 %% fcn_INTERNAL_cleanInput
-function [loopPoints, weights, inputEdges] = fcn_INTERNAL_cleanInput(vertices, weights, tolerances)
+function [loopPoints, weights, inputEdges, merges] = fcn_INTERNAL_cleanInput(vertices, weights, tolerances, parallelWeightRule)
 % Makes the loop open (no repeated last row) and counter-clockwise, and
 % removes repeated points and points in the middle of a straight wall.
 % Each weight stays with its edge: edge i runs from point i to point i+1.
 % inputEdges says, for each edge kept, which input edge it came from.
+% Two edges on one straight line with different weights are merged, their
+% weight set by parallelWeightRule; merges lists each one as
+% [0 edgeA edgeB mergedWeight] (input edge numbers).
+merges = zeros(0,4);
 loopPoints = vertices;
 if size(loopPoints,1)>1 && isequal(loopPoints(1,:),loopPoints(end,:))
     loopPoints = loopPoints(1:end-1,:);
@@ -454,8 +541,9 @@ while flagChanged
     end
 
     % A point in the middle of a straight wall: edges i-1 and i point the
-    % same way. With equal weights, point i is removed (edge i-1 then runs
-    % to point i+1); with different weights, the skeleton is not defined
+    % same way. Point i is removed (edge i-1 then runs to point i+1). With
+    % different weights the skeleton is not uniquely defined there, so the
+    % one wall left takes the weight the rule gives (Q120 A)
     edgeDirections = edgeVectors./edgeLengths;
     previousDirections = edgeDirections([end 1:end-1],:);
     crossValues = previousDirections(:,1).*edgeDirections(:,2) - previousDirections(:,2).*edgeDirections(:,1);
@@ -464,8 +552,9 @@ while flagChanged
     if ~isempty(ith_straight)
         previousEdge = mod(ith_straight-2,Npoints)+1;
         if abs(weights(previousEdge)-weights(ith_straight)) > 1E-12*max(weights)
-            error('VSkel:weightedParallelWalls','Edges %.0f and %.0f lie on one straight line but have different weights (%g and %g): the weighted skeleton is not defined there. Give them the same weight, or move the point between them off the line.', ...
-                previousEdge, ith_straight, weights(previousEdge), weights(ith_straight));
+            mergedWeight = fcn_INTERNAL_mergedWeight(weights(previousEdge), weights(ith_straight), parallelWeightRule);
+            merges(end+1,:) = [0 inputEdges(previousEdge) inputEdges(ith_straight) mergedWeight]; %#ok<AGROW>
+            weights(previousEdge) = mergedWeight;
         end
         loopPoints(ith_straight,:) = [];
         weights(ith_straight) = [];
@@ -491,7 +580,9 @@ function thisLoop = fcn_INTERNAL_emptyLoop
 %          2 = a vertex on a straight line (two walls on one line, same
 %          weight; it moves straight in), 3 = a vertex where two walls lie
 %          on top of each other, facing opposite ways (the end of a part
-%          squeezed to zero width)
+%          squeezed to zero width). (Kind 4, two walls of different
+%          weights on one line, exists only until fcn_INTERNAL_mergeWallsAt
+%          merges them.)
 %   cap:   for kind 3, the wall that capped that end (its weight sets the
 %          speed of the end once the part is a line segment)
 %   pos, vel: each vertex's position now and its velocity
@@ -522,7 +613,9 @@ function [kind, position, velocity, capWall] = fcn_INTERNAL_makeVertex(walls, wa
 %   - walls not parallel: a corner, placed where the two lines cross;
 %   - walls on one line, facing the same way, same weight: a vertex on a
 %     straight line, moving straight in (the library keeps such vertices);
-%     different weights: an error (the skeleton is not defined there);
+%     different weights: kind 4, "merge these two walls" (the skeleton is
+%     not uniquely defined there; the caller merges them by the rule, in
+%     fcn_INTERNAL_mergeWallsAt);
 %   - walls on top of each other, facing opposite ways: the end of a part
 %     squeezed to zero width; capCandidate is the wall that capped it.
 directionA = walls.directions(wallA,:);
@@ -534,8 +627,10 @@ if abs(crossValue) > tolerances.angle
     [position, velocity] = fcn_INTERNAL_cornerPositionAndVelocity(walls, wallA, wallB, thisTime);
 elseif sum(directionA.*directionB) > 0
     if abs(walls.weights(wallA)-walls.weights(wallB)) > 1E-12*max(walls.weights)
-        error('VSkel:weightedParallelWalls','At time %.6g, walls %.0f and %.0f come to lie on one straight line, but have different weights (%g and %g): the weighted skeleton is not defined there.', ...
-            thisTime, wallA, wallB, walls.weights(wallA), walls.weights(wallB));
+        kind = 4; % to be merged by the caller
+        position = meetingPoint;
+        velocity = [0 0];
+        return
     end
     kind = 2;
     position = meetingPoint;
@@ -685,11 +780,15 @@ nextEvent.where = chosen(6);
 end % Ends fcn_INTERNAL_findNextEvent
 
 %% fcn_INTERNAL_applyEvent
-function [loops, newPoints] = fcn_INTERNAL_applyEvent(loops, walls, thisEvent, currentTime, tolerances)
+function [loops, newPoints, walls, merges] = fcn_INTERNAL_applyEvent(loops, walls, thisEvent, currentTime, tolerances, parallelWeightRule)
 % Applies one event to its loop: removes a vanished wall (type 1), splits
 % the loop in two (type 2), or turns a finished line segment into a point
-% (type 3). Loops left with too few walls become points.
+% (type 3). Loops left with too few walls become points. Where the event
+% brings two walls of different weights onto one line, they are merged
+% into a new wall (walls grows by one); merges lists each merge as
+% [time edgeA edgeB mergedWeight].
 newPoints = zeros(0,2);
+merges = zeros(0,4);
 thisLoop = loops(thisEvent.loop);
 Nvertices = numel(thisLoop.walls);
 switch thisEvent.type
@@ -725,7 +824,12 @@ switch thisEvent.type
         newLoop.pos(nextVertex,:) = position;
         newLoop.vel(nextVertex,:) = velocity;
         newLoop.cap(nextVertex)   = capWall;
-        newLoop = fcn_INTERNAL_keepRows(newLoop, setdiff(1:Nvertices, jth));
+        keptRows = setdiff(1:Nvertices, jth);
+        newLoop = fcn_INTERNAL_keepRows(newLoop, keptRows);
+        if kind==4
+            % Two walls of different weights now lie on one line: merge them
+            [newLoop, walls, merges] = fcn_INTERNAL_mergeWallsAt(newLoop, walls, find(keptRows==nextVertex), currentTime, tolerances, parallelWeightRule);
+        end
         loops(thisEvent.loop) = newLoop;
 
     case 2
@@ -753,15 +857,16 @@ switch thisEvent.type
         % The first loop: walls b ... (e, or the wall before e); its first
         % vertex is new, between its last wall and wall b, capped by a
         firstLoop = fcn_INTERNAL_keepRows(thisLoop, rowsFirst);
-        [firstLoop, firstPoint] = fcn_INTERNAL_closeNewLoop(firstLoop, walls, hitPoint, wallA, currentTime, tolerances);
+        [firstLoop, firstPoint, walls, firstMerges] = fcn_INTERNAL_closeNewLoop(firstLoop, walls, hitPoint, wallA, currentTime, tolerances, parallelWeightRule);
 
         % The second loop: walls (e, or the wall after e) ... a; its first
         % vertex is new, between wall a and its first wall, capped by b
         secondLoop = fcn_INTERNAL_keepRows(thisLoop, rowsSecond);
-        [secondLoop, secondPoint] = fcn_INTERNAL_closeNewLoop(secondLoop, walls, hitPoint, wallB, currentTime, tolerances);
+        [secondLoop, secondPoint, walls, secondMerges] = fcn_INTERNAL_closeNewLoop(secondLoop, walls, hitPoint, wallB, currentTime, tolerances, parallelWeightRule);
 
         loops(thisEvent.loop) = [];
         newPoints = [firstPoint; secondPoint];
+        merges = [firstMerges; secondMerges];
         if ~isempty(firstLoop)
             loops(end+1) = firstLoop;
         end
@@ -772,11 +877,14 @@ end
 end % Ends fcn_INTERNAL_applyEvent
 
 %% fcn_INTERNAL_closeNewLoop
-function [newLoop, newPoint] = fcn_INTERNAL_closeNewLoop(newLoop, walls, hitPoint, capCandidate, currentTime, tolerances)
+function [newLoop, newPoint, walls, merges] = fcn_INTERNAL_closeNewLoop(newLoop, walls, hitPoint, capCandidate, currentTime, tolerances, parallelWeightRule)
 % A loop made by a split: its first vertex is replaced by the new vertex at
 % the hit point, between its last wall and its first wall. A loop of one
-% wall, or of two walls that are not on top of each other, is a point.
+% wall, or of two walls that are not on top of each other, is a point. If
+% the new vertex joins two walls of different weights on one line, they
+% are merged (see fcn_INTERNAL_mergeWallsAt).
 newPoint = zeros(0,2);
+merges = zeros(0,4);
 Nvertices = numel(newLoop.walls);
 if Nvertices<=1 || (Nvertices==2 && ~fcn_INTERNAL_areOpposite(walls, newLoop.walls(1), newLoop.walls(2), tolerances))
     newPoint = hitPoint;
@@ -788,7 +896,86 @@ newLoop.kind(1)  = kind;
 newLoop.pos(1,:) = position;
 newLoop.vel(1,:) = velocity;
 newLoop.cap(1)   = capWall;
+if kind==4
+    [newLoop, walls, merges] = fcn_INTERNAL_mergeWallsAt(newLoop, walls, 1, currentTime, tolerances, parallelWeightRule);
+end
 end % Ends fcn_INTERNAL_closeNewLoop
+
+%% fcn_INTERNAL_mergeWallsAt
+function [thisLoop, walls, merges] = fcn_INTERNAL_mergeWallsAt(thisLoop, walls, row, thisTime, tolerances, parallelWeightRule)
+% Vertex "row" of the loop sits between two walls, A (before it) and B
+% (after it), that lie on one straight line, face the same way and have
+% different weights. The weighted skeleton is not uniquely defined there
+% (Biedl et al. 2015, section 4.1), so the two become one new wall: on the
+% line they share now, moving in from now on at the weight the rule gives
+% (Q120 A). The vertex goes; the corners at the two ends of the new wall
+% get new velocities. If that brings another such pair together, it is
+% merged too. merges lists each merge as [time edgeA edgeB mergedWeight],
+% in input edge numbers.
+merges = zeros(0,4);
+rowsToMerge = row;
+while ~isempty(rowsToMerge)
+    row = rowsToMerge(1);
+    Nvertices = numel(thisLoop.walls);
+    if Nvertices<4
+        error('VSkel:weightedUnsupported','At time %.6g, two walls of different weights came to lie on one line in a part with only %.0f walls; this is not supported.',thisTime,Nvertices);
+    end
+    previousRow = mod(row-2,Nvertices)+1;
+    wallA = thisLoop.walls(previousRow);
+    wallB = thisLoop.walls(row);
+    mergedWeight = fcn_INTERNAL_mergedWeight(walls.weights(wallA), walls.weights(wallB), parallelWeightRule);
+    merges(end+1,:) = [thisTime walls.inputEdges(wallA) walls.inputEdges(wallB) mergedWeight]; %#ok<AGROW>
+
+    % The new wall, on the line the two share now (the mean of their two
+    % lines, which agree to rounding), moving at the merged weight
+    newWall = numel(walls.weights) + 1;
+    lineOffsetNow = 0.5*((walls.offsets(wallA) + walls.weights(wallA)*thisTime) + (walls.offsets(wallB) + walls.weights(wallB)*thisTime));
+    walls.directions(newWall,:) = walls.directions(wallA,:);
+    walls.normals(newWall,:)    = walls.normals(wallA,:);
+    walls.offsets(newWall,1)    = lineOffsetNow - mergedWeight*thisTime;
+    walls.weights(newWall,1)    = mergedWeight;
+    walls.inputEdges(newWall,1) = walls.inputEdges(wallA);
+
+    % Wall A becomes the new wall; the vertex between A and B, and wall B
+    % (which starts there), go
+    thisLoop.walls(previousRow) = newWall;
+    thisLoop = fcn_INTERNAL_keepRows(thisLoop, setdiff(1:Nvertices, row));
+    Nvertices = Nvertices - 1;
+
+    % The vertices at the two ends of the new wall: the one before it (it
+    % was previousRow) and the one after it (it was the row after B)
+    startRow = mod(row-2,Nvertices)+1;
+    endRow   = mod(row-1,Nvertices)+1;
+    rowsToMerge = [];
+    for thisRow = [startRow endRow]
+        wallBefore = thisLoop.walls(mod(thisRow-2,Nvertices)+1);
+        wallAfter  = thisLoop.walls(thisRow);
+        [kind, position, velocity, capWall] = fcn_INTERNAL_makeVertex(walls, wallBefore, wallAfter, thisLoop.pos(thisRow,:), thisLoop.cap(thisRow), thisTime, tolerances);
+        thisLoop.kind(thisRow)  = kind;
+        thisLoop.pos(thisRow,:) = position;
+        thisLoop.vel(thisRow,:) = velocity;
+        thisLoop.cap(thisRow)   = capWall;
+        if kind==4
+            rowsToMerge(end+1) = thisRow; %#ok<AGROW>
+        end
+    end
+    % Only one merge at a time: rows move when a vertex is removed
+    rowsToMerge = rowsToMerge(1:min(1,end));
+end
+end % Ends fcn_INTERNAL_mergeWallsAt
+
+%% fcn_INTERNAL_mergedWeight
+function mergedWeight = fcn_INTERNAL_mergedWeight(weightA, weightB, parallelWeightRule)
+% The weight of one wall merged from two of different weights (Q120 A)
+switch parallelWeightRule
+    case 'max'
+        mergedWeight = max(weightA, weightB);
+    case 'min'
+        mergedWeight = min(weightA, weightB);
+    otherwise % 'average'
+        mergedWeight = (weightA + weightB)/2;
+end
+end % Ends fcn_INTERNAL_mergedWeight
 
 %% fcn_INTERNAL_areOpposite
 function flagOpposite = fcn_INTERNAL_areOpposite(walls, wallA, wallB, tolerances)
@@ -821,7 +1008,7 @@ thisLoop.vel   = thisLoop.vel(rows,:);
 end % Ends fcn_INTERNAL_keepRows
 
 %% fcn_INTERNAL_finishSqueezedLoops
-function [loops, newPoints] = fcn_INTERNAL_finishSqueezedLoops(loops, walls, tolerances)
+function [loops, newPoints, unequalSqueezes] = fcn_INTERNAL_finishSqueezedLoops(loops, walls, tolerances)
 % After the events at one time: a loop whose vertices all lie on one line
 % (squeezed to zero width) becomes line segments, one between each pair
 % of neighbouring vertices along the line (as the library does where a
@@ -829,7 +1016,11 @@ function [loops, newPoints] = fcn_INTERNAL_finishSqueezedLoops(loops, walls, tol
 % weight of the wall that capped it (for a vertex on a straight line, the
 % weight of its walls). A segment of length 0 is a point. A loop that is
 % squeezed in one part but still has area elsewhere is not supported.
+% unequalSqueezes lists [forwardWall backwardWall] for each segment whose
+% two walls (which met head-on) have different weights: no source says
+% how its ends should move then (design section 4.3).
 newPoints = zeros(0,2);
+unequalSqueezes = zeros(0,2);
 keptLoops = loops([]);
 for ith_loop = 1:numel(loops)
     thisLoop = loops(ith_loop);
@@ -909,10 +1100,105 @@ for ith_loop = 1:numel(loops)
         segmentLoop.pos   = breakPositions(ith_piece+[0 1],:);
         segmentLoop.vel   = [breakSpeeds(ith_piece)*lineDirection; -breakSpeeds(ith_piece+1)*lineDirection];
         keptLoops(end+1) = segmentLoop; %#ok<AGROW>
+        if abs(walls.weights(forwardWall) - walls.weights(backwardWall)) > 1E-12*max(walls.weights)
+            unequalSqueezes(end+1,:) = [forwardWall backwardWall]; %#ok<AGROW>
+        end
     end
 end
 loops = keptLoops;
 end % Ends fcn_INTERNAL_finishSqueezedLoops
+
+%% fcn_INTERNAL_noteUncertain
+function skeletonInfo = fcn_INTERNAL_noteUncertain(skeletonInfo, warningID, reasonText, warningText)
+% Marks the run as uncertain for this reason. The first time a run meets
+% this kind of case, its reason is listed and a warning is given; later
+% cases of the same kind are only listed in their table (Q094 A).
+skeletonInfo.Zone = 'uncertain';
+if ~any(skeletonInfo.Reasons == reasonText)
+    skeletonInfo.Reasons(end+1,1) = reasonText;
+    warning('on','backtrace');
+    warning(warningID, '%s', warningText);
+end
+end % Ends fcn_INTERNAL_noteUncertain
+
+%% fcn_INTERNAL_noteMerges
+function skeletonInfo = fcn_INTERNAL_noteMerges(skeletonInfo, newMerges, parallelWeightRule)
+% Lists merges of parallel walls of different weights (rows [time edgeA
+% edgeB mergedWeight]) and warns about the first
+if isempty(newMerges)
+    return
+end
+skeletonInfo.Merges = [skeletonInfo.Merges; newMerges];
+firstMerge = newMerges(1,:);
+skeletonInfo = fcn_INTERNAL_noteUncertain(skeletonInfo, 'VSkel:weightedParallelMerged', ...
+    "Parallel walls of different weights merged (ParallelWeightRule)", ...
+    sprintf(['At time %.6g, edges %.0f and %.0f, of different weights, lie on one straight line: the weighted skeleton is not uniquely defined there (Biedl et al. 2015). ' ...
+    'They were merged into one wall of weight %g (ParallelWeightRule ''%s''). Every merge is listed in skeletonInfo.Merges.'], ...
+    firstMerge(1), firstMerge(2), firstMerge(3), firstMerge(4), parallelWeightRule));
+end % Ends fcn_INTERNAL_noteMerges
+
+%% fcn_INTERNAL_noteUnequalSqueezes
+function skeletonInfo = fcn_INTERNAL_noteUnequalSqueezes(skeletonInfo, unequalSqueezes, thisTime, walls)
+% Lists line segments left where walls of different weights met head-on
+% (rows [forwardWall backwardWall], wall numbers) and warns about the first
+if isempty(unequalSqueezes)
+    return
+end
+newRows = [thisTime*ones(size(unequalSqueezes,1),1) walls.inputEdges(unequalSqueezes(:,1)) walls.inputEdges(unequalSqueezes(:,2))];
+skeletonInfo.UnequalSqueezes = [skeletonInfo.UnequalSqueezes; newRows];
+skeletonInfo = fcn_INTERNAL_noteUncertain(skeletonInfo, 'VSkel:weightedUnequalSqueeze', ...
+    "Walls of different weights met head-on", ...
+    sprintf(['At time %.6g, edges %.0f and %.0f (weights %g and %g) met head-on, leaving a line segment. Its ends move at the weights of the walls that capped them, as with equal weights, ' ...
+    'but no source confirms this for different weights. Every case is listed in skeletonInfo.UnequalSqueezes.'], ...
+    thisTime, newRows(1,2), newRows(1,3), walls.weights(unequalSqueezes(1,1)), walls.weights(unequalSqueezes(1,2))));
+end % Ends fcn_INTERNAL_noteUnequalSqueezes
+
+%% fcn_INTERNAL_noteNearlyParallel
+function skeletonInfo = fcn_INTERNAL_noteNearlyParallel(skeletonInfo, loops, walls, nearlyParallelDegrees, tolerances)
+% Lists every corner between two walls of different weights that face
+% nearly the same way, at an angle under nearlyParallelDegrees (Q092 A):
+% the corner then moves very fast (its speed grows like 1 over the sine of
+% the angle), so its place is less accurate. Each pair of input edges is
+% listed once; the first is warned about.
+sineLimit = sind(nearlyParallelDegrees);
+newRows = zeros(0,4);
+for ith_loop = 1:numel(loops)
+    thisLoop = loops(ith_loop);
+    if thisLoop.isSegment
+        continue
+    end
+    Nvertices = numel(thisLoop.walls);
+    for jth = find(thisLoop.kind==1)'
+        wallA = thisLoop.walls(mod(jth-2,Nvertices)+1);
+        wallB = thisLoop.walls(jth);
+        if abs(walls.weights(wallA) - walls.weights(wallB)) <= 1E-12*max(walls.weights)
+            continue
+        end
+        directionA = walls.directions(wallA,:);
+        directionB = walls.directions(wallB,:);
+        sineAngle = abs(directionA(1)*directionB(2) - directionA(2)*directionB(1));
+        if sineAngle >= sineLimit || sineAngle <= tolerances.angle || directionA*directionB' <= 0
+            continue
+        end
+        edgePair = sort([walls.inputEdges(wallA) walls.inputEdges(wallB)]);
+        alreadyListed = ~isempty(skeletonInfo.NearlyParallel) && any(all(skeletonInfo.NearlyParallel(:,1:2)==edgePair,2));
+        alreadyNew    = ~isempty(newRows) && any(all(newRows(:,1:2)==edgePair,2));
+        if alreadyListed || alreadyNew
+            continue
+        end
+        newRows(end+1,:) = [edgePair asind(sineAngle) norm(thisLoop.vel(jth,:))]; %#ok<AGROW>
+    end
+end
+if isempty(newRows)
+    return
+end
+skeletonInfo.NearlyParallel = [skeletonInfo.NearlyParallel; newRows];
+skeletonInfo = fcn_INTERNAL_noteUncertain(skeletonInfo, 'VSkel:weightedNearlyParallel', ...
+    "Nearly parallel walls of different weights", ...
+    sprintf(['Edges %.0f and %.0f, of different weights, meet at %.3g degrees (under %g): the corner between them moves at %.3g, so its place is less accurate. ' ...
+    'Every such pair is listed in skeletonInfo.NearlyParallel.'], ...
+    newRows(1,1), newRows(1,2), newRows(1,3), nearlyParallelDegrees, newRows(1,4)));
+end % Ends fcn_INTERNAL_noteNearlyParallel
 
 %% fcn_INTERNAL_wallsUnderSegment
 function [forwardWall, backwardWall] = fcn_INTERNAL_wallsUnderSegment(thisLoop, walls, lineWall, lineDirection, middleAlong, tolerances)

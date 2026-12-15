@@ -19,6 +19,17 @@
 % - TEST case 20008 switches the VSkel:loopClockwise warning on around its
 %   % evalc call: under the coverage runner, which turns all warnings off,
 %   % nothing was printed and the case failed (its checks are unchanged)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the gating of VertexSkeleton W017 (Q092, Q094, Q120 A): TEST cases
+%   % 20010 and 20013 now expect parallel walls of different weights to be
+%   % merged by each ParallelWeightRule (hand-worked times and speeds),
+%   % not an error; 20006 and 20014 count merged runs instead of checking
+%   % them; 20015 adds a weight of 0 and a wrong rule; new TEST cases
+%   % 20016 (inside the known-to-work zone: Zone 'works', no warning),
+%   % 20017 (nearly parallel walls warned) and 20018 (an unequal head-on
+%   % squeeze marks the run uncertain); the fail condition for parallel
+%   % walls is now one for a wrong rule
 
 % TO-DO:
 %
@@ -328,21 +339,20 @@ figure(figNum); close(figNum);
 %      shape earlier (polyshape, to 1e-9 of the area);
 %   4) every piece is a simple polygon (its edges do not cross).
 % (Line segments and points have no area and no longer move with walls:
-% they are left out of 1) to 4).) Shapes left out: those whose input has
-% two edges on one straight line, which may not have different weights
-% (TEST case 20010), and those without area.
+% they are left out of 1) to 4).) Shapes left out: those without area.
 %
-% Not supported: two parallel walls facing the same way, with different
-% weights, that come to lie on one line (TEST case 20013). The function
-% then stops with the error 'VSkel:weightedParallelWalls'. That error is
-% accepted here only for a shape that has such a pair of walls in its
-% input (the only way it can happen); each one is listed.
+% Two parallel walls facing the same way, with different weights, that
+% come to lie on one line are merged into one wall of a new weight (TEST
+% cases 20010 and 20013); the merged wall lies on no input wall's moved
+% line, so checks 1) and 2) do not apply. Such runs must finish without
+% an error, and are counted, not checked; each one is listed. A merge can
+% happen only for a shape that has such a pair of walls in its input.
 fprintf(1,'Checking random weights on every test shape (about 20 s)...\n');
 [shapeNames, shapeInfo] = fcn_VSkel_loadTestShape('list');
 shapesLeftOut = {'single point','single line','vertex on a wall','three in a line'};
 randomWeights = RandStream('mt19937ar','Seed',7);
 Nchecked = 0;
-Nstopped = 0;
+Nmerged = 0;
 for ith_shape = 1:numel(shapeNames)
     if shapeInfo(ith_shape).HasHoles || shapeInfo(ith_shape).IsCleanupCase || any(strcmp(shapeNames{ith_shape},shapesLeftOut))
         continue
@@ -351,20 +361,19 @@ for ith_shape = 1:numel(shapeNames)
     Nedges = size(loops{1},1)-1;
     for ith_trial = 1:2
         weights = 1 + 2*rand(randomWeights, Nedges, 1);
-        try
-            [cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(loops{1}, Weights=weights, FigNum=-1));
-        catch ME
-            assert(strcmp(ME.identifier,'VSkel:weightedParallelWalls'), 'Shape ''%s'': %s', shapeNames{ith_shape}, ME.message);
-            assert(fcn_INTERNAL_hasParallelWallsWithDifferentWeights(loops{1}, weights), 'Shape ''%s'' has no parallel walls with different weights, yet: %s', shapeNames{ith_shape}, ME.message);
-            fprintf(1,'   %-34s stopped (not supported): %s\n', shapeNames{ith_shape}, ME.message);
-            Nstopped = Nstopped + 1;
+        [cut_distance, vertexSkeleton, skeletonInfo] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(loops{1}, Weights=weights, FigNum=-1));
+        if ~isempty(skeletonInfo.Merges)
+            assert(fcn_INTERNAL_hasParallelWallsWithDifferentWeights(loops{1}, weights), 'Shape ''%s'' has no parallel walls with different weights, yet walls were merged.', shapeNames{ith_shape});
+            assert(strcmp(skeletonInfo.Zone,'uncertain'));
+            fprintf(1,'   %-34s merged %.0f pair(s) of parallel walls (not checked)\n', shapeNames{ith_shape}, size(skeletonInfo.Merges,1));
+            Nmerged = Nmerged + 1;
             continue
         end
         fcn_INTERNAL_checkWeightedSkeleton(loops{1}, weights, cut_distance, vertexSkeleton, shapeNames{ith_shape});
         Nchecked = Nchecked + 1;
     end
 end
-fprintf(1,'   %.0f weighted skeletons checked, %.0f stopped as not supported\n', Nchecked, Nstopped);
+fprintf(1,'   %.0f weighted skeletons checked, %.0f with merged walls finished\n', Nchecked, Nmerged);
 assert(Nchecked>=70);
 
 % Make sure plot did NOT open up
@@ -414,13 +423,20 @@ clockwiseVertices = [0 0; 0 5; 10 5; 10 0; 0 0];
 % The warning is switched on for this call, then put back: a test runner
 % may have switched warnings off, and then nothing is printed for evalc
 % to catch (this case failed under the coverage runner, W014)
+% (The unequal head-on squeeze of its bottom and top walls also warns,
+% after it, TEST case 20018; so the clockwise warning's identifier is
+% checked with equal weights, where it is the only warning. A warning
+% that is switched off still sets lastwarn, so switching the other off
+% would not do.)
 warningState = warning('on','VSkel:loopClockwise');
 [printedText, cut_distance] = evalc('fcn_VSkel_polytopeFindWeightedSkeleton(clockwiseVertices, Weights=[1 1 1 3])');
-warning(warningState);
 assert(contains(printedText,'turned counter-clockwise'));
+assert(max(abs(cut_distance - [0; 1.25; 5]))<1E-10);
+lastwarn('','');
+evalc('fcn_VSkel_polytopeFindWeightedSkeleton(clockwiseVertices)');
+warning(warningState);
 [~, warningID] = lastwarn;
 assert(strcmp(warningID,'VSkel:loopClockwise'));
-assert(max(abs(cut_distance - [0; 1.25; 5]))<1E-10);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
@@ -455,16 +471,31 @@ splitBottomVertices = [0 0; 4 0; 10 0; 10 5; 0 5; 0 0];
 cut_distance = fcn_VSkel_polytopeFindWeightedSkeleton(splitBottomVertices, Weights=[3 3 1 1 1]);
 assert(max(abs(cut_distance - [0; 1.25; 5]))<1E-10);
 
-% With different weights, the skeleton is not defined there: an error
-% that says so
-flag_errored = false;
-try
-    fcn_VSkel_polytopeFindWeightedSkeleton(splitBottomVertices, Weights=[3 1 1 1 1]);
-catch ME
-    flag_errored = true;
-    assert(strcmp(ME.identifier,'VSkel:weightedParallelWalls'));
-end
-assert(flag_errored);
+% With different weights, 3 and 1, the skeleton is not uniquely defined
+% there, so the two edges are merged into one wall, with a warning; its
+% weight follows ParallelWeightRule (Q120 A). Worked by hand: a bottom
+% wall of weight w meets the top wall (weight 1) at t = 5/(w+1), when the
+% side walls vanish too; the line left, from x = t to 10 - t, then
+% shrinks to its middle at speed 1 from each end, ending at t = 5.
+%   'average' (the default): w = 2, so t = 5/3
+[results, warningID] = fcn_INTERNAL_lastWarningOf(@() fcn_VSkel_polytopeFindWeightedSkeleton(splitBottomVertices, Weights=[3 1 1 1 1]), 3);
+[cut_distance, ~, skeletonInfo] = results{:};
+assert(max(abs(cut_distance - [0; 5/3; 5]))<1E-10);
+assert(strcmp(skeletonInfo.Zone,'uncertain'));
+assert(max(abs(skeletonInfo.Merges - [0 1 2 2]))<1E-12);
+assert(any(skeletonInfo.Reasons=="Parallel walls of different weights merged (ParallelWeightRule)"));
+assert(~isempty(warningID));
+%   'max': w = 3, as in DEMO case 10001 (t = 1.25)
+[cut_distance, ~, skeletonInfo] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(splitBottomVertices, Weights=[3 1 1 1 1], ParallelWeightRule='max'));
+assert(max(abs(cut_distance - [0; 1.25; 5]))<1E-10);
+assert(max(abs(skeletonInfo.Merges - [0 1 2 3]))<1E-12);
+%   'min': w = 1, the plain rectangle (t = 2.5)
+cut_distance = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(splitBottomVertices, Weights=[3 1 1 1 1], ParallelWeightRule='min'));
+assert(max(abs(cut_distance - [0; 2.5; 5]))<1E-10);
+% The merge warning, alone: with equal weights on the top and bottom
+% walls after the merge ('min'), it is the only uncertain case
+[~, warningID] = fcn_INTERNAL_lastWarningOf(@() fcn_VSkel_polytopeFindWeightedSkeleton(splitBottomVertices, Weights=[3 1 1 1 1], ParallelWeightRule='min'), 1);
+assert(strcmp(warningID,'VSkel:weightedParallelMerged'));
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
@@ -515,9 +546,9 @@ end
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
-%% TEST case: Two parallel walls with different weights that meet: an error
+%% TEST case: Two parallel walls with different weights that meet are merged
 figNum = 20013;
-titleString = sprintf('TEST case: Two parallel walls with different weights that meet: an error');
+titleString = sprintf('TEST case: Two parallel walls with different weights that meet are merged');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figure(figNum); close(figNum);
 
@@ -525,20 +556,36 @@ figure(figNum); close(figNum);
 % x = 10) has weight 3, the upper right wall (edge 4, x = 9) weight 1, and
 % the step between them (edge 3, at y = 4) has length 1. The lower wall,
 % at x = 10 - 3t, catches up with the upper one, at x = 9 - t, at t = 0.5,
-% when the step vanishes. The two walls then lie on one line, facing the
-% same way, with different weights; after that the faster one would be
-% further in, and the skeleton is not uniquely defined (Biedl et al.
-% 2015). The function stops with an error that says so.
+% when the step vanishes. The two walls then lie on one line, x = 8.5,
+% facing the same way, with different weights; the skeleton is not
+% uniquely defined there (Biedl et al. 2015). They are merged into one
+% wall (Q120 A), with a warning, which from then on moves in at the merged
+% weight: x = 8.5 - w*(t - 0.5).
 stepVertices = [0 0; 10 0; 10 4; 9 4; 9 8; 0 8; 0 0];
-flag_errored = false;
-try
-    fcn_VSkel_polytopeFindWeightedSkeleton(stepVertices, Weights=[1 3 1 1 1 1]);
-catch ME
-    flag_errored = true;
-    assert(strcmp(ME.identifier,'VSkel:weightedParallelWalls'));
-    assert(contains(ME.message,'At time 0.5,'));
+for ruleAndWeight = {'average', 2; 'max', 3; 'min', 1}'
+    thisRule = ruleAndWeight{1};
+    mergedWeight = ruleAndWeight{2};
+    [results, warningID, printedText] = fcn_INTERNAL_lastWarningOf(@() fcn_VSkel_polytopeFindWeightedSkeleton(stepVertices, Weights=[1 3 1 1 1 1], ParallelWeightRule=thisRule), 3);
+    [cut_distance, vertexSkeleton, skeletonInfo] = results{:};
+    assert(~isempty(warningID));
+    assert(contains(printedText,'At time 0.5, edges 2 and 4'), 'Rule %s: %s', thisRule, printedText);
+    assert(strcmp(skeletonInfo.Zone,'uncertain'));
+    assert(max(abs(skeletonInfo.Merges - [0.5 2 4 mergedWeight]))<1E-10);
+
+    % The depth that starts at t = 0.5: its right wall is at x = 8.5, and
+    % its two corners move left at the merged weight
+    mergeDepth = find(abs(cut_distance - 0.5)<1E-10);
+    assert(isscalar(mergeDepth));
+    thisPiece = vertexSkeleton(mergeDepth).polytope(1);
+    rightCorners = abs(thisPiece.Vertices(:,1) - 8.5)<1E-10;
+    assert(nnz(rightCorners)==2, 'Rule %s: %.0f corners at x = 8.5', thisRule, nnz(rightCorners));
+    assert(max(abs(thisPiece.vector_direction_of_unit_cut(rightCorners,1) + mergedWeight))<1E-10);
+    % Its face on the merged wall gives the first of the two edges, 2
+    rightFace = all(rightCorners(thisPiece.Faces),2);
+    assert(isequal(thisPiece.wallIndex(rightFace), 2));
+    % It finishes: the last piece is a point
+    assert(size(vertexSkeleton(end).polytope(1).Vertices,1)==1);
 end
-assert(flag_errored);
 
 % With the same weight on both, the two walls move in together and never
 % meet: the skeleton is found (the same as the library's, TEST case 20001
@@ -598,11 +645,10 @@ for ith_shape = 1:numel(shapeNames)
     end
     loops = fcn_VSkel_loadTestShape(shapeNames{ith_shape});
     weights = 1 + 2*rand(randomWeights, size(loops{1},1)-1, 1);
-    try
-        [cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(loops{1}, Weights=weights, FigNum=-1));
-    catch ME
-        % Not supported (TEST case 20013); checked in TEST case 20006
-        assert(strcmp(ME.identifier,'VSkel:weightedParallelWalls'), 'Shape ''%s'': %s', shapeNames{ith_shape}, ME.message);
+    [cut_distance, vertexSkeleton, skeletonInfo] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(loops{1}, Weights=weights, FigNum=-1));
+    if ~isempty(skeletonInfo.Merges)
+        % A merged wall lies on no input edge's moved line (TEST case
+        % 20013); such runs are counted in TEST case 20006
         continue
     end
     fcn_INTERNAL_checkWallIndex(loops{1}, weights, cut_distance, vertexSkeleton, shapeNames{ith_shape});
@@ -630,6 +676,7 @@ rectangleVertices = [0 0; 10 0; 10 5; 0 5; 0 0];
 badCases = {
     rectangleVertices,                     [3 1 1],     'must be 4 positive numbers';  % one too few
     rectangleVertices,                     [3 1 -1 1],  'must be 4 positive numbers';  % one below 0
+    rectangleVertices,                     [3 1 0 1],   'must be 4 positive numbers';  % one of 0 (design section 4.2)
     [0 0; 4 0; 2 0; 2 2; 0 2; 0 0],        [],          'doubles back on itself at point 2'};
 for ith_case = 1:size(badCases,1)
     flag_errored = false;
@@ -641,6 +688,102 @@ for ith_case = 1:size(badCases,1)
     end
     assert(flag_errored);
 end
+
+% A ParallelWeightRule that is not one of the three words
+flag_errored = false;
+try
+    fcn_VSkel_polytopeFindWeightedSkeleton(rectangleVertices, Weights=[3 1 1 1], ParallelWeightRule='mean');
+catch ME
+    flag_errored = true;
+    assert(contains(ME.message,'ParallelWeightRule'));
+end
+assert(flag_errored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A run inside the known-to-work zone says so, with no warning
+% (VertexSkeleton W017, design section 4.1.) A rectangle whose right wall
+% is heavy (weight 2): the top and bottom walls (both weight 1) meet
+% head-on at t = 2.5, so the squeeze is between equal weights; the line
+% left, from x = 2.5 to 5, then shrinks from its ends at 1 and 2, ending at
+% t = 2.5 + 2.5/3. No two walls of different weights are nearly parallel.
+% And a triangle with three different weights, which ends in a point. Both
+% are in the zone known to work.
+figNum = 20016;
+titleString = sprintf('TEST case: A run inside the known-to-work zone says so, with no warning');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+[cut_distance, ~, skeletonInfo] = fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[1 2 1 1]);
+assert(max(abs(cut_distance - [0; 2.5; 2.5 + 2.5/3]))<1E-10);
+assert(strcmp(skeletonInfo.Zone,'works'));
+
+insideCases = {[0 0; 10 0; 10 5; 0 5; 0 0], [1 2 1 1];
+               [0 0; 6 0; 2 4; 0 0],        [1 2 3]};
+for ith_case = 1:size(insideCases,1)
+    [results, warningID] = fcn_INTERNAL_lastWarningOf(@() fcn_VSkel_polytopeFindWeightedSkeleton(insideCases{ith_case,1}, Weights=insideCases{ith_case,2}), 3);
+    skeletonInfo = results{3};
+    assert(strcmp(skeletonInfo.Zone,'works'), 'Case %.0f: %s', ith_case, strjoin(skeletonInfo.Reasons,'; '));
+    assert(isempty(skeletonInfo.Reasons));
+    assert(isempty(skeletonInfo.Merges) && isempty(skeletonInfo.NearlyParallel) && isempty(skeletonInfo.UnequalSqueezes));
+    assert(isempty(warningID), 'Case %.0f warned: %s', ith_case, warningID);
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Nearly parallel walls of different weights are warned about
+% (Q092 A.) The bottom of a rectangle is two edges that meet at 0.5
+% degrees, with weights 1 and 2. The corner between them moves at
+% (2 - cos(0.5 degrees))/sin(0.5 degrees), about 115, since its speed
+% grows like 1 over the sine of the angle; its place is then less
+% accurate. A warning names the edges, and the run is marked uncertain.
+% With equal weights there, no warning.
+figNum = 20017;
+titleString = sprintf('TEST case: Nearly parallel walls of different weights are warned about');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+bentBottomVertices = [0 0; 5 0; 10 5*tand(0.5); 10 5; 0 5; 0 0];
+[results, warningID, printedText] = fcn_INTERNAL_lastWarningOf(@() fcn_VSkel_polytopeFindWeightedSkeleton(bentBottomVertices, Weights=[1 2 1 1 1]), 3);
+skeletonInfo = results{3};
+assert(strcmp(skeletonInfo.Zone,'uncertain'));
+assert(contains(printedText,'Edges 1 and 2, of different weights, meet at 0.5 degrees'), printedText);
+assert(size(skeletonInfo.NearlyParallel,1)>=1);
+assert(isequal(skeletonInfo.NearlyParallel(1,1:2), [1 2]));
+assert(abs(skeletonInfo.NearlyParallel(1,3) - 0.5)<1E-9);
+assert(skeletonInfo.NearlyParallel(1,4) > 57);   % over 57 times its walls' speed (1/sin(1 degree) = 57.3)
+assert(~isempty(warningID));
+% Equal weights at that corner: nothing to warn about
+[results, warningID] = fcn_INTERNAL_lastWarningOf(@() fcn_VSkel_polytopeFindWeightedSkeleton(bentBottomVertices, Weights=[1 1 1 1 1]), 3);
+assert(isempty(results{3}.NearlyParallel));
+assert(~strcmp(warningID,'VSkel:weightedNearlyParallel'));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Walls of different weights meeting head-on mark the run uncertain
+% (Design section 4.3, Q094 A.) DEMO case 10001's rectangle: its bottom
+% wall (weight 3) and top wall (weight 1) meet head-on at t = 1.25. How
+% the ends of the line left then move is defined here (each at its capping
+% wall's weight) but confirmed by no source for unequal weights, so the run
+% is marked uncertain, with a warning, and the case is listed.
+figNum = 20018;
+titleString = sprintf('TEST case: Walls of different weights meeting head-on mark the run uncertain');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+[results, warningID] = fcn_INTERNAL_lastWarningOf(@() fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1]), 3);
+[cut_distance, ~, skeletonInfo] = results{:};
+assert(max(abs(cut_distance - [0; 1.25; 5]))<1E-10);   % the skeleton itself is unchanged
+assert(strcmp(warningID,'VSkel:weightedUnequalSqueeze'));
+assert(strcmp(skeletonInfo.Zone,'uncertain'));
+assert(isequal(skeletonInfo.Reasons, "Walls of different weights met head-on"));
+assert(max(abs(skeletonInfo.UnequalSqueezes - [1.25 1 3]))<1E-10);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
@@ -763,8 +906,8 @@ if 1==0
     %% Fails because a weight is not positive
     fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 0 1]);
 
-    %% Fails because two edges on one straight line have different weights
-    fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 4 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1 1]);
+    %% Fails because ParallelWeightRule is not 'average', 'max' or 'min'
+    fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 4 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1 1], ParallelWeightRule='mean');
 
     %% Fails because the shape has a hole (not supported yet)
     fcn_VSkel_polytopeFindWeightedSkeleton({[0 0; 10 0; 10 5; 0 5; 0 0], [4 1; 4 4; 6 4; 6 1; 4 1]});
@@ -788,14 +931,38 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %% fcn_INTERNAL_quiet
-function [cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(skeletonCall)
+function varargout = fcn_INTERNAL_quiet(skeletonCall)
 % Runs a skeleton call with its expected warnings kept off the screen (a
 % test shape given clockwise is turned around with a warning, as it
-% should be; TEST case 20008 checks that warning)
-warningState = warning('off','VSkel:loopClockwise');
+% should be, TEST case 20008 checks that warning; random weights often
+% meet the uncertain cases, whose warnings TEST cases 20010, 20013, 20017
+% and 20018 check)
+warningState = warning;
 restoreWarnings = onCleanup(@() warning(warningState));
-[cut_distance, vertexSkeleton] = skeletonCall();
+warning('off','VSkel:loopClockwise');
+warning('off','VSkel:weightedParallelMerged');
+warning('off','VSkel:weightedNearlyParallel');
+warning('off','VSkel:weightedUnequalSqueeze');
+% As many outputs as the caller asks for (the library's skeleton function,
+% also run through here, has only two)
+varargout = cell(1,max(nargout,1));
+[varargout{:}] = skeletonCall();
 end % Ends fcn_INTERNAL_quiet
+
+%% fcn_INTERNAL_lastWarningOf
+function [results, warningID, printedText] = fcn_INTERNAL_lastWarningOf(skeletonCall, Noutputs)
+% Runs a skeleton call with every warning on (a test runner may have
+% switched them off) but nothing printed to the screen, and returns its
+% outputs (as a cell array), the identifier of the last warning it gave
+% ('' for none) and all it printed (the warnings' text)
+warningState = warning;
+restoreWarnings = onCleanup(@() warning(warningState));
+warning('on','all');
+lastwarn('','');
+results = cell(1,Noutputs);
+printedText = evalc('[results{:}] = skeletonCall();');
+[~, warningID] = lastwarn;
+end % Ends fcn_INTERNAL_lastWarningOf
 
 %% fcn_INTERNAL_compareSkeletons
 function [flagSame, whyDifferent] = fcn_INTERNAL_compareSkeletons(cutsA, skeletonA, cutsB, skeletonB, tolerance)
