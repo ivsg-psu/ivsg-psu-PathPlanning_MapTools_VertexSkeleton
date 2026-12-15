@@ -301,3 +301,11 @@ A standalone VertexSkeleton (Sean, 09:26: "The idea would be to turn this into a
 - Q126 B (not the recommended A): standalone includes the demo: its own path setup and menu instead of the IVSG bootstrap, leaving the IVSG template.
 - Q127 C (not the recommended A): no change requests to Templates or DebugTools about the timing.
 Affects: W041 (card #9), every library function's input checks, `script_demo_VSkel.m`, `Installer/`, the style rules MUST 3 and MUST 6 for this repo (exceptions to be recorded in `Documents/Claude/style_exceptions.md`).
+
+## D054 · 2026-12-15 09:53 ET · Sean Brennan
+"Please hold merge requests until end of work today."
+So: MRG8 (posted 09:49) is on hold, not waiting on Sean; today's work goes on as commits on `claude/2026-12-15-VertexSkeleton-records`; one merge request at the end of the day's work.
+
+## D055 · 2026-12-15 09:56 ET · Sean Brennan
+Supersedes D054. "On second hand, let's go ahead and merge. And that way we have a rollback point if something goes really wrong."
+So: MRG8 is merged now, before the standalone build (W041), as return point R001 (skill git-workflow section 5): its message opens with the RETURN POINT line, Claude copies the files the build will change to `Project_VertexSkeleton\backups\2026_12_15_R001_standalone\`, and Sean tags the merged commit `R001-standalone`. Q128 was passed over (not answered); the build follows its recommended answer A (the pilot function shown to Sean first).

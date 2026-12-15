@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q129 · S001 · W042 · D054 · T013 · B033 · L005 · R001
+Next IDs: Q129 · S001 · W042 · D056 · T013 · B033 · L005 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -182,7 +182,6 @@ Next IDs: Q129 · S001 · W042 · D054 · T013 · B033 · L005 · R001
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
-- Q128 (2026-12-15 09:47, W041): agree the standalone build plan, `Documents/Documentation_VertexSkeleton_standalone.md` section 6 (A: yes, pilot shown first; B: yes, no stop; C: change).
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
