@@ -139,10 +139,13 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 % - the old positional figure-number input is now called figNumPositional
 %   % (it was fig_num), without the underscore the template asks to avoid;
 %   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the 3D face normal comes from the new internal fcn_INTERNAL_findPlaneNormal
+%   % (the same arithmetic), not GeometryClass (VertexSkeleton W040)
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 194-196, 232-234, 260, 283, 289-304, 372 (debug printing and plots), 429-431 and 442-444 (cannot be reached: fewer than one vertex fails earlier), 529, 532, 594, 654, 737-738, 886 (3D errors), 663-665 (neither 2D nor 3D), 750-813 (old 3D code, if 1==0); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 197-199, 235-237, 263, 286, 292-307, 375 (debug printing and plots), 432-434 and 445-447 (cannot be reached: fewer than one vertex fails earlier), 532, 535, 597, 657, 740-741, 889 (3D errors), 666-668 (neither 2D nor 3D), 753-816 (old 3D code, if 1==0); fcn_INTERNAL_findPlaneNormal (3D only, not reached); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -648,8 +651,8 @@ elseif 3==dimension_of_points
         thisFaceVertices = allVertices(thisFace,:);
 
         % Find normal vector for this face
-        % [unit_normal_vector, base_point, flags_in_directional_agreement, flags_in_magnitude_agreement] = fcn_geometry_findPlaneNormal(points,(98756));
-        [unit_normal_vector, base_point, ~, flags_in_magnitude_agreement] = fcn_geometry_findPlaneNormal(thisFaceVertices,(debug_fig));
+        % (all ones in flags_in_magnitude_agreement: the face is flat)
+        [unit_normal_vector, base_point, flags_in_magnitude_agreement] = fcn_INTERNAL_findPlaneNormal(thisFaceVertices);
         if ~all(flags_in_magnitude_agreement==1)
             error('Face specification given where all the points were not in the same planar face. Unable to proceed.');
         end
@@ -910,3 +913,24 @@ else
 end
 
 end % Ends fcn_INTERNAL_calculateUnitCutDirectionGivenFaces
+
+%% fcn_INTERNAL_findPlaneNormal
+function [firstUnitNormal, basePoint, flagsInMagnitudeAgreement] = fcn_INTERNAL_findPlaneNormal(points)
+% The unit normal of a flat 3D face, from the cross product of its first
+% two edges; the face's centre (the mean of its points); and, for each
+% point, 1 if the normal there (from the edges before and after it) is
+% parallel to the first normal, either way round, so that all 1s means the
+% points lie in one plane. The same arithmetic as GeometryClass's
+% fcn_geometry_findPlaneNormal (release v2026_06_01), copied so that this
+% library needs no other repo (VertexSkeleton W040). 3D only; not reached
+% by any 2D call.
+basePoint = mean(points,1);
+edgeVectors = diff(points,1,1);
+normalVectors = cross(edgeVectors(1:end-1,:), edgeVectors(2:end,:), 2);
+unitNormals = normalVectors./sqrt(sum(normalVectors.^2,2));
+firstUnitNormal = unitNormals(1,:);
+% One normal per point: the first and last points take their neighbours'
+unitNormals = [firstUnitNormal; unitNormals; unitNormals(end,:)];
+dotProducts = unitNormals*firstUnitNormal';
+flagsInMagnitudeAgreement = round(abs(dotProducts),6)==1;
+end % Ends fcn_INTERNAL_findPlaneNormal

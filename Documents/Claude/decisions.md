@@ -294,3 +294,10 @@ Affects: `dependencies.json`, README Dependencies, CLAUDE.md Related repos; new 
 ## D052 · 2026-12-15 08:34 ET (clickable answer between 8:18 and 8:30 AM) · Sean Brennan
 Q124 B (not the recommended A): fix B032 now. With `LabelTracking='inherit'`, an edge takes the number of a wall on its line only if that wall, moved to the event, also covers part of the edge; walls on one line but in different places keep their own numbers. Among walls that do cover it, the smallest number still wins (D043). If none covers it, the old rule (smallest on the line) stays as a fallback.
 Affects: `fcn_VSkel_plotLabels` and its BUG case 90001; demo 9's explanation file (panel 4 note); B032.
+
+## D053 · 2026-12-15 09:47 ET (clickable answers between 9:30 and 9:47 AM) · Sean Brennan
+A standalone VertexSkeleton (Sean, 09:26: "The idea would be to turn this into a standalone repo."). GeometryClass removed first (W040, as asked). Then, by click:
+- Q125, in Sean's words: "A, but faster if possible": input checks by MATLAB `arguments` validators (with this repo's own small validators for its messages), choosing the fastest form that still checks.
+- Q126 B (not the recommended A): standalone includes the demo: its own path setup and menu instead of the IVSG bootstrap, leaving the IVSG template.
+- Q127 C (not the recommended A): no change requests to Templates or DebugTools about the timing.
+Affects: W041 (card #9), every library function's input checks, `script_demo_VSkel.m`, `Installer/`, the style rules MUST 3 and MUST 6 for this repo (exceptions to be recorded in `Documents/Claude/style_exceptions.md`).

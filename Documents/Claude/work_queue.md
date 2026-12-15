@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q125 · S001 · W040 · D053 · T013 · B033 · L005 · R001
+Next IDs: Q129 · S001 · W042 · D054 · T013 · B033 · L005 · R001
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -156,6 +156,22 @@ Next IDs: Q125 · S001 · W040 · D053 · T013 · B033 · L005 · R001
 - **As of:** 2026-12-15 08:13
 - **ID:** W038
 
+### #9 The library needs nothing but MATLAB (a standalone repo)
+*Sean, 2026-12-15 09:26: "The idea would be to turn this into a standalone repo." GeometryClass is gone (W040); DebugTools is left, for input checks in 26 functions and for the demo's bootstrap.*
+- **Status:** Waiting
+- **Goal:** G3
+- **What:** replace DebugTools' input checks with MATLAB `arguments` validators or hand-written checks; decide whether the demo leaves the IVSG bootstrap too.
+- **Why:** anyone could copy the functions into a project and run them; measured, validators cost about 0.4 µs a call against DebugTools' 60 µs.
+- **How:** `Documents/Documentation_VertexSkeleton_standalone.md` (findings, sections 3-5); then function by function, each test script rerun.
+- **Then:** a recorded exception to the template's bare `arguments` block, or a Templates change (Q127).
+- **Next by:** Sean
+- **Next:** Q125 A "but faster if possible", Q126 B (the demo too), Q127 C (D053). Sean agrees the build plan (design file section 6) before the large edit starts.
+- **Sean's part:** Light: agree the plan, about 5 min.
+- **Duration:** Claude 4-6 h
+- **Can start:** after the plan is agreed
+- **As of:** 2026-12-15 09:29
+- **ID:** W041
+
 ## Waiting on other repos
 - W037 Waiting on MapGenClassLibrary: REQ_VertexSkeleton_W037 (sent 2026-12-15 05:51; card #10 task 5, Q112 A): a note in MapGen that VertexSkeleton is the maintained version of the shrinking code, and the polybuffer finding.
 
@@ -166,7 +182,7 @@ Next IDs: Q125 · S001 · W040 · D053 · T013 · B033 · L005 · R001
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
-(none open)
+- Q128 (2026-12-15 09:47, W041): agree the standalone build plan, `Documents/Documentation_VertexSkeleton_standalone.md` section 6 (A: yes, pilot shown first; B: yes, no stop; C: change).
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
@@ -363,6 +379,7 @@ Next IDs: Q125 · S001 · W040 · D053 · T013 · B033 · L005 · R001
 - **W033 The slowest step, the maximum edge cut, is vectorized** (G1). `fcn_VSkel_polytopeFindMaxEdgeCut` solves all edges at once in closed form, with PathClass's own test and tolerances; same results on all 58 test shapes; TEST 20011 compares with the PathClass call on 55 shapes. Snapshot (L002): edge cut 0.026 s to 0.003 s, all skeletons 2.07 s to 1.87 s. Not done: random shapes. Found: the slowest step is now EnclosedSpheres (Q122); dropping PathClass waits on Q121. Released in VSkel_2026_12_16.
 
 ## Done (last two weeks)
+- [x] W040 GeometryClass dropped (Sean, 2026-12-15 09:26): `fcn_geometry_plotCircle` replaced by an internal `fcn_INTERNAL_plotCircle` in EnclosedSpheres and MinimumEnclosedSphere, `fcn_geometry_findPlaneNormal` by an internal copy in UnitDirectionVectors' 3D branch (not reachable, not tested); `dependencies.json` is `[]`. Fresh copy with no `Utilities/`: only DebugTools installed, 732 of 732 pass (`scratch\claudeRun_freshNoGeometryW040.m`, `freshNoGeometryW040.txt`, 09:30).
 - [x] W039 PathClass dropped from `dependencies.json` (Q121 B, D051), 2026-12-15 08:18: a fresh copy with no `Utilities/` installed DebugTools_2026_12_14 and GeometryClass_v2026_06_01 only, PathClass not on the path, and every test script passed, 732 of 732 (`scratch\claudeRun_freshNoPathClassW039.m`, `freshNoPathClassW039.txt`). README Dependencies and CLAUDE.md updated. Left: the outside computer (T007) will also show it.
 - [x] Unattended run #2 merged as 9b97833 (#6, MRG7) and released as VSkel_2026_12_16 by Sean, 2026-12-15 about 8:10 AM (tag checked 08:11): W031, W032, W033 finished; W017 gating, W034 demo 9 and W036 tasks 2-5 in it.
 - [x] Overnight run merged as 489b5c8 (#5) by Sean, 2026-12-15 4:39 AM (MRG6): W014, W029, W030 done; W017 design; B025, B027 closed. (The items below that say "on branch claude/2026-12-15-VertexSkeleton-next" are in it.)
