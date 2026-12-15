@@ -10,6 +10,10 @@
 % - TEST cases 20005 and 20006: the quick checks of Q036 A (repeated
 %   % vertices, vertices on a straight wall, a single clockwise loop);
 %   % TEST 20004 also has a hole touching the outline at one point
+%
+% 2026_12_14 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - BUG case 90001: a loop that crosses itself is repaired with a warning
+%   % (VertexSkeleton B026, Q062 A)
 
 % TO-DO:
 %
@@ -394,7 +398,50 @@ fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n', ...
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % All bug case figures start with the number 9
 
-% (none yet)
+%% BUG case 90001: a loop that crosses itself is repaired, with a warning (B026, Q062 A)
+% A simplified outline traced from a picture crossed itself; it got past
+% the clean-up and the skeleton stopped deep inside with "NaN or Inf". Now
+% the clean-up finds the crossing, warns, and splits the loop with
+% polyshape. Here a bow tie (a square whose top corners are swapped) is
+% two triangles that meet at one point.
+figNum = 90001;
+titleString = sprintf('BUG case 90001: a loop that crosses itself is repaired, with a warning (B026, Q062 A)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+bowTie = [0 0; 10 0; 0 10; 10 10; 0 0];
+warningState = warning('off','VSkel:loopSelfIntersects'); % keep the test output clean
+lastwarn('');
+[cleanLoops, loopInfo] = fcn_VSkel_polytopeCleanLoops(bowTie);
+[warningText, warningIdentifier] = lastwarn;
+warning(warningState);
+assert(strcmp(warningIdentifier,'VSkel:loopSelfIntersects'));
+assert(contains(warningText,'loop 1'));
+assert(loopInfo.FlagCleaned);
+% Two triangles (as separate loops, or as one loop pinched at the point
+% where they meet), counter-clockwise, together the bow tie's area (50)
+loopAreas = cellfun(@(oneLoop) fcn_INTERNAL_signedArea(oneLoop), cleanLoops);
+assert(all(loopAreas > 0));
+assert(abs(sum(loopAreas) - 50) < 1E-9);
+
+% The thin spike of TEST case 20005 (1 mm wide) does not count as touching
+% itself: it is kept, with no warning
+spikedLoop = [0 0; 10 0; 10 5; 14 5; 10 5.001; 10 10; 0 10; 0 0];
+lastwarn('');
+cleanLoops = fcn_VSkel_polytopeCleanLoops({spikedLoop});
+[~, warningIdentifier] = lastwarn;
+assert(~strcmp(warningIdentifier,'VSkel:loopSelfIntersects'));
+assert(isequal(cleanLoops, {spikedLoop}));
+
+% The skeleton runs on a shape that crosses itself (it stopped before)
+warningState = warning('off','VSkel:loopSelfIntersects');
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(bowTie, FigNum=-1);
+warning(warningState);
+assert(numel(cut_distance) >= 2 && ~isempty(vertexSkeleton));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
 
 %% Fail conditions
 if 1==0
@@ -403,6 +450,9 @@ if 1==0
     % checked by TEST case 20003)
     loops = {[0 0; 10 0; 10 5; 0 5; 0 0], [2 2; 8 2; 8 3; 2 3; 2 2]};
     fcn_VSkel_polytopeCleanLoops(loops);
+
+    %% Not a fail case any more: a loop that crosses itself is repaired
+    % with a warning (BUG case 90001)
 
     %% FAIL case: a loop that is not closed
     loops = {[0 0; 10 0; 10 5; 0 5]};

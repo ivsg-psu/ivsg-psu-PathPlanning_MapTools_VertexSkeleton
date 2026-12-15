@@ -38,6 +38,13 @@
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - new TEST case 20004: a shape with a hole, the hole drawn with its
 %   % piece (VertexSkeleton W010 part 2)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the vertex numbers are no longer printed unless asked for: TEST case
+%   % 20003 checks there are none; new TEST case 20005 for VertexLabels and
+%   % EdgeLabels on the original shape (VertexSkeleton W020, D040, D043)
+% - TEST case 20003 also checks the thinner paths, the dashed event
+%   % outlines and the legend (T010, Q085 A, D044)
 
 % TO-DO:
 %
@@ -227,14 +234,16 @@ assert(length(findall(h_fig,'Type','quiver'))==8);
 drawnLines = flipud(findall(h_fig,'Type','line'));
 assert(isequal([drawnLines(1).XData(:) drawnLines(1).YData(:)], vertices));
 
-% One vertex number per vertex of every piece, at every depth
-Nvertices = 0;
-for ith_depth = 1:length(cut_distance)
-    for ith_piece = 1:length(vertexSkeleton(ith_depth).polytope)
-        Nvertices = Nvertices + size(vertexSkeleton(ith_depth).polytope(ith_piece).Vertices,1);
-    end
-end
-assert(length(findall(h_fig,'Type','text'))==Nvertices);
+% No labels unless asked for (the vertex numbers once always printed at
+% every depth are gone, D040)
+assert(isempty(findall(h_fig,'Type','text')));
+
+% The paths are 1.5 points wide, the shape at each later event is dashed,
+% and the legend names the three kinds of line (T010, Q085 A)
+assert(all([findall(h_fig,'Type','quiver').LineWidth]==1.5));
+assert(any(strcmp({drawnLines.LineStyle},'--')));
+legendHandle = findall(h_fig,'Type','legend');
+assert(isscalar(legendHandle) && isequal(legendHandle.String, {'Original shape','Shape at each event','Vertex paths, to the next event'}));
 
 %% TEST case: A shape with a hole: the hole is drawn with its piece
 figNum = 20004;
@@ -261,6 +270,27 @@ drawnLines = flipud(findall(h_fig,'Type','line'));
 assert(isequal([drawnLines(1).XData(:) drawnLines(1).YData(:)], loops{1}));
 assert(isequal([drawnLines(2).XData(:) drawnLines(2).YData(:)], loops{2}));
 assert(isequal(drawnLines(1).Color, drawnLines(2).Color));
+
+%% TEST case: Corner and edge labels mark the original shape only
+figNum = 20005;
+titleString = sprintf('TEST case: Corner and edge labels mark the original shape only');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% Two rooms joined by a neck (12 corners, 12 walls)
+vertices = [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+h_fig = fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, VertexLabels=true, EdgeLabels=true, FigNum=figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% One label per original corner and wall, numbered 1 to 12, all outside
+cornerLabels = findall(h_fig,'Tag','VSkel_vertexLabel');
+edgeLabels = findall(h_fig,'Tag','VSkel_edgeLabel');
+assert(isequal(sort([cornerLabels.UserData])', (1:12)'));
+assert(isequal(sort([edgeLabels.UserData])', (1:12)'));
+labelPlaces = vertcat(cornerLabels.Position, edgeLabels.Position);
+assert(~any(inpolygon(labelPlaces(:,1), labelPlaces(:,2), vertices(:,1), vertices(:,2))));
 
 
 %% Fast Mode Tests

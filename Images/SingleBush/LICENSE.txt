@@ -1,0 +1,6 @@
+Name: A bush with yellow flowers (SingleBush.jpg)
+Source: https://unsplash.com/photos/a-bush-with-yellow-flowers-mKwz_3FbaJk
+Author: Sonny Baccam (https://unsplash.com/@unodwicho)
+License: Unsplash License, https://unsplash.com/license (free to download, copy, modify and distribute, commercial use included, no attribution required; not allowed: selling it without significant modification, or compiling Unsplash images into a similar or competing service). Screenshot of the license page: UnsplashLicenseDetails.png. Kept under an exception to the kit's CC0 / Free Standard rule, approved by Sean (VertexSkeleton D034, 2026-12-14).
+Downloaded: 2026-12-14 by Sean Brennan
+Used for: the real-world bush outline of the timing demo (VertexSkeleton W025), traced by colour.

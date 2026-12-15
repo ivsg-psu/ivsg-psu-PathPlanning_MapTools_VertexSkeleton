@@ -1,0 +1,504 @@
+% script_test_fcn_VSkel_plotLabels.m
+% tests fcn_VSkel_plotLabels.m
+%
+% IVSG template: test script v1.2 (2026-12-12)
+
+% REVISION HISTORY:
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - first write of the code (VertexSkeleton W020, D040-D043)
+% - the cut label's fixed width and place below the drawing (TEST 20003),
+%   % and LabelShrink (TEST 20007; the errors case is now 20008) (T010,
+%   % D044)
+
+% TO-DO:
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu
+% - (fill in items here)
+
+
+%% Set up the workspace
+close all
+
+%% Code demos start here
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%   _____                              ____   __    _____          _
+%  |  __ \                            / __ \ / _|  / ____|        | |
+%  | |  | | ___ _ __ ___   ___  ___  | |  | | |_  | |     ___   __| | ___
+%  | |  | |/ _ \ '_ ` _ \ / _ \/ __| | |  | |  _| | |    / _ \ / _` |/ _ \
+%  | |__| |  __/ | | | | | (_) \__ \ | |__| | |   | |___| (_) | (_| |  __/
+%  |_____/ \___|_| |_| |_|\___/|___/  \____/|_|    \_____\___/ \__,_|\___|
+%
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Demos%20Of%20Code
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 1
+%
+% Each DEMO case is written to be copied: the call is on its own line,
+% exactly as a person would type it, with a comment explaining each input.
+% Anything only the test needs is marked "For automatic testing only".
+% Checks that need captured output (evalc) or hidden setup go in the TEST
+% cases below, never here.
+
+close all;
+fprintf(1,'Figure: 1XXXXXX: DEMO cases\n');
+
+%% DEMO case: An L-shaped room, labelled at a cut of 0.4 m
+figNum = 10001;
+titleString = sprintf('DEMO case: An L-shaped room, labelled at a cut of 0.4 m');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The room, its skeleton, and the drawing the labels go on
+vertices = [0 0; 4 0; 4 1.5; 1.5 1.5; 1.5 3; 0 3; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+fcn_INTERNAL_drawShapeAt(figHandle, cut_distance, vertexSkeleton, 0.4);
+
+% The call, exactly as you would type it:
+%   cut_distance, vertexSkeleton - the skeleton found above
+%   0.4          - the cut the shape is drawn at
+%   VertexLabels - true: label the corners V_1, V_2, ... (default style)
+%   EdgeLabels   - true: label the edges E_1, E_2, ...
+%   CutLabel     - 'both': show the cut c and the expansion e
+%   FigNum       - the figure to draw in
+textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.4, VertexLabels=true, EdgeLabels=true, CutLabel='both', FigNum=figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% For automatic testing only: check the results
+% Check variable types and sizes
+assert(isstruct(textHandles) && all(isfield(textHandles,{'Vertex','Edge','Cut'})));
+assert(numel(textHandles.Vertex)==6 && numel(textHandles.Edge)==6 && numel(textHandles.Cut)==1);
+
+% Check variable values: the original corners and walls, numbered 1 to 6
+assert(isequal(sort([textHandles.Vertex.UserData])', (1:6)'));
+assert(isequal(sort([textHandles.Edge.UserData])', (1:6)'));
+assert(strcmp(textHandles.Vertex(1).String, 'V_{1}'));
+
+% Make sure plot opened up: this case's figure has axes in it. (Do not
+% check gcf: in hidden runs MATLAB can make an earlier figure current.)
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% DEMO case: Labels that ride on the shrinking shape
+figNum = 10002;
+titleString = sprintf('DEMO case: Labels that ride on the shrinking shape');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% A 4 x 2 rectangle: at a cut of 1 its left corners (V_1, V_4) meet, and
+% so do its right ones (V_2, V_3); a line segment is left
+vertices = [0 0; 4 0; 4 2; 0 2; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+fcn_INTERNAL_drawShapeAt(figHandle, cut_distance, vertexSkeleton, 1);
+
+% The call, exactly as you would type it:
+%   1             - the cut, where the corners have met
+%   LabelTracking - 'inherit': a merged corner takes the smallest number
+%                   of the corners that met; an edge keeps its wall's
+textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 1, VertexLabels=true, EdgeLabels=true, LabelTracking='inherit', FigNum=figNum);
+
+sgtitle(figHandle, titleString, 'Interpreter','none');
+
+% For automatic testing only: check the results
+% The merged corners are V_1 (from 1 and 4) and V_2 (from 2 and 3); the
+% segment's two edges lie on the bottom wall E_1 and the top wall E_3
+assert(isequal(sort([textHandles.Vertex.UserData])', [1; 2]));
+assert(isequal(sort([textHandles.Edge.UserData])', [1; 3]));
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+
+%% Check assertions for basic path operations and function testing
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                              _   _
+%      /\                     | | (_)
+%     /  \   ___ ___  ___ _ __| |_ _  ___  _ __  ___
+%    / /\ \ / __/ __|/ _ \ '__| __| |/ _ \| '_ \/ __|
+%   / ____ \\__ \__ \  __/ |  | |_| | (_) | | | \__ \
+%  /_/    \_\___/___/\___|_|   \__|_|\___/|_| |_|___/
+%
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Assertions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 2
+
+close all;
+fprintf(1,'Figure: 2XXXXXX: TEST cases\n');
+
+%% TEST case: Original labels sit outside and do not move with the cut
+figNum = 20001;
+titleString = sprintf('TEST case: Original labels sit outside and do not move with the cut');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+axesHandle = axes(figHandle);
+
+vertices = [0 0; 4 0; 4 1.5; 1.5 1.5; 1.5 3; 0 3; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+atStart = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0, VertexLabels=true, EdgeLabels=true, Axes=axesHandle);
+atCut = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.6, VertexLabels=true, EdgeLabels=true, Axes=axesHandle);
+startPlaces = vertcat(atStart.Vertex.Position, atStart.Edge.Position);
+cutPlaces = vertcat(atCut.Vertex.Position, atCut.Edge.Position);
+assert(max(abs(startPlaces(:) - cutPlaces(:))) < 1E-12);
+% Every label is outside the room
+assert(~any(inpolygon(startPlaces(:,1), startPlaces(:,2), vertices(:,1), vertices(:,2))));
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: Inherited numbers stay in range and edges keep their wall
+figNum = 20002;
+titleString = sprintf('TEST case: Inherited numbers stay in range and edges keep their wall');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+axesHandle = axes(figHandle);
+
+% The floor plan, labelled in the middle of every depth: every corner and
+% edge has a number from the original ones, and every edge is parallel to
+% (and in the same direction as) the original wall its number names
+loops = fcn_VSkel_loadTestShape('showcase floor plan');
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+originalPiece = vertexSkeleton(1).polytope(1);
+Ncorners = size(originalPiece.Vertices,1);
+wallDirections = originalPiece.Vertices(originalPiece.Faces(:,2),:) - originalPiece.Vertices(originalPiece.Faces(:,1),:);
+wallDirections = wallDirections./sqrt(sum(wallDirections.^2,2));
+for ith_depth = 1:numel(cut_distance)-1
+    middleCut = (cut_distance(ith_depth) + cut_distance(ith_depth+1))/2;
+    cla(axesHandle);
+    labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, middleCut, VertexLabels=true, EdgeLabels=true, ...
+        LabelTracking='inherit', Axes=axesHandle);
+    cornerNumbers = [labelHandles.Vertex.UserData];
+    assert(all(cornerNumbers>=1 & cornerNumbers<=Ncorners & cornerNumbers==round(cornerNumbers)));
+    Nedges = sum(arrayfun(@(onePiece) size(onePiece.Faces,1), vertexSkeleton(ith_depth).polytope));
+    assert(numel(labelHandles.Edge)==Nedges);   % every edge of this depth found its wall
+    % Each edge label sits beside an edge parallel to its wall: check by
+    % rebuilding the edges of this depth in order
+    edgeIndex = 0;
+    for ith_piece = 1:numel(vertexSkeleton(ith_depth).polytope)
+        thisPiece = vertexSkeleton(ith_depth).polytope(ith_piece);
+        for ith_face = 1:size(thisPiece.Faces,1)
+            edgeIndex = edgeIndex + 1;
+            edgeVector = thisPiece.Vertices(thisPiece.Faces(ith_face,2),:) - thisPiece.Vertices(thisPiece.Faces(ith_face,1),:);
+            wallNumber = labelHandles.Edge(edgeIndex).UserData;
+            assert(dot(edgeVector/norm(edgeVector), wallDirections(wallNumber,:)) > 1 - 1E-6);
+        end
+    end
+end
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: The cut label, plain and worded, and a shared zero cut
+figNum = 20003;
+titleString = sprintf('TEST case: The cut label, plain and worded, and a shared zero cut');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+axesHandle = axes(figHandle);
+
+% A 4 x 2 rectangle shrinks away at its last event; e counts back from it
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
+lastCut = cut_distance(end);
+labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.25, CutLabel='both', Axes=axesHandle);
+shownValues = sscanf(labelHandles.Cut.String, 'c = %f m,  e = %f m');
+assert(max(abs(shownValues - [0.25; lastCut - 0.25])) < 1E-9);
+labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.25, CutLabel='both', CutLabelFormat='worded', Axes=axesHandle);
+shownValues = sscanf(labelHandles.Cut.String, 'cut = %f m,  expansion = %f m');
+assert(max(abs(shownValues - [0.25; lastCut - 0.25])) < 1E-9);
+labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.25, CutLabel='cut', Axes=axesHandle);
+assert(startsWith(labelHandles.Cut.String, 'c = ') && ~contains(labelHandles.Cut.String, 'e ='));
+% A field of shapes may count e from a later cut, so this shape's e is
+% below 0 until the field's e passes it
+labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.25, CutLabel='expansion', ExpansionZeroCut=0.1, Axes=axesHandle);
+assert(abs(sscanf(labelHandles.Cut.String, 'e = %f m') - (-0.15)) < 1E-9);
+% One width for every value in a range, so the words never move (T010):
+% the same length at cuts from -1 to 3, the minus sign in a kept place
+labelStrings = cell(1,4);
+testCuts = [-1 -0.3 0.25 3];
+for ith_cut = 1:numel(testCuts)
+    labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, testCuts(ith_cut), CutLabel='both', ...
+        CutLabelRange=[-1 4], Axes=axesHandle);
+    labelStrings{ith_cut} = labelHandles.Cut.String;
+end
+assert(all(strlength(string(labelStrings)) == strlength(string(labelStrings{1}))));
+assert(isequal(strfind(labelStrings{2}, 'e ='), strfind(labelStrings{3}, 'e =')));
+% Below the drawing, centred, no border, in a fixed-width font
+assert(labelHandles.Cut.Position(2) < 0 && strcmp(labelHandles.Cut.HorizontalAlignment, 'center'));
+assert(strcmp(labelHandles.Cut.EdgeColor, 'none') && strcmp(labelHandles.Cut.FontName, 'FixedWidth'));
+% No labels asked for: nothing drawn
+labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.25, Axes=axesHandle);
+assert(isempty(labelHandles.Vertex) && isempty(labelHandles.Edge) && isempty(labelHandles.Cut));
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: Cuts past the last event and below 0
+figNum = 20004;
+titleString = sprintf('TEST case: Cuts past the last event and below 0');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+axesHandle = axes(figHandle);
+
+% A U-shape (its first outward event is at -0.5)
+vertices = [0 0; 3 0; 3 3; 2 3; 2 1; 1 1; 1 3; 0 3; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+% Past the last event the shape is gone: only the cut label, with e < 0
+labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, cut_distance(end)+1, VertexLabels=true, ...
+    LabelTracking='inherit', CutLabel='expansion', Axes=axesHandle);
+assert(isempty(labelHandles.Vertex));
+assert(abs(sscanf(labelHandles.Cut.String, 'e = %f m') - (-1)) < 1E-9);
+% Below 0, inherited labels move outward with the corners, with no warning
+% before the first outward event...
+lastwarn('');
+grownLabels = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, -0.3, VertexLabels=true, LabelTracking='inherit', Axes=axesHandle);
+startLabels = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0, VertexLabels=true, LabelTracking='inherit', Axes=axesHandle);
+assert(isempty(lastwarn));
+grownPlaces = vertcat(grownLabels.Vertex.Position);
+startPlaces = vertcat(startLabels.Vertex.Position);
+firstPiece = vertexSkeleton(1).polytope(1);
+assert(max(max(abs(grownPlaces(:,1:2) - (startPlaces(:,1:2) - 0.3*firstPiece.vector_direction_of_unit_cut)))) < 1E-12);
+% ...and one warning past it
+warningState = warning('off','VSkel:plotLabels:pastFirstOutwardEvent');
+lastwarn('');
+fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, -0.6, VertexLabels=true, LabelTracking='inherit', Axes=axesHandle);
+[~, warningID] = lastwarn;
+warning(warningState);
+assert(strcmp(warningID, 'VSkel:plotLabels:pastFirstOutwardEvent'));
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: Style structures: form, side and text properties
+figNum = 20005;
+titleString = sprintf('TEST case: Style structures: form, side and text properties');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+axesHandle = axes(figHandle);
+
+vertices = [0 0; 4 0; 4 1.5; 1.5 1.5; 1.5 3; 0 3; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0, Axes=axesHandle, ...
+    VertexLabels=struct('Form','plain','FontSize',14,'BackgroundColor',[1 1 1]), ...
+    EdgeLabels=struct('Side','inside','Color',[0 0 1]));
+assert(strcmp(labelHandles.Vertex(1).String, '1'));
+assert(labelHandles.Vertex(1).FontSize==14 && isequal(labelHandles.Vertex(1).BackgroundColor,[1 1 1]));
+assert(isequal(labelHandles.Edge(1).Color,[0 0 1]));
+% Default colours: corners the skeleton's orange, edges black
+labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0, VertexLabels=true, EdgeLabels=true, Axes=axesHandle);
+assert(isequal(labelHandles.Vertex(1).Color,[0.9 0.4 0.1]) && isequal(labelHandles.Edge(1).Color,[0 0 0]));
+% Inside edge labels are inside the room
+insideLabels = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0, EdgeLabels=struct('Side','inside'), Axes=axesHandle);
+insidePlaces = vertcat(insideLabels.Edge.Position);
+assert(all(inpolygon(insidePlaces(:,1), insidePlaces(:,2), vertices(:,1), vertices(:,2))));
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: LabelShrink makes riding labels smaller, never below the minimum
+figNum = 20007;
+titleString = sprintf('TEST case: LabelShrink makes riding labels smaller, never below the minimum');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+axesHandle = axes(figHandle);
+
+% A 4 x 2 rectangle: at a cut of 0.9 it is 2.2 x 0.2, about half its size
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
+atStart = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0, VertexLabels=true, EdgeLabels=true, LabelTracking='inherit', LabelShrink=true, Axes=axesHandle);
+assert(all([atStart.Vertex.FontSize atStart.Edge.FontSize]==9));
+shrunk = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.9, VertexLabels=true, EdgeLabels=true, LabelTracking='inherit', LabelShrink=true, Axes=axesHandle);
+assert(all([shrunk.Vertex.FontSize shrunk.Edge.FontSize] < 9) && all([shrunk.Vertex.FontSize shrunk.Edge.FontSize] >= 7));
+% A minimum given holds, smaller or larger than the default 7
+shrunk = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.9, VertexLabels=true, LabelTracking='inherit', LabelShrink=5, Axes=axesHandle);
+assert(all([shrunk.Vertex.FontSize] >= 5) && any([shrunk.Vertex.FontSize] < 7));
+shrunk = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.9, VertexLabels=true, LabelTracking='inherit', LabelShrink=8, Axes=axesHandle);
+assert(all([shrunk.Vertex.FontSize] >= 8));
+% Labels on the original shape never shrink
+heldLabels = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.9, VertexLabels=true, LabelTracking='original', LabelShrink=true, Axes=axesHandle);
+assert(all([heldLabels.Vertex.FontSize]==9));
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: Wrong options are errors that say what is wrong
+figNum = 20008;
+titleString = sprintf('TEST case: Wrong options are errors that say what is wrong');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+axesHandle = axes(figHandle);
+
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
+badCases = {
+    {'VertexLabels', struct('Side','inside')},  'Side is for EdgeLabels only';
+    {'EdgeLabels', struct('Colour',[1 0 0])},    'field Colour';
+    {'EdgeLabels', struct('Form','fancy')},     'Form must be';
+    {'CutLabel', 'all'},                        'CutLabel option';
+    {'LabelTracking', 'renumber'},              'LabelTracking option';
+    {'VertexLabels', 'yes'},                    'false, true, or a style structure'};
+for ith_case = 1:size(badCases,1)
+    flag_errored = false;
+    try
+        fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.5, badCases{ith_case,1}{:}, 'Axes', axesHandle);
+    catch ME
+        flag_errored = true;
+        assert(contains(ME.message, badCases{ith_case,2}));
+    end
+    assert(flag_errored);
+end
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+
+%% Fast Mode Tests
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ______        _     __  __           _        _______        _
+% |  ____|      | |   |  \/  |         | |      |__   __|      | |
+% | |__ __ _ ___| |_  | \  / | ___   __| | ___     | | ___  ___| |_ ___
+% |  __/ _` / __| __| | |\/| |/ _ \ / _` |/ _ \    | |/ _ \/ __| __/ __|
+% | | | (_| \__ \ |_  | |  | | (_) | (_| |  __/    | |  __/\__ \ |_\__ \
+% |_|  \__,_|___/\__| |_|  |_|\___/ \__,_|\___|    |_|\___||___/\__|___/
+%
+%
+% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Fast%20Mode%20Tests
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Figures start with 8
+
+close all;
+fprintf(1,'Figure: 8XXXXXX: FAST mode cases\n');
+
+%% Basic example - NO FIGURE
+% This function only draws, so it always draws: with an empty FigNum it
+% draws into the axes given
+figNum = 80001;
+fprintf(1,'Figure: %.0f: FAST mode, empty figNum\n',figNum);
+figHandle = figure(figNum); clf(figHandle);
+axesHandle = axes(figHandle);
+
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
+labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.5, VertexLabels=true, Axes=axesHandle, FigNum=[]);
+assert(numel(labelHandles.Vertex)==4);
+
+%% Basic fast mode - NO FIGURE, FAST MODE
+figNum = 80002;
+fprintf(1,'Figure: %.0f: FAST mode, figNum=-1\n',figNum);
+figHandle = figure(figNum); clf(figHandle);
+axesHandle = axes(figHandle);
+
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
+labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.5, VertexLabels=true, Axes=axesHandle, FigNum=-1);
+assert(numel(labelHandles.Vertex)==4);
+
+%% Compare speeds of normal mode and fast mode
+figNum = 80003;
+fprintf(1,'Figure: %.0f: FAST mode comparisons\n',figNum);
+figHandle = figure(figNum); clf(figHandle);
+axesHandle = axes(figHandle);
+
+Niterations = 20;
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
+
+tic;
+for ith_test = 1:Niterations
+    labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.5, VertexLabels=true, LabelTracking='inherit', Axes=axesHandle, FigNum=[]);
+end
+slow_method = toc;
+
+tic;
+for ith_test = 1:Niterations
+    labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.5, VertexLabels=true, LabelTracking='inherit', Axes=axesHandle, FigNum=-1);
+end
+fast_method = toc;
+
+% Plot results as bar chart
+figure(373737);
+clf;
+hold on;
+barLabels = {'Normal mode','Fast mode (FigNum=-1)'};
+X = categorical(barLabels);
+X = reordercats(X,barLabels); % Forces bars to appear in this exact order, not alphabetized
+Y = [slow_method fast_method]*1000/Niterations;
+bar(X,Y)
+ylabel('Execution time (Milliseconds)')
+fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',Y(1),Y(2));
+
+
+%% BUG cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ____  _    _  _____
+% |  _ \| |  | |/ ____|
+% | |_) | |  | | |  __    ___ __ _ ___  ___  ___
+% |  _ <| |  | | | |_ |  / __/ _` / __|/ _ \/ __|
+% | |_) | |__| | |__| | | (_| (_| \__ \  __/\__ \
+% |____/ \____/ \_____|  \___\__,_|___/\___||___/
+%
+% See: http://patorjk.com/software/taag/#p=display&v=0&f=Big&t=BUG%20cases
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% All bug case figures start with the number 9
+
+% close all;
+
+%% BUG
+% (none yet)
+
+%% Fail conditions
+if 1==0
+
+    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
+
+    %% Fails because corner labels have no Side (they are always outside)
+    fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.5, VertexLabels=struct('Side','inside'));
+
+    %% Fails because Colour is not a text property (Color is)
+    fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.5, EdgeLabels=struct('Colour',[1 0 0]));
+
+    %% Fails because 'renumber' is not a LabelTracking choice
+    fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.5, LabelTracking='renumber');
+
+end
+
+
+%% Functions follow
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   ______                _   _
+%  |  ____|              | | (_)
+%  | |__ _   _ _ __   ___| |_ _  ___  _ __  ___
+%  |  __| | | | '_ \ / __| __| |/ _ \| '_ \/ __|
+%  | |  | |_| | | | | (__| |_| | (_) | | | \__ \
+%  |_|  |_|\__,_|_|_| |_|\___|\__|_|\___/|_| |_|___/
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_drawShapeAt
+function fcn_INTERNAL_drawShapeAt(figHandle, cut_distance, vertexSkeleton, thisCut)
+% For the DEMO cases: the original shape (black), the shape at the cut
+% (pale blue) and the skeleton's paths (orange), so the labels have
+% something to label
+axesHandle = axes(figHandle);
+hold(axesHandle, 'on');
+axis(axesHandle, 'equal');
+firstPiece = vertexSkeleton(1).polytope(1);
+originalLoops = fcn_VSkel_polytopeLoopsFromFaces(firstPiece.Vertices, firstPiece.Faces, FigNum=-1);
+plot(axesHandle, originalLoops{1}(:,1), originalLoops{1}(:,2), 'k-', 'LineWidth', 1.5);
+thisDepth = find(cut_distance <= thisCut + 1E-9, 1, 'last');
+for ith_piece = 1:numel(vertexSkeleton(thisDepth).polytope)
+    thisPiece = vertexSkeleton(thisDepth).polytope(ith_piece);
+    movedCorners = thisPiece.Vertices + thisPiece.vector_direction_of_unit_cut*(thisCut - cut_distance(thisDepth));
+    movedLoops = fcn_VSkel_polytopeLoopsFromFaces(movedCorners, thisPiece.Faces, FigNum=-1);
+    for ith_loop = 1:numel(movedLoops)
+        plot(axesHandle, movedLoops{ith_loop}(:,1), movedLoops{ith_loop}(:,2), '-', 'Color', [0 0.25 0.6], 'LineWidth', 1.5);
+    end
+end
+for ith_depth = 1:numel(cut_distance)-1
+    for ith_piece = 1:numel(vertexSkeleton(ith_depth).polytope)
+        thisPiece = vertexSkeleton(ith_depth).polytope(ith_piece);
+        pathEnds = thisPiece.Vertices + thisPiece.vector_direction_of_unit_cut*(cut_distance(ith_depth+1) - cut_distance(ith_depth));
+        for ith_corner = 1:size(thisPiece.Vertices,1)
+            plot(axesHandle, [thisPiece.Vertices(ith_corner,1) pathEnds(ith_corner,1)], ...
+                [thisPiece.Vertices(ith_corner,2) pathEnds(ith_corner,2)], '-', 'Color', [0.9 0.4 0.1]);
+        end
+    end
+end
+end % Ends fcn_INTERNAL_drawShapeAt

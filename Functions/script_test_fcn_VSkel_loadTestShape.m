@@ -7,6 +7,9 @@
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write of the code (VertexSkeleton W010, D017, D018)
+%
+% 2026_12_14 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 'random bush' checked with the other random shapes (W025)
 
 % TO-DO:
 %
@@ -245,7 +248,7 @@ titleString = sprintf('TEST case: Random shapes repeat for one seed and differ b
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figure(figNum); close(figNum);
 
-randomNames = {'random convex','random right-angled','random star','random with holes'};
+randomNames = {'random convex','random right-angled','random star','random with holes','random bush'};
 
 % MATLAB's own random numbers must not be changed by the function
 rngBefore = rng;
@@ -294,6 +297,14 @@ for seed = 1:25
             assert(~any(inpolygon(vertices{ith_hole}(:,1),vertices{ith_hole}(:,2),vertices{jth_hole}(:,1),vertices{jth_hole}(:,2))));
         end
     end
+
+    % Bush: counter-clockwise, 48 corners, every corner 0.6 to 1.44 m from
+    % the center (the largest: 0.6*(1 + 0.9*1.5 + 0.05) = 1.44)
+    vertices = fcn_VSkel_loadTestShape('random bush', Seed=seed);
+    assert(isscalar(vertices) && fcn_INTERNAL_loopDirections(vertices)==1);
+    assert(size(vertices{1},1)==49, 'random bush, seed %.0f, does not have 48 corners', seed);
+    distances = sqrt(sum(vertices{1}.^2,2));
+    assert(all(distances>=0.6 & distances<=1.44), 'random bush, seed %.0f, is out of its size range', seed);
 end
 
 % Make sure plot did NOT open up

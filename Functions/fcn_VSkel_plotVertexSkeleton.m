@@ -5,10 +5,11 @@ function [h_fig] = ...
 %
 % FORMAT:
 %
-%       h_fig = fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, (FigNum=figNum))
+%       h_fig = fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, ...
+%           (VertexLabels=vertexLabels), (EdgeLabels=edgeLabels), (FigNum=figNum))
 %
-%      The optional input is given as a Name=Value pair after the required
-%      inputs.
+%      Optional inputs are given as Name=Value pairs after the required
+%      inputs, in any order.
 %
 %      The older positional form (cut_distance, vertexSkeleton, fig_num)
 %      still works, for existing callers; it will be removed once no caller
@@ -50,6 +51,19 @@ function [h_fig] = ...
 %
 %    (OPTIONAL INPUTS, given as Name=Value pairs)
 %
+%      VertexLabels: false (the default) for no corner labels; true to
+%      label the original shape's corners V_1, V_2, ... in the default
+%      style; or a style structure (Form 'subscripted' or 'plain', Offset,
+%      and any text property, such as FontSize or Color). Drawn by
+%      fcn_VSkel_plotLabels: see its help for every field.
+%
+%      EdgeLabels: as VertexLabels, for the original shape's edges (E_1,
+%      E_2, ...), with one more field, Side: 'outside' (default) or
+%      'inside'.
+%
+%      Only the original shape is labelled (D043): the inner depths are
+%      drawn without labels.
+%
 %      FigNum: a figure number to plot results into. This function always
 %      plots: if FigNum is empty (the default), it plots into the current
 %      figure (making one if none is open). If set to -1, skips any input
@@ -64,6 +78,7 @@ function [h_fig] = ...
 %
 %     fcn_DebugTools_checkInputsToFunctions
 %     fcn_VSkel_polytopeLoopsFromFaces
+%     fcn_VSkel_plotLabels
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_plotVertexSkeleton
@@ -92,6 +107,13 @@ function [h_fig] = ...
 %   % field; each piece's outline is drawn by chaining its faces into
 %   % loops with fcn_VSkel_polytopeLoopsFromFaces (VertexSkeleton W010,
 %   % Q025 A, D016)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new options VertexLabels and EdgeLabels, which label the original
+%   % shape through fcn_VSkel_plotLabels; the vertex numbers that were
+%   % always printed at every depth are gone (VertexSkeleton W020, D040,
+%   % D043)
+% - the vertex paths thinner (1.5 points, was 3); the shape at each event
+%   % thin, dashed and light; a legend (Sean's review T010, Q085 A, D044)
 
 % TO DO
 % -- none
@@ -106,6 +128,8 @@ arguments
     cut_distance
     vertexSkeleton
     fig_num = []           % old positional form, kept for existing callers
+    options.VertexLabels = false % Corner labels on the original shape: false, true or a style structure
+    options.EdgeLabels = false   % Edge labels on the original shape: false, true or a style structure
     options.FigNum = []    % Figure to plot into; [] for the current figure, -1 for fast mode
 end
 
@@ -228,8 +252,6 @@ end
 % Find size of vertex domain
 max_XY = max(all_original_vertices);
 min_XY = min(all_original_vertices);
-sizePlot = max(max_XY) - min(min_XY);
-nudge = sizePlot*0.006;
 
 % Make axis bigger
 if flag_rescale_axis
@@ -250,7 +272,8 @@ goodAxis = axis;
 
 
 
-% Plot each contraction
+% Plot each contraction. The first line of each kind goes in the legend.
+legendHandles = struct('original', [], 'event', [], 'paths', []);
 Ncontractions = length(cut_distance(:,1));
 for ith_contraction = 1:Ncontractions
 
@@ -270,25 +293,37 @@ for ith_contraction = 1:Ncontractions
         starting_points = vertexSkeleton(ith_contraction).polytope(ith_polytope).Vertices;
 
         % Plot the outline: the faces (edges) chained into closed loops,
-        % all loops of a piece in the piece's colour
+        % all loops of a piece in the piece's colour. The original shape
+        % is solid, with its corners as dots; the shape at each later
+        % event is a snapshot, so it is thin, dashed and light (Sean,
+        % T010, Q085 A), while its paths keep the piece's full colour.
         outlineLoops = fcn_VSkel_polytopeLoopsFromFaces(starting_points, ...
             vertexSkeleton(ith_contraction).polytope(ith_polytope).Faces, FigNum=-1);
         for ith_loop = 1:numel(outlineLoops)
             thisLoop = outlineLoops{ith_loop};
+            if 1==ith_contraction
+                lineArguments = {'.-','Linewidth',0.5,'MarkerSize',20};
+            else
+                lineArguments = {'--','Linewidth',0.75};
+            end
             if 1==ith_loop
-                h_plot = plot(thisLoop(:,1),thisLoop(:,2),'.-','Linewidth',0.5, 'MarkerSize',20);
+                h_plot = plot(thisLoop(:,1),thisLoop(:,2),lineArguments{:});
                 last_color(ith_polytope,:) = get(h_plot,'Color');
             else
-                plot(thisLoop(:,1),thisLoop(:,2),'.-','Linewidth',0.5, 'MarkerSize',20, 'Color',last_color(ith_polytope,:));
+                h_plot = plot(thisLoop(:,1),thisLoop(:,2),lineArguments{:}, 'Color',last_color(ith_polytope,:));
             end
-        end
-
-
-        % Number the original vertices with labels, nudging a litte so they don't
-        % land right on top of the points
-        for ith_vertex = 1:length(starting_points(:,1))
-            text(starting_points(ith_vertex,1)+nudge,starting_points(ith_vertex,2),...
-                sprintf('%.0d',ith_vertex), 'Color',last_color(ith_polytope,:));
+            set(h_plot,'HandleVisibility','off');
+            if 1~=ith_contraction
+                set(h_plot,'Color',0.5*last_color(ith_polytope,:) + 0.5);
+            end
+            % One legend entry of each kind
+            if 1==ith_contraction && isempty(legendHandles.original)
+                legendHandles.original = h_plot;
+                set(h_plot,'HandleVisibility','on','DisplayName','Original shape');
+            elseif 1~=ith_contraction && isempty(legendHandles.event)
+                legendHandles.event = h_plot;
+                set(h_plot,'HandleVisibility','on','DisplayName','Shape at each event');
+            end
         end
 
 
@@ -298,9 +333,29 @@ for ith_contraction = 1:Ncontractions
         % Plot the vectors as arrows going out from the starting point to
         % ending point. Use the color from the previous plot of the points, so
         % the vectors are same color as the points they originate from.
-        quiver(starting_points(:,1),starting_points(:,2),vectors_from_starting_points(:,1),vectors_from_starting_points(:,2),0,'Color',last_color(ith_polytope,:), 'LineWidth',3,'MaxHeadSize',0.05);
+        h_quiver = quiver(starting_points(:,1),starting_points(:,2),vectors_from_starting_points(:,1),vectors_from_starting_points(:,2),0, ...
+            'Color',last_color(ith_polytope,:), 'LineWidth',1.5,'MaxHeadSize',0.05,'HandleVisibility','off');
+        if isempty(legendHandles.paths)
+            legendHandles.paths = h_quiver;
+            set(h_quiver,'HandleVisibility','on','DisplayName','Vertex paths, to the next event');
+        end
     end
 
+end
+
+% Labels on the original shape, if asked for (fcn_VSkel_plotLabels; its
+% own checks run unless this call is in fast mode)
+if ~isequal(options.VertexLabels,false) || ~isequal(options.EdgeLabels,false)
+    labelFigNum = [];
+    if flag_max_speed
+        labelFigNum = -1;
+    end
+    fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0, VertexLabels=options.VertexLabels, ...
+        EdgeLabels=options.EdgeLabels, LabelTracking='original', Axes=gca, FigNum=labelFigNum);
+end
+legendList = [legendHandles.original legendHandles.event legendHandles.paths];
+if ~isempty(legendList)
+    legend(gca, legendList, 'Location', 'southoutside', 'Orientation', 'horizontal');
 end
 axis(goodAxis);
 axis equal

@@ -26,7 +26,8 @@ function [vertices, shapeInfo] = fcn_VSkel_loadTestShape(shapeName, options)
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
 %      Seed: for the random shapes ('random convex', 'random right-angled',
-%      'random star', 'random with holes'), the seed of the random numbers.
+%      'random star', 'random with holes', 'random bush'), the seed of the
+%      random numbers.
 %      The same seed always gives the same shape. Default is 1. The other
 %      shapes ignore it. The random numbers come from a separate random
 %      stream, so MATLAB's own random numbers (rng) are not changed.
@@ -137,6 +138,10 @@ function [vertices, shapeInfo] = fcn_VSkel_loadTestShape(shapeName, options)
 % - two walkway shapes for the walkway demo's three cases (W022):
 %   % 'warehouse with perimeter pillars' (loop only) and 'showcase floor
 %   % plan with loop' (loop and branch)
+% - 'single bush': a real bush outline traced from a photo and smoothed,
+%   % for the timing demo (W025, Q064 A)
+% - 'random bush': a seeded lobed bush for the timing demo's field (W025,
+%   % Q057 A3)
 
 % TO-DO:
 %
@@ -741,6 +746,18 @@ s(end+1) = fcn_INTERNAL_entry(Name='showcase floor plan with loop', ...
     'With Levels=1 the pruned skeleton keeps the loop and the main branches; with Levels=Inf only the loop.'], ...
     CodeReached='Design section 3 with a hole that is the space inside a ring of corridors; the walkway demo''s "loop and branch" case (fcn_VSkel_pruneVertexSkeleton).');
 
+% A real bush outline for the timing demo (VertexSkeleton W025; Sean,
+% 2026-12-14, Q057, Q063 A, Q064 A)
+s(end+1) = fcn_INTERNAL_entry(Name='single bush', ...
+    Loops={[-0.039 -0.865; -0.038 -0.864; 0.212 -0.638; 0.253 -0.440; 0.308 -0.381; 0.416 -0.400; 0.450 -0.516; 0.584 -0.527; 0.648 -0.484; 0.787 -0.487; 0.915 -0.370; 1.014 -0.394; 1.116 -0.265; 1.233 -0.247; 1.305 -0.289; 1.324 0.022; 1.415 0.118; 1.421 0.199; 1.404 0.298; 1.316 0.345; 1.210 0.278; 0.988 0.299; 0.896 0.351; 0.774 0.494; 0.834 0.641; 0.811 0.665; 0.616 0.654; 0.427 0.769; 0.356 0.726; 0.223 0.740; 0.149 0.654; 0.073 0.638; -0.089 0.678; -0.345 0.880; -0.434 0.729; -0.461 0.593; -0.517 0.543; -0.629 0.563; -0.666 0.682; -0.823 0.717; -0.887 0.682; -0.910 0.554; -0.811 0.529; -0.778 0.422; -0.910 0.194; -0.872 0.134; -0.868 -0.010; -1.073 -0.167; -1.038 -0.324; -0.876 -0.452; -0.788 -0.684; -0.672 -0.812; -0.532 -0.818; -0.441 -0.774; -0.335 -0.830; -0.168 -0.819]}, ...
+    Event=[1 3], ...
+    Description=['The outline of a real bush, 2.49 x 1.75 m (56 corners), traced by colour from the photo Images/SingleBush/SingleBush.jpg (Sonny Baccam, Unsplash; ' ...
+    'scaled to 2.5 m wide), then smoothed by closing (grown by 10 cm with round corners, shrunk back by 10 cm, which fills the small bays between leaves) ' ...
+    'and simplified to within 2 cm, rounded to the millimetre. Without the smoothing, the sharp notches of a traced outline cut deep wedges into the ' ...
+    'mitered offset the skeleton gives (D036). Measured 2026-12-14: 54 events, the first at 0.0023 m (two corners 1.4 mm apart), the last at 0.627 m; ' ...
+    'the shape at 0.2 m matches polybuffer (mitered) to 5e-9 m^2. ExpectedCuts not worked out by hand.'], ...
+    CodeReached='Many edge collapses and inward corners at uneven spacing, as in a real outline; the timing demo''s real bush (W025).');
+
 % Random shapes, made from a seed (see fcn_INTERNAL_makeRandomShape)
 s(end+1) = fcn_INTERNAL_entry(Name='random convex', ...
     RandomKind='convex', Event=1, ...
@@ -761,6 +778,12 @@ s(end+1) = fcn_INTERNAL_entry(Name='random with holes', ...
     RandomKind='with holes', Event=11, HasHoles=true, ...
     Description='A random rectangle (12 to 20 by 8 to 14) with 1 to 3 random convex holes, each in its own slice of the rectangle at least 1 from the walls and 2 from the next hole, so the holes are wholly inside and do not touch. Made from the Seed option.', ...
     CodeReached='Design section 3 with holes of any shape, for volume.');
+
+s(end+1) = fcn_INTERNAL_entry(Name='random bush', ...
+    RandomKind='bush', Event=[1 3], ...
+    Description=['A random bush as seen from above: 48 corners round a center, with 6 to 9 rounded lobes of random size and deep notches between them; ' ...
+    '0.6 to 1.44 m from the center (about 1.2 to 2.9 m across). The timing demo''s field of bushes (W025, Q057 A3). Made from the Seed option.'], ...
+    CodeReached='Many edge collapses and inward corners, as in a real outline, for volume.');
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % END of EDIT HERE
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -876,6 +899,22 @@ switch randomKind
             hullIndices = convhull(points(:,1),points(:,2));
             loops{end+1} = flipud(points(hullIndices,:)); %#ok<AGROW>
         end
+
+    case 'bush'
+        % 48 points round a center at increasing angles (so the loop is
+        % counter-clockwise). The angle is split into Nlobes equal parts;
+        % in each part the distance from the center rises and falls as a
+        % squared sine (a rounded lobe), its height set by that lobe's
+        % random size, plus a little jitter.
+        Nlobes = randi(randomStream,[6 9]);
+        Npoints = 48;
+        angles = (0:Npoints-1)'*2*pi/Npoints + rand(randomStream)*2*pi/Npoints;
+        lobeSizes = 0.5 + rand(randomStream,Nlobes,1);
+        lobePhase = angles*Nlobes/(2*pi);
+        lobeIndex = mod(floor(lobePhase), Nlobes) + 1;
+        radii = 0.6*(1 + 0.9*lobeSizes(lobeIndex).*sin(pi*(lobePhase - floor(lobePhase))).^2 + 0.05*rand(randomStream,Npoints,1));
+        points = [radii.*cos(angles) radii.*sin(angles)];
+        loops = {[points; points(1,:)]};
 
     otherwise
         error('VSkel:loadTestShape:unknownRandomKind','Unknown kind of random shape: %s.',randomKind);

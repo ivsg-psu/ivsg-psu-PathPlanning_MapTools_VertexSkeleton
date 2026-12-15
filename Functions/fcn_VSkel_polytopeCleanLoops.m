@@ -16,6 +16,13 @@ function [cleanLoops, loopInfo] = fcn_VSkel_polytopeCleanLoops(loops, options)
 %      with a warning ('VSkel:loopClockwise'): as the only loop, it must
 %      be an outer loop. A loop with none of these is not changed;
 %
+%   0b. if a loop crosses or touches itself (two of its edges that are not
+%      neighbours meet, for example a simplified outline traced from a
+%      picture), cleans all the loops up with polyshape, as in step 3,
+%      which splits such a loop into simple loops (separate pieces where it
+%      pinches), with a warning ('VSkel:loopSelfIntersects') naming the
+%      loop and the edges that meet (VertexSkeleton Q062 A, B026);
+%
 %   1. stops with an error if a counter-clockwise loop lies inside an outer
 %      loop, as a hole would: a hole must run clockwise (Q023 A);
 %
@@ -70,6 +77,7 @@ function [cleanLoops, loopInfo] = fcn_VSkel_polytopeCleanLoops(loops, options)
 %                       the order of their outer loops)
 %         IsHole      - an L-by-1 logical column: true for holes
 %         FlagCleaned - true if the loops were cleaned up with polyshape
+%                       (step 0b or step 3)
 %         FlagTidied  - true if step 0 changed a loop (a vertex removed,
 %                       or a single loop turned around)
 %
@@ -96,6 +104,12 @@ function [cleanLoops, loopInfo] = fcn_VSkel_polytopeCleanLoops(loops, options)
 %   % removed, a single clockwise loop turned around with a warning
 %   % (VertexSkeleton Q036 A, D021, B021); a hole that touches the outline
 %   % at one point is joined to it, which polyshape does not do
+%
+% 2026_12_14 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - step 0b: a loop that crosses or touches itself is cleaned up with
+%   % polyshape, with the warning 'VSkel:loopSelfIntersects'; before, it got
+%   % through and the skeleton stopped deep inside with "NaN or Inf"
+%   % (VertexSkeleton B026, Q062 A)
 
 % TO-DO:
 %
@@ -221,7 +235,42 @@ for ith_loop = 1:Nloops
     flagTidied = flagTidied || flagChanged;
 end
 
-if 1==Nloops
+% STEP 0b: a loop that crosses or touches itself (VertexSkeleton Q062 A,
+% B026). Such a loop has no clear inside, and the skeleton cannot work on
+% it, so the loops are cleaned up with polyshape, which splits a loop that
+% crosses itself into simple loops, with a warning that names where it
+% crosses. (A simplified outline traced from a picture can do this.)
+crossingTexts = {};
+for ith_loop = 1:Nloops
+    edgePairs = fcn_INTERNAL_selfCrossings(loops{ith_loop}, touchTolerance);
+    if ~isempty(edgePairs)
+        pairTexts = arrayfun(@(k) sprintf('%.0f and %.0f', edgePairs(k,1), edgePairs(k,2)), 1:min(3,size(edgePairs,1)), 'UniformOutput', false);
+        if size(edgePairs,1) > 3
+            pairTexts{end+1} = sprintf('%.0f more', size(edgePairs,1)-3); %#ok<AGROW>
+        end
+        crossingTexts{end+1} = sprintf('loop %.0f (its edges %s)', ith_loop, strjoin(pairTexts, ', ')); %#ok<AGROW>
+    end
+end
+
+if ~isempty(crossingTexts)
+    % A single loop is the outline, whichever way it runs; with several
+    % loops, the direction says outline or hole, as in step 1
+    if 1==Nloops
+        flagIsOuter = true;
+    else
+        flagIsOuter = cellfun(@(oneLoop) fcn_INTERNAL_signedArea(oneLoop)>0, loops);
+    end
+    [cleanLoops, pieceOfLoop, isHole] = fcn_INTERNAL_cleanWithPolyshape(loops, flagIsOuter);
+    flagNeedsCleaning = true;
+    % The warning comes after polyshape's work, so that it is the last
+    % warning (lastwarn records polyshape's own warnings even while they
+    % are switched off)
+    warning('VSkel:loopSelfIntersects', ...
+        ['A loop crosses or touches itself: %s. The loops were cleaned up with polyshape, which splits a loop that ' ...
+        'crosses itself into simple loops (separate pieces where it pinches). ' ...
+        'To turn this warning off: warning(''off'',''VSkel:loopSelfIntersects'')'], ...
+        strjoin(crossingTexts, '; '));
+elseif 1==Nloops
     % One loop is the outer loop of one piece. Given clockwise, it is
     % turned counter-clockwise, with a warning (Q036 A).
     if fcn_INTERNAL_signedArea(loops{1})<0
@@ -470,6 +519,45 @@ closestDistance = min([ ...
 
 flagTouch = any(flagCross | closestDistance<=touchTolerance);
 end % Ends fcn_INTERNAL_loopsTouch
+
+%% fcn_INTERNAL_selfCrossings
+function edgePairs = fcn_INTERNAL_selfCrossings(closedLoop, touchTolerance)
+% The pairs of edges of one closed loop that cross, or come within
+% touchTolerance of each other, leaving out neighbouring edges (which
+% always share a corner). Edge k runs from vertex k to vertex k+1. Returns
+% one row [k m] per pair, k < m; empty if the loop is simple.
+edgeStarts = closedLoop(1:end-1,:);
+edgeEnds   = closedLoop(2:end,:);
+Nedges = size(edgeStarts,1);
+edgePairs = zeros(0,2);
+if Nedges < 4
+    return % a triangle (or less) cannot cross itself
+end
+[indexA, indexB] = ndgrid(1:Nedges, 1:Nedges);
+flagPair = indexB > indexA + 1 & ~(indexA==1 & indexB==Nedges);
+indexA = indexA(flagPair); indexB = indexB(flagPair);
+P1 = edgeStarts(indexA,:); P2 = edgeEnds(indexA,:);
+Q1 = edgeStarts(indexB,:); Q2 = edgeEnds(indexB,:);
+
+% Proper crossings: each edge's ends lie strictly on opposite sides of the
+% other edge
+crossZ = @(u,v) u(:,1).*v(:,2) - u(:,2).*v(:,1);
+side1 = crossZ(P2-P1, Q1-P1);
+side2 = crossZ(P2-P1, Q2-P1);
+side3 = crossZ(Q2-Q1, P1-Q1);
+side4 = crossZ(Q2-Q1, P2-Q1);
+flagCross = (side1.*side2<0) & (side3.*side4<0);
+
+% Ends that come within the tolerance of the other edge (touching)
+closestDistance = min([ ...
+    fcn_INTERNAL_pointToSegmentDistance(P1, Q1, Q2), ...
+    fcn_INTERNAL_pointToSegmentDistance(P2, Q1, Q2), ...
+    fcn_INTERNAL_pointToSegmentDistance(Q1, P1, P2), ...
+    fcn_INTERNAL_pointToSegmentDistance(Q2, P1, P2)],[],2);
+
+flagMeet = flagCross | closestDistance<=touchTolerance;
+edgePairs = [indexA(flagMeet) indexB(flagMeet)];
+end % Ends fcn_INTERNAL_selfCrossings
 
 %% fcn_INTERNAL_pointToSegmentDistance
 function distances = fcn_INTERNAL_pointToSegmentDistance(points, segmentStarts, segmentEnds)

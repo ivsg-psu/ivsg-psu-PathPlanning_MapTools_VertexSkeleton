@@ -27,6 +27,10 @@
 %   % TEST cases 20009-20012 (both colour ranges, equal weights, a line
 %   % segment's two walls, the error without wallIndex, the usual look
 %   % without Weights), and two fail conditions
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - FrameCuts, ShowLeftovers and the label options (VertexSkeleton W020,
+%   % D040-D043): TEST cases 20013 and 20014
 
 % TO-DO:
 %
@@ -500,6 +504,78 @@ shapeLines = findall(figHandle,'Type','patch');
 assert(isscalar(shapeLines) && isequal(shapeLines.EdgeColor, [0 0.25 0.6]));
 pathLines = findall(figHandle,'Type','line','Color',[0.9 0.4 0.1]);
 assert(numel(pathLines)==4);
+
+%% TEST case: FrameCuts: any list, below 0 and past the last event
+figNum = 20013;
+titleString = sprintf('TEST case: FrameCuts: any list, below 0 and past the last event');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The frames are the cuts given, in their order, a negative one included
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
+frameCuts = fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 -0.5 0.3], FigNum=figNum);
+assert(isequal(frameCuts, [0; -0.5; 0.3]));
+assert(isscalar(findall(figHandle,'Type','patch')));
+% Past the last event the shape is gone...
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 cut_distance(end)+0.5], FigNum=figNum);
+assert(isempty(findall(figHandle,'Type','patch')) && isempty(findall(figHandle,'Type','line','Color',[0 0.25 0.6])));
+% ...unless its leftovers are to stay (the rectangle ends as a segment)
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 cut_distance(end)+0.5], ShowLeftovers=true, FigNum=figNum);
+assert(~isempty(findall(figHandle,'Type','line','Color',[0 0.25 0.6])));
+% A U-shape grown past its first outward event (-0.5): one warning
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 3 0; 3 3; 2 3; 2 1; 1 1; 1 3; 0 3; 0 0], FigNum=-1);
+warningState = warning('off','VSkel:animate:pastFirstOutwardEvent');
+lastwarn('');
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 -0.6]);
+[~, warningID] = lastwarn;
+warning(warningState);
+assert(strcmp(warningID, 'VSkel:animate:pastFirstOutwardEvent'));
+% A wrong FrameCuts is an error
+flag_errored = false;
+try
+    fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 NaN]);
+catch ME
+    flag_errored = true;
+    assert(strcmp(ME.identifier, 'VSkel:animate:badFrameCuts'));
+end
+assert(flag_errored);
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: Labels on the frames
+figNum = 20014;
+titleString = sprintf('TEST case: Labels on the frames');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% An L-shaped room with every label: the last frame keeps them, and the
+% cut label replaces the title
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 1.5; 1.5 1.5; 1.5 3; 0 3; 0 0], FigNum=-1);
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Nframes=4, VertexLabels=true, EdgeLabels=true, CutLabel='both', FigNum=figNum);
+assert(numel(findall(figHandle,'Tag','VSkel_vertexLabel'))==6);
+assert(numel(findall(figHandle,'Tag','VSkel_edgeLabel'))==6);
+assert(isscalar(findall(figHandle,'Tag','VSkel_cutLabel')));
+axesHandle = findobj(figHandle,'Type','axes');
+assert(isempty(axesHandle(1).Title.String));
+% Labels that ride on the shape: the rectangle's corners merge at a cut of
+% 1 into V_1 and V_2
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 1], VertexLabels=true, LabelTracking='inherit', FigNum=figNum);
+cornerLabels = findall(figHandle,'Tag','VSkel_vertexLabel');
+assert(isequal(sort([cornerLabels.UserData])', [1; 2]));
+% A wrong label option is an error, from the first frame
+flag_errored = false;
+try
+    fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Nframes=2, VertexLabels=struct('Side','inside'), FigNum=figNum);
+catch ME
+    flag_errored = true;
+    assert(contains(ME.message, 'Side is for EdgeLabels only'));
+end
+assert(flag_errored);
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
 
 %% Fast Mode Tests

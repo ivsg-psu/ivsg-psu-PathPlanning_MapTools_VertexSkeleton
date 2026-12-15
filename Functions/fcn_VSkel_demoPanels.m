@@ -52,6 +52,14 @@ function demoFigure = fcn_VSkel_demoPanels(panels, options)
 %                    narration lines for that step ({} for none), for
 %                    example {'Now at cut 0.50 m'}, shown under the
 %                    panel's Lines.
+%                    A step that needs several plots side by side (tiles)
+%                    may hide axesHandle and make its own axes in the
+%                    figure, ancestor(axesHandle,'figure'), each with the
+%                    Tag 'demoPanels_tile'. Before the next step is drawn,
+%                    every axes with that Tag is deleted and axesHandle is
+%                    shown again. Put each tile on "hold on" before
+%                    plotting into it: a plot into axes without hold
+%                    resets them, Tag included, and the tile then stays.
 %
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
@@ -131,6 +139,9 @@ function demoFigure = fcn_VSkel_demoPanels(panels, options)
 % - slower and faster buttons on either side of Play, with the speed
 %   % shown in the label; minus and plus keys do the same (Sean's review
 %   % of the pilot, T005, D027)
+% - tiles: axes a step makes with the Tag 'demoPanels_tile' are deleted
+%   % before the next step, and the main axes shown again (demo 8's
+%   % picture summary, VertexSkeleton W025, D039)
 
 % TO-DO:
 %
@@ -543,6 +554,9 @@ function fcn_INTERNAL_render(demoFigure)
 % narration and the label, and sets the Play button's text
 state = getappdata(demoFigure, 'demoPanelsState');
 demoAxes = state.Axes;
+% Tiles an earlier step made go, and the main axes come back
+delete(findall(demoFigure, 'Type', 'axes', 'Tag', 'demoPanels_tile'));
+set(demoAxes, 'Visible', 'on');
 delete(allchild(demoAxes));
 legend(demoAxes, 'off');
 colorbar(demoAxes, 'off');
