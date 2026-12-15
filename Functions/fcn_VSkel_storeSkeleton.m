@@ -32,8 +32,9 @@ function storedSkeleton = fcn_VSkel_storeSkeleton(cut_distance, vertexSkeleton, 
 %
 %      FigNum: a figure number to plot the outline at the start of every
 %      stretch. If empty (the default), no plot is made. If set to -1,
-%      skips any input checking or debugging, makes no plot, and runs as
-%      fast as it can.
+%      skips the vertexSkeleton check and debugging, makes no plot, and runs
+%      as fast as it can. The check of cut_distance always runs (in the
+%      arguments block).
 %
 % OUTPUTS:
 %
@@ -51,7 +52,7 @@ function storedSkeleton = fcn_VSkel_storeSkeleton(cut_distance, vertexSkeleton, 
 %
 % DEPENDENCIES:
 %
-%      fcn_DebugTools_checkInputsToFunctions
+%      fcn_VSkel_checkInput
 %      fcn_VSkel_polytopeLoopsFromFaces
 %
 % EXAMPLES:
@@ -68,6 +69,11 @@ function storedSkeleton = fcn_VSkel_storeSkeleton(cut_distance, vertexSkeleton, 
 %
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write, moved out of demo 8 (script_demo_VSkel_methods), VertexSkeleton W032, Q102 A
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - cut_distance is checked in the arguments block by fcn_VSkel_checkInput
+%   % (always), not by DebugTools; the library needs no other repo
+%   % (VertexSkeleton W041, D053)
 
 % TO-DO:
 %
@@ -75,13 +81,12 @@ function storedSkeleton = fcn_VSkel_storeSkeleton(cut_distance, vertexSkeleton, 
 % - (fill in items here)
 
 
-% Declare the inputs. This block only names the inputs and sets the
-% option defaults: it has no class, size, or validator checks, so it
-% adds little time to each call. The real input checks are in the
-% gated section below, which can be skipped with FigNum=-1 or with
-% the MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+% Declare the inputs. cut_distance is checked here, every call (about a
+% microsecond). The other inputs are only named, with the option defaults:
+% the rest of the checks are in the gated section below, which can be
+% skipped with FigNum=-1 or the MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS variable.
 arguments
-    cut_distance
+    cut_distance {fcn_VSkel_checkInput(cut_distance,'1column_of_numbers')}
     vertexSkeleton
     options.FigNum = []    % Figure to plot in; [] for none, -1 for fast mode
 end
@@ -135,8 +140,7 @@ if 0==flag_max_speed
         % The number of inputs and the option names are checked by the
         % arguments block above
 
-        % Check the cut_distance input: a column of numbers
-        fcn_DebugTools_checkInputsToFunctions(cut_distance, '1column_of_numbers');
+        % (cut_distance is checked by the arguments block above)
 
         % Check the vertexSkeleton input: one entry per cut, each with pieces
         if ~isstruct(vertexSkeleton) || ~isfield(vertexSkeleton,'polytope') || numel(vertexSkeleton)~=numel(cut_distance)

@@ -54,7 +54,7 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_polytopeFillStructureFromVertices
@@ -91,9 +91,13 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 % - the old positional figure-number input is now called figNumPositional
 %   % (it was fig_num), without the underscore the template asks to avoid;
 %   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput (in the arguments block where the
+%   % input is required), not DebugTools; the library needs no other repo
+%   % (VertexSkeleton W041, D053)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 144-146, 183-185, 445 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 148-150, 187-189, 449 (debug printing and debug figure); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -167,7 +171,7 @@ if 0==flag_max_speed
 
         if ~iscell(vertices)
             % Check the vertices input
-            fcn_DebugTools_checkInputsToFunctions(...
+            fcn_VSkel_checkInput(...
                 vertices, '2or3column_of_numbers');
 
         end

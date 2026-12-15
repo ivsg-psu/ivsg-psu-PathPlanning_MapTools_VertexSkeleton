@@ -94,7 +94,7 @@ function vertexSkeletonStartingPolytopes = ...
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_polytopeMergeIntersectingVertices
@@ -147,12 +147,15 @@ function vertexSkeletonStartingPolytopes = ...
 % - the old positional figure-number input is now called figNumPositional
 %   % (it was fig_num), without the underscore the template asks to avoid;
 %   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput, not DebugTools; the library
+%   % needs no other repo (VertexSkeleton W041, D053)
 
 % To-DO
 % 2025-05-05
 % - need to remove unused arguments (flag_vertexIsNonConvex: only its size is
 % checked since 2026_12_12; vertices gives the size of the shape)
-% - Not run by any test (coverage 2026-12-15, W014): lines 207-209, 276-278, 482 (debug printing and debug figure), 769 (safety error that should not happen), 788 (a loop of a piece with holes merged to one point; no test shape reaches it); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 210-212, 279-281, 485 (debug printing and debug figure), 772 (safety error that should not happen), 791 (a loop of a piece with holes merged to one point; no test shape reaches it); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -232,37 +235,37 @@ if 0==flag_max_speed
         assert(iscell(flag_vertexIsNonConvex) && length(flag_vertexIsNonConvex)==Nloops, 'flag_vertexIsNonConvex must have one cell per loop when vertices is a cell array.');
         assert(iscell(intersection_points) && length(intersection_points)==Nloops, 'intersection_points must have one cell per loop when vertices is a cell array.');
         for ith_loop = 1:Nloops
-            fcn_DebugTools_checkInputsToFunctions(vertices{ith_loop}, '2column_of_numbers');
-            fcn_DebugTools_checkInputsToFunctions(intersection_points{ith_loop}, '2column_of_numbers', length(vertices{ith_loop}(:,1)));
+            fcn_VSkel_checkInput(vertices{ith_loop}, '2column_of_numbers');
+            fcn_VSkel_checkInput(intersection_points{ith_loop}, '2column_of_numbers', length(vertices{ith_loop}(:,1)));
         end
-        fcn_DebugTools_checkInputsToFunctions(boundaryEngagedAtMinCut, '1column_of_numbers');
-        fcn_DebugTools_checkInputsToFunctions(indices_repeated, '1column_of_numbers', length(boundaryEngagedAtMinCut(:,1)));
+        fcn_VSkel_checkInput(boundaryEngagedAtMinCut, '1column_of_numbers');
+        fcn_VSkel_checkInput(indices_repeated, '1column_of_numbers', length(boundaryEngagedAtMinCut(:,1)));
     elseif flag_check_inputs
         % The number of inputs and the option names are checked by the
         % arguments block above
 
         % Check the vertices input
-        fcn_DebugTools_checkInputsToFunctions(...
+        fcn_VSkel_checkInput(...
             vertices, '2or3column_of_numbers');
 
         NumVertices = length(vertices(:,1));
 
         % Check the flag_vertexIsNonConvex input
-        fcn_DebugTools_checkInputsToFunctions(...
+        fcn_VSkel_checkInput(...
             flag_vertexIsNonConvex*1.00, '1column_of_numbers', NumVertices);
 
         % Check the boundaryEngagedAtMinCut input
-        fcn_DebugTools_checkInputsToFunctions(...
+        fcn_VSkel_checkInput(...
             boundaryEngagedAtMinCut, '1column_of_numbers');
 
         NumIndicesRepeated = length(boundaryEngagedAtMinCut(:,1));
 
         % Check the indices_repeated input
-        fcn_DebugTools_checkInputsToFunctions(...
+        fcn_VSkel_checkInput(...
             indices_repeated, '1column_of_numbers', NumIndicesRepeated);
 
         % Check the intersection_points input
-        fcn_DebugTools_checkInputsToFunctions(...
+        fcn_VSkel_checkInput(...
             intersection_points, '2or3column_of_numbers',NumVertices);
 
     end

@@ -84,7 +84,7 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_polytopeFindUnitDirectionVectors
@@ -142,10 +142,14 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - the 3D face normal comes from the new internal fcn_INTERNAL_findPlaneNormal
 %   % (the same arithmetic), not GeometryClass (VertexSkeleton W040)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput (in the arguments block where the
+%   % input is required), not DebugTools; the library needs no other repo
+%   % (VertexSkeleton W041, D053)
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 197-199, 235-237, 263, 286, 292-307, 375 (debug printing and plots), 432-434 and 445-447 (cannot be reached: fewer than one vertex fails earlier), 532, 535, 597, 657, 740-741, 889 (3D errors), 666-668 (neither 2D nor 3D), 753-816 (old 3D code, if 1==0); fcn_INTERNAL_findPlaneNormal (3D only, not reached); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 201-203, 239-241, 267, 290, 296-311, 379 (debug printing and plots), 436-438 and 449-451 (cannot be reached: fewer than one vertex fails earlier), 536, 539, 601, 661, 744-745, 893 (3D errors), 670-672 (neither 2D nor 3D), 757-820 (old 3D code, if 1==0); fcn_INTERNAL_findPlaneNormal (3D only, not reached); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -220,7 +224,7 @@ if 0==flag_max_speed
 
         % Check the polytopeStructure input
         if ~iscell(polytopeStructure) && ~isstruct(polytopeStructure)
-            fcn_DebugTools_checkInputsToFunctions(...
+            fcn_VSkel_checkInput(...
                 polytopeStructure, '2or3column_of_numbers');
         end
 

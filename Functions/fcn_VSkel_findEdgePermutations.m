@@ -49,8 +49,9 @@ function [edge_permutations, edge_not_in_vertex] = ...
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
 %     FigNum: if given (not empty), the results are printed to the
-%     command window; nothing is plotted. If set to -1, skips any input
-%     checking or debugging, and sets up code to maximize speed. Default is
+%     command window; nothing is plotted. If set to -1, skips debugging,
+%     and sets up code to maximize speed. The check of NE, declared in the
+%     arguments block, always runs (about a microsecond). Default is
 %     [] (nothing printed). (Old positional name: fig_num.)
 %
 % OUTPUTS:
@@ -64,7 +65,7 @@ function [edge_permutations, edge_not_in_vertex] = ...
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_findEdgePermutations
@@ -94,25 +95,28 @@ function [edge_permutations, edge_not_in_vertex] = ...
 % - the old positional figure-number input is now called figNumPositional
 %   % (it was fig_num), without the underscore the template asks to avoid;
 %   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput (in the arguments block where the
+%   % input is required), not DebugTools; the library needs no other repo
+%   % (VertexSkeleton W041, D053)
 
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 155-157, 195-197, 623 (debug printing and debug figure), 545 and 569-571 (cannot be reached: the sizes and the dimension are set just above); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 159-161, 197-199, 625 (debug printing and debug figure), 547 and 571-573 (cannot be reached: the sizes and the dimension are set just above); left as they are
 % -- speed up by checking off which edges were checked previously, and not
 % repeating the calculations again for these. For example, in a 4-sided 2D
 % polytope, vertex 1 contains edges 41. If this hits edge 3, the result
 % will be the same as vertex 4 which is edges 34 hitting edge 1. They all
 % contain edges 134.
 
-% Declare the inputs. This block only names the inputs and sets the
-% defaults: it has no class, size, or validator checks, so it adds little
-% time to each call. The real input checks are in the gated section
-% below, which can be skipped with FigNum=-1 or with the
+% Declare the inputs. NE is checked here, every call (about a
+% microsecond): a positive whole number. The other input checks are in the
+% gated section below, which can be skipped with FigNum=-1 or with the
 % MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
 arguments
     cell_array_edges_in_vertices
-    NE
+    NE {fcn_VSkel_checkInput(NE,'positive_1column_of_integers',1)}
     figNumPositional = []  % old positional form, kept for existing callers
     options.FigNum = []    % new Name=Value form: [] prints nothing, a number prints the results, -1 for fast mode
 end
@@ -179,9 +183,7 @@ if 0==flag_max_speed
         % Check the cell_array_edges_in_vertices input
         assert(iscell(cell_array_edges_in_vertices))
 
-
-        % Check the NE input
-        fcn_DebugTools_checkInputsToFunctions(NE, 'positive_1column_of_integers',1);
+        % The NE input is checked by the arguments block above
 
     end
 end

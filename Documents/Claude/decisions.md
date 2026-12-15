@@ -309,3 +309,17 @@ So: MRG8 (posted 09:49) is on hold, not waiting on Sean; today's work goes on as
 ## D055 · 2026-12-15 09:56 ET · Sean Brennan
 Supersedes D054. "On second hand, let's go ahead and merge. And that way we have a rollback point if something goes really wrong."
 So: MRG8 is merged now, before the standalone build (W041), as return point R001 (skill git-workflow section 5): its message opens with the RETURN POINT line, Claude copies the files the build will change to `Project_VertexSkeleton\backups\2026_12_15_R001_standalone\`, and Sean tags the merged commit `R001-standalone`. Q128 was passed over (not answered); the build follows its recommended answer A (the pilot function shown to Sean first).
+
+## D056 · 2026-12-15 10:47 ET (clickable answer between 10:08 and 10:47 AM) · Sean Brennan
+Q129 A, after the pilot (`fcn_VSkel_checkInput`, `fcn_VSkel_polytopeCentroidAndArea`): convert the other functions the same way, one at a time with each test script, then the demo (standalone plan steps 5-8); the third exception row (checkInput has no FigNum or debug block) is approved.
+
+## D057 · 2026-12-15 11:03 ET · Sean Brennan
+"Please add back the dependencies.json, even if empty, as it prevents the repo from being flagged for re-scan. There's another crawler agent on the PC that looks for that."
+So: `dependencies.json` stays at the repo root as `[]`, never deleted (CLAUDE.md, Layout). Also in the same message: card #1 (W028, T007, B024) "was completed and passed last night, on another computer (the one that had the bug originally)."
+
+## D058 · 2026-12-15 11:15 ET (clickable answers between 11:03 and 11:14 AM) · Sean Brennan
+Card review (Sean, 11:02: "I want to close out soon with clear items"):
+- Q130 A: card W017 closes as done for the gating and parallel walls; holes get a new Someday card (W042); T011 stays as a test.
+- Q131 A: card W012 (clean-up without polyshape) closes, not done; Sean, 11:02: "fixing with speed-up work seems like poor use of time". Reopen only if a profile shows the clean-up matters.
+- Q132: "Please post cards first, then we can reorder. Hard to understand decision without cards." The cards are posted in Claude's proposed order; the order waits on Sean.
+- Card W026 (navigator to DebugTools) moved down (Sean, 11:02: "Card #2 is not 2nd priority now").

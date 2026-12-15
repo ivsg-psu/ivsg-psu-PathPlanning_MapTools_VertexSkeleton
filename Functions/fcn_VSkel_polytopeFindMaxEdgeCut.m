@@ -55,7 +55,7 @@ function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_polytopeFindMaxEdgeCut
@@ -91,9 +91,12 @@ function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_
 % - the old positional figure-number input is now called figNumPositional
 %   % (it was fig_num), without the underscore the template asks to avoid;
 %   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput, not DebugTools; the library
+%   % needs no other repo (VertexSkeleton W041, D053)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 146-148, 196-198, 337 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 149-151, 199-201, 340 (debug printing and debug figure); left as they are
 
 % Declare the inputs. This block only names the inputs and sets the
 % defaults: it has no class, size, or validator checks, so it adds little
@@ -170,17 +173,17 @@ if 0==flag_max_speed
 
         if ~iscell(vertices)
             % Check the vertices input
-            fcn_DebugTools_checkInputsToFunctions(...
+            fcn_VSkel_checkInput(...
                 vertices, '2or3column_of_numbers');
 
             NumUniqueVerticies = length(vertices(:,1));
 
             % Check the unit_normal_vectors input
-            fcn_DebugTools_checkInputsToFunctions(...
+            fcn_VSkel_checkInput(...
                 unit_normal_vectors, '2or3column_of_numbers',NumUniqueVerticies);
 
             % Check the vertex_projection_vectors input
-            fcn_DebugTools_checkInputsToFunctions(...
+            fcn_VSkel_checkInput(...
                 unit_vertex_projection_vectors, '2or3column_of_numbers',NumUniqueVerticies);
         end
 

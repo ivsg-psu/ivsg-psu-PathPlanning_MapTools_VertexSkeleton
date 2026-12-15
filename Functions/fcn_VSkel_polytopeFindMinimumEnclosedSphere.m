@@ -105,7 +105,7 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_polytopeFindMinimumEnclosedSphere
@@ -152,10 +152,13 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - circles drawn by the new internal fcn_INTERNAL_plotCircle into the given
 %   % axes, not GeometryClass's fcn_geometry_plotCircle (VertexSkeleton W040)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput, not DebugTools; the library
+%   % needs no other repo (VertexSkeleton W041, D053)
 
 % To-DO
 % 2025-05-05 - need to remove unused arguments
-% - Not run by any test (coverage 2026-12-15, W014): lines 211-213, 280-282, 306, 440 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 214-216, 283-285, 309, 443 (debug printing and debug figure); left as they are
 
 % Declare the inputs. This block only names the inputs and sets the
 % defaults: it has no class, size, or validator checks, so it adds little
@@ -237,32 +240,32 @@ if 0==flag_max_speed
         assert(iscell(unit_vertex_projection_vectors) && length(unit_vertex_projection_vectors)==Nloops, 'unit_vertex_projection_vectors must have one cell per loop when vertices is a cell array.');
         assert(iscell(vector_direction_of_unit_cut) && length(vector_direction_of_unit_cut)==Nloops, 'vector_direction_of_unit_cut must have one cell per loop when vertices is a cell array.');
         for ith_loop = 1:Nloops
-            fcn_DebugTools_checkInputsToFunctions(vertices{ith_loop}, '2column_of_numbers');
+            fcn_VSkel_checkInput(vertices{ith_loop}, '2column_of_numbers');
         end
     elseif flag_check_inputs
         % The number of inputs and the option names are checked by the
         % arguments block above
 
         % Check the vertices input
-        fcn_DebugTools_checkInputsToFunctions(...
+        fcn_VSkel_checkInput(...
             vertices, '2or3column_of_numbers');
 
         NumUniqueVerticies = length(vertices(:,1));
 
         % Check the vertices input
-        fcn_DebugTools_checkInputsToFunctions(...
+        fcn_VSkel_checkInput(...
             vertices, '2or3column_of_numbers');
 
         % Check the unit_normal_vectors input
-        fcn_DebugTools_checkInputsToFunctions(...
+        fcn_VSkel_checkInput(...
             unit_normal_vectors, '2or3column_of_numbers',NumUniqueVerticies);
 
         % Check the unit_vertex_projection_vectors input
-        fcn_DebugTools_checkInputsToFunctions(...
+        fcn_VSkel_checkInput(...
             unit_vertex_projection_vectors, '2or3column_of_numbers',NumUniqueVerticies);
 
         % Check the vector_direction_of_unit_cut input
-        fcn_DebugTools_checkInputsToFunctions(...
+        fcn_VSkel_checkInput(...
             vector_direction_of_unit_cut, '2or3column_of_numbers',NumUniqueVerticies);
 
         assert(length(sphereRadii)==NumUniqueVerticies);

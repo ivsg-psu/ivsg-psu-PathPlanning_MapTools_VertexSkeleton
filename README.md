@@ -97,16 +97,15 @@ To get a local copy up and running follow these simple steps.
 
 1. Make sure to run MATLAB 2025b or higher. Why? The code uses Name=Value arguments and `arguments` blocks throughout.
 
-2. Clone the repo into a folder named `VertexSkeleton` (the last word of the command). Without it, git names the folder after the repo, `ivsg-psu-PathPlanning_MapTools_VertexSkeleton`; the code then still installs and runs, but warns about the minus signs in the folder name and waits for a key press, and some functions may not handle them (see Troubleshooting below).
+2. Clone (or download) the repo, into any folder:
    ```sh
    git clone https://github.com/ivsg-psu/ivsg-psu-PathPlanning_MapTools_VertexSkeleton VertexSkeleton
    ```
-3. Run the main code in the root of the folder (`script_demo_VSkel.m`). The first time, it downloads the libraries this code needs into a `Utilities` folder and puts them, and this repo's own folders, on the MATLAB path. It needs internet access the first time.
+3. Run the main code in the root of the folder (`script_demo_VSkel.m`). It puts this repo's own folders on the MATLAB path; nothing is downloaded, and no internet is needed. (To use the functions in another project, it is enough to put the `Functions` folder on the path.)
 4. Confirm it works! `script_demo_VSkel` ends with a menu of demos; pick one and watch its figure.
 
 **Troubleshooting**
-* *"Invalid use of operator." in `fcn_DebugTools_autoInstallRepos`:* an installer from before DebugTools_2026_12_14 (in release VSkel_2026_12_14, or an old `Utilities` folder) stops when the repo's folder name has a minus sign. Update to the latest release of this repo, or rename the folder (for example to `VertexSkeleton`); then delete its `Utilities` folder and run `script_demo_VSkel` again. (The main script also warns about minus signs and spaces anywhere in the folder path.)
-* *"Unrecognized function or variable 'fcn_DebugTools_autoInstallRepos'":* the `Utilities` folder holds an old DebugTools. Delete the `Utilities` folder and run `script_demo_VSkel` again; it downloads fresh copies.
+* *An old `Utilities` folder* (from releases before the library was standalone) is no longer used, and can be deleted.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
 
@@ -121,8 +120,6 @@ The following are the top level directories within the repository:
 	<li>/Data folder: Data files used by the demos and tests.</li>
 	<li>/Documents folder: An explanation of each menu demo (<code>Documentation_VSkel_DemoExplanation_...md</code>), design documents (<code>Documentation_VertexSkeleton_...md</code>), and slide decks describing the library.</li>
 	<li>/Images folder: The images and animations in this README and in the demo explanations.</li>
-	<li>/Installer folder: The installer the main demo uses to download the libraries.</li>
-	<li>/Utilities folder: The downloaded libraries (made by the main demo; not in git).</li>
 </ul>
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
@@ -131,9 +128,7 @@ The following are the top level directories within the repository:
 
 ### Dependencies
 
-* [Errata_Tutorials_DebugTools](https://github.com/ivsg-psu/Errata_Tutorials_DebugTools) - The DebugTools repo is used for the initial automated folder setup, and for input checking and general debugging calls within subfunctions.
-
-No other IVSG library is needed: the list of libraries, `dependencies.json` at the repo root, is empty. `script_demo_VSkel` installs DebugTools' latest release into `./Utilities/`, so there is nothing to install by hand.
+None: the library needs only MATLAB (2025b; no toolbox is known to be needed). `dependencies.json` at the repo root stays, as an empty list (`[]`), so that tools that look for it see that nothing is needed. Each function checks its inputs with the library's own `fcn_VSkel_checkInput`, declared in its `arguments` block. Earlier releases used the IVSG libraries DebugTools, PathClass and GeometryClass; since 2026-12-15 their few uses are done inside this library.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
 

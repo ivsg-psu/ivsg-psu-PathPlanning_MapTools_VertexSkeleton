@@ -81,7 +81,7 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_polytopeFindEnclosedSpheres
@@ -132,11 +132,15 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - circles drawn by the new internal fcn_INTERNAL_plotCircle into the given
 %   % axes, not GeometryClass's fcn_geometry_plotCircle (VertexSkeleton W040)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput, not DebugTools; the debug table
+%   % is printed by a plain fprintf loop, not DebugTools; the library needs
+%   % no other repo (VertexSkeleton W041, D053)
 
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 197-199, 257-259, 498-504, 634 (debug printing and figure), 698-724, 760-795, 819-823, 856-860, 872-874 (debug plots, switched off in code), 846-851 (the second on-edge method, switched off), 483-485 and 526-528 (cannot be reached: a permutation always exists; 3D stops earlier); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 201-203, 261-263, 502-508, 638 (debug printing and figure), 702-728, 764-799, 823-827, 860-864, 876-878 (debug plots, switched off in code), 850-855 (the second on-edge method, switched off), 487-489 and 530-532 (cannot be reached: a permutation always exists; 3D stops earlier); left as they are
 % -- speed up by checking off which edges were checked previously, and not
 % repeating the calculations again for these. For example, in a 4-sided 2D
 % polytope, vertex 1 contains edges 41. If this hits edge 3, the result
@@ -220,29 +224,29 @@ if 0==flag_max_speed
 
         if ~iscell(vertices)
             % Check the vertices input
-            fcn_DebugTools_checkInputsToFunctions(...
+            fcn_VSkel_checkInput(...
                 vertices, '2or3column_of_numbers');
 
             NumUniqueVerticies = length(vertices(:,1));
 
             % Check the unit_normal_vectors input
-            fcn_DebugTools_checkInputsToFunctions(...
+            fcn_VSkel_checkInput(...
                 unit_normal_vectors, '2or3column_of_numbers',NumUniqueVerticies);
 
             % Check the unit_vertex_projection_vectors input
-            fcn_DebugTools_checkInputsToFunctions(...
+            fcn_VSkel_checkInput(...
                 unit_vertex_projection_vectors, '2or3column_of_numbers',NumUniqueVerticies);
 
             % Check the unit_vertex_projection_vectors input
-            fcn_DebugTools_checkInputsToFunctions(...
+            fcn_VSkel_checkInput(...
                 vector_direction_of_unit_cut, '2or3column_of_numbers',NumUniqueVerticies);
 
             % Check the flag_vertexIsNonConvex input
-            fcn_DebugTools_checkInputsToFunctions(...
+            fcn_VSkel_checkInput(...
                 flag_vertexIsNonConvex*1.00, '1column_of_numbers',NumUniqueVerticies);
 
             % Check the max_edge_cuts input
-            fcn_DebugTools_checkInputsToFunctions(...
+            fcn_VSkel_checkInput(...
                 max_edge_cuts, '1column_of_numbers',NumUniqueVerticies);
         end
     end
@@ -498,10 +502,10 @@ for ith_polytope = 1:Npolytopes
                 fprintf(1,'\n\nVERTEX: %.0d\n',ith_vertex);
                 fprintf(1,'Permutation method versus projection method:')
                 table_data = [constrainingEdge, sorted_edgesConstrainingRadii, this_solution(:,3), sorted_radiiFromVertexToEdge, this_solution(:,1), sorted_sphereEdgeCenterArray(:,1), this_solution(:,2), sorted_sphereEdgeCenterArray(:,2)];
-                header_strings = [{'Perm Indx'}, {'Proj Indx'},{'Perm R'},{'Proj R'},{'Perm Cx'},{'Proj Cx'},{'Perm Cy'},{'Proj Cy'}]; % Headers for each column
-                formatter_strings = [{'%.0d'},{'%.0d'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'}]; % How should each column be printed?
-                N_chars = [10, 10, 10, 10, 10, 10, 10, 10]; % Specify spaces for each column
-                fcn_DebugTools_debugPrintTableToNCharacters(table_data, header_strings, formatter_strings,N_chars);
+                fprintf(1,'\n%10s %10s %10s %10s %10s %10s %10s %10s\n','Perm Indx','Proj Indx','Perm R','Proj R','Perm Cx','Proj Cx','Perm Cy','Proj Cy'); % Headers for each column
+                for ith_row = 1:size(table_data,1) % One row per line
+                    fprintf(1,'%10.0f %10.0f %10.3f %10.3f %10.3f %10.3f %10.3f %10.3f\n',table_data(ith_row,:));
+                end
             end
 
             % Save matricies to cell arrays for this vertex

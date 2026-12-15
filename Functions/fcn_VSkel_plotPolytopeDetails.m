@@ -95,7 +95,7 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vert
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_plotPolytopeDetails
@@ -158,12 +158,15 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vert
 % - the old positional figure-number input is now called figNumPositional
 %   % (it was fig_num), without the underscore the template asks to avoid;
 %   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput, not DebugTools; the library
+%   % needs no other repo (VertexSkeleton W041, D053)
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 221-223, 626 (debug printing), 495, 529, 685, 767-778 (3D paths); left as they are
-% - No test can reach the 3D plot3 call (line 685) yet: 3D vertices stop
-%   % at the "Need to fix this." error (line 529), and a 3D structure with
+% - Not run by any test (coverage 2026-12-15, W014): lines 224-226, 629 (debug printing), 498, 532, 688, 770-781 (3D paths); left as they are
+% - No test can reach the 3D plot3 call (line 688) yet: 3D vertices stop
+%   % at the "Need to fix this." error (line 532), and a 3D structure with
 %   % the non-convex marker on stops in
 %   % fcn_VSkel_polytopeFindUnitDirectionVectors ("Edge found in 3D that
 %   % has no matching reverse traversal", for a cube). For the 3D folder
@@ -244,7 +247,7 @@ if 0==flag_max_speed
 
         % Check the vertices input
         if ~isstruct(vertices)
-            fcn_DebugTools_checkInputsToFunctions(...
+            fcn_VSkel_checkInput(...
                 vertices, '2or3column_of_numbers');
         end
     end
