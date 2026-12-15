@@ -290,3 +290,7 @@ After the merge and release of VSkel_2026_12_16 (Sean, 08:10: "Merged and releas
 - Q122 A: a new card: replace the `rank` calls in `fcn_VSkel_polytopeFindEnclosedSpheres` with a direct 2x2 determinant test against a scaled tolerance, checked against today's results on every test shape. (W038)
 - Q123 A: the 3D branches of the five 2D-path functions are pulled out into `fcn_VSkel3D_*` helpers in a 3D folder, called from the 2D functions, in a later run (card W036 task 1).
 Affects: `dependencies.json`, README Dependencies, CLAUDE.md Related repos; new card W038; card W036.
+
+## D052 · 2026-12-15 08:34 ET (clickable answer between 8:18 and 8:30 AM) · Sean Brennan
+Q124 B (not the recommended A): fix B032 now. With `LabelTracking='inherit'`, an edge takes the number of a wall on its line only if that wall, moved to the event, also covers part of the edge; walls on one line but in different places keep their own numbers. Among walls that do cover it, the smallest number still wins (D043). If none covers it, the old rule (smallest on the line) stays as a fallback.
+Affects: `fcn_VSkel_plotLabels` and its BUG case 90001; demo 9's explanation file (panel 4 note); B032.

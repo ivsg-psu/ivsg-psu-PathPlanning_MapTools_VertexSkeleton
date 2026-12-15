@@ -5,7 +5,7 @@
 **Status:** BUILT, 2026-12-15 about 6:03 AM, Claude (unattended run; Q104 A: panels designed first, section 3, then built and run hidden). Section 2 is written from the demo as it runs; the pictures are snapshots of one hidden run (2026-12-15 06:02). For Sean's review (T012).
 
 ## Review now
-- **(Claude to user)** T012: run it. Section 2's note on panel 4 (B032, Q124).
+- **(Claude to user)** T012: run it. Panel 4's numbers were fixed after the release (B032, Q124 B; section 2).
 
 ## 2. What to notice, panel by panel
 
@@ -26,9 +26,9 @@
 ![Panel 3, step 6: the random convex shape at a cut of 1.42 m, pale blue inside the gray original; corner labels V1 to V5 and V7 on the moving corners, wall labels E1 to E4, E6, E7 on the moving walls; below, c = 1.42 m, e = 1.70 m.](../Images/VSkel_demo_labels_panel3_step6.png)
 
 - **Panel 4, a split (12 steps).** The two rooms with `'inherit'` and `LabelShrink=true`: at 0.5 m the neck closes and the shape splits; each room then shrinks to its own point, its labels getting smaller with it.
-  **A fault to see here (B032, Q124):** after the split, both rooms' top walls show E₇, both bottoms E₁, and E₂ appears on two walls of the left room. The rule gives an edge the number of the wall on its line, the smallest if two walls share the line; the two rooms' tops share the line y = 4, so both take E₇. Each should keep its own (E₁₁ on the left room's top, E₅ on the right room's bottom). Left as it is in this run.
+  Each wall keeps its own number after the split, even where two walls share a line: the rooms' tops (both on y = 4) read E₁₁ and E₇, the bottoms E₁ and E₅. Each room's side toward the neck is two edges, from the two walls above and below the neck: E₂ and E₁₀ on the left room, E₄ and E₈ on the right. (Fixed 2026-12-15, B032, Q124 B: before, an edge took the smallest number of any wall on its line, so both tops read E₇.)
 
-![Panel 4, step 6: at a cut of 1.36 m the two rooms are two pale blue squares joined by a dark blue line where the neck was; labels on them, smaller than in panel 1; both tops read E7, both bottoms E1.](../Images/VSkel_demo_labels_panel4_step6.png)
+![Panel 4, step 6: at a cut of 1.36 m the two rooms are two pale blue squares joined by a dark blue line where the neck was; labels on them, smaller than in panel 1; the left room's walls read E11, E12, E1, E2 and E10, the right room's E7, E6, E5, E4 and E8.](../Images/VSkel_demo_labels_panel4_step6.png)
 
 - **Panel 5, growing outward (10 steps, from -1.00 m to +0.3 m).** The U, with its corner labels held on the original corners. At its first outward event, -1.00 m (`fcn_VSkel_polytopeFirstOutwardCut`), the gap of the U has closed to a slit; the line reads c = -1.00 m, e = 4.00 m. The demo starts there, since beyond it the grown outline would cross itself.
 
@@ -40,7 +40,7 @@
 
 ![Panel 6: a list of the label options with a short meaning each, then the call for each panel.](../Images/VSkel_demo_labels_panel6_step1.png)
 
-**What to take away:** labels say which corner and wall is which; held on the original shape they never move, and riding on the shape they follow it through merges and splits (with B032's fault where two walls share a line). The c and e line says how far the shape has been cut, also below zero.
+**What to take away:** labels say which corner and wall is which; held on the original shape they never move, and riding on the shape they follow it through merges and splits, each wall keeping its own number. The c and e line says how far the shape has been cut, also below zero.
 
 ## 2a. The plan of the panels (written before the build, 2026-12-15 about 5:52 AM; kept as the design)
 
@@ -74,7 +74,7 @@ Built like demos 6-8: `fcn_VSkel_demoPanels` with its buttons, each panel drawn 
 4. Sean runs it (T012).
 
 ## Tests for the user
-- **T012** (2026-12-15, W034) Setup: in MATLAB, from the repo's folder, run `script_demo_VSkel` and choose 9. Judge: can you follow which corner is which in panels 3 and 4 (panel 4 has the fault B032, section 2); is the c and e line clear; is panel 5's outward growth understandable; the orange corner labels sit on the orange skeleton lines in panel 3: readable enough? Anything to add to panel 6?
+- **T012** (2026-12-15, W034) Setup: in MATLAB, from the repo's folder, run `script_demo_VSkel` and choose 9. Judge: can you follow which corner is which in panels 3 and 4 (panel 4: does each wall keeping its own number read well, section 2); is the c and e line clear; is panel 5's outward growth understandable; the orange corner labels sit on the orange skeleton lines in panel 3: readable enough? Anything to add to panel 6?
 
 ## Open questions
 (none open)
@@ -82,3 +82,4 @@ Built like demos 6-8: `fcn_VSkel_demoPanels` with its buttons, each panel drawn 
 ## Change log
 - 2026-12-15 about 5:52 AM, Claude: first write, the panels planned (W034, Q104 A, D048).
 - 2026-12-15 about 6:03 AM, Claude: built; section 2 written from the run with seven snapshots; the plan kept as section 2a. The U's first outward event is at -1.00 m, not the -0.5 the plan guessed.
+- 2026-12-15 about 8:37 AM, Claude: B032 fixed (Q124 B, D052); panel 4's note and picture replaced from a new hidden run (54 s, no warnings); the other six pictures had the same pixels and were kept.

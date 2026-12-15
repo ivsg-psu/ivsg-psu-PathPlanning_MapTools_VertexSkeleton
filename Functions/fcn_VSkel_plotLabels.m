@@ -103,7 +103,9 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 %                  corner splits in two (a split of the shape), both keep
 %                  its number. Each edge keeps the number of the wall it
 %                  lies on (the smallest, if two walls come to lie on one
-%                  line). (Sean's rule, D043.)
+%                  line and cover the same stretch of it; walls on one
+%                  line but in different places keep their own numbers).
+%                  (Sean's rule, D043; the stretch, Q124 B, B032.)
 %      Corners and walls are numbered in the order of the skeleton's first
 %      depth (the input shape after its clean-up), piece by piece.
 %
@@ -161,6 +163,9 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 %   % Q090 A)
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 'inherit': an edge takes the number of a wall on its line only if
+%   % that wall also covers part of it (B032, Q124 B); TO-DO lines moved
 
 % TO-DO:
 %
@@ -168,7 +173,7 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 % - 2D only
 % - labels of neighbouring corners can overlap on finely detailed shapes;
 %   % nothing moves them apart
-% - Not run by any test (coverage 2026-12-15, W014): lines 219-221, 421 (debug printing), 573-575 (fallback for a corner no earlier corner reaches; not expected), 613 (cannot be reached: corner numbers are never NaN); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 224-226, 426 (debug printing), 583-585 (fallback for a corner no earlier corner reaches; not expected), 634 (cannot be reached: corner numbers are never NaN); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -522,8 +527,9 @@ function [allVertexNumbers, allEdgeNumbers] = fcn_INTERNAL_inheritNumbers(cut_di
 % (merged corners), or the number of the one that arrives there (a corner
 % that splits in two gives both halves its number). Every edge of the
 % next depth lies on the line of one or more edges of this depth, moved
-% to the event, in the same direction: it takes the smallest of their
-% numbers, which are the walls' numbers.
+% to the event, in the same direction: it takes the smallest of the
+% numbers of those that also cover part of it there (B032), which are the
+% walls' numbers.
 Ndepths = numel(cut_distance);
 allVertexNumbers = cell(1,Ndepths);
 allEdgeNumbers = cell(1,Ndepths);
@@ -537,6 +543,7 @@ for ith_depth = 1:Ndepths-1
     linePoints = zeros(0,2);
     lineDirections = zeros(0,2);
     lineNumbers = zeros(0,1);
+    lineReaches = zeros(0,1);
     for ith_piece = 1:numel(vertexSkeleton(ith_depth).polytope)
         thisPiece = vertexSkeleton(ith_depth).polytope(ith_piece);
         movedCorners = thisPiece.Vertices + thisPiece.vector_direction_of_unit_cut*stepToEvent;
@@ -554,6 +561,9 @@ for ith_depth = 1:Ndepths-1
             linePoints = [linePoints; movedCorners(startCorner,:)]; %#ok<AGROW>
             lineDirections = [lineDirections; edgeVector/norm(edgeVector)]; %#ok<AGROW>
             lineNumbers = [lineNumbers; allEdgeNumbers{ith_depth}{ith_piece}(ith_face)]; %#ok<AGROW>
+            % How far along its line the moved edge reaches (B032): from
+            % its moved start (0) to its moved end
+            lineReaches = [lineReaches; (movedCorners(endCorner,:) - movedCorners(startCorner,:))*(edgeVector'/norm(edgeVector))]; %#ok<AGROW>
         end
     end
 
@@ -592,7 +602,18 @@ for ith_depth = 1:Ndepths-1
             flagSameDirection = lineDirections*edgeDirection' > 1 - 1E-6;
             offLine = abs((edgeMiddle(1)-linePoints(:,1)).*lineDirections(:,2) - (edgeMiddle(2)-linePoints(:,2)).*lineDirections(:,1));
             flagOnLine = flagSameDirection & offLine <= matchDistance;
-            if any(flagOnLine)
+            % B032: of the walls on the line, those whose moved edge covers
+            % part of this edge (two rooms' tops can share a line far
+            % apart); walls that only touch it end to end do not count. If
+            % none covers it, all walls on the line, as before
+            edgeFrom = (edgeStart - linePoints)*edgeDirection';
+            edgeTo = edgeFrom + norm(edgeVector);
+            flagOverlaps = flagOnLine & ...
+                edgeFrom < max(0,lineReaches) - matchDistance & ...
+                edgeTo > min(0,lineReaches) + matchDistance;
+            if any(flagOverlaps)
+                edgeNumbers(ith_face) = min(lineNumbers(flagOverlaps));
+            elseif any(flagOnLine)
                 edgeNumbers(ith_face) = min(lineNumbers(flagOnLine));
             end
         end

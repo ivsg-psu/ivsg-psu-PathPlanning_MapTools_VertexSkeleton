@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q125 · S001 · W040 · D052 · T013 · B033 · L005 · R001
+Next IDs: Q125 · S001 · W040 · D053 · T013 · B033 · L005 · R001
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -166,7 +166,7 @@ Next IDs: Q125 · S001 · W040 · D052 · T013 · B033 · L005 · R001
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
-- Q124 (2026-12-15 05:57, B032): in `Documents/Documentation_VertexSkeleton_nextRunQuestions.md` section J: fix the label numbering of collinear walls next run (recommended, in use) or now, or keep the rule.
+(none open)
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
@@ -180,12 +180,7 @@ Next IDs: Q125 · S001 · W040 · D052 · T013 · B033 · L005 · R001
 - (none)
 
 ## Bugs (open)
-*B028-B031 closed 2026-12-15 (released in VSkel_2026_12_16): moved to "Closed bugs".*
-- B032 `fcn_VSkel_plotLabels` with `LabelTracking='inherit'`: two different walls that lie on one straight line get the same edge number   (found 2026-12-15 05:57 by Claude, in menu demo 9's snapshots, W034)
-  Symptom: the two rooms after the neck closes (panel 4, step 6, cut 1.36 m; `scratch\W034_labels_panel4_step6.png`): both rooms' top walls show E₇ (the left room's was E₁₁), both bottoms E₁ (the right room's was E₅), and E₂ appears on two walls of the left room.
-  Expected: each wall keeps its own number (E₁₁ on the left room's top, E₅ on the right room's bottom).
-  Cause (guess, from the design file section 5: "an edge keeps the number of the wall it lies on, and the smallest if two walls come onto one line"): the match is by line only, so walls that share a line but not a place (both rooms' tops on y = 4) take the smallest number. Repro: the demo's panel 4, or `fcn_VSkel_plotLabels` on `'two rooms'` at cut 1.36 with `'inherit'`.
-  Status: open, not started. Not fixed unattended: the matching rule is Sean's (D043) and the function was reviewed by him (T010b); a fix would match by line AND overlap along it. Q124.
+*B028-B032 closed 2026-12-15: moved to "Closed bugs".*
 *Full B-items are kept here until closed (skill debugging).*
 - B024 `script_demo_VSkel` stops at the bootstrap on another computer: "Unrecognized function or variable 'fcn_DebugTools_autoInstallRepos'"   (reported 2026-12-14 12:34 by Sean, screenshot, release VSkel_2026_12_14)
   Symptom: `fcn_INTERNAL_setupWorkspace` line 402, `func_handle_autoInstallRepos(...)`, right after "This VSkel repo needs (dependencies.json): ...".
@@ -229,6 +224,11 @@ Next IDs: Q125 · S001 · W040 · D052 · T013 · B033 · L005 · R001
 
 ## Closed bugs
 *Closed B-items, moved here unchanged from "Bugs (open)" on 2026-12-15 02:22 (Sean, Q089), so the start-up text, which stops at Item notes, is not cut for length.*
+- B032 `fcn_VSkel_plotLabels` with `LabelTracking='inherit'`: two different walls that lie on one straight line get the same edge number   (found 2026-12-15 05:57 by Claude, in menu demo 9's snapshots, W034)
+  Symptom: the two rooms after the neck closes (panel 4, step 6, cut 1.36 m; `scratch\W034_labels_panel4_step6.png`): both rooms' top walls show E₇ (the left room's was E₁₁), both bottoms E₁ (the right room's was E₅), and E₂ appears on two walls of the left room.
+  Expected: each wall keeps its own number (E₁₁ on the left room's top, E₅ on the right room's bottom).
+  Cause (guess, from the design file section 5: "an edge keeps the number of the wall it lies on, and the smallest if two walls come onto one line"): the match is by line only, so walls that share a line but not a place (both rooms' tops on y = 4) take the smallest number. Repro: the demo's panel 4, or `fcn_VSkel_plotLabels` on `'two rooms'` at cut 1.36 with `'inherit'`.
+  Q124 B (D052): fix now. Cause confirmed by reading `fcn_INTERNAL_inheritNumbers`. Fix (2026-12-15, two steps): a wall on the edge's line counts only if, moved to the event, it covers part of the edge; first try counted walls that only touch the edge end to end, so the left room's two neck-side edges (from walls 2 and 10, meeting at the closed neck) both read E₂, seen in demo 9's new snapshot; the overlap must now be longer than the match tolerance. Fallback when no wall covers it: the old rule. Guard: BUG case 90001 of `script_test_fcn_VSkel_plotLabels.m` (the two rooms share no number, no room has a number twice, each edge lies beside its wall); it failed before each step of the fix and passes after; plotLabels 24, plotVertexSkeleton 17, animateVertexSkeleton 33, all pass; demo 9 rerun, panel 4 picture replaced. No new rule. Status: closed (fixed).
 - B028 `fcn_VSkel_fillPolytopeFieldsFromVertices`: a polytope with a repeated corner always ends in an error   (found 2026-12-15 about 4:20 AM by a subagent, W014 coverage)
   Symptom: its "degenerate polytope" branch sets the vertices to NaN, then calls `fcn_VSkel_polytopeCentroidAndArea`, whose input check refuses NaN, so the branch never finishes.
   Expected: the degenerate polytope is filled (NaN fields) and returned, as the branch intends.

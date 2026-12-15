@@ -19,6 +19,9 @@
 
 % TO-DO:
 %
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - BUG case 90001: walls on one line but in different places keep their
+%   % own numbers with 'inherit' (B032, Q124 B)
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu
 % - (fill in items here)
 
@@ -556,8 +559,65 @@ fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',Y(1),Y(2))
 
 % close all;
 
-%% BUG
-% (none yet)
+%% BUG case: walls on one line but in different places keep their own numbers (B032)
+% Failed before the fix (2026-12-15): the along-wall check below stopped
+% with an assertion
+figNum = 90001;
+titleString = sprintf('BUG case: walls on one line but in different places keep their own numbers (B032)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+axesHandle = axes(figHandle);
+
+% Two 4 x 4 rooms joined by a neck: both rooms' tops lie on y = 4 and both
+% bottoms on y = 0. Once the neck closes (cut 0.5), the left room's top
+% must keep the left top wall's number, not the smaller number of the
+% right room's top on the same line (B032: both got E7). Checked in the
+% middle of every depth: (1) the two rooms share no edge number, nor two
+% edges of one room (3, below); (2) each
+% edge's middle lies beside the original wall its number names, along
+% that wall: within the wall's length, plus the cut at each end (corners
+% of these right-angled rooms move along a wall by at most the cut)
+loops = fcn_VSkel_loadTestShape('two rooms');
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+originalPiece = vertexSkeleton(1).polytope(1);
+wallStarts = originalPiece.Vertices(originalPiece.Faces(:,1),:);
+wallVectors = originalPiece.Vertices(originalPiece.Faces(:,2),:) - wallStarts;
+wallLengths = sqrt(sum(wallVectors.^2,2));
+wallDirections = wallVectors./wallLengths;
+for ith_depth = 1:numel(cut_distance)-1
+    middleCut = (cut_distance(ith_depth) + cut_distance(ith_depth+1))/2;
+    cla(axesHandle);
+    labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, middleCut, EdgeLabels=true, ...
+        LabelTracking='inherit', Axes=axesHandle);
+    edgeIndex = 0;
+    roomNumbers = {};
+    for ith_piece = 1:numel(vertexSkeleton(ith_depth).polytope)
+        thisPiece = vertexSkeleton(ith_depth).polytope(ith_piece);
+        movedCorners = thisPiece.Vertices + thisPiece.vector_direction_of_unit_cut*(middleCut - cut_distance(ith_depth));
+        pieceNumbers = zeros(0,1);
+        for ith_face = 1:size(thisPiece.Faces,1)
+            edgeIndex = edgeIndex + 1;
+            wallNumber = labelHandles.Edge(edgeIndex).UserData;
+            pieceNumbers(end+1,1) = wallNumber; %#ok<SAGROW>
+            edgeMiddle = (movedCorners(thisPiece.Faces(ith_face,1),:) + movedCorners(thisPiece.Faces(ith_face,2),:))/2;
+            alongWall = dot(edgeMiddle - wallStarts(wallNumber,:), wallDirections(wallNumber,:));
+            assert(alongWall >= -middleCut - 1E-9 && alongWall <= wallLengths(wallNumber) + middleCut + 1E-9);
+        end
+        if size(thisPiece.Vertices,1) > 2   % a room, not the neck's line
+            roomNumbers{end+1} = pieceNumbers; %#ok<SAGROW>
+            % (3) within a room, no two edges share a number: the two
+            % edges on a room's neck side came from two different walls
+            % (x = 4 below and above the neck) that only touch end to end
+            assert(numel(unique(pieceNumbers))==numel(pieceNumbers));
+        end
+    end
+    if numel(roomNumbers)==2
+        assert(isempty(intersect(roomNumbers{1}, roomNumbers{2})));
+    end
+end
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
 
 %% Fail conditions
 if 1==0

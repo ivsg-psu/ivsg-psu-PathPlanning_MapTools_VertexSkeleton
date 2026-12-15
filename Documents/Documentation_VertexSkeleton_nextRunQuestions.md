@@ -2,7 +2,7 @@
 
 *Sean asked at 4:39 AM: "Please queue up next questions, up to 30, that allow another unattended run." Each question says what it unblocks; options are lettered, the recommended one first. Answer in the chat by ID ("Q095 B, Q101 C"), or "all recommended", with exceptions. Unanswered questions are run on their recommended answer, and each run's choices are recorded in `Documents/Claude/decisions.md`.*
 
-**Status:** ANSWERED except Q124 in section J (raised during the run of 2026-12-15; its recommended answer is in use until Sean says otherwise). Q121-Q123 answered 2026-12-15 about 8:12 AM (D051), moved to the Change log.
+**Status:** ANSWERED. Q121-Q123 answered 2026-12-15 about 8:12 AM (D051), Q124 by 8:30 AM (D052); moved to the Change log.
 
 ## A. The weighted skeleton (card W017; design file `Documentation_VertexSkeleton_weightedLimits.md`)
 These three are already in the design file (section "Open questions"); repeated here so one reply covers all.
@@ -68,7 +68,6 @@ These three are already in the design file (section "Open questions"); repeated 
 - **Q117.** If a card hits a question that only Sean can answer mid-run: (A) *Recommended:* take the recommended option, record the question in this file's style for the morning, and go on; (B) skip that card and go to the next.
 
 ## J. Raised during the run of 2026-12-15 (Q117 A: the recommended option is being used; answer to change it)
-- **Q124.** B032: with `LabelTracking='inherit'`, two walls on one straight line but in different places (the two rooms' tops after the split) get the same number (demo 9, panel 4). (A) *Recommended, in use:* leave the rule as it is in this run and say so in demo 9's explanation; fix it next run by matching an edge to the old wall that lies on the same line AND covers the same stretch of it, with a BUG case; (B) fix it now; (C) keep the rule (smallest number per line) as designed.
 
 ## Change log
 - 2026-12-15 04:40, Claude: written (25 questions, Q092-Q094 repeated from the weighted design file).
@@ -78,3 +77,5 @@ These three are already in the design file (section "Open questions"); repeated 
   - **Q121.** PathClass is no longer called by any library function: `fcn_VSkel_polytopeFindMaxEdgeCut` was its only caller, and it now finds the edge cuts itself, with the same results on all 58 test shapes (W033). Should `dependencies.json` drop PathClass? (A) *Recommended, in use:* not in this run: keep it until a fresh install without it is tested on the outside computer (T007 style), since nothing here shows whether GeometryClass or the installer needs it; then drop it in its own small change; (B) drop it now, in this run's merge; (C) keep it for good (the test script's PathClass check, TEST case 20011, uses it when present). **Answer: B** (dropped on branch `claude/2026-12-15-VertexSkeleton-records`, W039).
   - **Q122.** The profiler (2026-12-15 05:42, `scratch\profileW033.txt`) shows the slowest step is not the max edge cut (13% of the skeleton's time on the bush) but `fcn_VSkel_polytopeFindEnclosedSpheres` (78%), where MATLAB's `rank` alone is called 55,268 times for one 56-edge shape. Card W033 was done as asked (edge cut vectorized). Next? (A) *Recommended:* a new card: replace those `rank` calls with a direct 2x2 test (a determinant against a scaled tolerance), checked against today's results on every test shape, as W033 was; (B) leave speed for now (L002: a snapshot, not a target); (C) a wider speed review of EnclosedSpheres. **Answer: A** (card W038).
   - **Q123.** In `Documentation_VertexSkeleton_3Dstaging.md` (W036): how to stage the 3D code, which is branches inside five 2D-path functions. (A) *Recommended:* take them out into `fcn_VSkel3D_*` helpers in a later run; (B) copies; (C) only a cross-reference now. Nothing moves until answered. **Answer: A**.
+- 2026-12-15 between 8:18 and 8:30 AM: Q124 answered B by Sean by click (D052). The question as asked:
+  - **Q124.** B032: with `LabelTracking='inherit'`, two walls on one straight line but in different places (the two rooms' tops after the split) get the same number (demo 9, panel 4). (A) *Recommended, in use:* leave the rule as it is in this run and say so in demo 9's explanation; fix it next run by matching an edge to the old wall that lies on the same line AND covers the same stretch of it, with a BUG case; (B) fix it now; (C) keep the rule (smallest number per line) as designed. **Answer: B** (fixed the same day, BUG case 90001 of the plotLabels test script).
