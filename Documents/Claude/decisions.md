@@ -336,3 +336,7 @@ Second card review. Sean, 11:29: "The goal of this code set is not to help 3D co
 - Q136, in Sean's words: "B, but as Someday item. (Sean's goal is to have his PhD student work on this, to practice working with an agent. This would be done after release)". Demo 9 itself: "Demo 9 is fine and does require a little bit of polish, but Sean doesn't want this to affect deployment" (T012 passed).
 - Q137, in Sean's words: "A. But - please update the cards before any work. Sean uses an external viewer to track these, so unless the changes are written, Sean cannot see them." Order: #1 W041, #2 W043, #3 W038, #4 W034, #5 W026, #6 W035, #7 W042.
 - Card W026: "out of our hands, and it will probably end up in templates as one of its work items here soon."
+
+## D061 · 2026-12-15 12:41 ET · Sean Brennan
+"Let's prep for shutdown so that the student's work doesn't cause merge conflicts with mine. Please let Sean know when handoff is ready."
+So: every branch of Claude's is merged before the student starts (the last one, `claude/2026-12-15-VertexSkeleton-records2`, as MRG10); the student branches from that `main`; card #1 (demo 9 polish) names the only files the student's work touches; Claude starts no work in this repo while the student's branch is open, unless Sean says so.
