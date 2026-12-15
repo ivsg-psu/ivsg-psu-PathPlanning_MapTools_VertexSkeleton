@@ -1,22 +1,20 @@
-# Handoff — 2026-12-14 13:14 ET
-Was doing: releases, done. VSkel_2026_12_14 (MRG3, merged as 8d2b582 #2) and hotfix VSkel_2026_12_14b (MRG4, merged as 21a5ed7 #3) are both released by Sean; tag VSkel_2026_12_14b checked on origin at 13:14. The day's work in them: W015-W019, W021-W024 (six menu demos as panels with `fcn_VSkel_demoPanels`, their explanation files, the weighted skeleton, pruning), the release clean-up (D029-D031), and the B024 install fix.
-Branch now: `claude/2026-12-14-VertexSkeleton-W025-timing` (from origin/main 21a5ed7). Old branches deleted by Sean.
-Files touched (uncommitted): `Documents/Claude/work_queue.md`, this file (records after the hotfix release).
+# Handoff — 2026-12-15 02:28 ET
+Was doing: release VSkel_2026_12_15, done. MRG5 merged as 6896adb (#4) and released by Sean; tag checked on origin at 02:28. In it: W025 (menu demos 7 and 8, timing), W020 (plot labels: `fcn_VSkel_plotLabels`, `fcn_VSkel_polytopeFirstOutwardCut`, the animation's FrameCuts and label options, `plotVertexSkeleton` labels), bootstrap v1.5 (W028), B026, and the work queue moved to cards (kit cards.md §4).
+Branch now: `claude/2026-12-15-VertexSkeleton-next` (from origin/main 6896adb), holding only these records. The old branch was deleted by Sean at the merge.
+Files touched (uncommitted): `Documents/Claude/work_queue.md` (card #2 can start; the release under Done), this file.
 Running now: nothing.
-Update 14:11: W025 design done with Sean (`Documents/Documentation_VertexSkeleton_timingDemo.md`: the bush scenario leads, demo 7; the three-way comparison is demo 8; seeded lobed bushes plus the photo `Images/SingleBush/SingleBush.jpg`, kept by license exception D034). Q061 A: fix B025 and B026 (library bugs with traced, finely detailed outlines; see the work queue) BEFORE building the demo. Next step: B026 first (the traced outline stops the skeleton; repro `scratch\claudeRun_traceBushW025.m`), then B025 (repro `scratch\claudeRun_checkBushB.m`), skill debugging.
-Earlier next step: W025, the timing demo (Sean, 2026-12-14 06:49: show what pre-computing the skeleton buys, in wall time): write its design first in `Documents/Documentation_VertexSkeleton_timingDemo.md` (from the template), with Sean's words, a proposed shape (complex: the warehouse or a large random shape), what is timed (the skeleton once, then N cuts by reuse, against re-eroding by `polybuffer` or an image per cut), and the figure; questions to Sean as numbered clickable Qs. Then W020 (label options, Sean's words in `Documents/Documentation_VertexSkeleton_labelOptions.md`, four questions to answer first) and W026 (offer the navigator to DebugTools/Templates, Q041 A).
+Next step: card #1 in `Documents/Claude/work_queue.md` (W029, the sliver on finely detailed outlines; Unattended), or whatever Sean ranks first. The cards (Goals G1-G3, set by Sean, D046) are the list; card #2 waits only on Sean's T007.
 Open questions: none.
-Waiting on the user: T007 (on the outside computer: the released fix, `script_demo_VSkel` run twice); Sean's go for the Templates session (W028, bootstrap v1.5: path checks before the install, and a found Utilities DebugTools used only if it holds the installer).
-B024 (open): fault H2 (installer and a hyphen in the folder name) fixed by DebugTools_2026_12_14, taken into VSkel_2026_12_14b; tested here on a fresh hyphen-named copy, run twice. Left: fault H1 and the late path checks (Templates W028), and the live check on Sean's outside computer (T007).
-Usage rule L001 (Sean, 2026-12-13): hold all work when the weekly usage passes 95%. Weekly usage 5% at 10:06.
-How to check the code again: `scratch\claudeRun_finalCheckW008.m` (all tests with warnings counted, every demo, 450 random shapes); `scratch\claudeRun_demosW019.m` (the menu demos in one MATLAB, narration and pictures; EDIT HERE `demoNames` and `snapshots`); `scratch\claudeRun_copyImagesW019.m` (copies the cited pictures into `Images/`, skipping unchanged ones); `scratch\claudeRun_reproB024*.m` (install tests on copies of the repo: an old Utilities DebugTools; a hyphen-named folder; the patch test; the release test, run twice).
+Waiting on the user: T007 (outside computer: fresh clone of VSkel_2026_12_15, run `script_demo_VSkel` twice; closes B024 and card #2).
+Usage rule L001 (Sean, 2026-12-13): hold all work when the weekly usage passes 95%.
+Rule L002 (Sean, 2026-12-14 23:52): timing demos show a snapshot of this run; do not chase timing differences.
+How to check the code again: `scratch\claudeRun_finalCheckW008.m` (all tests with warnings counted, every demo, 450 random shapes; last 646 pass, 2026-12-15 01:59); `scratch\claudeRun_demosW019.m` (menu demos hidden, narration and snapshots; EDIT HERE `demoNames`, `snapshots`); `scratch\claudeRun_copyImagesW019.m`; `scratch\claudeRun_labelPicturesW020.m` (the label figures 5-10 of the label design file); `scratch\claudeRun_testOneW020.m` (named test scripts, failures logged).
 Gotchas found this session:
-- A fresh clone lands in a folder named after the GitHub repo (`ivsg-psu-...`, with hyphens); this computer's folder has none, so install problems with such names never show here. Test install changes on a copy in a hyphen-named folder, with no Utilities, and run it twice (first install, then the installed DebugTools).
-- The installer replaces its own `Installer/` copy from the installed DebugTools on each run, and the bootstrap prefers a Utilities DebugTools: a local patch to the installer cannot hold; the fix must come in a DebugTools release.
-- Demos run in the shared base workspace: a structure one demo leaves (`shapeData`, `thisShape`) broke the next; each demo starts its structures fresh, and the check runs all six in menu order in one MATLAB. A bare `tic` there resets the user's own timer: use `timerHandle = tic; toc(timerHandle)`.
-- The first call of a function in a MATLAB session also loads it: time a second call.
-- `fcn_VSkel_polytopeShrinkFromEdges` needs a polytope with every field filled: call `fcn_VSkel_fillPolytopeFieldsFromVertices` first.
-- `exportgraphics` leaves out buttons (uicontrols) with a warning; text boxes (annotations) are kept.
-- Earlier: `cla` leaves lines with hidden handles (use `delete(allchild(ax))`); two hidden MATLAB runs of the same tests at once can collide on GIFs in tempdir; MATLAB file writes from `matlab -batch` appear only when the file is closed.
-Commit message ready: none pending (the records above go into this branch's first commit).
+- Under runtests each `%%` section of a test script is its own test: setup between sections is not shared; use a helper function.
+- A plot into axes without `hold on` resets the axes, Tag included (tiles the navigator should clear stayed).
+- GIF colour maps: keep the background's exact colour in the map, or it is lumped with light line shades and comes out grey or tinted (fixed in the animator).
+- The harness's title-sampling timer (claudeRun_demosW019) slows MATLAB-side timings; it samples once a second now.
+- `lastwarn` records a warning even while it is switched off (tests rely on it).
+- `fcn_VSkel_loadTestShape` returns a cell array: take `{1}` before counting corners.
+Commit message ready: `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\commits\VertexSkeleton\` (the next pending file, for these records).
 Context not carried over: none

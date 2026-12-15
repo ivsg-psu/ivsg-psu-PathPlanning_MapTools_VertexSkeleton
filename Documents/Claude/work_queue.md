@@ -20,7 +20,7 @@ Next IDs: Q090 · S001 · W031 · D047 · T011 · B028 · L003 · R001
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-15 02:20*
+*As of: 2026-12-15 02:28*
 
 ### #1 The skeleton's small sliver on finely detailed outlines is explained, and fixed if the skeleton is wrong
 *On outlines with edges of a few millimetres, the skeleton's shape at some cuts keeps a small sliver that polybuffer does not (0.0022 m² on the B2 stand-in at 0.3 m). The cracks and spikes first reported turned out correct; only this sliver is left, and it is not known which side is wrong.*
@@ -39,20 +39,19 @@ Next IDs: Q090 · S001 · W031 · D047 · T011 · B028 · L003 · R001
 - **ID:** W029
 
 ### #2 A fresh clone installs and runs the demo on Sean's outside computer, with the new bootstrap block
-*The bootstrap block v1.5 from the Templates repo (checks the folder path before installing; uses an old DebugTools folder only if it holds the installer) is copied into the demo and tested here on a hyphen-named copy. Left: the live test on the outside computer, after the next release.*
-- **Status:** Waiting
+*The bootstrap block v1.5 from the Templates repo (checks the folder path before installing; uses an old DebugTools folder only if it holds the installer) is copied into the demo and tested here on a hyphen-named copy, and released in VSkel_2026_12_15. Left: the live test on the outside computer.*
+- **Status:** Now
 - **Goal:** G3
 - **What:** confirm on a second computer that a fresh clone installs and runs, closing bug B024.
 - **Why:** a fresh clone failed on Sean's outside computer on 2026-12-14 (B024); fixes passed here, but only a live run on another computer shows the fault is gone.
 - **How:** Sean runs T007 (rename the clone's folder, delete `Utilities/`, run `script_demo_VSkel` twice).
 - **Then:** Claude closes B024 and this card.
 - **Next by:** Sean
-- **Next:** after the next release is published, run T007 on the outside computer.
+- **Next:** run T007 on the outside computer, with a fresh clone of release VSkel_2026_12_15.
 - **Sean's part:** Light: one test, about 10 min.
 - **Duration:** Claude 10 min, Sean 10 min
-- **Can start:** after the next release
-- **Waits on:** the next release (this branch's merge request, then the release), then T007.
-- **As of:** 2026-12-15 02:11
+- **Can start:** now
+- **As of:** 2026-12-15 02:28
 - **ID:** W028
 
 ### #3 Other IVSG repos are offered the demo navigator, through DebugTools or the Templates repo
@@ -307,6 +306,7 @@ Next IDs: Q090 · S001 · W031 · D047 · T011 · B028 · L003 · R001
   Symptom: `two rooms, 1e-9 apart` gives one event at 2 instead of 2 and 2+1e-9. Decision (D021, Q037 A): expected for a 10-unit shape (tolerance about 1.2e-9); the helper's expected cuts now say so. Guard: BUG case 90004. Status: **closed 2026-12-13 13:42** (as intended behaviour).
 
 ## Done (last two weeks)
+- [x] Release VSkel_2026_12_15 (MRG5, merged as 6896adb #4; released by Sean, tag checked 2026-12-15 02:28): W025 timing demos 7-8, W020 plot labels, bootstrap v1.5 (W028), B026, the work queue as cards
 - [x] W020 Label options for the plotting tools, finished 2026-12-15 2:01 AM (T010b passed: "The inheritance of vertices is intuitive and seems to work well"; D040-D045). New `fcn_VSkel_plotLabels` (corner, edge and c/e labels; LabelTracking 'original' or 'inherit' by Sean's minimum rule; LabelShrink, 7 pt minimum) and `fcn_VSkel_polytopeFirstOutwardCut`; the animation's FrameCuts (negative cuts grow the shape), ShowLeftovers and labels; `plotVertexSkeleton` labels, thinner paths, dashed event outlines, legend. Design and Figures 1-10: `Documents/Documentation_VertexSkeleton_labelOptions.md`. On branch `claude/2026-12-14-VertexSkeleton-W025-timing` (13eed9c and the next commit).
 - [x] W025 Timing demos, finished 2026-12-14 11:57 PM (T008 passed for demo 7, T009c for demo 8; D034-D039, L002): menu demo 7, `script_demo_VSkel_timing.m` (a robot probing a field of bushes mapped beforehand: reusing their skeletons against finding them again), and menu demo 8, `script_demo_VSkel_methods.m` (four questions for the skeleton, polybuffer and an eroded image: same shape, faster with and without pre-computing, the first split; the skeleton stored with its loops chained once per stretch; a tiled summary). Designs: `Documents/Documentation_VertexSkeleton_timingDemo.md`; explanations `Documentation_VSkel_DemoExplanation_timing.md` and `..._methods.md`. Commits 00f192a, 4dd656f, 9aa25f3, f5164d6 on branch `claude/2026-12-14-VertexSkeleton-W025-timing`. B027 found while measuring (open).
 - [x] T008 Demo 7 (timing) reviewed by Sean, 2026-12-14 5:41 PM: "The demo of the timing test looked really good" (he first wrote T007 by mistake and corrected it at 5:42 PM: "T007 was not done, and that's simply because we haven't released yet")
