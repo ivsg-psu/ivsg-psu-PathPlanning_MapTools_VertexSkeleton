@@ -13,6 +13,13 @@
 
 **(User to Claude)** Sean, 2026-12-15 (Q091 A, D047): design only, keeping today's line-segment end speed, "with additional caveat that we wish to clearly delineate specific fail cases identified in the literature, and as well general rulesets wherein fail cases would never apply. The goal is to define clear boundaries between situations that are known to always work, known to always fail, and the uncertain middle area. The highest priority of these is the definition of known-to-always-work areas, so that gating can be set in the function usage that avoids violation situations that may not yet be clear or are known failures."
 
+**(User to Claude)** Sean, 2026-12-15 05:05, guidance for building the gating: "Sean's idea to manage this was to continue to use the idea of inheritance such that merged features simply average out the source features weights. Thus, two edges with weights 0.2 and 0.8, even if parallel, become weight of 0.5 when they merge. We've already tested against the parallel wall case even in our demos, with no obvious issues. Seans secondary understanding of the paper is mostly one of warnings: that some cases become mathematically undefined UNLESS some strategy exists to recover weightings in these undefined cases. And Sean's hope is that even a simple strategy might fix nearly all issues."
+
+**(Claude to user)** 05:05, notes for the build (not yet decided):
+1. Averaging is a third resolution rule beside the paper's two ("the faster edge survives" or "the slower"): it turns the undefined case (section 3, the ambiguity) into a defined one, as Sean says, and it fits the label inheritance already in the library.
+2. Weakest point, for the robot use: a heavier wall stands for "keep further from this". After an averaged merge, the heavy wall's part moves in slower than its weight (0.5 instead of 0.8), so the shrunk shape comes closer to it than asked. "The faster survives" (the maximum, 0.8) never does that. So the rule may best be an option, with the default chosen for the use (Q120).
+3. To check before building: the demos' parallel walls are either of equal weight, or facing each other (a head-on squeeze, section 4.3). The case the paper calls ambiguous, two walls of different weights on the same side becoming adjacent, is refused today (`VSkel:weightedParallelWalls`), so it has not been run yet; the first test of the averaging rule should be exactly that case.
+
 ## 2. What the function accepts today (read from its code, 2026-12-15)
 
 `fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=...)`:
@@ -90,6 +97,8 @@ Two facts that look odd but are not failures:
 - **Q093.** Holes with positive weights (section 4.3, well defined but not written): (A) *Recommended:* their own design next, after the gating; (B) leave refused for now; (C) build directly.
 
 - **Q094.** Telling the caller which zone a run was in (section 5 item 3): (A) *Recommended:* a field `Zone` in the output ('works' or 'uncertain'), plus a warning the first time a run enters an uncertain case; (B) only the warning; (C) neither.
+
+- **Q120.** When two parallel walls of different weights become adjacent (the ambiguous case), which weight does the merged wall take? (A) *Recommended:* an option, default the average (Sean's inheritance idea, 05:05), with 'max' (the faster survives: never closer to a heavy wall than asked) and 'min' available, and a warning naming the walls; (B) always the average; (C) always the maximum.
 
 ## Change log
 - 2026-12-15 03:33, Claude: first write (W017, Q091 A, D047), from the function's code and the Biedl et al. 2015 paper.
