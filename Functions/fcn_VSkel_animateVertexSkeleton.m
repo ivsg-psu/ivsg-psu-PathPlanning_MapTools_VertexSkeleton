@@ -18,7 +18,7 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 %           (VertexLabels=vertexLabels), (EdgeLabels=edgeLabels), ...
 %           (CutLabel=cutLabel), (CutLabelFormat=cutLabelFormat), ...
 %           (ExpansionZeroCut=expansionZeroCut), (LabelTracking=labelTracking), ...
-%           (FigNum=figNum))
+%           (LabelShrink=labelShrink), (FigNum=figNum))
 %
 %      Optional inputs are given as Name=Value pairs after the required
 %      inputs, in any order. Any option not given takes its default.
@@ -121,15 +121,17 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 %      nothing there. Default is false.
 %
 %      VertexLabels, EdgeLabels, CutLabel, CutLabelFormat,
-%      ExpansionZeroCut, LabelTracking: labels on each frame, drawn by
+%      ExpansionZeroCut, LabelTracking, LabelShrink: labels on each frame, drawn by
 %      fcn_VSkel_plotLabels (see its help for each option): corner labels
 %      V_1, V_2, ... and edge labels E_1, E_2, ... (false, true or a style
 %      structure; default false), and the cut and expansion (CutLabel
 %      'none', 'cut', 'expansion' or 'both'; default 'none'). With
 %      LabelTracking 'original' (the default) the labels stay on the
 %      original corners and walls; with 'inherit' they ride on the
-%      shrinking shape. When CutLabel is shown, it replaces the title
-%      "Cut distance ...".
+%      shrinking shape, and LabelShrink makes them smaller as the shape
+%      shrinks. When CutLabel is shown, it replaces the title "Cut
+%      distance ...", centred below the drawing, and keeps one width in
+%      every frame.
 %
 %      FigNum: a figure number to draw the frames in; the last frame stays
 %      in it. If empty (the default), the frames are drawn in a hidden
@@ -195,6 +197,8 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 %   % ShowLeftovers, and the label options of fcn_VSkel_plotLabels
 %   % (VertexLabels, EdgeLabels, CutLabel, CutLabelFormat,
 %   % ExpansionZeroCut, LabelTracking) (VertexSkeleton W020, D040-D043)
+% - LabelShrink, and the cut label keeps one width over all frames
+%   % (Sean's review T010, D044)
 
 % TO-DO:
 %
@@ -228,6 +232,7 @@ arguments
     options.CutLabelFormat = 'plain' % 'plain' (c, e) or 'worded' (cut, expansion)
     options.ExpansionZeroCut = [] % Cut where e = 0; [] for the last event
     options.LabelTracking = 'original' % 'original' or 'inherit'
+    options.LabelShrink = false   % 'inherit' only: false, true (smallest 7 pt) or the smallest font size
     options.FigNum = []           % Figure to draw in; [] hidden, -1 for fast mode
 end
 
@@ -422,6 +427,15 @@ if any(frameCuts < 0) && min(frameCuts) < fcn_VSkel_polytopeFirstOutwardCut(vert
 end
 flag_has_labels = ~isequal(options.VertexLabels,false) || ~isequal(options.EdgeLabels,false) || ~strcmp(string(options.CutLabel),"none");
 
+% Every value the cut label will show, so that it keeps one width in every
+% frame (Sean, T010)
+expansionZeroCut = options.ExpansionZeroCut;
+if isempty(expansionZeroCut)
+    expansionZeroCut = maxCut;
+end
+allLabelValues = [frameCuts; expansionZeroCut - frameCuts; maxCut];
+cutLabelRange = [min(allLabelValues) max(allLabelValues)];
+
 % How long each frame is shown. The frames that are neither a pause nor
 % the last share what is left of the total time.
 isPauseFrame = false(Nframes,1);
@@ -554,7 +568,8 @@ if flag_save_gif || flag_do_plots
             warningState = warning('off','VSkel:plotLabels:pastFirstOutwardEvent');
             fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCut, VertexLabels=options.VertexLabels, ...
                 EdgeLabels=options.EdgeLabels, CutLabel=options.CutLabel, CutLabelFormat=options.CutLabelFormat, ...
-                ExpansionZeroCut=options.ExpansionZeroCut, LabelTracking=options.LabelTracking, ...
+                ExpansionZeroCut=options.ExpansionZeroCut, CutLabelRange=cutLabelRange, ...
+                LabelTracking=options.LabelTracking, LabelShrink=options.LabelShrink, ...
                 Axes=axesHandle, FigNum=labelFigNum);
             warning(warningState);
         end
@@ -570,15 +585,23 @@ if flag_save_gif || flag_do_plots
     if flag_save_gif
         % One colour map for all frames, so that colours do not flicker.
         % With weights there are many more colours (the colour bar's
-        % range), and labels add the many shades of smoothed text, so
-        % then the GIF gets 128 colours instead of 32 (with 32, the white
-        % background came out tinted, W020).
-        if isempty(weightInfo) && ~flag_has_labels
+        % range), so the GIF gets 128 colours instead of 32. Labels add
+        % the many shades of smoothed text (more again when they shrink),
+        % so with labels it gets 256, the most a GIF can hold (with fewer,
+        % the background came out tinted, W020).
+        if flag_has_labels
+            Ncolors = 256;
+        elseif isempty(weightInfo)
             Ncolors = 32;
         else
             Ncolors = 128;
         end
-        [~,colorMap] = rgb2ind(cat(1,frames{:}),Ncolors,'nodither');
+        % The background's own colour (the first frame's corner) is kept
+        % exactly in the colour map, so it is never lumped in with a
+        % light shade of a line or label and tinted (W020)
+        [~,colorMap] = rgb2ind(cat(1,frames{:}),Ncolors-1,'nodither');
+        backgroundColor = double(reshape(frames{1}(1,1,:),1,3))/255;
+        colorMap = [colorMap; backgroundColor];
         for ith_frame = 1:Nframes
             frameImage = rgb2ind(frames{ith_frame},colorMap,'nodither');
             if 1==ith_frame

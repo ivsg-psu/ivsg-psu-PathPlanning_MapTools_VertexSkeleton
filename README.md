@@ -279,7 +279,7 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 * `fcn_VSkel_polytopeCleanLoops` - cleans up the input (section 4).
 * `fcn_VSkel_animateVertexSkeleton` - an animated GIF of the shrinking (the animations above). Options: `FrameCuts` (any list of cuts; a negative cut grows the shape outward), `ShowLeftovers`, and the label options below.
 * `fcn_VSkel_plotVertexSkeleton` - plots a skeleton. Options: `VertexLabels`, `EdgeLabels` (labels on the original shape).
-* `fcn_VSkel_plotLabels` - labels a shape drawn at a cut: corners V₁, V₂, ... (`VertexLabels`), edges E₁, E₂, ... (`EdgeLabels`), each `true` or a style structure, and the cut c and expansion e (`CutLabel`, `CutLabelFormat`, `ExpansionZeroCut`); `LabelTracking` keeps the labels on the original shape or lets them ride on the shrinking one. See its help for every option.
+* `fcn_VSkel_plotLabels` - labels a shape drawn at a cut: corners V₁, V₂, ... (`VertexLabels`), edges E₁, E₂, ... (`EdgeLabels`), each `true` or a style structure, and the cut c and expansion e (`CutLabel`, `CutLabelFormat`, `ExpansionZeroCut`); `LabelTracking` keeps the labels on the original shape or lets them ride on the shrinking one, and `LabelShrink` makes riding labels smaller as the shape shrinks. See its help for every option.
 * `fcn_VSkel_polytopeFindWeightedSkeleton` - the weighted straight skeleton: each wall moves at its own speed (section 5).
 * `fcn_VSkel_pruneVertexSkeleton` - removes dead-end branches of a skeleton, leaving its middle corridors, for example the walkway around the pillars of a warehouse.
 * `fcn_VSkel_loadTestShape` - named test shapes, each made to cause particular events, and random shapes from a seed. `fcn_VSkel_loadTestShape('list')` lists them.

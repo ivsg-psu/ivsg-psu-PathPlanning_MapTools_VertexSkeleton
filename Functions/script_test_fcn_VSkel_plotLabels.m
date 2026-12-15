@@ -7,6 +7,9 @@
 %
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write of the code (VertexSkeleton W020, D040-D043)
+% - the cut label's fixed width and place below the drawing (TEST 20003),
+%   % and LabelShrink (TEST 20007; the errors case is now 20008) (T010,
+%   % D044)
 
 % TO-DO:
 %
@@ -197,15 +200,31 @@ axesHandle = axes(figHandle);
 [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
 lastCut = cut_distance(end);
 labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.25, CutLabel='both', Axes=axesHandle);
-assert(strcmp(labelHandles.Cut.String, sprintf('c = 0.25 m,  e = %.3g m', lastCut - 0.25)));
+shownValues = sscanf(labelHandles.Cut.String, 'c = %f m,  e = %f m');
+assert(max(abs(shownValues - [0.25; lastCut - 0.25])) < 1E-9);
 labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.25, CutLabel='both', CutLabelFormat='worded', Axes=axesHandle);
-assert(strcmp(labelHandles.Cut.String, sprintf('cut = 0.25 m,  expansion = %.3g m', lastCut - 0.25)));
+shownValues = sscanf(labelHandles.Cut.String, 'cut = %f m,  expansion = %f m');
+assert(max(abs(shownValues - [0.25; lastCut - 0.25])) < 1E-9);
 labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.25, CutLabel='cut', Axes=axesHandle);
-assert(strcmp(labelHandles.Cut.String, 'c = 0.25 m'));
+assert(startsWith(labelHandles.Cut.String, 'c = ') && ~contains(labelHandles.Cut.String, 'e ='));
 % A field of shapes may count e from a later cut, so this shape's e is
 % below 0 until the field's e passes it
 labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.25, CutLabel='expansion', ExpansionZeroCut=0.1, Axes=axesHandle);
-assert(strcmp(labelHandles.Cut.String, 'e = -0.15 m'));
+assert(abs(sscanf(labelHandles.Cut.String, 'e = %f m') - (-0.15)) < 1E-9);
+% One width for every value in a range, so the words never move (T010):
+% the same length at cuts from -1 to 3, the minus sign in a kept place
+labelStrings = cell(1,4);
+testCuts = [-1 -0.3 0.25 3];
+for ith_cut = 1:numel(testCuts)
+    labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, testCuts(ith_cut), CutLabel='both', ...
+        CutLabelRange=[-1 4], Axes=axesHandle);
+    labelStrings{ith_cut} = labelHandles.Cut.String;
+end
+assert(all(strlength(string(labelStrings)) == strlength(string(labelStrings{1}))));
+assert(isequal(strfind(labelStrings{2}, 'e ='), strfind(labelStrings{3}, 'e =')));
+% Below the drawing, centred, no border, in a fixed-width font
+assert(labelHandles.Cut.Position(2) < 0 && strcmp(labelHandles.Cut.HorizontalAlignment, 'center'));
+assert(strcmp(labelHandles.Cut.EdgeColor, 'none') && strcmp(labelHandles.Cut.FontName, 'FixedWidth'));
 % No labels asked for: nothing drawn
 labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.25, Axes=axesHandle);
 assert(isempty(labelHandles.Vertex) && isempty(labelHandles.Edge) && isempty(labelHandles.Cut));
@@ -227,7 +246,7 @@ vertices = [0 0; 3 0; 3 3; 2 3; 2 1; 1 1; 1 3; 0 3; 0 0];
 labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, cut_distance(end)+1, VertexLabels=true, ...
     LabelTracking='inherit', CutLabel='expansion', Axes=axesHandle);
 assert(isempty(labelHandles.Vertex));
-assert(strcmp(labelHandles.Cut.String, 'e = -1 m'));
+assert(abs(sscanf(labelHandles.Cut.String, 'e = %f m') - (-1)) < 1E-9);
 % Below 0, inherited labels move outward with the corners, with no warning
 % before the first outward event...
 lastwarn('');
@@ -275,8 +294,33 @@ assert(all(inpolygon(insidePlaces(:,1), insidePlaces(:,2), vertices(:,1), vertic
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));
 
+%% TEST case: LabelShrink makes riding labels smaller, never below the minimum
+figNum = 20007;
+titleString = sprintf('TEST case: LabelShrink makes riding labels smaller, never below the minimum');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+axesHandle = axes(figHandle);
+
+% A 4 x 2 rectangle: at a cut of 0.9 it is 2.2 x 0.2, about half its size
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
+atStart = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0, VertexLabels=true, EdgeLabels=true, LabelTracking='inherit', LabelShrink=true, Axes=axesHandle);
+assert(all([atStart.Vertex.FontSize atStart.Edge.FontSize]==9));
+shrunk = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.9, VertexLabels=true, EdgeLabels=true, LabelTracking='inherit', LabelShrink=true, Axes=axesHandle);
+assert(all([shrunk.Vertex.FontSize shrunk.Edge.FontSize] < 9) && all([shrunk.Vertex.FontSize shrunk.Edge.FontSize] >= 7));
+% A minimum given holds, smaller or larger than the default 7
+shrunk = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.9, VertexLabels=true, LabelTracking='inherit', LabelShrink=5, Axes=axesHandle);
+assert(all([shrunk.Vertex.FontSize] >= 5) && any([shrunk.Vertex.FontSize] < 7));
+shrunk = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.9, VertexLabels=true, LabelTracking='inherit', LabelShrink=8, Axes=axesHandle);
+assert(all([shrunk.Vertex.FontSize] >= 8));
+% Labels on the original shape never shrink
+heldLabels = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0.9, VertexLabels=true, LabelTracking='original', LabelShrink=true, Axes=axesHandle);
+assert(all([heldLabels.Vertex.FontSize]==9));
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
 %% TEST case: Wrong options are errors that say what is wrong
-figNum = 20006;
+figNum = 20008;
 titleString = sprintf('TEST case: Wrong options are errors that say what is wrong');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figHandle = figure(figNum); clf(figHandle);

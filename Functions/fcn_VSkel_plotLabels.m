@@ -20,7 +20,8 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 %       textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCut, ...
 %           (VertexLabels=vertexLabels), (EdgeLabels=edgeLabels), ...
 %           (CutLabel=cutLabel), (CutLabelFormat=cutLabelFormat), ...
-%           (ExpansionZeroCut=expansionZeroCut), (LabelTracking=labelTracking), ...
+%           (ExpansionZeroCut=expansionZeroCut), (CutLabelRange=cutLabelRange), ...
+%           (LabelTracking=labelTracking), (LabelShrink=labelShrink), ...
 %           (Axes=axesHandle), (FigNum=figNum))
 %
 %      Optional inputs are given as Name=Value pairs after the required
@@ -70,11 +71,21 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 %      black (the walls' colour), FontSize 9, no box, Offset 0.05.
 %
 %      CutLabel: 'none' (the default), 'cut', 'expansion' or 'both': which
-%      values to show, in a small box in the upper right corner of the
-%      axes.
+%      values to show, centred below the drawing (below the axes and their
+%      tick labels), so it never covers a corner or edge label. It is
+%      written in a fixed-width font, with the same number of decimals and
+%      a place kept for a minus sign, so its width never changes from cut
+%      to cut and its words do not move (Sean, T010).
 %
-%      CutLabelFormat: 'plain' (the default: c = 0.40 m, e = 1.20 m) or
-%      'worded' (cut = 0.40 m, expansion = 1.20 m).
+%      CutLabelFormat: 'plain' (the default: c =  0.40 m, e =  1.20 m) or
+%      'worded' (cut =  0.40 m, expansion =  1.20 m).
+%
+%      CutLabelRange: [smallest largest] values the cut label must fit,
+%      so that a series of plots (an animation) keeps one width: the
+%      number of digits before the point comes from the largest size in
+%      it. Default is [] (this plot's values, the shape's last event and
+%      ExpansionZeroCut). The number of decimals comes from the shape's
+%      last event (3 significant figures of it).
 %
 %      ExpansionZeroCut: the cut at which the expansion is 0. Default is
 %      [] (this shape's last event, cut_distance(end)). A plot of many
@@ -95,6 +106,15 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 %                  line). (Sean's rule, D043.)
 %      Corners and walls are numbered in the order of the skeleton's first
 %      depth (the input shape after its clean-up), piece by piece.
+%
+%      LabelShrink: with LabelTracking 'inherit', false (the default) to
+%      keep the labels' size; true to make each piece's corner and edge
+%      labels smaller as the piece gets smaller (their font size, and
+%      their distance from the shape, scaled by the piece's size against
+%      the original shape's), never below 7 points (Sean, T010b: smaller
+%      is hard to read in a GIF frame); or a number, the
+%      smallest font size to use. Labels on the original shape
+%      ('original') never shrink.
 %
 %      Axes: the axes to draw in. Default is [] (the axes of FigNum, or
 %      the current axes).
@@ -132,6 +152,9 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - wrote the code: corner, edge and cut labels for the skeleton plotters
 %   % (VertexSkeleton W020; D040-D043, chosen from four mock-up sheets)
+% - the cut label centred below the drawing, with no border, in a
+%   % fixed-width font with fixed decimals (option CutLabelRange); new
+%   % option LabelShrink (Sean's review T010, D044)
 
 % TO-DO:
 %
@@ -155,7 +178,9 @@ arguments
     options.CutLabel = 'none'             % 'none', 'cut', 'expansion' or 'both'
     options.CutLabelFormat = 'plain'      % 'plain' (c, e) or 'worded' (cut, expansion)
     options.ExpansionZeroCut = []         % Cut where e = 0; [] for the last event
+    options.CutLabelRange = []            % [smallest largest] values the cut label must fit; [] for this plot's
     options.LabelTracking = 'original'    % 'original' or 'inherit'
+    options.LabelShrink = false           % 'inherit' only: false, true (smallest 7 pt) or the smallest font size
     options.Axes = []                     % Axes to draw in; [] for FigNum's or the current axes
     options.FigNum = []                   % Figure to draw in; [] current, -1 for fast mode
 end
@@ -238,6 +263,14 @@ if 0==flag_max_speed
             error('VSkel:plotLabels:badOption', 'The LabelTracking option must be ''original'' or ''inherit''.');
         end
 
+        % Check the CutLabelRange and LabelShrink options
+        if ~isempty(options.CutLabelRange) && (~isnumeric(options.CutLabelRange) || numel(options.CutLabelRange)~=2 || any(~isfinite(options.CutLabelRange)))
+            error('VSkel:plotLabels:badOption', 'The CutLabelRange option must be [smallest largest], or [] for this plot''s values.');
+        end
+        if ~isscalar(options.LabelShrink) || ~(islogical(options.LabelShrink) || (isnumeric(options.LabelShrink) && options.LabelShrink>=0))
+            error('VSkel:plotLabels:badOption', 'The LabelShrink option must be false, true, or the smallest font size (a number).');
+        end
+
         % Check the ExpansionZeroCut and Axes options
         if ~isempty(options.ExpansionZeroCut) && (~isnumeric(options.ExpansionZeroCut) || ~isscalar(options.ExpansionZeroCut) || ~isfinite(options.ExpansionZeroCut))
             error('VSkel:plotLabels:badOption', 'The ExpansionZeroCut option must be one number, or [] for the last event.');
@@ -318,17 +351,33 @@ if vertexStyle.Show || edgeStyle.Show
         end
     end
 
+    % Shrinking labels (LabelShrink, 'inherit' only): the smallest font
+    % size, or 0 for no shrinking
+    smallestFont = 0;
+    if strcmp(string(options.LabelTracking), "inherit") && ~isequal(options.LabelShrink, false) && ~isequal(options.LabelShrink, 0)
+        smallestFont = 7;
+        if ~islogical(options.LabelShrink)
+            smallestFont = options.LabelShrink;
+        end
+    end
+
     if ~isempty(labelDepth)
         for ith_piece = 1:numel(vertexSkeleton(labelDepth).polytope)
             thisPiece = vertexSkeleton(labelDepth).polytope(ith_piece);
             pieceCorners = thisPiece.Vertices + thisPiece.vector_direction_of_unit_cut*moveBy;
+            % This piece's size against the original shape's, for LabelShrink
+            sizeRatio = 1;
+            if smallestFont > 0
+                sizeRatio = min(1, max(max(pieceCorners,[],1) - min(pieceCorners,[],1))/shapeSize);
+            end
             if vertexStyle.Show
                 textHandles.Vertex = [textHandles.Vertex; fcn_INTERNAL_cornerLabels(axesHandle, pieceCorners, ...
-                    thisPiece.vector_direction_of_unit_cut, vertexNumbers{ith_piece}, vertexStyle, shapeSize)];
+                    thisPiece.vector_direction_of_unit_cut, vertexNumbers{ith_piece}, ...
+                    fcn_INTERNAL_shrinkStyle(vertexStyle, sizeRatio, smallestFont), shapeSize)];
             end
             if edgeStyle.Show
                 textHandles.Edge = [textHandles.Edge; fcn_INTERNAL_edgeLabels(axesHandle, pieceCorners, ...
-                    thisPiece.Faces, edgeNumbers{ith_piece}, edgeStyle, shapeSize)];
+                    thisPiece.Faces, edgeNumbers{ith_piece}, fcn_INTERNAL_shrinkStyle(edgeStyle, sizeRatio, smallestFont), shapeSize)];
             end
         end
     end
@@ -340,8 +389,12 @@ if ~strcmp(string(options.CutLabel), "none")
     if isempty(expansionZeroCut)
         expansionZeroCut = lastCut;
     end
+    labelRange = options.CutLabelRange;
+    if isempty(labelRange)
+        labelRange = [thisCut, expansionZeroCut - thisCut, lastCut, expansionZeroCut, 0];
+    end
     textHandles.Cut = fcn_INTERNAL_cutLabel(axesHandle, thisCut, expansionZeroCut - thisCut, ...
-        char(options.CutLabel), char(options.CutLabelFormat));
+        char(options.CutLabel), char(options.CutLabelFormat), fcn_INTERNAL_numberFormat(labelRange, lastCut));
 end
 
 %% Plot the results (for debugging)?
@@ -602,15 +655,51 @@ else
 end
 end % Ends fcn_INTERNAL_labelText
 
+%% fcn_INTERNAL_shrinkStyle
+function labelStyle = fcn_INTERNAL_shrinkStyle(labelStyle, sizeRatio, smallestFont)
+% For LabelShrink: the style's font size times sizeRatio, never below
+% smallestFont (and never above the style's own size), and its distance
+% from the shape scaled the same way. smallestFont 0: unchanged.
+if smallestFont <= 0
+    return
+end
+fontSizeAt = find(strcmp(labelStyle.TextArguments(1:2:end), 'FontSize'), 1, 'last');
+fullSize = labelStyle.TextArguments{2*fontSizeAt};
+shrunkSize = min(fullSize, max(smallestFont, fullSize*sizeRatio));
+labelStyle.Offset = labelStyle.Offset*shrunkSize/fullSize;
+labelStyle.TextArguments = [labelStyle.TextArguments {'FontSize', shrunkSize}];
+end % Ends fcn_INTERNAL_shrinkStyle
+
+%% fcn_INTERNAL_numberFormat
+function numberFormat = fcn_INTERNAL_numberFormat(labelRange, lastCut)
+% The printf format for the cut label's numbers, the same for every value
+% in labelRange: a place for the sign (a space when positive), enough
+% digits before the point for the largest size, and 3 significant figures
+% of the shape's last event after it
+largestSize = max(abs(labelRange));
+integerDigits = 1;
+if largestSize >= 1
+    integerDigits = floor(log10(largestSize)) + 1;
+end
+decimals = 2;
+if lastCut > 0
+    decimals = max(0, 2 - floor(log10(lastCut)));
+end
+fieldWidth = 1 + integerDigits + (decimals>0) + decimals;
+numberFormat = sprintf('%% %d.%df', fieldWidth, decimals);
+end % Ends fcn_INTERNAL_numberFormat
+
 %% fcn_INTERNAL_cutLabel
-function labelHandle = fcn_INTERNAL_cutLabel(axesHandle, cutValue, expansionValue, cutLabel, cutLabelFormat)
-% The cut and expansion in a small white box in the upper right corner
+function labelHandle = fcn_INTERNAL_cutLabel(axesHandle, cutValue, expansionValue, cutLabel, cutLabelFormat, numberFormat)
+% The cut and expansion, centred below the drawing (below the axes and
+% their tick labels), with no border, in a fixed-width font: every value
+% has the same width, so the label's words never move (Sean, T010)
 if strcmp(cutLabelFormat, 'worded')
-    cutText = sprintf('cut = %.3g m', cutValue);
-    expansionText = sprintf('expansion = %.3g m', expansionValue);
+    cutText = ['cut = ' sprintf(numberFormat, cutValue) ' m'];
+    expansionText = ['expansion = ' sprintf(numberFormat, expansionValue) ' m'];
 else
-    cutText = sprintf('c = %.3g m', cutValue);
-    expansionText = sprintf('e = %.3g m', expansionValue);
+    cutText = ['c = ' sprintf(numberFormat, cutValue) ' m'];
+    expansionText = ['e = ' sprintf(numberFormat, expansionValue) ' m'];
 end
 switch cutLabel
     case 'cut'
@@ -620,7 +709,12 @@ switch cutLabel
     otherwise
         labelString = [cutText ',  ' expansionText];
 end
-labelHandle = text(axesHandle, 0.98, 0.97, labelString, 'Units', 'normalized', ...
-    'HorizontalAlignment', 'right', 'VerticalAlignment', 'top', 'FontSize', 9, 'Interpreter', 'none', ...
-    'BackgroundColor', [1 1 1], 'EdgeColor', [0.6 0.6 0.6], 'Margin', 2, 'Tag', 'VSkel_cutLabel');
+% Below the axes: past their tick labels and x label (TightInset), as a
+% fraction of the axes' height
+axesPosition = get(axesHandle, 'Position');
+tightInset = get(axesHandle, 'TightInset');
+belowAxes = -tightInset(2)/axesPosition(4) - 0.02;
+labelHandle = text(axesHandle, 0.5, belowAxes, labelString, 'Units', 'normalized', ...
+    'HorizontalAlignment', 'center', 'VerticalAlignment', 'top', 'FontSize', 9, 'FontName', 'FixedWidth', ...
+    'Interpreter', 'none', 'EdgeColor', 'none', 'Clipping', 'off', 'Tag', 'VSkel_cutLabel');
 end % Ends fcn_INTERNAL_cutLabel

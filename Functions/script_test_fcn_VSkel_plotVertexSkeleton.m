@@ -43,6 +43,8 @@
 % - the vertex numbers are no longer printed unless asked for: TEST case
 %   % 20003 checks there are none; new TEST case 20005 for VertexLabels and
 %   % EdgeLabels on the original shape (VertexSkeleton W020, D040, D043)
+% - TEST case 20003 also checks the thinner paths, the dashed event
+%   % outlines and the legend (T010, Q085 A, D044)
 
 % TO-DO:
 %
@@ -235,6 +237,13 @@ assert(isequal([drawnLines(1).XData(:) drawnLines(1).YData(:)], vertices));
 % No labels unless asked for (the vertex numbers once always printed at
 % every depth are gone, D040)
 assert(isempty(findall(h_fig,'Type','text')));
+
+% The paths are 1.5 points wide, the shape at each later event is dashed,
+% and the legend names the three kinds of line (T010, Q085 A)
+assert(all([findall(h_fig,'Type','quiver').LineWidth]==1.5));
+assert(any(strcmp({drawnLines.LineStyle},'--')));
+legendHandle = findall(h_fig,'Type','legend');
+assert(isscalar(legendHandle) && isequal(legendHandle.String, {'Original shape','Shape at each event','Vertex paths, to the next event'}));
 
 %% TEST case: A shape with a hole: the hole is drawn with its piece
 figNum = 20004;

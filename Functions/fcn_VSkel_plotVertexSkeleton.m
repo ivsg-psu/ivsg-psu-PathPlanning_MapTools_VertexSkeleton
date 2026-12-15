@@ -112,6 +112,8 @@ function [h_fig] = ...
 %   % shape through fcn_VSkel_plotLabels; the vertex numbers that were
 %   % always printed at every depth are gone (VertexSkeleton W020, D040,
 %   % D043)
+% - the vertex paths thinner (1.5 points, was 3); the shape at each event
+%   % thin, dashed and light; a legend (Sean's review T010, Q085 A, D044)
 
 % TO DO
 % -- none
@@ -270,7 +272,8 @@ goodAxis = axis;
 
 
 
-% Plot each contraction
+% Plot each contraction. The first line of each kind goes in the legend.
+legendHandles = struct('original', [], 'event', [], 'paths', []);
 Ncontractions = length(cut_distance(:,1));
 for ith_contraction = 1:Ncontractions
 
@@ -290,16 +293,36 @@ for ith_contraction = 1:Ncontractions
         starting_points = vertexSkeleton(ith_contraction).polytope(ith_polytope).Vertices;
 
         % Plot the outline: the faces (edges) chained into closed loops,
-        % all loops of a piece in the piece's colour
+        % all loops of a piece in the piece's colour. The original shape
+        % is solid, with its corners as dots; the shape at each later
+        % event is a snapshot, so it is thin, dashed and light (Sean,
+        % T010, Q085 A), while its paths keep the piece's full colour.
         outlineLoops = fcn_VSkel_polytopeLoopsFromFaces(starting_points, ...
             vertexSkeleton(ith_contraction).polytope(ith_polytope).Faces, FigNum=-1);
         for ith_loop = 1:numel(outlineLoops)
             thisLoop = outlineLoops{ith_loop};
+            if 1==ith_contraction
+                lineArguments = {'.-','Linewidth',0.5,'MarkerSize',20};
+            else
+                lineArguments = {'--','Linewidth',0.75};
+            end
             if 1==ith_loop
-                h_plot = plot(thisLoop(:,1),thisLoop(:,2),'.-','Linewidth',0.5, 'MarkerSize',20);
+                h_plot = plot(thisLoop(:,1),thisLoop(:,2),lineArguments{:});
                 last_color(ith_polytope,:) = get(h_plot,'Color');
             else
-                plot(thisLoop(:,1),thisLoop(:,2),'.-','Linewidth',0.5, 'MarkerSize',20, 'Color',last_color(ith_polytope,:));
+                h_plot = plot(thisLoop(:,1),thisLoop(:,2),lineArguments{:}, 'Color',last_color(ith_polytope,:));
+            end
+            set(h_plot,'HandleVisibility','off');
+            if 1~=ith_contraction
+                set(h_plot,'Color',0.5*last_color(ith_polytope,:) + 0.5);
+            end
+            % One legend entry of each kind
+            if 1==ith_contraction && isempty(legendHandles.original)
+                legendHandles.original = h_plot;
+                set(h_plot,'HandleVisibility','on','DisplayName','Original shape');
+            elseif 1~=ith_contraction && isempty(legendHandles.event)
+                legendHandles.event = h_plot;
+                set(h_plot,'HandleVisibility','on','DisplayName','Shape at each event');
             end
         end
 
@@ -310,7 +333,12 @@ for ith_contraction = 1:Ncontractions
         % Plot the vectors as arrows going out from the starting point to
         % ending point. Use the color from the previous plot of the points, so
         % the vectors are same color as the points they originate from.
-        quiver(starting_points(:,1),starting_points(:,2),vectors_from_starting_points(:,1),vectors_from_starting_points(:,2),0,'Color',last_color(ith_polytope,:), 'LineWidth',3,'MaxHeadSize',0.05);
+        h_quiver = quiver(starting_points(:,1),starting_points(:,2),vectors_from_starting_points(:,1),vectors_from_starting_points(:,2),0, ...
+            'Color',last_color(ith_polytope,:), 'LineWidth',1.5,'MaxHeadSize',0.05,'HandleVisibility','off');
+        if isempty(legendHandles.paths)
+            legendHandles.paths = h_quiver;
+            set(h_quiver,'HandleVisibility','on','DisplayName','Vertex paths, to the next event');
+        end
     end
 
 end
@@ -324,6 +352,10 @@ if ~isequal(options.VertexLabels,false) || ~isequal(options.EdgeLabels,false)
     end
     fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0, VertexLabels=options.VertexLabels, ...
         EdgeLabels=options.EdgeLabels, LabelTracking='original', Axes=gca, FigNum=labelFigNum);
+end
+legendList = [legendHandles.original legendHandles.event legendHandles.paths];
+if ~isempty(legendList)
+    legend(gca, legendList, 'Location', 'southoutside', 'Orientation', 'horizontal');
 end
 axis(goodAxis);
 axis equal

@@ -2,10 +2,10 @@
 
 *Sean's request, kept here word for word so it need not be typed again. Not started: it waits until the W019 demo review (T004) is finished (Sean, 2026-12-14 06:13: "do not respond to this topic change until after we finish up the demo discussion"). Laid out from `Documentation_VertexSkeleton_template.md` once work starts.*
 
-**Status:** BUILT, 2026-12-15 01:19, Claude, for Sean's review (T010, section 6). Designed 2026-12-14 23:58 to 2026-12-15 01:03 with Sean (D040-D043). Started on Sean's word at 11:57 PM ("let's get the plotting tool updated before doing the merge request"), on branch `claude/2026-12-14-VertexSkeleton-W025-timing`.
+**Status:** DONE, 2026-12-15 02:02: T010b passed (D045). First built 01:19 (section 6); changed after T010 (D044, section 7). Designed 2026-12-14 23:58 to 2026-12-15 01:03 with Sean (D040-D043). Started on Sean's word at 11:57 PM ("let's get the plotting tool updated before doing the merge request"), on branch `claude/2026-12-14-VertexSkeleton-W025-timing`.
 
 ## Review now
-- **(Claude to user)** T010, below: the pictures and GIFs of the finished label options, section 6.
+- Nothing: T010b passed (2026-12-15 2:01 AM).
 
 ## 1. The request
 
@@ -72,6 +72,8 @@ So the rule is exact up to the first outward event and generic past it, as Sean 
 
 ![Six tiles: M1 black-on-light-grey vertex boxes and white-on-dark-grey edge boxes; M2 light grey vertex text and dark edge text, no boxes; M3 white boxes with a light grey (vertex) or dark (edge) border; M4 grey and black text on white boxes with no border; then M1's and M2's colours with plain numbers placed inside the area.](../Images/VSkel_labelMockups_W020.png)
 
+**Figure 1.** First mock-up sheet: four label styles (M1-M4) and two inside placements.
+
 What Claude sees in them:
 1. **M1 shaded boxes:** the clearest split between V and E, readable over the skeleton's lines, but the dark edge boxes are heavy and draw the eye away from the shape.
 2. **M2 grey text, no box:** the lightest look, closest to Sean's words. The light grey vertex labels fade where they cross a line (V₄, V₂ against the orange paths).
@@ -85,6 +87,8 @@ What Claude sees in them:
 
 ![Six tiles: N1 orange vertex and black edge labels outside; N2 the same inside; N3 inside in bold; N4 bold outside on green; N5 bold inside on green; N6 the matched colours in white boxes with matching borders on a dark background.](../Images/VSkel_labelMockups2_W020.png)
 
+**Figure 2.** Second mock-up sheet: label colours matched to what they label (N1-N6), on white, green and dark backgrounds.
+
 What Claude sees in them:
 1. **Matched colours, outside (N1, N4):** easy to read; a label's colour says what it labels. Bold (N4) holds up on green.
 2. **Inside (N2, N3, N5): the vertex labels land on their own skeleton paths.** A vertex's inside direction is exactly the path it travels, so an orange label sits on an orange line (V₁, V₂, V₃, V₆ are hard to read; bold does not fix it). If inside stays an option, an inside vertex label must be moved off its path (for example, beside it, between the path and an edge), not along it.
@@ -95,6 +99,8 @@ What Claude sees in them:
 **(Claude to user)** Third sheet, 2026-12-15 00:45 (`scratch\claudeRun_labelMockups3W020.m`): option A (matched colours, normal weight, no box) everywhere; columns white, green, dark; rows outside, inside.
 
 ![Five tiles: option A outside on white and on green, N6's boxed labels on dark (unchanged), option A inside on white and on green.](../Images/VSkel_labelMockups3_W020.png)
+
+**Figure 3.** Third mock-up sheet: option A (matched colours, normal weight, no box) on every background.
 
 What Claude sees in them:
 1. **Outside on green (N4a):** still readable at normal weight. The black edge labels are as clear as on white; the orange vertex labels have less contrast on green than on white, but every one can be read.
@@ -108,6 +114,8 @@ Sean chose Q079 A (matched colours, no box) on the card, 2026-12-15 about 12:46 
 **(Claude to user)** Fourth sheet, 2026-12-15 00:47 (`scratch\claudeRun_labelMockups4W020.m`), in option A's colours, with the edge labels inside in all three: (A) each vertex label turned halfway from its path toward the next edge; (B) vertex labels outside; (C) vertex labels along the path. A first try at (A) put the labels on the walls; this one moves them further out along the same direction.
 
 ![Three tiles: (A) vertex labels between path and wall, (B) vertex labels outside the corners, (C) vertex labels on their paths.](../Images/VSkel_labelMockups4_W020.png)
+
+**Figure 4.** Fourth mock-up sheet: the three choices for inside vertex labels (Q080, Q081).
 
 What Claude sees in them:
 1. **(A) beside the path:** better than (C), but not clean. At this cut the gap between a path and its wall near a corner is only a few label-heights wide, so V₁, V₂ and V₆ still touch a line, and V₄ (the inward corner) falls into the pale blue shape. A placement that clears every line would have to check for room, which is more code than a label option deserves.
@@ -140,7 +148,7 @@ What Claude sees in them:
   - `FrameCuts` keeps the order given.
   - `ShowLeftovers` (default false) keeps the end points and segments past the last event.
   - When `CutLabel` is shown, it replaces the title "Cut distance ...".
-  - With labels, the margin round the shape is larger (12% instead of 5%) and the GIF gets 128 colours instead of 32 (with 32, the background came out tinted).
+  - With labels, the margin round the shape is larger (12% instead of 5%) and the GIF gets more colours (section 7).
 - **Label numbering:** corners and walls are numbered in the order of the skeleton's first depth (the input after its clean-up). Each label's number is in its `UserData`, so tests and later tools can read it.
 - **Tests:**
   - `fcn_VSkel_plotLabels`: 2 DEMO cases, 6 TEST cases, 3 FAST cases. One TEST case labels the floor plan at every depth with `'inherit'` and checks that each edge's number names a wall parallel to it.
@@ -148,32 +156,62 @@ What Claude sees in them:
   - `plotVertexSkeleton`: TEST case 20005 (labels), and 20003 now checks that nothing is labelled by default.
   - All pass.
 
-Two rooms joined by a neck, `fcn_VSkel_plotVertexSkeleton(..., VertexLabels=true, EdgeLabels=true)`:
+The first pictures (01:19) were replaced after Sean's review T010. Figures 5 to 10 are in section 7.
 
-![The two rooms' skeleton with orange corner labels V_1 to V_12 outside the corners and black edge labels E_1 to E_12 beside the walls; in the narrow neck, some labels of neighbouring corners and edges crowd each other.](../Images/VSkel_labels_plotVertexSkeleton_W020.png)
+## 7. Changes after T010, and the pictures (2026-12-15 01:58)
 
-The animation with the labels held on the original shape (`LabelTracking='original'`, `CutLabel='both'`):
+**(User to Claude)** Sean, 2026-12-15 01:40 (T010), in short: the c and e box should have no border, since it was confused with the grey "archived" outlines; it must never cover a label, so it goes centred below the drawing; it keeps fixed decimals and a place for the sign, so it never changes width and its words do not move. Two more typical examples were asked for: a random convex shape with 7 sides, and a non-convex one of about 7, since the square rooms are "likely a worst case". The figures are to be numbered. In the two-rooms plot, the skeleton lines were "a little too thick and overpowering", and the yellow and magenta squares confusing. "Colors and readability are overall very good." Q085 A: the event outlines stay, thin, dashed and light, with a legend. Q086 B, with Sean at 01:48: "the goal is to wrap up this plotting work and move on": `LabelShrink` now. D044.
 
-![Animated: the two rooms shrink inside fixed corner and edge labels; the box in the upper right counts c up and e down.](../Images/VSkel_labels_animateOriginal_W020.gif)
+**(Claude to user)** What changed:
+- **The c and e box:**
+  - It sits centred below the drawing, below the axes and their tick labels, in every plot, with no border.
+  - It uses a fixed-width font. Every number gets the same width, with a space kept for the minus sign and the same decimals (3 significant figures of the last event). An animation passes in the range of all its frames (`CutLabelRange`), so the box's words never move.
+- **`LabelShrink`** (`'inherit'` only): each piece's labels get smaller with the piece, at the piece's size against the original's, with the distance from the shape scaled too. They never go below 7 points (`true`; 5 until T010b, D045) or a size given.
+- **`plotVertexSkeleton`:** the paths are 1.5 points wide (were 3). The shape at each event (the yellow and magenta squares: the two rooms at a cut of 0.5 m, when the neck has become a segment) is now thin, dashed and light. A legend names the three kinds of line.
+- **GIF colours:** the background's own colour is always kept exactly in the GIF's colour map, and a GIF with labels gets 256 colours. Before, the background could be lumped in with a light shade of a line and came out grey or tinted. That was also why the older GIFs' background was grey (about 0.945): not, as Claude first thought, the way frames are captured.
+- **Tests:** `fcn_VSkel_plotLabels` TEST 20003 now checks the box's place, border, font and fixed width; new TEST 20007 checks `LabelShrink`. `plotVertexSkeleton` TEST 20003 checks the thinner paths, the dashed event outlines and the legend. All pass.
 
-The animation with the labels riding on the shape (`LabelTracking='inherit'`, `CutLabelFormat='worded'`), from a cut of −0.6 m (grown outward first) to 0.3 m past the last event:
+![The two rooms' skeleton: the original outline solid with corner dots; the rooms at the first event dashed and light (yellow, magenta); thin vertex paths; orange corner labels V_1 to V_12 and black edge labels E_1 to E_12 outside; a legend below.](../Images/VSkel_labels_plotVertexSkeleton_W020.png)
 
-![Animated: the shape starts grown outward, shrinks to its original outline, splits; merged corners take the smallest number; past the last event only the cut box remains, with a negative expansion.](../Images/VSkel_labels_animateInherit_W020.gif)
+**Figure 5.** Two rooms joined by a neck, `fcn_VSkel_plotVertexSkeleton(..., VertexLabels=true, EdgeLabels=true)`. Labels crowd in the narrow neck (V₁₀ with E₁₀, V₃ with E₂).
+
+![Animated: the two rooms shrink inside fixed corner and edge labels; below the drawing, the c and e line counts c up and e down without changing width.](../Images/VSkel_labels_animateOriginal_W020.gif)
+
+**Figure 6.** The two rooms, labels held on the original shape (`LabelTracking='original'`, `CutLabel='both'`).
+
+![Animated: the shape starts grown outward, shrinks to its original outline, its neck closes and it splits; merged corners take the smallest number; past the last event only the c and e line remains, with a negative expansion.](../Images/VSkel_labels_animateInherit_W020.gif)
+
+**Figure 7.** The two rooms, labels riding on the shape (`LabelTracking='inherit'`, `CutLabelFormat='worded'`), from a cut of −0.6 m (grown outward first) to 0.3 m past the last event. The worst case for crowding: four corners and four edges meet at once in each square room.
+
+![Animated: a random 7-cornered convex shape shrinks to a point; its corner labels ride on the corners and drop out as corners merge, its edge labels on the edges.](../Images/VSkel_labels_convex7_W020.gif)
+
+**Figure 8.** A random convex shape with 7 corners (`fcn_VSkel_loadTestShape('random convex', Seed=3)`; 5 events, the last at 3.12 m), `LabelTracking='inherit'`.
+
+![Animated: a random 7-cornered shape with two inward corners shrinks, splits into two pieces, and each shrinks to a point; the labels ride on the shape.](../Images/VSkel_labels_nonconvex7_W020.gif)
+
+**Figure 9.** A random non-convex shape with 7 corners, 2 of them inward (7 random angles and distances of 2.5 to 5 m from the centre, seed 318 of `scratch\claudeRun_labelPicturesW020.m`; 5 events, up to 2 pieces, the last event at 1.84 m), `LabelTracking='inherit'`.
+
+![Animated: the same shape as Figure 9, its labels getting smaller as the pieces shrink, down to 7 points.](../Images/VSkel_labels_nonconvex7shrink_W020.gif)
+
+**Figure 10.** Figure 9 with `LabelShrink=true` (retaken with the 7-point minimum after T010b).
 
 What Claude sees in them:
-1. **Crowding:** labels crowd where the shape is narrow (the neck) and once the pieces are small. A label's distance from its corner is a fixed share of the original shape's size, and nothing moves labels apart (the function's TO-DO).
-2. **The GIF background** is light grey (about 0.95), as in the older GIFs in `Images/`. This is not new with labels: it comes from how frames are captured.
+1. **Figures 8 and 9 crowd far less than Figure 7,** as Sean expected: corners merge one or two at a time, and each merge removes a label.
+2. **Figure 10:** the labels shrink smoothly. At the 480 × 360 GIF size, the first 5-point minimum was barely readable in the last frames, so the minimum is now 7 points (Sean, T010b).
+3. **Figure 8's random shape has two corners very close together** (top left, V₆ and V₇), so their labels touch from the start. That is the shape, not the labels.
 
 ## Plan
 1. ~~After T004: Claude's suggestions on section 2, as numbered questions.~~ Section 3, 2026-12-14 23:58; Q071-Q073.
 2. ~~After the answers: the documentation place and the default greys (section 2 items 2-3), then build, test (one test case per option value), pictures in this file, full check.~~ Built 2026-12-15 01:19 (section 6); full check and commit next.
-3. Sean reviews the pictures and GIFs in section 6 (T010).
+3. ~~Sean reviews the pictures and GIFs in section 6 (T010).~~ Minor edits, 2026-12-15 1:40 AM (section 7, D044).
+4. ~~The T010 edits, the new figures, full check, commit (section 7); then T010b.~~ T010b passed, Sean 2026-12-15 2:01 AM: "use 7 point minimum ... The inheritance of vertices is intuitive and seems to work well." (D045)
 
 ## Tests for the user
-- **T010** (2026-12-15, W020) Look at the three pictures in section 6 (no MATLAB needed; they are made by the library's own functions). Code has already checked the numbering rules, the cut label's text, the styles and the errors (the test scripts). Please judge:
-  - Do the labels read well, and is the colour match (orange corners, black edges) right in use?
-  - In the 'inherit' GIF, does the minimum rule make the merges and the split easy to follow?
-  - Is the crowding in narrow places acceptable for now, or should labels be moved apart (a new W-item)?
+- **T010b** (2026-12-15, W020, retest of T010) Look at Figures 5 to 10 in section 7 (no MATLAB needed; they are made by the library's own functions). Code has already checked the c and e line's place, font and fixed width, `LabelShrink`'s sizes, and the plot's line widths and legend (the test scripts). Please judge:
+  - The c and e line below the drawing (Figures 6 to 10): is it easy to read, and do its words stay still?
+  - Figure 5: are the thinner paths and the dashed event outlines clear now?
+  - Figures 8 and 9: does the minimum rule make the merges and the split easy to follow?
+  - Figure 10: is `LabelShrink` worth keeping, and is a 5-point minimum right, or larger?
 
 ## Open questions
 
