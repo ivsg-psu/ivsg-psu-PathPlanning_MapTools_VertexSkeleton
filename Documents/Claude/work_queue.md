@@ -20,11 +20,11 @@ Next IDs: Q139 · S001 · W044 · D061 · T013 · B033 · L007 · R002
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-15 11:34. The card number is the priority (Sean, 11:02, L005, proposed); this order agreed by Sean (Q137 A, D060). Before the release: cards #2 and #3; then one merge request and the release (D059). Finished cards (W028, W017, W012, and earlier W031-W033) are in "Finished cards", near the end.*
+*As of: 2026-12-15 12:04. The card number is the priority (Sean, 11:02, L005, proposed); this order agreed by Sean (Q137 A, D060). Cards #1-#3 are built and checked (unattended run from 11:38); the fresh-copy full check of all three together is running; then one merge request and release VSkel_2026_12_16b (D059). Cards #4-#7 are Someday or blocked. Finished cards (W028, W017, W012, and earlier W031-W033) are in "Finished cards", near the end.*
 
 ### #1 The library needs nothing but MATLAB (a standalone repo)
 *Sean, 2026-12-15 09:26: "The idea would be to turn this into a standalone repo." Built 10:04-11:15 on branch `claude/2026-12-15-VertexSkeleton-standalone` (from return point R001).*
-- **Status:** Now
+- **Status:** Done, waiting for the merge request and release
 - **Goal:** G3
 - **What:** no IVSG library needed: GeometryClass out (W040, done), every DebugTools input check replaced by the library's own `fcn_VSkel_checkInput` (in the arguments block for required inputs), and the demo's own setup and menu instead of the IVSG bootstrap; `Installer/` removed; `dependencies.json` kept as `[]` (D057).
 - **Why:** anyone can copy the functions into a project and run them; the checks are about 100 times faster (0.2 against 28 µs a call).
@@ -33,14 +33,14 @@ Next IDs: Q139 · S001 · W044 · D061 · T013 · B033 · L007 · R002
 - **Next by:** Claude
 - **Next:** the merge request when Sean says the remaining items are done (committed and pushed as a632458). Checked: fresh-copy full check 10:54-11:06 with nothing but MATLAB (`scratch\freshStandaloneW041.txt`): 751 of 752 tests, 9 demos ran, 450 random shapes in fast mode with no error, the menu ran demo 9 and quit. The one failure (shrinkFromEdges' shrinker check now ran in fast mode on a vertices-only polytope) is fixed by moving that check back behind the gate: shrinkFromEdges 26 of 26, its fast form 22 of 22 (11:15).
 - **Sean's part:** Light: review and merge, about 15 min.
-- **Duration:** Claude 30 min left
-- **Can start:** now
-- **As of:** 2026-12-15 11:15
+- **Duration:** done
+- **Can start:** done
+- **As of:** 2026-12-15 12:04
 - **ID:** W041
 
 ### #2 The 3D code is cut out of the 2D functions and set aside for a future 3D repo
 *Sean, 2026-12-15 11:29: "The goal of this code set is not to help 3D code, nor to expect help from 3D code. Any 3D codes in this repo should be intentionally set aside with the intent to create a new repo later." Today the 3D code is branches inside functions the 2D skeleton runs (survey of 05:27, `Documents/Documentation_VertexSkeleton_3Dstaging.md` section 2). The earlier "helpers" plan (Q123 A) is dropped: it would have kept 3D wired into this repo.*
-- **Status:** Now (before the release)
+- **Status:** Done (12:00), waiting for the release
 - **Goal:** G1
 - **What:** (1) whole copies of the functions holding 3D code, as they are now, with their 3D test cases, into a folder `Archive3D/` in this repo, never on the path, with a short README saying it is set aside for a future 3D repo (Q138 A); (2) the 3D branches cut out of the live functions, which then refuse 3-column input with a clear error ("2D only; 3D is set aside in Archive3D/"); (3) the 3D test cases leave the live test scripts.
 - **Why:** this repo is 2D only; the 3D code goes to its own repo later, from the copies.
@@ -49,25 +49,25 @@ Next IDs: Q139 · S001 · W044 · D061 · T013 · B033 · L007 · R002
 - **Next by:** Claude
 - **Next:** goes into the release with card #3. Done 2026-12-15 11:39-11:59 (Sean, 11:38: "Please proceed unattended for remaining open items"): snapshot of 165 skeletons (65 named test shapes, 100 random) at 11:39; 16 files copied whole into `Archive3D/Functions/` (eight functions and their test scripts), with `Archive3D/README.md`; the 3D code cut by three subagents (no Bash), diffs reported; 3-column input stops with `VSkel:only2D` or `VSkel:badInput`. Checked: the snapshot after the cut, 0 of 165 skeletons differ (11:47, `scratch\snapshotCompare_afterW043_W043.txt`); full check 11:47-11:59: 733 of 733 tests (the 19 fewer are the removed 3D cases: FillStructure 6, UnitDirectionVectors 9, findEdgePermutations 4), 9 demos ran, 450 random shapes with no error (`scratch\finalCheckW008.txt`).
 - **Sean's part:** Light: reviews in the merge.
-- **Duration:** Claude about 2 h
-- **Can start:** now
-- **As of:** 2026-12-15 11:34
+- **Duration:** done (11:39-12:00)
+- **Can start:** done
+- **As of:** 2026-12-15 12:04
 - **ID:** W043 (replaces task (1) of W036; W036's other four tasks were done and released in VSkel_2026_12_16)
 
 ### #3 The slowest step now, EnclosedSpheres, stops calling `rank` tens of thousands of times
 *The profiler (2026-12-15 05:42, `scratch\profileW033.txt`) puts 78% of the skeleton's time on the bush in `fcn_VSkel_polytopeFindEnclosedSpheres`, where MATLAB's `rank` is called 55,268 times for one 56-edge shape.*
-- **Status:** Next (before the release, after card #2; Q135 B)
+- **Status:** Done (12:00), waiting for the release
 - **Goal:** G1
 - **What:** replace those `rank` calls with a direct 2x2 test (a determinant against a scaled tolerance) (Q122 A, D051).
 - **Why:** detailed traced shapes are slow to skeletonize; this is where the time goes.
 - **How:** as W033: snapshot first, rewrite, same results on every test shape and on random shapes, snapshot after (L002: a snapshot, not a target).
 - **Then:** the release (Claude prepares the merge request and release notes, Sean merges and releases).
 - **Next by:** Claude
-- **Next:** after card #2 (both change EnclosedSpheres and findEdgePermutations). Expected gain, read from the 05:42 profile before starting (2026-12-15 11:41): all 55,268 `rank` calls are one line of EnclosedSpheres (`if rank(A)>2`, line 378 then), and `rank` took 0.21 s of EnclosedSpheres' 0.88 s (about 24%); so this card can save about a quarter of EnclosedSpheres' time, not most of it (the rest: its own loop 0.26 s, the vertex-projection checks 0.30 s).
+- **Next:** goes into the release with card #2. Done 2026-12-15 12:00: the permutation loop (rank and A\y per permutation) replaced by one solve of all permutations by Cramer's rule (new `fcn_INTERNAL_det3`; singular when |det| <= 1e-13, the normals being unit vectors). Checked: 0 of 165 snapshot skeletons differ (`scratch\snapshotCompare_afterW038_W043.txt`); snapshot timing (L002, `scratch\timeW038_before.txt`, `_after.txt`): all 65 test-shape skeletons 1.124 s to 0.760 s (smallest of 3 passes), EnclosedSpheres under the profiler 1.83 s to 1.13 s, `rank` 106,496 calls to none. No new test case: the 165-shape comparison is the check (its script `scratch\claudeRun_snapshotW043.m`). Expected gain before starting, read from the 05:42 profile before starting (2026-12-15 11:41): all 55,268 `rank` calls are one line of EnclosedSpheres (`if rank(A)>2`, line 378 then), and `rank` took 0.21 s of EnclosedSpheres' 0.88 s (about 24%); so this card can save about a quarter of EnclosedSpheres' time, not most of it (the rest: its own loop 0.26 s, the vertex-projection checks 0.30 s).
 - **Sean's part:** Unattended: none.
-- **Duration:** Claude 1 h
-- **Can start:** after card #2
-- **As of:** 2026-12-15 11:34
+- **Duration:** done (11:59-12:01)
+- **Can start:** done
+- **As of:** 2026-12-15 12:04
 - **ID:** W038
 
 ### #4 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)

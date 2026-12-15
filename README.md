@@ -82,7 +82,7 @@ Words used throughout:
 * **Depth**: one stage of the skeleton, between two events.
 * **Piece**: one connected part of the shape at a given depth (a shape can split into several pieces).
 
-The goal, in order: complete and well-tested operations in 2D first; then 3D and higher dimensions, possibly in a separate repository.
+The goal: complete and well-tested operations in 2D. This library is 2D only; 3D and higher dimensions are for a separate repository, whose starting code is set aside in `Archive3D/`.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
 
@@ -293,6 +293,7 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 * `fcn_VSkel_polytopeCentroidAndArea`, `fcn_VSkel_polytopeFindVertexAngles` - centroid, area and corner angles.
 * `fcn_VSkel_polytopeFirstOutwardCut` - how far a shape can be grown outward (a negative cut) before the simple rule of moving its corners outward stops being exact.
 * `fcn_VSkel_plotPolytopes`, `fcn_VSkel_plotPolytopeDetails` - plotting.
+* `fcn_VSkel_checkInput` - the input check every function uses, written to sit in an `arguments` block (for example `vertices {fcn_VSkel_checkInput(vertices,'2column_of_numbers')}`); about a microsecond a call.
 * `fcn_VSkel_polytopeFindVertexSkeleton_2DConvex`, `fcn_VSkel_plotVertexSkeleton_2DConvex` - an older, faster method for convex shapes only.
 
 ### Plotting and animation options
@@ -381,13 +382,11 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
 
 ## Future Work
 
-* **Faster clean-up:** MATLAB's `polyshape`, used by the clean-up when a hole is not wholly inside, is slow; a hand-coded replacement is planned.
-* **More outside checks:** comparing the skeleton against image erosion and against `polybuffer` with round corners, and a code coverage report to find code no test reaches.
 * **Weighted walls, the rest:** holes in `fcn_VSkel_polytopeFindWeightedSkeleton`, mindful of the cycles and crossings found by Biedl et al. (Background, item 13).
-* **Labels in the plots:** an optional label giving the cut (and its dual, the expansion from the final point back to the original shape), and optional corner and edge labels (V₁, E₁, ...) with their own styling.
-* **A timing demo:** how long a complex skeleton takes to find once, against reusing it to draw the shape at many cuts.
-* **The demo panels for every IVSG repo:** `fcn_VSkel_demoPanels` offered to the shared DebugTools library.
-* **3D and higher dimensions:** the output form (`Vertices` + `Faces`) is chosen so that the same fields carry over to polyhedra; this work starts once 2D is complete, possibly in a separate repository.
+* **Fields of shapes:** many shapes cut, or grown, by one distance together.
+* **Menu demo 9, polish.**
+* **The demo panels for every IVSG repo:** `fcn_VSkel_demoPanels` offered to the IVSG templates.
+* **3D and higher dimensions:** in a separate repository; its starting code is set aside in `Archive3D/`. The output form (`Vertices` + `Faces`) is chosen so that the same fields carry over to polyhedra.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
 
@@ -406,6 +405,7 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 This code is still in development (alpha testing).
 
+* **VSkel_2026_12_16b** - standalone: needs nothing but MATLAB (no DebugTools, PathClass or GeometryClass; the demo sets itself up); 2D only, the 3D code set aside in `Archive3D/`; inputs checked by `fcn_VSkel_checkInput`; skeletons about a third faster; label numbers of walls on one line fixed.
 * **VSkel_2026_12_16** - the weighted skeleton's known-to-work zone (parallel walls merged by a rule, `skeletonInfo`), stored skeletons as library functions, menu demo 9 (labels), a faster edge cut without PathClass, four small fixes.
 * **VSkel_2026_12_15** - menu demos 7 and 8, labels for plots and animations, IVSG BOOTSTRAP v1.5.
 * **VSkel_2026_12_14b** - a fix: a fresh clone installs and runs whatever its folder is called (the installer from DebugTools_2026_12_14), and the README's installation steps and troubleshooting cover the two install errors seen with VSkel_2026_12_14.
@@ -416,6 +416,15 @@ This code is still in development (alpha testing).
 ***
 
 ## Release notes
+
+### VSkel_2026_12_16b
+
+**2026_12_15c, by Sean Brennan (drafted with Claude)**
+* Standalone (W040, W041): the library and its demo need nothing but MATLAB. PathClass and GeometryClass are no longer used (their few uses are done inside the library); every input check is the library's own `fcn_VSkel_checkInput`, declared in each function's `arguments` block where the input is required (about 0.2 microseconds a call, against 28 for DebugTools' check); `script_demo_VSkel` puts the repo's folders on the path and runs its own menu instead of the IVSG bootstrap; the `Installer` folder is gone; `dependencies.json` stays, empty
+* 2D only (W043): the 3D code is cut out of the eight functions that held it; whole copies of them, with their 3D tests, are set aside in `Archive3D/` (never on the path) for a future 3D repo. 3-column input now stops with an error that says so
+* Faster (W038): `fcn_VSkel_polytopeFindEnclosedSpheres` solves all its three-wall systems at once instead of one at a time; the skeletons of the 65 test shapes take about 0.76 s instead of 1.12 s on the development computer (a snapshot), with the same results
+* Fixed (B032): with `LabelTracking='inherit'`, walls on one line but in different places (two rooms' tops) keep their own numbers
+* Checked: the skeletons of 165 shapes (65 test shapes, 100 random) are the same before and after these changes; every test script, every menu demo and 450 random shapes, on a fresh copy with nothing but MATLAB on the path
 
 ### VSkel_2026_12_16
 

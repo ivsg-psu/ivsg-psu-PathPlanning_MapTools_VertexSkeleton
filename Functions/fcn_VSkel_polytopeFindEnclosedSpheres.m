@@ -143,11 +143,16 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 % - 2D only: the 3D code is cut out (whole copies of the file as it was are
 %   % in Archive3D/Functions/); 3-column input is refused (VertexSkeleton
 %   % W043, D060)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - every permutation of three walls is solved at once by Cramer's rule
+%   % (new fcn_INTERNAL_det3), instead of a loop calling rank and A\y per
+%   % permutation; same skeletons on 165 shapes, all skeletons of the test
+%   % shapes about 32% faster (VertexSkeleton W038, Q122 A)
 
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 208-210, 268-270, 501-507, 632 (debug printing and figure), 696-722, 758-793, 817-821, 854-858, 870-872 (debug plots, switched off in code), 844-849 (the second on-edge method, switched off), 486-488 (cannot be reached: a permutation always exists); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 213-215, 273-275, 513-519, 644 (debug printing and figure), 708-734, 770-805, 829-833, 866-870, 882-884 (debug plots, switched off in code), 856-861 (the second on-edge method, switched off), 498-500 (cannot be reached: a permutation always exists); left as they are
 % -- speed up by checking off which edges were checked previously, and not
 % repeating the calculations again for these. For example, in a 4-sided 2D
 % polytope, vertex 1 contains edges 41. If this hits edge 3, the result
@@ -365,23 +370,30 @@ end % Ends loop through polytopes
 
 [edge_permutations, edge_not_in_vertex] = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, length(cell_array_vertices_in_edges), (debug_fig_num));
 
-% For each of the permutations, solve for distances and centers
-edge_solutions = zeros(length(edge_permutations(:,1)),3);
-
-for ith_permutation = 1:length(edge_permutations(:,1))
-    thisPermutation = edge_permutations(ith_permutation,:);
-    vertices_thisPermutation = all_vertex_positions(thisPermutation,:);
-    normals_thisPermutation = all_edge_normals(thisPermutation,:);
-
-    % Set up the linear equation, and solve
-    y = sum(vertices_thisPermutation.*normals_thisPermutation,2);
-    A = [normals_thisPermutation -ones(3,1)];
-    if rank(A)>2
-        edge_solutions(ith_permutation,:) = (A\y)';
-    else
-        edge_solutions(ith_permutation,:) = [nan nan nan];
-    end    
-end
+% For each of the permutations, solve for distances and centers. A
+% permutation is three walls; its circle's centre (cx, cy) and radius r
+% meet, for each wall i (normal n_i, a point v_i on it),
+%     n_i . (centre - v_i) = r,  that is  [n_ix n_iy -1]*[cx; cy; r] = n_i . v_i
+% All permutations are solved at once, by Cramer's rule (VertexSkeleton
+% W038: this replaces a loop that called rank and A\y once per
+% permutation, tens of thousands of times for a detailed shape). The
+% equations have no single solution when the three normals, seen as
+% points, lie on one line (the determinant is zero); such a permutation
+% gets NaN, as before.
+detTolerance = 1E-13; % the normals are unit vectors, so the determinant is of order 1
+normalsA = all_edge_normals(edge_permutations(:,1),:);
+normalsB = all_edge_normals(edge_permutations(:,2),:);
+normalsC = all_edge_normals(edge_permutations(:,3),:);
+rightSideA = sum(all_vertex_positions(edge_permutations(:,1),:).*normalsA,2);
+rightSideB = sum(all_vertex_positions(edge_permutations(:,2),:).*normalsB,2);
+rightSideC = sum(all_vertex_positions(edge_permutations(:,3),:).*normalsC,2);
+minusOnes = -ones(size(rightSideA));
+detMatrix = fcn_INTERNAL_det3(normalsA(:,1), normalsA(:,2), minusOnes, normalsB(:,1), normalsB(:,2), minusOnes, normalsC(:,1), normalsC(:,2), minusOnes);
+detCx     = fcn_INTERNAL_det3(rightSideA, normalsA(:,2), minusOnes, rightSideB, normalsB(:,2), minusOnes, rightSideC, normalsC(:,2), minusOnes);
+detCy     = fcn_INTERNAL_det3(normalsA(:,1), rightSideA, minusOnes, normalsB(:,1), rightSideB, minusOnes, normalsC(:,1), rightSideC, minusOnes);
+detRadius = fcn_INTERNAL_det3(normalsA(:,1), normalsA(:,2), rightSideA, normalsB(:,1), normalsB(:,2), rightSideB, normalsC(:,1), normalsC(:,2), rightSideC);
+edge_solutions = [detCx detCy detRadius]./detMatrix;
+edge_solutions(~(abs(detMatrix) > detTolerance),:) = nan;
 
 % Remove solutions with negative radii
 bad_indicies = find(edge_solutions(:,3)<=0);
@@ -872,6 +884,14 @@ if isempty(axesHandle)
     axesHandle = axes('Parent',figHandle);
 end
 end % Ends fcn_INTERNAL_figureAxes
+
+%% fcn_INTERNAL_det3
+function detValues = fcn_INTERNAL_det3(a1, b1, c1, a2, b2, c2, a3, b3, c3)
+% The determinants of many 3 x 3 matrices at once: row k of the inputs
+% holds one matrix, whose rows are [a1 b1 c1], [a2 b2 c2], [a3 b3 c3]
+% (expansion along the first row)
+detValues = a1.*(b2.*c3 - b3.*c2) - b1.*(a2.*c3 - a3.*c2) + c1.*(a2.*b3 - a3.*b2);
+end % Ends fcn_INTERNAL_det3
 
 %% fcn_INTERNAL_plotCircle
 function fcn_INTERNAL_plotCircle(axesHandle, circleCenter, circleRadius, circleColor)

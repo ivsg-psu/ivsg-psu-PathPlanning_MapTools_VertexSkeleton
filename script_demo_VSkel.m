@@ -77,7 +77,9 @@
 %   % own (the path, the two flags, a release check) and its own menu.
 %   % Labels of walls on one line keep their own numbers (B032). The
 %   % library is 2D only: the 3D code is cut out and set aside in
-%   % Archive3D/ for a future 3D repo (W043, D060).
+%   % Archive3D/ for a future 3D repo (W043, D060). EnclosedSpheres
+%   % solves its three-wall systems all at once (W038). Release
+%   % VSkel_2026_12_16b (details in README.md, "Release notes").
 
 % TO-DO:
 %
