@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q118 · S001 · W036 · D048 · T012 · B030 · L004 · R001
+Next IDs: Q118 · S001 · W037 · D049 · T012 · B030 · L004 · R001
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -20,7 +20,7 @@ Next IDs: Q118 · S001 · W036 · D048 · T012 · B030 · L004 · R001
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-15 04:41*
+*As of: 2026-12-15 04:57*
 
 ### #1 A fresh clone installs and runs the demo on Sean's outside computer, with the new bootstrap block
 *The bootstrap block v1.5 from the Templates repo (checks the folder path before installing; uses an old DebugTools folder only if it holds the installer) is copied into the demo and tested here on a hyphen-named copy, and released in VSkel_2026_12_15. Left: the live test on the outside computer.*
@@ -90,88 +90,99 @@ Next IDs: Q118 · S001 · W036 · D048 · T012 · B030 · L004 · R001
 
 ### #5 The four small faults found overnight are fixed, each with a BUG case
 *The coverage and template work found four faults in code no test reached: B028 (a branch of fillPolytopeFields always errors), B029 (the convex-only method warns wrongly), and two in plotting helpers (plot3 with x and y only; `lines` reading the current figure).*
-- **Status:** Waiting
+- **Status:** Now
 - **Goal:** G1
-- **What:** fix B028, B029 and the two plotting faults (to be B030, B031), each with a BUG case.
+- **What:** fix B028, B029 and the two plotting faults (to be B030, B031), each with a BUG case (Q096-Q099 A, D048).
 - **Why:** they are real faults; each would surprise a user on an unusual input.
 - **How:** skill debugging: reproduce, fix the cause, guard with a BUG case; full suite after.
 - **Then:** into the next merge and release (Claude prepares, Sean merges).
-- **Next by:** Sean
-- **Next:** answer Q096-Q099 in `Documents/Documentation_VertexSkeleton_nextRunQuestions.md` (or let the recommended answers stand).
-- **Sean's part:** Light: four answers, about 3 min.
+- **Next by:** Claude
+- **Next:** reproduce B028 (TEST case 20005 of the fillPolytopeFields test script records it).
+- **Sean's part:** Unattended: none.
 - **Duration:** Claude 2 h
-- **Can start:** after the answers, or unattended on the recommended answers
-- **Waits on:** Q096-Q099.
-- **As of:** 2026-12-15 04:41
+- **Can start:** now
+- **As of:** 2026-12-15 04:57
 - **ID:** W031
 
 ### #6 The stored skeleton of demo 8 is a library function pair
 *Demo 8 stores the skeleton with each stretch's loops chained once, so the shape at any cut is one multiply-add, 21-44 times faster than polybuffer. It lives only inside the demo.*
-- **Status:** Waiting
+- **Status:** Now
 - **Goal:** G1
 - **What:** `fcn_VSkel_storeSkeleton` (skeleton to stored form) and `fcn_VSkel_shapeAtCut` (stored form and a cut to closed outlines), each with a test script; demo 8 calls them.
 - **Why:** the fast reuse of a mapped site's skeleton is the library's main advantage (D039); users should not copy it out of a demo.
 - **How:** move the demo's two internal functions into the template's function form; tests against polybuffer in small steps (BUG case 90005's method).
 - **Then:** into the next release; the README's Functions list (Claude).
-- **Next by:** Sean
-- **Next:** answer Q102.
-- **Sean's part:** Light: one answer.
+- **Next by:** Claude
+- **Next:** write `fcn_VSkel_storeSkeleton` from demo 8's internal function (Q102 A, D048).
+- **Sean's part:** Unattended: none.
 - **Duration:** Claude 2 h
-- **Can start:** after Q102, or unattended on its recommended answer
-- **Waits on:** Q102.
-- **As of:** 2026-12-15 04:41
+- **Can start:** now
+- **As of:** 2026-12-15 04:57
 - **ID:** W032
 
 ### #7 The slowest step, the maximum edge cut, is vectorized
 *`fcn_VSkel_polytopeFindMaxEdgeCut` calls PathClass's intersection one pair at a time in a loop (the demo's TO-DO); it is the slowest step of the skeleton.*
-- **Status:** Waiting
+- **Status:** Now
 - **Goal:** G1
 - **What:** a vectorized version in this repo, giving the same results on every test shape; PathClass dropped from `dependencies.json` if nothing else uses it.
 - **Why:** finding skeletons of detailed shapes (traced bushes: 5 s at 111 corners, 95 s at 344) is slow.
 - **How:** time it first; rewrite; compare results on every test shape and random shapes; time again.
 - **Then:** into the next release (Claude).
-- **Next by:** Sean
-- **Next:** answer Q106.
-- **Sean's part:** Light: one answer.
+- **Next by:** Claude
+- **Next:** first check whether PathClass already has a vectorized intersection (Sean, Q106: "check PathClass to see if vectorized version is already in there ... Sean likes the idea of cutting dependencies if unneeded"); then time, rewrite, compare. A large speed-up can be offered to PathClass by change request.
+- **Sean's part:** Unattended: none.
 - **Duration:** Claude 3 h
-- **Can start:** after Q106, or unattended on its recommended answer
-- **Waits on:** Q106.
-- **As of:** 2026-12-15 04:41
+- **Can start:** now
+- **As of:** 2026-12-15 04:57
 - **ID:** W033
 
 ### #8 A menu demo shows the labels and negative cuts
 *The label options (W020) are shown only in the label design file's GIFs.*
-- **Status:** Waiting
+- **Status:** Now
 - **Goal:** G2
 - **What:** menu demo 9: labels riding on the shape, the cut and expansion line, a shape grown outward then shrunk; its explanation file with pictures.
 - **Why:** users learn the options from the menu demos, as for demos 1-8.
 - **How:** built like demos 7-8 (panels with `fcn_VSkel_demoPanels`, hidden runs, snapshots into the explanation).
 - **Then:** Sean reviews it (a T-step); into the next release.
-- **Next by:** Sean
-- **Next:** answer Q104.
-- **Sean's part:** Light: one answer, then a demo review, about 10 min.
+- **Next by:** Claude
+- **Next:** design the panels of menu demo 9 in its explanation file first (Q104 A, D048).
+- **Sean's part:** Light: a demo review, about 10 min.
 - **Duration:** Claude 2 h, Sean 10 min
-- **Can start:** after Q104, or unattended on its recommended answer
-- **Waits on:** Q104.
-- **As of:** 2026-12-15 04:41
+- **Can start:** now
+- **As of:** 2026-12-15 04:57
 - **ID:** W034
 
 ### #9 Fields of shapes have a design: one cut for all, or one expansion for all
 *Sean's future scenarios (D041): a field eroded by one cut, where shapes vanish at different times; a field grown from seed skeletons by one expansion.*
-- **Status:** Waiting
+- **Status:** Someday
 - **Goal:** G2
-- **What:** a design file, `Documents/Documentation_VertexSkeleton_fields.md`: inputs, the two alignments, plotting and animating a field built on `fcn_VSkel_plotLabels` and the animator. No code.
+- **What:** (Sean, Q103, D048: "(B), but highly functionalized"; one of his 5 next research areas: expanding increasingly pruned skeletons (L1, L2 ...) by the same distance as the original, to test the skeleton as a lossy feature-compression of a shape; "for now, you can add this as a Someday ... goal is NOT to make the to-do list longer but to get to very solid release point") a design file, `Documents/Documentation_VertexSkeleton_fields.md`: inputs, the two alignments, plotting and animating a field built on `fcn_VSkel_plotLabels` and the animator. No code.
 - **Why:** the plotting tools were shaped for this (any cut, a shared ExpansionZeroCut); a design fixes the interface before code.
 - **How:** design template; Sean's words of D041; numbered questions for Sean.
 - **Then:** Sean reviews; then building (Claude).
 - **Next by:** Sean
-- **Next:** answer Q103.
-- **Sean's part:** Light: one answer, then a design review, about 20 min.
-- **Duration:** Claude 1 h, Sean 20 min
-- **Can start:** after Q103, or unattended on its recommended answer
-- **Waits on:** Q103.
-- **As of:** 2026-12-15 04:41
+- **Next:** none until Sean moves it up, after the release point.
+- **Sean's part:** Heavy: research direction and design reviews.
+- **Duration:** Claude 1 h for the design, Sean 20 min
+- **Can start:** someday
+- **As of:** 2026-12-15 04:57
 - **ID:** W035
+
+### #10 The release clean-up answered on 2026-12-15 is done
+*Five small tasks Sean decided in the next-run questions (D048), gathered on one card so the list does not grow.*
+- **Status:** Now
+- **Goal:** G3
+- **What:** (1) stage the 3D code in a folder named for 3D work, with its callers and dependents noted so 2D input/output changes are mirrored into it (Q101); (2) rename the positional `fig_num` input to `figNum` in every function, and list every caller of the positional form (Q108); (3) a README section "Plotting and animation options" with one example call each and the label GIFs (Q109); (4) review the explanation files of menu demos 1-6 for stale statements (Q110); (5) a change request to MapGen pointing to VertexSkeleton's release as the maintained version (Q112).
+- **Why:** Sean's goal is "a very solid release point" (Q103); these finish the decisions made for it.
+- **How:** one task at a time, the test suite after each code change; (1) and (2) touch many files, so a checked subagent may do them (Q115, if answered A).
+- **Then:** into the next release with cards #5-#8 (Claude prepares, Sean merges and releases).
+- **Next by:** Claude
+- **Next:** list the 3D-only functions and code paths, and every caller of each, before moving anything (Q101).
+- **Sean's part:** Unattended: none; reviews in the merge.
+- **Duration:** Claude 4 h
+- **Can start:** now
+- **As of:** 2026-12-15 04:57
+- **ID:** W036
 
 ## Someday (no goal yet)
 - W005 Extend the vertex skeleton to 3D and perhaps higher dimensions, possibly in a new repository. Not a card: its goal G4 was removed (Sean, 2026-12-15 02:20: "The 2D work that remains is extensive, and other goals (5 more) will be added soon that are intensively 2D, once G1 to G3 are done"). Old text under Item notes.
@@ -180,7 +191,7 @@ Next IDs: Q118 · S001 · W036 · D048 · T012 · B030 · L004 · R001
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
-- Q092-Q117 (2026-12-15 04:40): all in `Documents/Documentation_VertexSkeleton_nextRunQuestions.md` (the next unattended run's questions; unanswered ones run on their recommended answer).
+- Q092-Q117 (2026-12-15 04:40): in `Documents/Documentation_VertexSkeleton_nextRunQuestions.md`. Answered 4:41-4:57 AM (D048), except Q092-Q094, Q114, Q115, Q117: ask these again, clickable, at the next session's start.
 - Q092-Q094 (W017, 2026-12-15 03:33): in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, "Open questions": a check for nearly parallel walls of different weights; holes with positive weights next or not; telling the caller which zone a run was in.
 
 ### Tests to run
