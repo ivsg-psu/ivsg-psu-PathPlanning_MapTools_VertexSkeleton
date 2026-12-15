@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q095 · S001 · W031 · D048 · T012 · B030 · L004 · R001
+Next IDs: Q118 · S001 · W036 · D048 · T012 · B030 · L004 · R001
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -20,7 +20,7 @@ Next IDs: Q095 · S001 · W031 · D048 · T012 · B030 · L004 · R001
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-15 04:31*
+*As of: 2026-12-15 04:41*
 
 ### #1 A fresh clone installs and runs the demo on Sean's outside computer, with the new bootstrap block
 *The bootstrap block v1.5 from the Templates repo (checks the folder path before installing; uses an old DebugTools folder only if it holds the installer) is copied into the demo and tested here on a hyphen-named copy, and released in VSkel_2026_12_15. Left: the live test on the outside computer.*
@@ -88,6 +88,91 @@ Next IDs: Q095 · S001 · W031 · D048 · T012 · B030 · L004 · R001
 - **As of:** 2026-12-15 02:11
 - **ID:** W012
 
+### #5 The four small faults found overnight are fixed, each with a BUG case
+*The coverage and template work found four faults in code no test reached: B028 (a branch of fillPolytopeFields always errors), B029 (the convex-only method warns wrongly), and two in plotting helpers (plot3 with x and y only; `lines` reading the current figure).*
+- **Status:** Waiting
+- **Goal:** G1
+- **What:** fix B028, B029 and the two plotting faults (to be B030, B031), each with a BUG case.
+- **Why:** they are real faults; each would surprise a user on an unusual input.
+- **How:** skill debugging: reproduce, fix the cause, guard with a BUG case; full suite after.
+- **Then:** into the next merge and release (Claude prepares, Sean merges).
+- **Next by:** Sean
+- **Next:** answer Q096-Q099 in `Documents/Documentation_VertexSkeleton_nextRunQuestions.md` (or let the recommended answers stand).
+- **Sean's part:** Light: four answers, about 3 min.
+- **Duration:** Claude 2 h
+- **Can start:** after the answers, or unattended on the recommended answers
+- **Waits on:** Q096-Q099.
+- **As of:** 2026-12-15 04:41
+- **ID:** W031
+
+### #6 The stored skeleton of demo 8 is a library function pair
+*Demo 8 stores the skeleton with each stretch's loops chained once, so the shape at any cut is one multiply-add, 21-44 times faster than polybuffer. It lives only inside the demo.*
+- **Status:** Waiting
+- **Goal:** G1
+- **What:** `fcn_VSkel_storeSkeleton` (skeleton to stored form) and `fcn_VSkel_shapeAtCut` (stored form and a cut to closed outlines), each with a test script; demo 8 calls them.
+- **Why:** the fast reuse of a mapped site's skeleton is the library's main advantage (D039); users should not copy it out of a demo.
+- **How:** move the demo's two internal functions into the template's function form; tests against polybuffer in small steps (BUG case 90005's method).
+- **Then:** into the next release; the README's Functions list (Claude).
+- **Next by:** Sean
+- **Next:** answer Q102.
+- **Sean's part:** Light: one answer.
+- **Duration:** Claude 2 h
+- **Can start:** after Q102, or unattended on its recommended answer
+- **Waits on:** Q102.
+- **As of:** 2026-12-15 04:41
+- **ID:** W032
+
+### #7 The slowest step, the maximum edge cut, is vectorized
+*`fcn_VSkel_polytopeFindMaxEdgeCut` calls PathClass's intersection one pair at a time in a loop (the demo's TO-DO); it is the slowest step of the skeleton.*
+- **Status:** Waiting
+- **Goal:** G1
+- **What:** a vectorized version in this repo, giving the same results on every test shape; PathClass dropped from `dependencies.json` if nothing else uses it.
+- **Why:** finding skeletons of detailed shapes (traced bushes: 5 s at 111 corners, 95 s at 344) is slow.
+- **How:** time it first; rewrite; compare results on every test shape and random shapes; time again.
+- **Then:** into the next release (Claude).
+- **Next by:** Sean
+- **Next:** answer Q106.
+- **Sean's part:** Light: one answer.
+- **Duration:** Claude 3 h
+- **Can start:** after Q106, or unattended on its recommended answer
+- **Waits on:** Q106.
+- **As of:** 2026-12-15 04:41
+- **ID:** W033
+
+### #8 A menu demo shows the labels and negative cuts
+*The label options (W020) are shown only in the label design file's GIFs.*
+- **Status:** Waiting
+- **Goal:** G2
+- **What:** menu demo 9: labels riding on the shape, the cut and expansion line, a shape grown outward then shrunk; its explanation file with pictures.
+- **Why:** users learn the options from the menu demos, as for demos 1-8.
+- **How:** built like demos 7-8 (panels with `fcn_VSkel_demoPanels`, hidden runs, snapshots into the explanation).
+- **Then:** Sean reviews it (a T-step); into the next release.
+- **Next by:** Sean
+- **Next:** answer Q104.
+- **Sean's part:** Light: one answer, then a demo review, about 10 min.
+- **Duration:** Claude 2 h, Sean 10 min
+- **Can start:** after Q104, or unattended on its recommended answer
+- **Waits on:** Q104.
+- **As of:** 2026-12-15 04:41
+- **ID:** W034
+
+### #9 Fields of shapes have a design: one cut for all, or one expansion for all
+*Sean's future scenarios (D041): a field eroded by one cut, where shapes vanish at different times; a field grown from seed skeletons by one expansion.*
+- **Status:** Waiting
+- **Goal:** G2
+- **What:** a design file, `Documents/Documentation_VertexSkeleton_fields.md`: inputs, the two alignments, plotting and animating a field built on `fcn_VSkel_plotLabels` and the animator. No code.
+- **Why:** the plotting tools were shaped for this (any cut, a shared ExpansionZeroCut); a design fixes the interface before code.
+- **How:** design template; Sean's words of D041; numbered questions for Sean.
+- **Then:** Sean reviews; then building (Claude).
+- **Next by:** Sean
+- **Next:** answer Q103.
+- **Sean's part:** Light: one answer, then a design review, about 20 min.
+- **Duration:** Claude 1 h, Sean 20 min
+- **Can start:** after Q103, or unattended on its recommended answer
+- **Waits on:** Q103.
+- **As of:** 2026-12-15 04:41
+- **ID:** W035
+
 ## Someday (no goal yet)
 - W005 Extend the vertex skeleton to 3D and perhaps higher dimensions, possibly in a new repository. Not a card: its goal G4 was removed (Sean, 2026-12-15 02:20: "The 2D work that remains is extensive, and other goals (5 more) will be added soon that are intensively 2D, once G1 to G3 are done"). Old text under Item notes.
 
@@ -95,6 +180,7 @@ Next IDs: Q095 · S001 · W031 · D048 · T012 · B030 · L004 · R001
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
+- Q092-Q117 (2026-12-15 04:40): all in `Documents/Documentation_VertexSkeleton_nextRunQuestions.md` (the next unattended run's questions; unanswered ones run on their recommended answer).
 - Q092-Q094 (W017, 2026-12-15 03:33): in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, "Open questions": a check for nearly parallel walls of different weights; holes with positive weights next or not; telling the caller which zone a run was in.
 
 ### Tests to run
@@ -271,6 +357,7 @@ Next IDs: Q095 · S001 · W031 · D048 · T012 · B030 · L004 · R001
   Symptom: `two rooms, 1e-9 apart` gives one event at 2 instead of 2 and 2+1e-9. Decision (D021, Q037 A): expected for a 10-unit shape (tolerance about 1.2e-9); the helper's expected cuts now say so. Guard: BUG case 90004. Status: **closed 2026-12-13 13:42** (as intended behaviour).
 
 ## Done (last two weeks)
+- [x] Overnight run merged as 489b5c8 (#5) by Sean, 2026-12-15 4:39 AM (MRG6): W014, W029, W030 done; W017 design; B025, B027 closed. (The items below that say "on branch claude/2026-12-15-VertexSkeleton-next" are in it.)
 - [x] W014 Outside checks and code coverage, finished 2026-12-15 04:31: TEST 20023 (erosion by a disk: round polybuffer equals the skeleton on convex shapes, and is larger by exactly c^2*(tan(b) - b) per inward corner before the first event) and 20024 (an eroded image of pixels); the coverage report (MATLAB's CodeCoveragePlugin): every unreached line range of the 28 functions either got a TEST case (38 new cases) or is noted in that function's TO-DO as debug printing, a switched-off debug plot, a 3D path or unreachable; coverage now 71-100% (the lowest are the old convex-only method and the 3D direction code). Suite 687 pass, 0 fail (`scratch\testW014.txt`). Found: B028, B029. The test that failed only under coverage was a warning test that needs warnings on; fixed in the test. On branch `claude/2026-12-15-VertexSkeleton-next`.
 - [x] W030 Every file on IVSG template v1.5, finished 2026-12-15 03:32 (Q090 A): main demo v1.6 and release line v1.5 (the demo's layout outside the bootstrap was already v1.6; its released history entry moved to the README's release notes); all 28 functions function v1.1, the 12 that plot now giving their axes handle to every plotting call (5 deliberate gca/gcf lines left where a function draws into "the current figure" when none is given); test scripts already v1.2. Full suite 647 pass, 0 fail (`scratch\testW030.txt`). Found, not fixed: `fcn_INTERNAL_plotND` in plotPolytopeDetails calls plot3 with x and y only (3D would error); `lines` with no argument in polytopeFillStructureFromVertices reads the current figure's colormap. On branch `claude/2026-12-15-VertexSkeleton-next`.
 - [x] W029 The sliver on finely detailed outlines explained, finished 2026-12-15 02:59: not a skeleton bug. Sean's scaling test (D047) showed the skeleton exact at any scale and polybuffer with its own rounding; polybuffer applied in small steps agrees with the skeleton, so one polybuffer call (all walls offset at once, then merged) is what loses the sliver. Closes B025 and B027 (the same cause). Guard: BUG case 90005 in the skeleton's test script. On branch `claude/2026-12-15-VertexSkeleton-next`.
