@@ -58,8 +58,9 @@
 % 2026_12_14c by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Menu demo 7, timing: a robot probing a field of bushes, finding the
 %   % skeletons again against reusing them (W025; next release)
-% - Menu demo 8, methods: the skeleton, polybuffer and an eroded image
-%   % compared on one floor plan, in what they give and in time (W025)
+% - Menu demo 8, methods: four questions for the skeleton, polybuffer and
+%   % an eroded image (same shape? faster without and with pre-computing?
+%   % which finds the first split?), on a floor plan and a bush (W025, D038)
 % - Clean-up repairs a loop that crosses itself, with a warning (B026);
 %   % test shapes 'single bush' and 'random bush'
 % - IVSG BOOTSTRAP v1.5 copied verbatim from Templates_2026_12_14 (W028,
@@ -224,7 +225,7 @@ demoList = {
 	'script_demo_VSkel_walkway',         '5. Finding the walkway by pruning the skeleton: three cases', 'plays about 40 s';
 	'script_demo_VSkel_weighted',        '6. The weighted skeleton: walls that move in at different speeds', 'plays about 95 s';
 	'script_demo_VSkel_timing',          '7. Timing: a robot probing bushes; find the skeletons again, or reuse them?', 'plays about 60 s';
-	'script_demo_VSkel_methods',         '8. Three ways to shrink a shape: the skeleton, polybuffer, an eroded image', 'plays about 50 s';
+	'script_demo_VSkel_methods',         '8. Skeleton, polybuffer or an eroded image: same shape? faster? the split?', 'plays about 75 s';
 	};
 
 if flagShowDemoMenu

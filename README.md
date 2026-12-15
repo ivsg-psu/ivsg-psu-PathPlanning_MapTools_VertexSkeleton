@@ -346,7 +346,7 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
    5. Finding the walkway by pruning the skeleton, in three buildings: [explanation](Documents/Documentation_VSkel_DemoExplanation_walkway.md)
    6. The weighted skeleton: [explanation](Documents/Documentation_VSkel_DemoExplanation_weighted.md)
    7. Timing: a robot probing a field of bushes, finding the skeletons again against reusing them: [explanation](Documents/Documentation_VSkel_DemoExplanation_timing.md)
-   8. Three ways to shrink a shape, the skeleton, `polybuffer` and an eroded image, in what they give and in time: [explanation](Documents/Documentation_VSkel_DemoExplanation_methods.md)
+   8. The skeleton, `polybuffer` and an eroded image, on a floor plan and a bush: do they give the same shape, which is faster without and with the skeleton found beforehand, and which finds the cut where a shape splits: [explanation](Documents/Documentation_VSkel_DemoExplanation_methods.md)
 
    To open a demo at the panel an explanation names, after `script_demo_VSkel` has run once:
 

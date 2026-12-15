@@ -85,12 +85,49 @@ The robot's own radius is not drawn (Q058 A): the panels show the bushes shrunk 
 
 Timing is noisy and machine-dependent: the demo times each way on a warm call, repeats short timings, says so in the narration, and never prints a fixed number in its text (the explanation file quotes Claude's run as an example only).
 
+## 5. Demo 8 rebuilt around four questions (T009, D038)
+
+**(User to Claude)** Sean, 2026-12-14 7:23 PM (T009 review of the first demo 8), in part: "It seems the demo needs for focus on the key comparisons, and not get sidetracked in comparisons that do not relate to usage cases (most usage cases of interest are pre-mapped and thus pre-calculatable settings)." The four questions, in his words:
+> 1. Comparing S, P, and E (skeleton, polybuffer, and erosion), which ones agree and give numerically exact answers? ... Area is the metric of equivalence
+> 2. Comparing S and P, which one is faster if no precalculation is allowed? ... (but, how does it compare on the bush example, which is far more realistic?)
+> 3. Comparing S and P, which one is faster if precalculation is allowed?
+> 4. Comparing S and P, which method can find the cutting depth that breaks 1 objects into 2+ objets?
+
+His points on the first version: panel 3's title gave areas but never said which was the skeleton's, and the picture did not show the error it claimed; panel 4's "corners" and "loops" were never explained; panel 5 claimed the split-finding advantage without measuring polybuffer's search.
+
+**Measured first** (2026-12-14 7:24 PM, `Project_VertexSkeleton\scratch\claudeRun_compareW025.m`, log `compareW025.txt`; per-call medians after an untimed warm-up, 50 cuts from 1% to 99% of the last event; the skeleton median of 3):
+
+| | Floor plan (23 corners) | Single bush (56) | Random bushes 1-3 (48) |
+|---|---|---|---|
+| Q1 largest area difference (S) against (P) | 9e-8 m² | 2e-8 m² | 4e-8 m² |
+| Q2 one cut, no pre-computing: (S) skeleton + reuse / (P) | 31 ms / 0.026 ms | 536 ms / 0.056 ms | 335 ms / 0.05 ms |
+| Q3 per cut, pre-computed: (S) closed outlines / (P) | 0.049 / 0.026 ms | 0.030 / 0.056 ms | 0.021-0.026 / 0.05 ms |
+| Q3 per cut: (S) corners plus edge list | 0.005 ms | 0.003 ms | 0.003 ms |
+| Q4 first split: (S) from its events / (P) scan of 200 cuts + bisection to 1e-6 m | 1.5 ms / 4.1 ms, 31 calls | 0.5 / 8.3 ms, 169 calls | 0.4-0.7 / 8.4-9.2 ms, 188-200 calls |
+
+Random bush seed 4 (area 2e-3 m² off) and seed 3's split (2.9 mm apart) are B027, not part of this design. Weak point: times this small depend on the method (a loop mean gave polybuffer 0.22 ms on the floor plan, the per-call median 0.026 ms), and two Q3 ratios are near 1; so the demo uses per-call medians throughout and the narration reads ratios, not times, and says a rerun may differ.
+
+**The two forms of the skeleton's answer (Q068 B, named plainly in the demo):**
+- **(S) closed outlines:** the corners moved to the cut and chained into closed loops: the same form `polybuffer` returns, so the fair comparison.
+- **(S) corners plus edge list:** the corners moved to the cut, with the list of which corners are joined (it does not change between events). Enough for a collision check or for drawing; not a polygon a `polyshape` function takes as it is.
+
+**Panels (Q067 A), each question on the 'showcase floor plan' and the 'single bush':**
+1. **Goal:** the four questions; step 1 the floor plan, step 2 the bush, each with its skeleton.
+2. **Q1, same answer?** Step 1 the floor plan at a cut of 1.0 m, step 2 the bush at 0.2 m (Sean's push depth). (S) filled pale blue, (P) dashed red on top, and the pixels where the eroded image (E, 0.02 m pixels) differs from (S) filled magenta (orange is the skeleton's colour), so the picture shows the error. The narration names every area: (S), (P), (E), and the rounded offset (`polybuffer` with round corners), which is the shape a disk erosion tends to; and (E)'s time per cut as a multiple of (P)'s.
+3. **Q2, no pre-computing:** one cut, (S) = find the skeleton + one closed-outline reuse, against (P); bars per shape, log scale, each bar labeled with its time.
+4. **Q3, pre-computed:** step 1 bars per cut for (S) closed outlines, (S) corners plus edge list, and (P), per shape; steps 2-3 (floor plan, bush) the total time over N cuts including the skeleton's one-time cost, with a circle where each (S) line passes (P), or "never" when (P) is cheaper per cut.
+5. **Q4, the split:** per shape, step 1 the map at the first split's cut (the pieces after it); step 2 the number of separate pieces against the cut, with (S)'s split cut as a vertical line and every cut (P) had to try as a red dot (the 200-cut scan, then the bisection), the number of calls and the time in the narration. A split that lasts less than one scan step could be missed by (P); said in the narration.
+6. **Summary:** a table: the four questions as rows, the two shapes as columns, this run's answers.
+
+The image (E) needs the Image Processing Toolbox; without it, panel 2 shows (S) and (P) only and says so.
+
 ## Plan
 1. ~~Probe the numbers (section 2).~~ Done 2026-12-14 13:27; the bush scenario 13:41.
 2. ~~Sean answers Q054-Q056.~~ Done about 13:40 (section 1). Then Q057-Q059.
 3. Fix B025 (slits and spikes in the shrunk outline of finely detailed outlines) and B026 (the traced SingleBush outline stops the skeleton) first (Q061 A), each with a BUG test case.
 4. ~~Build demo 7 (the bush scenario: seeded bushes, A3's look, and the traced real bush) and its explanation.~~ Done 2026-12-14 4:15 PM: `script_demo_VSkel_timing.m` and `Documentation_VSkel_DemoExplanation_timing.md`, with test shape `'random bush'`; B026 fixed and B025's sliver set aside (W029) first. ~~Then demo 8 (the three-way comparison, Q059 B).~~ Done 2026-12-14 5:54 PM: `script_demo_VSkel_methods.m` and `Documentation_VSkel_DemoExplanation_methods.md` (T009).
 4. Run hidden, pictures, full check; commit on `claude/2026-12-14-VertexSkeleton-W025-timing`.
+5. Rebuild demo 8 as section 5 (T009 changes needed, D038), its explanation file and pictures; full check; then T009b.
 
 ## Tests for the user
 - T008 (demo 7): passed, Sean 2026-12-14 5:41 PM ("The demo of the timing test looked really good").
