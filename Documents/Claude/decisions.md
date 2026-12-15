@@ -268,3 +268,7 @@ Not the recommended answer, in Sean's words:
 - Q110: B, review and update the explanation files of menu demos 1-6.
 Unanswered (the session was restarted to clear Claude's context, Sean 04:57: "especially given the difficulty of the weighted edges work, seems like a restart might help Claude"): Q092-Q094 (weighted gating details), Q114 (release at the end of the run), Q115 (subagents), Q117 (mid-run questions). The next session asks them again.
 Affects: cards W031-W035, W017, W012, W005; the next run's plan.
+
+## D049 · 2026-12-15 05:01 ET · Sean Brennan
+Effort by cognitive load (Q119 A, "Passes; Claude switches"). Sean, 05:00: "much of the staged work is more ho-hum. An option, as well, is to separate work out by anticipated cognitive loading, so that the right types of tasks are done with the right types of settings." The next run starts at medium; Claude switches the session to high for the weighted gating (W017) and the maximum edge cut rewrite (W033), then back to medium; mechanical subagent work runs at low effort, checked by tests and diff. Sean's answer gives Claude permission to change the session's effort itself for this.
+Affects: the next run (handoff), subagent briefs.

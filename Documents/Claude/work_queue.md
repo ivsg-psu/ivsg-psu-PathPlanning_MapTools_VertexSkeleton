@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q118 · S001 · W037 · D049 · T012 · B030 · L004 · R001
+Next IDs: Q120 · S001 · W037 · D050 · T012 · B030 · L004 · R001
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
