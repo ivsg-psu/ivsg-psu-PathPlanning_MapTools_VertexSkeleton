@@ -55,6 +55,12 @@
 %   % (fast mode draws the same plot as normal mode), BUG case 90006 (both
 %   % forms of fast mode run and draw), and a fail condition
 
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 2D only (VertexSkeleton W043, D060): this script had no 3D cases, so no
+%   % case was removed (whole copies of the script as it was are in
+%   % Archive3D/Functions/). A 3D fail example was added to the fail
+%   % conditions
+
 % TO-DO:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu
@@ -666,6 +672,9 @@ if 1==0
 
     %% Fails because there is no figure number: the function only plots
     fcn_VSkel_plotPolytopeDetails([0 0; 1 0; 1 1; 0 1; 0 0]);
+
+    %% Fails because 3D input is set aside in Archive3D/ (stops in the input check)
+    fcn_VSkel_plotPolytopeDetails([0 0 0; 1 0 0; 1 1 0; 0 0 0], FigNum=1);
 
 end
 

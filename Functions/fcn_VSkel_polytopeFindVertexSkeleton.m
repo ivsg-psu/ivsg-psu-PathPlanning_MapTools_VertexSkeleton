@@ -135,7 +135,7 @@ function [cut_distance, vertexSkeleton] = ...
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %     fcn_VSkel_polytopeFindUnitDirectionVectors
 %     fcn_VSkel_polytopeFindMaxEdgeCut
 %     fcn_VSkel_polytopeFindEnclosedSpheres
@@ -207,10 +207,13 @@ function [cut_distance, vertexSkeleton] = ...
 % - the old positional figure-number input is now called figNumPositional
 %   % (it was fig_num), without the underscore the template asks to avoid;
 %   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the (commented-out) input check names fcn_VSkel_checkInput, not
+%   % DebugTools; the library needs no other repo (VertexSkeleton W041, D053)
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 261-263, 299-301, 625 (debug printing and debug figure), 429-431 and 554-556 (cannot be reached: the clean-up refuses loops under 2 rows, and a 2-row piece is finished, never collapsing); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 264-266, 302-304, 628 (debug printing and debug figure), 432-434 and 557-559 (cannot be reached: the clean-up refuses loops under 2 rows, and a 2-row piece is finished, never collapsing); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -284,7 +287,7 @@ if (0==flag_max_speed)
         % arguments block above
 
         % Check the vertices input
-        % fcn_DebugTools_checkInputsToFunctions(...
+        % fcn_VSkel_checkInput(...
         %     vertices, '2column_of_numbers');
 
     end

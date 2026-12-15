@@ -19,6 +19,9 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %
 % INPUTS:
 %
+%     2D (N x 2) only. 3D code: set aside in Archive3D/ for a future 3D
+%     repo (VertexSkeleton W043, D060).
+%
 %     vertices: a (M+1)-by-2 matrix of xy points with row1 = rowm+1, where
 %     M is the number of the individual polytope vertices. The verticies
 %     input can also be a cell array of vertex sequences, where each cell
@@ -81,7 +84,7 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_polytopeFindEnclosedSpheres
@@ -132,11 +135,24 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - circles drawn by the new internal fcn_INTERNAL_plotCircle into the given
 %   % axes, not GeometryClass's fcn_geometry_plotCircle (VertexSkeleton W040)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput, not DebugTools; the debug table
+%   % is printed by a plain fprintf loop, not DebugTools; the library needs
+%   % no other repo (VertexSkeleton W041, D053)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 2D only: the 3D code is cut out (whole copies of the file as it was are
+%   % in Archive3D/Functions/); 3-column input is refused (VertexSkeleton
+%   % W043, D060)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - every permutation of three walls is solved at once by Cramer's rule
+%   % (new fcn_INTERNAL_det3), instead of a loop calling rank and A\y per
+%   % permutation; same skeletons on 165 shapes, all skeletons of the test
+%   % shapes about 32% faster (VertexSkeleton W038, Q122 A)
 
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 197-199, 257-259, 498-504, 634 (debug printing and figure), 698-724, 760-795, 819-823, 856-860, 872-874 (debug plots, switched off in code), 846-851 (the second on-edge method, switched off), 483-485 and 526-528 (cannot be reached: a permutation always exists; 3D stops earlier); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 213-215, 273-275, 513-519, 644 (debug printing and figure), 708-734, 770-805, 829-833, 866-870, 882-884 (debug plots, switched off in code), 856-861 (the second on-edge method, switched off), 498-500 (cannot be reached: a permutation always exists); left as they are
 % -- speed up by checking off which edges were checked previously, and not
 % repeating the calculations again for these. For example, in a 4-sided 2D
 % polytope, vertex 1 contains edges 41. If this hits edge 3, the result
@@ -220,29 +236,29 @@ if 0==flag_max_speed
 
         if ~iscell(vertices)
             % Check the vertices input
-            fcn_DebugTools_checkInputsToFunctions(...
-                vertices, '2or3column_of_numbers');
+            fcn_VSkel_checkInput(...
+                vertices, '2column_of_numbers');
 
             NumUniqueVerticies = length(vertices(:,1));
 
             % Check the unit_normal_vectors input
-            fcn_DebugTools_checkInputsToFunctions(...
-                unit_normal_vectors, '2or3column_of_numbers',NumUniqueVerticies);
+            fcn_VSkel_checkInput(...
+                unit_normal_vectors, '2column_of_numbers',NumUniqueVerticies);
 
             % Check the unit_vertex_projection_vectors input
-            fcn_DebugTools_checkInputsToFunctions(...
-                unit_vertex_projection_vectors, '2or3column_of_numbers',NumUniqueVerticies);
+            fcn_VSkel_checkInput(...
+                unit_vertex_projection_vectors, '2column_of_numbers',NumUniqueVerticies);
 
             % Check the unit_vertex_projection_vectors input
-            fcn_DebugTools_checkInputsToFunctions(...
-                vector_direction_of_unit_cut, '2or3column_of_numbers',NumUniqueVerticies);
+            fcn_VSkel_checkInput(...
+                vector_direction_of_unit_cut, '2column_of_numbers',NumUniqueVerticies);
 
             % Check the flag_vertexIsNonConvex input
-            fcn_DebugTools_checkInputsToFunctions(...
+            fcn_VSkel_checkInput(...
                 flag_vertexIsNonConvex*1.00, '1column_of_numbers',NumUniqueVerticies);
 
             % Check the max_edge_cuts input
-            fcn_DebugTools_checkInputsToFunctions(...
+            fcn_VSkel_checkInput(...
                 max_edge_cuts, '1column_of_numbers',NumUniqueVerticies);
         end
     end
@@ -292,8 +308,11 @@ else
     flag_useCells = 0;
 end
 
-% Is this 2D or 3D?
+% Only 2D is coded
 dimension_of_points = length(vertices{1}(1,:));
+if 2~=dimension_of_points
+    error('VSkel:only2D', '%s works on 2D shapes only (N x 2 vertices). The 3D code is set aside in Archive3D/ for a future 3D repo.', mfilename);
+end
 
 
 % Make a list of all vertices, all vertices in edges, and all edges in
@@ -316,13 +335,8 @@ for ith_polytope = 1:Npolytopes
     %%%%%
     % Fill in vertices and vertex projections
     verticesInThisPolytope = vertices{ith_polytope};
-    if 2==dimension_of_points
-        % If in 2D, need to remove the last point because it's a repeat of
-        % the first
-        uniqueVerticesThisPolytope = verticesInThisPolytope(1:end-1,:);
-    else
-        uniqueVerticesThisPolytope = verticesInThisPolytope;
-    end    
+    % Need to remove the last point because it's a repeat of the first
+    uniqueVerticesThisPolytope = verticesInThisPolytope(1:end-1,:);
     all_vertex_positions = [all_vertex_positions; uniqueVerticesThisPolytope]; %#ok<AGROW>
 
     NuniqueVerticesThisPolytope = length(uniqueVerticesThisPolytope);
@@ -339,20 +353,16 @@ for ith_polytope = 1:Npolytopes
 
     %%%%%
     % Fill in edge definitions and edge normals
-    if 2==dimension_of_points
-        nextEdge = (1:NuniqueVerticesThisPolytope)';
-        previousEdge = mod(nextEdge-2,NuniqueVerticesThisPolytope)+1;
-        thisVertex = nextEdge;
-        nextVertex = mod(thisVertex,NuniqueVerticesThisPolytope)+1;
-        for ith_vertex = 1:NuniqueVerticesThisPolytope
-            cell_array_edges_in_vertices{ith_vertex + previous_vertex_offset,1} = [previousEdge(ith_vertex,1) nextEdge(ith_vertex,1)]+previous_vertex_offset;
-            cell_array_vertices_in_edges{ith_vertex + previous_vertex_offset,1} = [thisVertex(ith_vertex,1) nextVertex(ith_vertex,1)]+previous_vertex_offset;
-        end
-        all_edge_normals = [all_edge_normals; unit_normal_vectors{ith_polytope}(rowsToKeep,:)]; %#ok<AGROW>
-        all_max_edge_cuts = [all_max_edge_cuts; max_edge_cuts{ith_polytope}(rowsToKeep,:)]; %#ok<AGROW>
-    else
-        error('3D case not yet coded for filling in edges');
+    nextEdge = (1:NuniqueVerticesThisPolytope)';
+    previousEdge = mod(nextEdge-2,NuniqueVerticesThisPolytope)+1;
+    thisVertex = nextEdge;
+    nextVertex = mod(thisVertex,NuniqueVerticesThisPolytope)+1;
+    for ith_vertex = 1:NuniqueVerticesThisPolytope
+        cell_array_edges_in_vertices{ith_vertex + previous_vertex_offset,1} = [previousEdge(ith_vertex,1) nextEdge(ith_vertex,1)]+previous_vertex_offset;
+        cell_array_vertices_in_edges{ith_vertex + previous_vertex_offset,1} = [thisVertex(ith_vertex,1) nextVertex(ith_vertex,1)]+previous_vertex_offset;
     end
+    all_edge_normals = [all_edge_normals; unit_normal_vectors{ith_polytope}(rowsToKeep,:)]; %#ok<AGROW>
+    all_max_edge_cuts = [all_max_edge_cuts; max_edge_cuts{ith_polytope}(rowsToKeep,:)]; %#ok<AGROW>
 
     previous_vertex_offset = previous_vertex_offset + NuniqueVerticesThisPolytope;
 end % Ends loop through polytopes
@@ -360,23 +370,30 @@ end % Ends loop through polytopes
 
 [edge_permutations, edge_not_in_vertex] = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, length(cell_array_vertices_in_edges), (debug_fig_num));
 
-% For each of the permutations, solve for distances and centers
-edge_solutions = zeros(length(edge_permutations(:,1)),3);
-
-for ith_permutation = 1:length(edge_permutations(:,1))
-    thisPermutation = edge_permutations(ith_permutation,:);
-    vertices_thisPermutation = all_vertex_positions(thisPermutation,:);
-    normals_thisPermutation = all_edge_normals(thisPermutation,:);
-
-    % Set up the linear equation, and solve
-    y = sum(vertices_thisPermutation.*normals_thisPermutation,2);
-    A = [normals_thisPermutation -ones(3,1)];
-    if rank(A)>2
-        edge_solutions(ith_permutation,:) = (A\y)';
-    else
-        edge_solutions(ith_permutation,:) = [nan nan nan];
-    end    
-end
+% For each of the permutations, solve for distances and centers. A
+% permutation is three walls; its circle's centre (cx, cy) and radius r
+% meet, for each wall i (normal n_i, a point v_i on it),
+%     n_i . (centre - v_i) = r,  that is  [n_ix n_iy -1]*[cx; cy; r] = n_i . v_i
+% All permutations are solved at once, by Cramer's rule (VertexSkeleton
+% W038: this replaces a loop that called rank and A\y once per
+% permutation, tens of thousands of times for a detailed shape). The
+% equations have no single solution when the three normals, seen as
+% points, lie on one line (the determinant is zero); such a permutation
+% gets NaN, as before.
+detTolerance = 1E-13; % the normals are unit vectors, so the determinant is of order 1
+normalsA = all_edge_normals(edge_permutations(:,1),:);
+normalsB = all_edge_normals(edge_permutations(:,2),:);
+normalsC = all_edge_normals(edge_permutations(:,3),:);
+rightSideA = sum(all_vertex_positions(edge_permutations(:,1),:).*normalsA,2);
+rightSideB = sum(all_vertex_positions(edge_permutations(:,2),:).*normalsB,2);
+rightSideC = sum(all_vertex_positions(edge_permutations(:,3),:).*normalsC,2);
+minusOnes = -ones(size(rightSideA));
+detMatrix = fcn_INTERNAL_det3(normalsA(:,1), normalsA(:,2), minusOnes, normalsB(:,1), normalsB(:,2), minusOnes, normalsC(:,1), normalsC(:,2), minusOnes);
+detCx     = fcn_INTERNAL_det3(rightSideA, normalsA(:,2), minusOnes, rightSideB, normalsB(:,2), minusOnes, rightSideC, normalsC(:,2), minusOnes);
+detCy     = fcn_INTERNAL_det3(normalsA(:,1), rightSideA, minusOnes, normalsB(:,1), rightSideB, minusOnes, normalsC(:,1), rightSideC, minusOnes);
+detRadius = fcn_INTERNAL_det3(normalsA(:,1), normalsA(:,2), rightSideA, normalsB(:,1), normalsB(:,2), rightSideB, normalsC(:,1), normalsC(:,2), rightSideC);
+edge_solutions = [detCx detCy detRadius]./detMatrix;
+edge_solutions(~(abs(detMatrix) > detTolerance),:) = nan;
 
 % Remove solutions with negative radii
 bad_indicies = find(edge_solutions(:,3)<=0);
@@ -435,98 +452,91 @@ for ith_polytope = 1:Npolytopes
     thisPolytopeVertices = vertices{ith_polytope};
     NumUniqueVerticies = length(thisPolytopeVertices(:,1))-1;
 
-    if 2==dimension_of_points
+    % Initialize variables
+    sphereEdgeRadii_thisPoly      = cell(NumUniqueVerticies+1,1);
+    sphereEdgeCenters_thisPoly    = cell(NumUniqueVerticies+1,1);
+    definingBoundaries_thisPoly   = cell(NumUniqueVerticies+1,1);
 
-        % Initialize variables
-        sphereEdgeRadii_thisPoly      = cell(NumUniqueVerticies+1,1);
-        sphereEdgeCenters_thisPoly    = cell(NumUniqueVerticies+1,1);
-        definingBoundaries_thisPoly   = cell(NumUniqueVerticies+1,1);
+    % For each vertex, solve for the radii to all the non-participating
+    % edges. Non-participating edges are those that are not to either side
+    % of this vertex.
+    for ith_vertex = 1:NumUniqueVerticies
 
-        % For each vertex, solve for the radii to all the non-participating
-        % edges. Non-participating edges are those that are not to either side
-        % of this vertex.
-        for ith_vertex = 1:NumUniqueVerticies
+        % The edges to test start with the edge ahead of this vertex's
+        % edge (which is the one to the right of the vertex), and move
+        % up until the one before this vertex, to the left. This omits
+        % the 2 edges that meet at the vertex. For example, if there
+        % are 4 edges, edge 5 is really edge 1, edge 6 is really edge
+        % 2, etc. The mod function winds the numbering back.
+        edgesToTest = (ith_vertex:(ith_vertex+NumUniqueVerticies-3))';
+        edgesToTest = mod(edgesToTest,NumUniqueVerticies)+1 + this_vertex_offset;
 
-            % The edges to test start with the edge ahead of this vertex's
-            % edge (which is the one to the right of the vertex), and move
-            % up until the one before this vertex, to the left. This omits
-            % the 2 edges that meet at the vertex. For example, if there
-            % are 4 edges, edge 5 is really edge 1, edge 6 is really edge
-            % 2, etc. The mod function winds the numbering back.
-            edgesToTest = (ith_vertex:(ith_vertex+NumUniqueVerticies-3))';
-            edgesToTest = mod(edgesToTest,NumUniqueVerticies)+1 + this_vertex_offset;
+        % Then all edges of the other polytopes, if there are any
+        edgesOtherPolytopes = find(all_vertex_polyIDs(1:NedgesTotal)~=ith_polytope);
+        edgesToTest = [edgesToTest; edgesOtherPolytopes]; %#ok<AGROW>
 
-            % Then all edges of the other polytopes, if there are any
-            edgesOtherPolytopes = find(all_vertex_polyIDs(1:NedgesTotal)~=ith_polytope);
-            edgesToTest = [edgesToTest; edgesOtherPolytopes]; %#ok<AGROW>
+        % Find which edges are intersecting with the current vertex
+        [radiiFromVertexToEdge, sphereEdgeCenterArray, edgesConstrainingRadii] = ...
+            fcn_INTERNAL_checkVertexProjectionsOntoEdges(thisPolytopeVertices, ith_vertex, unit_normal_vectors{ith_polytope}, unit_vertex_projection_vectors{ith_polytope}, edgesToTest, all_edges);
 
-            % Find which edges are intersecting with the current vertex
-            [radiiFromVertexToEdge, sphereEdgeCenterArray, edgesConstrainingRadii] = ...
-                fcn_INTERNAL_checkVertexProjectionsOntoEdges(thisPolytopeVertices, ith_vertex, unit_normal_vectors{ith_polytope}, unit_vertex_projection_vectors{ith_polytope}, edgesToTest, all_edges);
+        % sort results so we can compare them next
+        [sorted_edgesConstrainingRadii, index_sorted_order] = sort(edgesConstrainingRadii);
+        sorted_sphereEdgeCenterArray = sphereEdgeCenterArray(index_sorted_order,:);
+        sorted_radiiFromVertexToEdge = radiiFromVertexToEdge(index_sorted_order,:);
 
-            % sort results so we can compare them next
-            [sorted_edgesConstrainingRadii, index_sorted_order] = sort(edgesConstrainingRadii);
-            sorted_sphereEdgeCenterArray = sphereEdgeCenterArray(index_sorted_order,:);
-            sorted_radiiFromVertexToEdge = radiiFromVertexToEdge(index_sorted_order,:);
+        %%%%
+        % Compare to linear matrix solution
+        % Find edges for this vertex
+        edgesThisVertex = cell_array_edges_in_vertices{ith_vertex + this_vertex_offset}; % Which edges are in this vertex?
 
-            %%%%
-            % Compare to linear matrix solution
-            % Find edges for this vertex
-            edgesThisVertex = cell_array_edges_in_vertices{ith_vertex + this_vertex_offset}; % Which edges are in this vertex?
+        % Find matching permutation
+        flag_hasFirstIndex = edge_permutations==edgesThisVertex(1,1);
+        flag_hasSecondIndex = edge_permutations==edgesThisVertex(1,2);
+        flag_permutationsContainEdges = sum(flag_hasFirstIndex,2).*sum(flag_hasSecondIndex,2);
+        permutation_indices = find(flag_permutationsContainEdges);
+        if isempty(permutation_indices)
+            warning('on','backtrace');
+            warning('A permutation was not found?. Throwing an error.');
+            error('Query permutation not found?');
+        end
+        constrainingEdge = edge_permutations(permutation_indices,:);
+        constrainingEdge(flag_hasFirstIndex(permutation_indices,:)) = 0;
+        constrainingEdge(flag_hasSecondIndex(permutation_indices,:)) = 0;
+        constrainingEdge = sum(constrainingEdge,2);
 
-            % Find matching permutation
-            flag_hasFirstIndex = edge_permutations==edgesThisVertex(1,1);
-            flag_hasSecondIndex = edge_permutations==edgesThisVertex(1,2);
-            flag_permutationsContainEdges = sum(flag_hasFirstIndex,2).*sum(flag_hasSecondIndex,2);
-            permutation_indices = find(flag_permutationsContainEdges);
-            if isempty(permutation_indices)
-                warning('on','backtrace');
-                warning('A permutation was not found?. Throwing an error.');
-                error('Query permutation not found?');
+        this_solution = edge_solutions(permutation_indices,:);
+
+        % Print the two methods side by side, when debugging only
+        % (VertexSkeleton W009: this printed on every call, fast mode
+        % included)
+        if flag_do_debug
+            fprintf(1,'\n\nVERTEX: %.0d\n',ith_vertex);
+            fprintf(1,'Permutation method versus projection method:')
+            table_data = [constrainingEdge, sorted_edgesConstrainingRadii, this_solution(:,3), sorted_radiiFromVertexToEdge, this_solution(:,1), sorted_sphereEdgeCenterArray(:,1), this_solution(:,2), sorted_sphereEdgeCenterArray(:,2)];
+            fprintf(1,'\n%10s %10s %10s %10s %10s %10s %10s %10s\n','Perm Indx','Proj Indx','Perm R','Proj R','Perm Cx','Proj Cx','Perm Cy','Proj Cy'); % Headers for each column
+            for ith_row = 1:size(table_data,1) % One row per line
+                fprintf(1,'%10.0f %10.0f %10.3f %10.3f %10.3f %10.3f %10.3f %10.3f\n',table_data(ith_row,:));
             end
-            constrainingEdge = edge_permutations(permutation_indices,:);
-            constrainingEdge(flag_hasFirstIndex(permutation_indices,:)) = 0;
-            constrainingEdge(flag_hasSecondIndex(permutation_indices,:)) = 0;
-            constrainingEdge = sum(constrainingEdge,2);
-
-            this_solution = edge_solutions(permutation_indices,:);
-
-            % Print the two methods side by side, when debugging only
-            % (VertexSkeleton W009: this printed on every call, fast mode
-            % included)
-            if flag_do_debug
-                fprintf(1,'\n\nVERTEX: %.0d\n',ith_vertex);
-                fprintf(1,'Permutation method versus projection method:')
-                table_data = [constrainingEdge, sorted_edgesConstrainingRadii, this_solution(:,3), sorted_radiiFromVertexToEdge, this_solution(:,1), sorted_sphereEdgeCenterArray(:,1), this_solution(:,2), sorted_sphereEdgeCenterArray(:,2)];
-                header_strings = [{'Perm Indx'}, {'Proj Indx'},{'Perm R'},{'Proj R'},{'Perm Cx'},{'Proj Cx'},{'Perm Cy'},{'Proj Cy'}]; % Headers for each column
-                formatter_strings = [{'%.0d'},{'%.0d'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'},{'%.3f'}]; % How should each column be printed?
-                N_chars = [10, 10, 10, 10, 10, 10, 10, 10]; % Specify spaces for each column
-                fcn_DebugTools_debugPrintTableToNCharacters(table_data, header_strings, formatter_strings,N_chars);
-            end
-
-            % Save matricies to cell arrays for this vertex
-            sphereEdgeRadii_thisPoly{ith_vertex}     = radiiFromVertexToEdge;
-            sphereEdgeCenters_thisPoly{ith_vertex}   = sphereEdgeCenterArray;
-            definingBoundaries_thisPoly{ith_vertex}  = edgesConstrainingRadii;
-
         end
 
-        % Repeat last value as first, since this is the repeated 1st vertex
-        
-        sphereEdgeRadii_thisPoly{end}     = sphereEdgeRadii_thisPoly{1};
-        sphereEdgeCenters_thisPoly{end}   = sphereEdgeCenters_thisPoly{1};
-        definingBoundaries_thisPoly{end}  = definingBoundaries_thisPoly{1};
+        % Save matricies to cell arrays for this vertex
+        sphereEdgeRadii_thisPoly{ith_vertex}     = radiiFromVertexToEdge;
+        sphereEdgeCenters_thisPoly{ith_vertex}   = sphereEdgeCenterArray;
+        definingBoundaries_thisPoly{ith_vertex}  = edgesConstrainingRadii;
 
-        % Save results into all polytope structure
-        sphereEdgeRadii_allPolytopes{ith_polytope}    = sphereEdgeRadii_thisPoly;
-        sphereEdgeCenters_allPolytopes{ith_polytope}  = sphereEdgeCenters_thisPoly;
-        definingBoundaries_allPolytopes{ith_polytope} = definingBoundaries_thisPoly;
-
-    else
-        warning('on','backtrace');
-        warning('A vector was given that has dimension: %.0d, where 2D was expected',dimension_of_points);
-        error('Function not yet coded for anything other than 2D');
     end
+
+    % Repeat last value as first, since this is the repeated 1st vertex
+
+    sphereEdgeRadii_thisPoly{end}     = sphereEdgeRadii_thisPoly{1};
+    sphereEdgeCenters_thisPoly{end}   = sphereEdgeCenters_thisPoly{1};
+    definingBoundaries_thisPoly{end}  = definingBoundaries_thisPoly{1};
+
+    % Save results into all polytope structure
+    sphereEdgeRadii_allPolytopes{ith_polytope}    = sphereEdgeRadii_thisPoly;
+    sphereEdgeCenters_allPolytopes{ith_polytope}  = sphereEdgeCenters_thisPoly;
+    definingBoundaries_allPolytopes{ith_polytope} = definingBoundaries_thisPoly;
+
 end % Ends loop through polytopes
 
 % Save results
@@ -874,6 +884,14 @@ if isempty(axesHandle)
     axesHandle = axes('Parent',figHandle);
 end
 end % Ends fcn_INTERNAL_figureAxes
+
+%% fcn_INTERNAL_det3
+function detValues = fcn_INTERNAL_det3(a1, b1, c1, a2, b2, c2, a3, b3, c3)
+% The determinants of many 3 x 3 matrices at once: row k of the inputs
+% holds one matrix, whose rows are [a1 b1 c1], [a2 b2 c2], [a3 b3 c3]
+% (expansion along the first row)
+detValues = a1.*(b2.*c3 - b3.*c2) - b1.*(a2.*c3 - a3.*c2) + c1.*(a2.*b3 - a3.*b2);
+end % Ends fcn_INTERNAL_det3
 
 %% fcn_INTERNAL_plotCircle
 function fcn_INTERNAL_plotCircle(axesHandle, circleCenter, circleRadius, circleColor)

@@ -66,9 +66,10 @@ function [h_fig] = ...
 %
 %      FigNum: a figure number to plot results into. This function always
 %      plots: if FigNum is empty (the default), it plots into the current
-%      figure (making one if none is open). If set to -1, skips any input
-%      checking or debugging to maximize speed, and plots into the current
-%      figure.
+%      figure (making one if none is open). If set to -1, skips debugging to
+%      maximize speed, and plots into the current figure. The input checks
+%      always run: they are declared in the arguments block and cost about a
+%      microsecond.
 %
 % OUTPUTS:
 %
@@ -76,7 +77,7 @@ function [h_fig] = ...
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %     fcn_VSkel_polytopeLoopsFromFaces
 %     fcn_VSkel_plotLabels
 %
@@ -125,18 +126,19 @@ function [h_fig] = ...
 % - the old positional figure-number input is now called figNumPositional
 %   % (it was fig_num), without the underscore the template asks to avoid;
 %   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - cut_distance is checked in the arguments block by fcn_VSkel_checkInput
+%   % (always), not by DebugTools; the library needs no other repo
+%   % (VertexSkeleton W041, D053)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 181-183, 223-224, 402 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 179-181, 213-214, 392 (debug printing and debug figure); left as they are
 
 
-% Declare the inputs. This block only names the inputs and sets the
-% defaults: it has no class, size, or validator checks, so it adds little
-% time to each call. The real input checks are in the gated section below,
-% which can be skipped with FigNum=-1 or with the
-% MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+% Declare the inputs. cut_distance is checked here, every call (about a
+% microsecond). The other inputs are only named, with their defaults.
 arguments
-    cut_distance
+    cut_distance {fcn_VSkel_checkInput(cut_distance,'1column_of_numbers')}
     vertexSkeleton
     figNumPositional = []  % old positional form, kept for existing callers
     options.VertexLabels = false % Corner labels on the original shape: false, true or a style structure
@@ -161,17 +163,13 @@ end
 flag_max_speed = 0;
 if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
-    flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
 else
     % Check to see if we are externally setting debug mode to be "on"
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
-    flag_check_inputs = 1; % Flag to perform input checking
-    MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS = getenv("MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS");
     MATLABFLAG_VSKEL_FLAG_DO_DEBUG = getenv("MATLABFLAG_VSKEL_FLAG_DO_DEBUG");
-    if ~isempty(MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS) && ~isempty(MATLABFLAG_VSKEL_FLAG_DO_DEBUG)
+    if ~isempty(MATLABFLAG_VSKEL_FLAG_DO_DEBUG)
         flag_do_debug = str2double(MATLABFLAG_VSKEL_FLAG_DO_DEBUG);
-        flag_check_inputs  = str2double(MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS);
     end
 end
 
@@ -197,17 +195,9 @@ end
 %              |_|
 % See: http://patorjk.com/software/taag/#p=display&f=Big&t=Inputs
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-if (0==flag_max_speed)
-    if flag_check_inputs
-        % The number of inputs and the option names are checked by the
-        % arguments block above
 
-        % Check the cut_distance input
-        fcn_DebugTools_checkInputsToFunctions(...
-            cut_distance, '1column_of_numbers');
-
-    end
-end
+% The inputs are checked by the arguments block above (the number of
+% inputs, the option names, and cut_distance, by fcn_VSkel_checkInput)
 
 
 % Does user want to show the plots? This function always plots: into the

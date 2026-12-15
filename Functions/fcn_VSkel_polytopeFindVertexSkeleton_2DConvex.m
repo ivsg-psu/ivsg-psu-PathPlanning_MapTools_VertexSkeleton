@@ -20,9 +20,11 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 %
 %    (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%      FigNum: a figure number to plot results. If set to -1, skips any
-%      input checking or debugging, no figures will be generated, and sets
-%      up code to maximize speed. Default is [] (no plot).
+%      FigNum: a figure number to plot results. If set to -1, skips
+%      debugging, no figures will be generated, and sets up code to
+%      maximize speed. The input checks always run: they are declared in
+%      the arguments block and cost about a microsecond. Default is []
+%      (no plot).
 %
 % OUTPUTS:
 %
@@ -42,7 +44,7 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %     INTERNAL_fcn_findUnitDirectionVectors
 %     fcn_VSkel_polytopeFindVertexAngles
 %
@@ -85,19 +87,21 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 % - the old positional figure-number input is now called figNumPositional
 %   % (it was fig_num), without the underscore the template asks to avoid;
 %   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput (in the arguments block where the
+%   % input is required), not DebugTools; the library needs no other repo
+%   % (VertexSkeleton W041, D053)
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 129-131, 167-170, 210-214, 274-297, 364, 412, 454-456, 491-492 (debug printing and plots), 487-488, 550-590 (the internal function's plot, used only when debugging), 475 (cannot be reached: the internal call always gives 1 or 2 inputs); left as they are. These line numbers are from before the B029 change; the next coverage run recounts them
+% - Not run by any test (coverage 2026-12-15, W014): lines 139-141, 168-171, 211-215, 281-291, 304, 366, 414, 456-458, 493-494 (debug printing and plots), 489-490, 552-592 (the internal function's plot, used only when debugging), 477 (cannot be reached: the internal call always gives 1 or 2 inputs); left as they are. These line numbers were re-found by their code after the input-check change; the next coverage run recounts them
 
 
-% Declare the inputs. This block only names the inputs and sets the
-% defaults: it has no class, size, or validator checks, so it adds little
-% time to each call. The real input checks are in the gated section below,
-% which can be skipped with FigNum=-1 or with the
-% MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+% Declare the inputs. The vertices are checked here, every call (about a
+% microsecond): N x 2 real numbers with no NaN. The figure number is only
+% named, with its default.
 arguments
-    vertices
+    vertices {fcn_VSkel_checkInput(vertices,'2column_of_numbers')}
     figNumPositional = [] % old positional form, kept for existing callers
     options.FigNum = []   % new Name=Value form; figure to plot in, -1 for fast mode
 end
@@ -119,17 +123,13 @@ end
 flag_max_speed = 0;
 if isequal(figNum,-1)
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
-    flag_check_inputs = 0; % Flag to perform input checking
     flag_max_speed = 1;
 else
     % Check to see if we are externally setting debug mode to be "on"
     flag_do_debug = 0; % % % % Flag to plot the results for debugging
-    flag_check_inputs = 1; % Flag to perform input checking
-    MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS = getenv("MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS");
     MATLABFLAG_VSKEL_FLAG_DO_DEBUG = getenv("MATLABFLAG_VSKEL_FLAG_DO_DEBUG");
-    if ~isempty(MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS) && ~isempty(MATLABFLAG_VSKEL_FLAG_DO_DEBUG)
+    if ~isempty(MATLABFLAG_VSKEL_FLAG_DO_DEBUG)
         flag_do_debug = str2double(MATLABFLAG_VSKEL_FLAG_DO_DEBUG);
-        flag_check_inputs  = str2double(MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS);
     end
 end
 
@@ -156,17 +156,8 @@ end
 %              |_|
 % See: http://patorjk.com/software/taag/#p=display&f=Big&t=Inputs
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-if (0==flag_max_speed)
-    if flag_check_inputs
-        % The number of inputs and the option names are checked by the
-        % arguments block above
-
-        % Check the vertices input
-        fcn_DebugTools_checkInputsToFunctions(...
-            vertices, '2column_of_numbers');
-
-    end
-end
+% The inputs are checked by the arguments block above (the number of
+% inputs, the option names, and the vertices, by fcn_VSkel_checkInput)
 
 
 % Does user want to show the plots?
@@ -487,7 +478,7 @@ if flag_check_inputs
     end
 
     % Check the vertices input
-    fcn_DebugTools_checkInputsToFunctions(...
+    fcn_VSkel_checkInput(...
         vertices, '2column_of_numbers');
 
 end

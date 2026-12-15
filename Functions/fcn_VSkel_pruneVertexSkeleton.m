@@ -53,8 +53,9 @@ function [nodes, edges, keptEdges] = fcn_VSkel_pruneVertexSkeleton(cut_distance,
 %
 %      FigNum: a figure number to plot the results in: the outline of the
 %      shape (black), the full skeleton (thin, gray) and the kept edges
-%      (thick, orange). Default is [] (no plot). If set to -1, skips any
-%      input checking or debugging, and plots nothing.
+%      (thick, orange). Default is [] (no plot). If set to -1, skips the
+%      option checks and debugging, and plots nothing. The check of
+%      cut_distance always runs (in the arguments block).
 %
 % OUTPUTS:
 %
@@ -77,7 +78,7 @@ function [nodes, edges, keptEdges] = fcn_VSkel_pruneVertexSkeleton(cut_distance,
 %
 % DEPENDENCIES:
 %
-%      fcn_DebugTools_checkInputsToFunctions
+%      fcn_VSkel_checkInput
 %
 % EXAMPLES:
 %
@@ -108,6 +109,11 @@ function [nodes, edges, keptEdges] = fcn_VSkel_pruneVertexSkeleton(cut_distance,
 %
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - cut_distance is checked in the arguments block by fcn_VSkel_checkInput
+%   % (always), not by DebugTools; the library needs no other repo
+%   % (VertexSkeleton W041, D053)
 
 % TO-DO:
 %
@@ -120,16 +126,15 @@ function [nodes, edges, keptEdges] = fcn_VSkel_pruneVertexSkeleton(cut_distance,
 %   % split there; in a straight skeleton paths meet only at their ends,
 %   % so this is not expected, but it is not checked
 % - 2D only
-% - Not run by any test (coverage 2026-12-15, W014): lines 162-164, 287 (debug printing); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 167-169, 291 (debug printing); left as they are
 
 
-% Declare the inputs. This block only names the inputs and sets the
-% option defaults: it has no class, size, or validator checks, so it
-% adds little time to each call. The real input checks are in the
-% gated section below, which can be skipped with FigNum=-1 or with
-% the MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+% Declare the inputs. cut_distance is checked here, every call (about a
+% microsecond). The other inputs are only named, with the option defaults:
+% the rest of the checks are in the gated section below, which can be
+% skipped with FigNum=-1 or the MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS variable.
 arguments
-    cut_distance
+    cut_distance {fcn_VSkel_checkInput(cut_distance,'1column_of_numbers')}
     vertexSkeleton
     options.Levels = Inf   % How many times to prune the dead-end branches
     options.FigNum = []    % Figure to plot in; [] for none, -1 for fast mode
@@ -183,8 +188,7 @@ if 0==flag_max_speed
         % The number of inputs and the option names are checked by the
         % arguments block above
 
-        % Check the cut_distance input
-        fcn_DebugTools_checkInputsToFunctions(cut_distance, '1column_of_numbers');
+        % (cut_distance is checked by the arguments block above)
 
         % Check the vertexSkeleton input: one entry per cut distance
         if ~isstruct(vertexSkeleton) || ~isfield(vertexSkeleton,'polytope') || length(vertexSkeleton)~=length(cut_distance)

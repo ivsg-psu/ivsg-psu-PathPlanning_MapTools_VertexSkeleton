@@ -35,6 +35,11 @@
 %   % mean of its corners) and 90002 (a shape with no area, with a
 %   % figure) for VertexSkeleton B020; the speed loops of FAST case 80003
 %   % keep no outputs (~), as only their time is used
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20005: bad corners are refused by the arguments block's
+%   % check (fcn_VSkel_checkInput), also in fast mode (VertexSkeleton
+%   % W041, D053)
 
 % TO-DO:
 %
@@ -204,6 +209,32 @@ catch ME
     flag_errored = contains(ME.message,'given twice');
 end
 assert(flag_errored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Bad corners are refused, also in fast mode
+figNum = 20005;
+titleString = sprintf('TEST case: Bad corners are refused, also in fast mode');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The check sits in the arguments block (fcn_VSkel_checkInput), so it runs
+% whatever the figure number, -1 included. Each bad input must stop with
+% the identifier VSkel:badInput.
+badCorners = {[0 0 0; 1 0 0; 0 1 0], [0 1 1 0], ['ab';'cd'], [0 0; NaN NaN; 1 1], zeros(0,2)};
+for ith_case = 1:numel(badCorners)
+    for thisFigNum = {[], -1}
+        flag_refused = false;
+        try
+            fcn_VSkel_polytopeCentroidAndArea(badCorners{ith_case}, FigNum=thisFigNum{1});
+        catch ME
+            flag_refused = strcmp(ME.identifier,'VSkel:badInput');
+        end
+        assert(flag_refused, 'Bad corners %d were not refused', ith_case);
+    end
+end
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

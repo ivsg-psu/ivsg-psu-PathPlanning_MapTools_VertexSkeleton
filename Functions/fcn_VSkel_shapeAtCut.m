@@ -29,8 +29,9 @@ function outlinePoints = fcn_VSkel_shapeAtCut(storedSkeleton, thisCut, options)
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
 %      FigNum: a figure number to plot the outline in. If empty (the
-%      default), no plot is made. If set to -1, skips any input checking
-%      or debugging, makes no plot, and runs as fast as it can.
+%      default), no plot is made. If set to -1, skips the storedSkeleton
+%      check and debugging, makes no plot, and runs as fast as it can. The
+%      check of thisCut always runs (in the arguments block).
 %
 % OUTPUTS:
 %
@@ -44,7 +45,7 @@ function outlinePoints = fcn_VSkel_shapeAtCut(storedSkeleton, thisCut, options)
 %
 % DEPENDENCIES:
 %
-%      fcn_DebugTools_checkInputsToFunctions
+%      fcn_VSkel_checkInput
 %
 % EXAMPLES:
 %
@@ -60,6 +61,11 @@ function outlinePoints = fcn_VSkel_shapeAtCut(storedSkeleton, thisCut, options)
 %
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write, moved out of demo 8 (script_demo_VSkel_methods), VertexSkeleton W032, Q102 A
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - thisCut is checked in the arguments block by fcn_VSkel_checkInput
+%   % (always), not by DebugTools; the library needs no other repo
+%   % (VertexSkeleton W041, D053)
 
 % TO-DO:
 %
@@ -67,14 +73,13 @@ function outlinePoints = fcn_VSkel_shapeAtCut(storedSkeleton, thisCut, options)
 % - (fill in items here)
 
 
-% Declare the inputs. This block only names the inputs and sets the
-% option defaults: it has no class, size, or validator checks, so it
-% adds little time to each call. The real input checks are in the
-% gated section below, which can be skipped with FigNum=-1 or with
-% the MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+% Declare the inputs. thisCut is checked here, every call (about a
+% microsecond). The other inputs are only named, with the option defaults:
+% the rest of the checks are in the gated section below, which can be
+% skipped with FigNum=-1 or the MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS variable.
 arguments
     storedSkeleton
-    thisCut
+    thisCut {fcn_VSkel_checkInput(thisCut,'1column_of_numbers',[1 1])}
     options.FigNum = []    % Figure to plot in; [] for none, -1 for fast mode
 end
 
@@ -132,8 +137,7 @@ if 0==flag_max_speed
             error('The storedSkeleton input must be a structure with the fields Cuts, Base and Direction, as given by fcn_VSkel_storeSkeleton.');
         end
 
-        % Check the thisCut input: one number
-        fcn_DebugTools_checkInputsToFunctions(thisCut, '1column_of_numbers', [1 1]);
+        % (thisCut is checked by the arguments block above)
     end
 end
 

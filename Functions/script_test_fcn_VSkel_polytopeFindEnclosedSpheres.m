@@ -40,6 +40,12 @@
 % - new TEST case 20013 for an error line no test ran (coverage,
 %   % VertexSkeleton W014): 3D vertices are an error
 
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 2D only (VertexSkeleton W043, D060): no case passed 3D input and
+%   % expected it to work, so none is removed (nothing to keep in
+%   % Archive3D/Functions/); case 20013 now expects the identifier
+%   % VSkel:badInput (input check) and, in fast mode, VSkel:only2D
+
 % TO-DO:
 %
 % (none)
@@ -636,7 +642,9 @@ figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
 %% TEST case: 3D vertices are an error
-% The input checks accept 2 or 3 columns, but only 2D is written so far
+% Only 2D is written: the input checks refuse 3 columns (VSkel:badInput),
+% and in fast mode, where the checks are skipped, the function itself does
+% (VSkel:only2D)
 figNum = 20013;
 titleString = sprintf('TEST case: 3D vertices are an error');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
@@ -651,7 +659,17 @@ try
     fcn_VSkel_polytopeFindEnclosedSpheres(vertices3D, vectors3D, vectors3D, vectors3D, false(4,1), ones(4,1), FigNum=[]);
 catch ME
     flagErrored = true;
-    assert(contains(ME.message, '3D case not yet coded'));
+    assert(any(strcmp(ME.identifier, {'VSkel:badInput','VSkel:only2D'}))); % the input check, or the function if checks are off
+end
+assert(flagErrored);
+
+% Fast mode: no input checks, so the function's own refusal is reached
+flagErrored = false;
+try
+    fcn_VSkel_polytopeFindEnclosedSpheres(vertices3D, vectors3D, vectors3D, vectors3D, false(4,1), ones(4,1), FigNum=-1);
+catch ME
+    flagErrored = true;
+    assert(strcmp(ME.identifier, 'VSkel:only2D'));
 end
 assert(flagErrored);
 

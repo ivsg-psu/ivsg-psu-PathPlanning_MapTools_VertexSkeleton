@@ -38,6 +38,14 @@
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - new BUG case 90002: face colours do not depend on the current figure
 %   % (VertexSkeleton B031)
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 2D only: TEST cases 20003 (two triangles in 3D), 20004 (cube), 20005
+%   % (square bottom pyramid), 20006 (triangular base pyramid), 20007 (cube
+%   % by adjacent faces) and 20008 (pyramid cut into cube), and the
+%   % commented-out 3D patch example, are removed; they are kept in
+%   % Archive3D/Functions/ (VertexSkeleton W043, D060). A 3D fail example
+%   % was added to the fail conditions. No renumbering.
 
 % TO-DO:
 %
@@ -182,229 +190,6 @@ assert(isstruct(polytopeStructure));
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));
 
-
-% Cases in 3D: 20003 to 20008
-
-% % Works in 3D also
-% clear poly
-% poly.Vertices = [0 0 0; 1 0 1; 1 1 0; 2 2 0; 3 2 0; 4 3 5];
-% poly.Faces = [1 2; 2 3; 3 1; 4 5; 5 6; 6 4];
-% poly.FaceVertexCData = [0; 1; 0.5];
-% poly.FaceColor = 'none'; % flat
-% poly.EdgeColor = 'flat';
-% vertexNumbering = (1:length(poly.Vertices(:,1)))';
-% colorIndices = mod(vertexNumbering-1,length(colorOrdering(:,1)))+1;
-% poly.FaceVertexCData = colorOrdering(colorIndices,:);
-% poly.LineWidth = 2;
-% patch(poly);
-
-%% TEST case: Two triangles in 3D
-figNum = 20003;
-titleString = sprintf('TEST case: Two triangles in 3D');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figHandle = figure(figNum); clf(figHandle);
-
-% Call the function
-clear vertices
-vertices{1} = [0 0 0; 1 0 1; 1 1 0];
-vertices{2} = [2 2 0; 3 2 0; 4 3 5];
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (figNum));
-
-sgtitle(figHandle, titleString, 'Interpreter','none');
-
-% Check variable types
-assert(isstruct(polytopeStructure));
-
-% Make sure plot opened up
-assert(~isempty(findobj(figHandle,'Type','axes')));
-
-%% TEST case: 3D polytope (cube)
-figNum = 20004;
-titleString = sprintf('TEST case: 3D polytope (cube)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figHandle = figure(figNum); clf(figHandle);
-
-% The following is motivated by a square cube. It has 6
-% external faces, and each vertex connects 3 faces.
-clear vertices
-vertices{1} = flipud([0 0 0; 0 1 0; 1 1 0; 1 0 0])*5;  % Bottom XY face
-vertices{2} = flipud([0 0 0; 0 0 1; 0 1 1; 0 1 0])*5;  % Bottom YZ face
-vertices{3} = flipud([0 0 0; 1 0 0; 1 0 1; 0 0 1])*5;  % Bottom XZ face
-vertices{4} = flipud([1 1 1; 0 1 1; 0 0 1; 1 0 1])*5;  % Top XY face
-vertices{5} = flipud([1 1 1; 1 0 1; 1 0 0; 1 1 0])*5;  % Top YZ face
-vertices{6} = flipud([1 1 1; 1 1 0; 0 1 0; 0 1 1])*5;  % Top XZ face
-
-% Call the function
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (figNum));
-
-sgtitle(figHandle, titleString, 'Interpreter','none');
-
-% Check variable types
-assert(isstruct(polytopeStructure));
-
-% Make sure plot opened up
-assert(~isempty(findobj(figHandle,'Type','axes')));
-
-%% TEST case: 3D polytope (square bottom pyramid)
-%                    V5
-%                   /=\\
-%                  /===\ \
-%                 /=====\' \
-%                /=======\'' \
-%               /=========\ ' '\
-%              /===========\''   \
-%             /=============\ ' '  \
-%            /===============\  F3'  \
-%           /=======F2 =======\' ' ' ' \
-%          /===================\' ' '  ' \
-%         /=====================\' '   ' ' V3
-%        /=======================\  '   ' /
-%       /=========================\   ' /
-%      /===========================\'  /
-%     V1============================V2
-%
-
-figNum = 20005;
-titleString = sprintf('TEST case: 3D polytope (square bottom pyramid)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figHandle = figure(figNum); clf(figHandle);
-
-clear vertices
-vertices{1} = flipud([0 0 0; 0 2 0; 2 2 0; 2 0 0])*5;  % Bottom XY face
-vertices{2} = flipud([0 0 0; 2 0 0; 1 1 2])*5;         % front face
-vertices{3} = flipud([2 0 0; 2 2 0; 1 1 2])*5;         % right face
-vertices{4} = flipud([2 2 0; 0 2 0; 1 1 2])*5;         % back face
-vertices{5} = flipud([0 2 0; 0 0 0; 1 1 2])*5;         % left face
-
-% Call the function
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (figNum));
-
-sgtitle(figHandle, titleString, 'Interpreter','none');
-
-% Check variable types
-assert(isstruct(polytopeStructure));
-
-% Make sure plot opened up
-assert(~isempty(findobj(figHandle,'Type','axes')));
-
-%% TEST case: 3D polytope (triangular base pyramid)
-%                  3
-%                 / \ >
-%                /   \  >
-%               / (3) \   >
-%              /    1  \ 2 < > 4
-%             /      <  \   /
-%            /   <  (4)  \ /
-%           1-<-----------2
-%
-%
-% Correct answer should be:
-% 1     2     3     4
-
-figNum = 20006;
-titleString = sprintf('TEST case: 3D polytope (triangular base pyramid)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figHandle = figure(figNum); clf(figHandle);
-
-clear vertices
-vertices{1} = flipud([0 0 0; 1 1 0; 2 0 0])*5;    % Bottom XY face
-vertices{2} = flipud([0 0 0; 2 0 0; 1 0.5 2])*5;  % front face
-vertices{3} = flipud([2 0 0; 1 1 0; 1 0.5 2])*5;  % right face
-vertices{4} = flipud([1 1 0; 0 0 0; 1 0.5 2])*5;  % left face
-
-% Call the function
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (figNum));
-
-sgtitle(figHandle, titleString, 'Interpreter','none');
-
-% Check variable types
-assert(isstruct(polytopeStructure));
-
-% Make sure plot opened up
-assert(~isempty(findobj(figHandle,'Type','axes')));
-
-%% TEST case: 3D polytope (cube created by adjacent faces)
-figNum = 20007;
-titleString = sprintf('TEST case: 3D polytope (cube created by adjacent faces)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figHandle = figure(figNum); clf(figHandle);
-
-% The following is motivated by a square cube. It has 6
-% external faces, and each vertex connects 3 faces.
-clear vertices
-vertices{1} = flipud([0 0 0; 0 1 0; 1 1 0])*5;  % Bottom XY face (1 of 2)
-vertices{2} = flipud([0 0 0; 1 1 0; 1 0 0])*5;  % Bottom XY face (2 of 2)
-vertices{3} = flipud([0 0 0; 0 0 1; 0 1 1; 0 1 0])*5;  % Bottom YZ face
-vertices{4} = flipud([0 0 0; 1 0 0; 1 0 1; 0 0 1])*5;  % Bottom XZ face
-vertices{5} = flipud([1 1 1; 0 1 1; 0 0 1; 1 0 1])*5;  % Top XY face
-vertices{6} = flipud([1 1 1; 1 0 1; 1 0 0; 1 1 0])*5;  % Top YZ face
-vertices{7} = flipud([1 1 1; 1 1 0; 0 1 0; 0 1 1])*5;  % Top XZ face
-
-% Call the function
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (figNum));
-
-sgtitle(figHandle, titleString, 'Interpreter','none');
-
-% Check variable types
-assert(isstruct(polytopeStructure));
-
-% Make sure plot opened up
-assert(~isempty(findobj(figHandle,'Type','axes')));
-
-%% TEST case: 3D polytope (square bottom pyramid cut into cube, requiring point insertion)
-%                    V5
-%                   /=\\
-%                  /===\ \
-%                 /=====\' \
-%                /=======\'' \
-%               /=========\ ' '\
-%              /===========\''   \
-%             /=============\ ' '  \
-%            /===============\  F3'  \
-%           /=======F2 =======\' ' ' ' \
-%          /===================\' ' '  ' \
-%         /=====================\' '   ' ' V3
-%        /=======================\  '   ' /
-%       /=========================\   ' /
-%      /===========================\'  /
-%     V1============================V2
-%
-
-figNum = 20008;
-titleString = sprintf('TEST case: 3D polytope (square bottom pyramid cut into cube, requiring point insertion)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figHandle = figure(figNum); clf(figHandle);
-
-clear vertices
-% vertices{1} = flipud([0 0 0; 0 2 0; 2 2 0; 2 0 0])*5;  % Pyramid bottom XY face
-vertices{1} = ([0 0 0; 2 0 0; 1 1 2])*5;         % Pyramid front face
-vertices{2} = ([2 0 0; 2 2 0; 1 1 2])*5;         % Pyramid right face
-vertices{3} = ([2 2 0; 0 2 0; 1 1 2])*5;         % Pyramid back face
-vertices{4} = ([0 2 0; 0 0 0; 1 1 2])*5;         % Pyramid left face
-
-vertices{5} = flipud([0 0 0; 0 0 1; 0 1 1; 0 1 0])*10;  % Cube bottom YZ face
-vertices{6} = flipud([0 0 0; 1 0 0; 1 0 1; 0 0 1])*10;  % Cube bottom XZ face
-vertices{7} = flipud([1 1 1; 0 1 1; 0 0 1; 1 0 1])*10;  % Cube top XY face
-vertices{8} = flipud([1 1 1; 1 0 1; 1 0 0; 1 1 0])*10;  % Cube top YZ face
-vertices{9} = flipud([1 1 1; 1 1 0; 0 1 0; 0 1 1])*10;  % Cube top XZ face
-
-% Call the function
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, (figNum));
-
-sgtitle(figHandle, titleString, 'Interpreter','none');
-
-% Check variable types
-assert(isstruct(polytopeStructure));
-
-% Make sure plot opened up
-assert(~isempty(findobj(figHandle,'Type','axes')));
-
-% Check the sizes, counted by hand: 8 cube corners and the pyramid's top
-% make 9 vertices (the pyramid's base corners are cube corners); 4 pyramid
-% sides and 5 cube sides make 9 faces, the largest with 4 corners
-assert(isequal(size(polytopeStructure.polyPatch.Vertices),[9 3]));
-assert(isequal(size(polytopeStructure.polyPatch.Faces),[9 4]));
-assert(length(polytopeStructure.subPolyPatch)==9);
 
 %% TEST case: Old positional and new Name=Value calls give the same results
 figNum = 20009;
@@ -617,7 +402,8 @@ assert(isequal(polytopeStructure.polyPatch.FaceVertexCData, expectedColours(1:3,
 %% Fail conditions
 if 1==0
 
-    % (none yet)
+    %% Fails because 3D input is set aside in Archive3D/ (VSkel:only2D)
+    fcn_VSkel_polytopeFillStructureFromVertices([0 0 0; 1 0 1; 1 1 0], (-1));
 
 end
 

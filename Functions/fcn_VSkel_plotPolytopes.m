@@ -151,9 +151,12 @@ function [fig] = fcn_VSkel_plotPolytopes(polytopes,varargin)
 %   % W030, Q090 A)
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the commented-out input checks name fcn_VSkel_checkInput, not DebugTools;
+%   % the library needs no other repo (VertexSkeleton W041, D053)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 246-248, 393 (debug printing); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 249-251, 396 (debug printing); left as they are
 
 %% Split the inputs into the old positional form and the Name=Value options
 % The old form's trailing inputs are found by type, so an arguments block
@@ -279,12 +282,12 @@ if (0==flag_max_speed)
         end
 
         % % Check the polytopes input, make sure it is 'polytopes' type
-        % fcn_DebugTools_checkInputsToFunctions(...
+        % fcn_VSkel_checkInput(...
         %     polytopes, 'polytopes');
         % 
         % 
         % % Check the exp_dist input, make sure it is 'positive_column_of_numbers' type
-        % fcn_DebugTools_checkInputsToFunctions(...
+        % fcn_VSkel_checkInput(...
         %     exp_dist, 'positive_1column_of_numbers',1);
 
     end

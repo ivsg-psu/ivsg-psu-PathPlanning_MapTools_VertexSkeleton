@@ -75,9 +75,10 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 %     point or segment they collapsed to.
 %
 %     FigNum: a figure number to plot results. If empty (the default), no
-%     figure is drawn. If set to -1, skips any
-%     input checking or debugging, no figures will be generated, and sets
-%     up code to maximize speed.
+%     figure is drawn. If set to -1, skips debugging, no figures will be
+%     generated, and sets up code to maximize speed. The check of
+%     edge_cut, declared in the arguments block, always runs (about a
+%     microsecond); the check of shrinker is skipped, as before.
 %
 % OUTPUTS:
 %
@@ -104,7 +105,7 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %     fcn_VSkel_polytopeFindVertexSkeleton
 %     fcn_VSkel_polytopeShrinkFromEdges_fast
 %     fcn_VSkel_fillPolytopeFieldsFromVertices
@@ -158,18 +159,22 @@ function [shrunk_polytopes, cut_distance, vertexSkeleton] = ...
 %   % (VertexSkeleton W030, Q090 A)
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput (in the arguments block where the
+%   % input is required), not DebugTools; the library needs no other repo
+%   % (VertexSkeleton W041, D053). The shrinker check stays in the gated
+%   % section: a fast-mode caller may pass only its vertices
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 240-242, 295-297, 392 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 245-247, 298-300, 395 (debug printing and debug figure); left as they are
 
 
-% Declare the inputs. This block only names the inputs and sets the
-% defaults: it has no class, size, or validator checks, so it adds little
-% time to each call. The real input checks are in the gated section
-% below, which can be skipped with FigNum=-1.
+% Declare the inputs. edge_cut is checked here, every call (about a
+% microsecond). The other input checks are in the gated section below,
+% which can be skipped with FigNum=-1.
 arguments
     shrinker
-    edge_cut
+    edge_cut {fcn_VSkel_checkInput(edge_cut,'positive_1column_of_numbers',1)}
     oldInput3 = [] % old positional form: fig_num (3 inputs) or cut_distance (4 or more)
     oldInput4 = [] % old positional form: vertexSkeleton
     oldInput5 = [] % old positional form: fig_num (5 inputs) or flag_keepCollapsed (6)
@@ -259,15 +264,13 @@ end
 if (0==flag_max_speed)
     if flag_check_inputs
         % The number of inputs and the option names are checked by the
-        % arguments block above
+        % arguments block above (edge_cut is checked there too, by
+        % fcn_VSkel_checkInput)
 
-        % Check the shrinker input
-        fcn_DebugTools_checkInputsToFunctions(...
-            shrinker, 'polytopes');
-
-        % Check the edge_cut input
-        fcn_DebugTools_checkInputsToFunctions(...
-            edge_cut, 'positive_1column_of_numbers',1);
+        % Check the shrinker input (only here, so fast mode skips it, as
+        % before: a fast-mode caller may pass a structure holding only
+        % its vertices)
+        fcn_VSkel_checkInput(shrinker, 'polytopes');
 
         % The skeleton inputs, if given, must be the new skeleton's
         % outputs (D011, Q017 A: the old cell-array form is not accepted)

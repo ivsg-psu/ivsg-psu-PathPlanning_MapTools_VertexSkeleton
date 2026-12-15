@@ -16,7 +16,7 @@
 
 ## Purpose
 A MATLAB library (`fcn_VSkel_*`) that finds the paths the vertices of a polytope follow as its edges are shrunk inward: the polytope's vertex skeleton. It is used by IVSG path-planning and map tools; the shrinking code came from the MapGen library in 2025. Readers: IVSG students and researchers. GitHub: `ivsg-psu/ivsg-psu-PathPlanning_MapTools_VertexSkeleton`.
-Goal, in order (Sean, 2026-12-11): first show and complete vertex skeleton operations in 2D; only once 2D is very well done, extend to 3D and perhaps higher dimensions. The 3D work may move to a new repository.
+Goal, in order (Sean, 2026-12-11): first show and complete vertex skeleton operations in 2D; only once 2D is very well done, extend to 3D and perhaps higher dimensions. The 3D work may move to a new repository. Since 2026-12-15 (D060) this repo is 2D only: "The goal of this code set is not to help 3D code, nor to expect help from 3D code"; the 3D code is set aside in `Archive3D/` for a new repo.
 
 ## Start here
 - State: `Documents/Claude/handoff.md`, `work_queue.md`, `decisions.md` (handoff and queue are printed at session start by the hook in `.claude/settings.json`).
@@ -25,32 +25,34 @@ Goal, in order (Sean, 2026-12-11): first show and complete vertex skeleton opera
 - Using the Claude app instead of Claude Code: paste `Documents/Claude/claude_app_project_instructions.md` into the app project's instructions.
 
 ## Commands
-- Demo: run `script_demo_VSkel.m` from the repo root. It follows the IVSG template (release v1.4, bootstrap v1.3; guide: `script_demo_Templates.m` in the Templates repo). The IVSG BOOTSTRAP block installs DebugTools and the libraries in `dependencies.json` into `Utilities/` (latest releases; needs internet), puts `Functions/`, `Data/`, `DemoScripts/` on the path, and sets the `MATLABFLAG_VSKEL_*` flags. It ends with a menu of the demos in `DemoScripts/` (skipped under `matlab -batch` unless `MATLABFLAG_DEBUGTOOLS_MENU_RESPONSES` scripts the answers, e.g. `'1|q'`).
-- Full test suite: after the demo has set the path, run `Functions/script_test_all_functions.m` from the repo root. It runs every `Functions/script_test_fcn_VSkel_*.m` as a test suite and writes its log to `script_test_fcn_VSkel_all_stdout.txt` in the current folder.
+- Demo: run `script_demo_VSkel.m` from the repo root. Standalone since 2026-12-15 (W041, D053): no IVSG bootstrap, nothing downloaded; it puts `Functions/`, `Data/`, `DemoScripts/` on the path, sets the `MATLABFLAG_VSKEL_*` flags, and ends with its own menu of the demos in `DemoScripts/` (skipped under `matlab -batch` unless `MATLABFLAG_VSKEL_MENU_RESPONSES` scripts the answers, e.g. `'1|q'`).
+- Full test suite: after the demo has set the path, `runtests` on every `Functions/script_test_fcn_VSkel_*.m` (Claude's full check, with the demos and random shapes: `Project_VertexSkeleton\scratch\claudeRun_finalCheckW008.m`).
 - One test script: `runtests('script_test_fcn_VSkel_<name>')`, after the demo.
 - Claude runs all of these only as described in skill `matlab-from-claude` (a `claudeRun_` script in `Project_VertexSkeleton\scratch`), never in Sean's own MATLAB.
 
 ## Layout (only what differs from the profile's standard)
-- `Utilities/`: dependency libraries downloaded by the demo; git-ignored, never edited.
+- `Utilities/`: no longer used (standalone since 2026-12-15); still git-ignored, so an old one left on a computer does no harm.
 - `Documents/*.pptx`: slide decks describing the library.
 - Root folder: the main demo and repo files only (the older `*_OLD.m` files and `vGraphAnimation.gif` were removed for release VSkel_2026_12_14, Sean, D031).
-- `DemoScripts/`: demo scripts run from the main demo's menu. `Installer/`: the installer the bootstrap uses; it updates itself from DebugTools on each run (a changed copy is expected and committed). `LargeData/` (git-ignored) is created when the first large file needs it.
+- `Archive3D/`: 3D code set aside for a future 3D repo (whole copies of the eight functions that held 3D code, with their test scripts, as of 2026-12-15); never on the path, never edited (D060). The library is 2D only: 3-column input stops with `VSkel:only2D` or `VSkel:badInput`.
+- `DemoScripts/`: demo scripts run from the main demo's menu. `LargeData/` (git-ignored) is created when the first large file needs it. (`Installer/` was removed with the IVSG bootstrap, W041.) `dependencies.json` stays at the root as an empty list `[]`, never deleted: another tool on Sean's computer looks for it to decide whether a repo needs a re-scan (Sean, 2026-12-15, D057).
 
 ## Single sources ("one list in one place")
-- Dependency libraries: `dependencies.json` at the repo root (direct dependencies only, never DebugTools).
+- Input-check types: the EDIT HERE block of `Functions/fcn_VSkel_checkInput.m`.
 - Demos: the `demoList` EDIT HERE block in `script_demo_VSkel.m`.
-- Coding conventions (layout, calling convention, test-script layout): the Templates repo (`ivsg-psu/Errata_MATLAB_Templates`) and skill `matlab-ivsg-style`; this file does not repeat them.
+- Coding conventions (layout, calling convention, test-script layout): the Templates repo (`ivsg-psu/Errata_MATLAB_Templates`) and skill `matlab-ivsg-style`; this file does not repeat them. This repo's approved exceptions (inputs checked in the arguments block; no bootstrap; checkInput's short layout): `Documents/Claude/style_exceptions.md`.
 - Known open problems in the code (TO-DO list): the `% TO-DO:` block in the header of `script_demo_VSkel.m`.
 
 ## Conventions for this repo
+- In the chat, work is named by its card, never by its W number alone: "card #3 (faster EnclosedSpheres)", linked to the card's line in `Documents/Claude/work_queue.md`, with what it needs said in the message; every list of work items says "Card #N" first (Sean, 2026-12-15 11:23 and 11:24, L006).
 - Units: meters, kilograms, seconds by default (Sean, 2026-12-11, D004).
 - A polytope is a structure (or structure array) whose `vertices` field is filled first; `fcn_VSkel_fillPolytopeFieldsFromVertices` computes the other fields. 2D vertices are N×2 and counter-clockwise (the fill function checks and fixes the order); the demo repeats the first vertex at the end (E: whether that is required is not yet checked).
-- Calling convention: follow the template, not the current code. Required inputs in order, then optional inputs as Name=Value pairs, `FigNum` always last; `FigNum=-1` is fast mode (no input checks, debugging or plots). The functions here still use the older positional `fig_num` and are to be moved to the template's form (Sean, 2026-12-11, D004).
-- Input checks and debug printing are switched by the environment flags `MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS` and `MATLABFLAG_VSKEL_FLAG_DO_DEBUG` ('1' or '0', set in the demo).
+- Calling convention: follow the template, not the current code. Required inputs in order, then optional inputs as Name=Value pairs, `FigNum` always last; `FigNum=-1` is fast mode (no debugging or plots, and no checks outside the arguments block; checks declared in the arguments block always run, W041). The functions here still use the older positional `fig_num` and are to be moved to the template's form (Sean, 2026-12-11, D004).
+- Inputs are checked by `fcn_VSkel_checkInput`: declared in the arguments block for required inputs (always runs), called in the body for the rest, where `MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS` can switch it off; debug printing by `MATLABFLAG_VSKEL_FLAG_DO_DEBUG` ('1' or '0', set in the demo).
 
 ## Related repos
 - Change requests to any repo go to the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<that repo>\`, never into that repo (skill `change-requests`, KIT-D052).   <!-- kit line: update_repo_kit.ps1 keeps it current -->
-- DebugTools: downloaded into `Utilities/` by the demo's bootstrap (latest release), for input checks and the installer; `dependencies.json` is empty. PathClass was dropped on 2026-12-15 (Q121 B; TEST 20011 of `script_test_fcn_VSkel_polytopeFindMaxEdgeCut.m` compares against it only when it is on the path), GeometryClass the same day (W040: its circle plot and plane normal are now internal functions). Whether DebugTools can go too, for a standalone repo: W041.
+- None needed: standalone since 2026-12-15 (D053). DebugTools (input checks, the installer, the menu), PathClass (Q121 B; TEST 20011 of `script_test_fcn_VSkel_polytopeFindMaxEdgeCut.m` still compares against it when it happens to be on the path) and GeometryClass (W040) were dropped; their uses are now inside this library.
 - MapGen: where the polytope-shrinking functions came from (2025-04-29); changes there are not copied here automatically.
 
 ## Glossary

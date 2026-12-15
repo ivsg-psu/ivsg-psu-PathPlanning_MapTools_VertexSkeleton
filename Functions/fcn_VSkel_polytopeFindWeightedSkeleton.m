@@ -134,7 +134,7 @@ function [cut_distance, vertexSkeleton, skeletonInfo] = fcn_VSkel_polytopeFindWe
 %
 % DEPENDENCIES:
 %
-%      fcn_DebugTools_checkInputsToFunctions
+%      fcn_VSkel_checkInput
 %      fcn_VSkel_plotVertexSkeleton (only for the plot)
 %
 % EXAMPLES:
@@ -181,6 +181,10 @@ function [cut_distance, vertexSkeleton, skeletonInfo] = fcn_VSkel_polytopeFindWe
 %   %   % the first time a run meets each kind of uncertain case
 %   % * adjacent walls of different weights at under 1 degree, facing
 %   %   % nearly the same way, are warned about
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput, not DebugTools; the library
+%   % needs no other repo (VertexSkeleton W041, D053)
 
 % TO-DO:
 %
@@ -195,7 +199,7 @@ function [cut_distance, vertexSkeleton, skeletonInfo] = fcn_VSkel_polytopeFindWe
 %   % elsewhere stops with an error (identifier 'VSkel:weightedUnsupported')
 % - with unequal weights, non-convex skeletons can have cycles and
 %   % crossings (Biedl et al. 2015); not studied yet
-% - Not run by any test (coverage 2026-12-15, W014): lines 181-183, 327, 383 (debug printing), 315 and 351 (safety errors that should not happen), 782-784, 857, 870, 878-882, 896-897, 933 (rare events no test shape reaches yet); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 241-243, 409, 470 (debug printing), 397 and 438 (safety errors that should not happen), 786-788, 861, 874, 882-886, 900-901, 937 (rare events no test shape reaches yet); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -269,7 +273,7 @@ if 0==flag_max_speed
         % arguments block above
 
         % Check the vertices input: at least 3 points (4 rows, closed)
-        fcn_DebugTools_checkInputsToFunctions(vertices, '2column_of_numbers',[3 4]);
+        fcn_VSkel_checkInput(vertices, '2column_of_numbers',[3 4]);
 
         % Check the Weights option: one positive number per edge
         Nedges = fcn_INTERNAL_countEdges(vertices);

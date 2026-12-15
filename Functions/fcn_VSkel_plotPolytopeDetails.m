@@ -21,6 +21,9 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vert
 %      vertexVectorsToPlot -> VertexVectorsToPlot, plot_formatting ->
 %      PlotFormatting, fig_num (positional; figNumPositional inside the code) -> FigNum.
 %
+% 2D (N x 2) only. 3D code: set aside in Archive3D/ for a future 3D repo
+% (VertexSkeleton W043, D060).
+%
 % INPUTS:
 %
 %     vertices: a (M+1)-by-2 matrix of xy points with row1 = rowm+1, where
@@ -31,17 +34,17 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vert
 %
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%     FaceVectorsToPlot: an F-by-2 or F-by-3 matrix of user-defined vectors
+%     FaceVectorsToPlot: an F-by-2 matrix of user-defined vectors
 %     that are anchored to the midpoint of each face, where F is the number
-%     of faces and 2 or 3 refer to either 2D or 3D points. In 2D, a "face"
+%     of faces. A "face"
 %     is an edge: one vector per edge, anchored at the edge's midpoint, in
 %     the order of the rows of the subPolyPatch faces (for example, the
 %     edge normals from fcn_VSkel_polytopeFindUnitDirectionVectors).
 %     Default is [] (no face vectors).
 %
-%     VertexVectorsToPlot: a V-by-2 or V-by-3 matrix of user-defined
+%     VertexVectorsToPlot: a V-by-2 matrix of user-defined
 %     vectors that are anchored at each vertex, where V is the number of
-%     verticies and 2 or 3 refer to either 2D or 3D points. In 2D, it may
+%     verticies. It may
 %     be a cell array, one cell per vertex, for vertices that polygons
 %     share. Default is [] (no vertex vectors).
 %
@@ -95,7 +98,7 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vert
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_plotPolytopeDetails
@@ -158,16 +161,17 @@ function h_fig = fcn_VSkel_plotPolytopeDetails(vertices, faceVectorsToPlot, vert
 % - the old positional figure-number input is now called figNumPositional
 %   % (it was fig_num), without the underscore the template asks to avoid;
 %   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput, not DebugTools; the library
+%   % needs no other repo (VertexSkeleton W041, D053)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 2D only: the 3D branches are cut out (whole copies of the file as it was
+%   % are in Archive3D/Functions/); 3-column input stops with VSkel:only2D
+%   % (VertexSkeleton W043, D060)
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 221-223, 626 (debug printing), 495, 529, 685, 767-778 (3D paths); left as they are
-% - No test can reach the 3D plot3 call (line 685) yet: 3D vertices stop
-%   % at the "Need to fix this." error (line 529), and a 3D structure with
-%   % the non-convex marker on stops in
-%   % fcn_VSkel_polytopeFindUnitDirectionVectors ("Edge found in 3D that
-%   % has no matching reverse traversal", for a cube). For the 3D folder
-%   % work (VertexSkeleton W036, B030)
+% - Not run by any test (coverage 2026-12-15, W014): lines 225-227, 607 (debug printing); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -244,8 +248,8 @@ if 0==flag_max_speed
 
         % Check the vertices input
         if ~isstruct(vertices)
-            fcn_DebugTools_checkInputsToFunctions(...
-                vertices, '2or3column_of_numbers');
+            fcn_VSkel_checkInput(...
+                vertices, '2column_of_numbers');
         end
     end
 end
@@ -334,8 +338,11 @@ if ~isempty(polytopeStructure)
     vertices = polytopeStructure.polyPatch.Vertices;
 end
 
-% Is this 2D or 3D?
+% This function works on 2D shapes only
 dimension_of_points = length(vertices(1,:));
+if 2~=dimension_of_points
+    error('VSkel:only2D', '%s works on 2D shapes only (N x 2 vertices). The 3D code is set aside in Archive3D/ for a future 3D repo.', mfilename);
+end
 
 % How many things are there?
 Nvertices  = length(vertices(:,1));
@@ -350,21 +357,6 @@ min_vertexValues = min(vertices,[],1);
 sizePlot = max(max_vertexValues) - min(min_vertexValues);
 nudge = sizePlot*0.006;
 
-% % Find the modpoints for each Edge
-% if 3==dimension_of_points
-%     midpointsEdges = zeros(Nfaces,dimension_of_points);
-%     Nmidpoints = Nfaces;
-%     facesOrEdges = polytopeStructure.polyPatch.Faces;
-% else
-%     midpointsFaces = zeros(Nvertices,dimension_of_points);
-%     Nmidpoints = Nvertices;
-%     facesOrEdges = [];
-%     for ith_face = 1:length(polytopeStructure.subPolyPatch)
-%         facesOrEdges = [facesOrEdges; polytopeStructure.subPolyPatch(ith_face).Faces]; %#ok<AGROW>
-%     end
-% end
-
-
 % Find the modpoints for each Face
 if isempty(polytopeStructure)
     % Vertex matrix (2D form, first row repeated at the end): the "faces"
@@ -373,10 +365,6 @@ if isempty(polytopeStructure)
     midpointsFaces = (vertices(2:end,:)+vertices(1:end-1,:))/2;
     midpointsFaces = [midpointsFaces; midpointsFaces(1,:)];
     Nmidpoints = Nvertices;
-elseif 3==dimension_of_points
-    midpointsFaces = zeros(Nfaces,dimension_of_points);
-    Nmidpoints = Nfaces;
-    facesOrEdges = polytopeStructure.polyPatch.Faces;
 else
     % 2D structure: a "face" here is an edge (VertexSkeleton D012). The
     % edges are the rows of the subPolyPatch faces, one patch per polygon.
@@ -491,9 +479,6 @@ if flag_do_plot
         if (0==axis_range(1,2))
             axis_range(1,2) = 2/percent_larger;
         end
-        if dimension_of_points==3 && (0==axis_range(1,3))
-            axis_range(1,3) = 2/percent_larger;
-        end
 
         
         % Force the axis to be equal
@@ -521,13 +506,9 @@ if flag_do_plot
 
         xlabel(axesHandle,'X');
         ylabel(axesHandle,'Y');
-        zlabel(axesHandle,'Z');
 
     else
 
-        if dimension_of_points==3 
-            error('Need to fix this.');
-        end
         % Plot the polytope in dots connected by lines. The style (e.g.
         % '.-') holds both a marker and a line style, so it is split into
         % the two properties (VertexSkeleton B006)
@@ -677,13 +658,7 @@ function fcn_INTERNAL_plotND(axesHandle, vertices, varargin)
 % Plots the points into the axes given, then applies the settings given
 % as name/value pairs
 
-% Is this 2D or 3D?
-dimension_of_points = length(vertices(1,:));
-if 2==dimension_of_points
-    h_plot = plot(axesHandle, vertices(:,1), vertices(:,2));
-else
-    h_plot = plot3(axesHandle, vertices(:,1), vertices(:,2), vertices(:,3));
-end
+h_plot = plot(axesHandle, vertices(:,1), vertices(:,2));
 assert(mod(length(varargin),2)==0);
 Narguments = length(varargin)/2;
 for ith_argument = 1:Narguments
@@ -737,50 +712,15 @@ function fcn_INTERNAL_quiverND(axesHandle, vertices, vectors, varargin)
 % Draws the vectors as arrows from the points, into the axes given, then
 % applies the settings given as name/value pairs
 
-% Is this 2D or 3D?
-dimension_of_points = length(vertices(1,:));
-if 2==dimension_of_points
-    % A cell array holds several vectors for a vertex that polygons share
-    if iscell(vectors)
-        [vertices, vectors] = fcn_INTERNAL_listOneRowPerVector(vertices, vectors);
-    end
-    h_quiver = quiver(axesHandle, vertices(:,1),vertices(:,2), vectors(:,1), vectors(:,2), 0);
-    % Apply the formatting, as in 3D (VertexSkeleton W009: 2D arrows
-    % ignored it)
-    assert(mod(length(varargin),2)==0);
-    for ith_argument = 1:length(varargin)/2
-        set(h_quiver,varargin{2*ith_argument-1},varargin{2*ith_argument});
-    end
-else
-    if ~iscell(vectors)
-        h_quiver = quiver3(axesHandle, vertices(:,1),vertices(:,2), vertices(:,3), vectors(:,1), vectors(:,2), vectors(:,3), 0);
-        assert(mod(length(varargin),2)==0);
-        Narguments = length(varargin)/2;
-        for ith_argument = 1:Narguments
-            first_argument_index = (ith_argument-1)*2 + 1;
-            second_argument_index = (ith_argument-1)*2 + 2;
-            field_to_set = varargin{first_argument_index};
-            setting = varargin{second_argument_index};
-            set(h_quiver,field_to_set,setting);
-        end
-    else
-        for ith_vertex = 1:length(vertices(:,1))
-            theseVectors = vectors{ith_vertex};
-            for ith_vector = 1:length(theseVectors(:,1))
-                h_quiver = quiver3(axesHandle, vertices(ith_vertex,1),vertices(ith_vertex,2), vertices(ith_vertex,3), theseVectors(ith_vector,1), theseVectors(ith_vector,2), theseVectors(ith_vector,3), 0);
-                assert(mod(length(varargin),2)==0);
-                Narguments = length(varargin)/2;
-                for ith_argument = 1:Narguments
-                    first_argument_index = (ith_argument-1)*2 + 1;
-                    second_argument_index = (ith_argument-1)*2 + 2;
-                    field_to_set = varargin{first_argument_index};
-                    setting = varargin{second_argument_index};
-                    set(h_quiver,field_to_set,setting);
-                end
-            end
-        end
-
-    end        
+% A cell array holds several vectors for a vertex that polygons share
+if iscell(vectors)
+    [vertices, vectors] = fcn_INTERNAL_listOneRowPerVector(vertices, vectors);
+end
+h_quiver = quiver(axesHandle, vertices(:,1),vertices(:,2), vectors(:,1), vectors(:,2), 0);
+% Apply the formatting (VertexSkeleton W009: 2D arrows ignored it)
+assert(mod(length(varargin),2)==0);
+for ith_argument = 1:length(varargin)/2
+    set(h_quiver,varargin{2*ith_argument-1},varargin{2*ith_argument});
 end
 
 end % End fcn_INTERNAL_quiverND
@@ -791,13 +731,7 @@ function fcn_INTERNAL_textND(axesHandle, vertices, string, varargin)
 % Writes the text at the points, into the axes given, then applies the
 % settings given as name/value pairs
 
-% Is this 2D or 3D?
-dimension_of_points = length(vertices(1,:));
-if 2==dimension_of_points
-    h_text = text(axesHandle, vertices(:,1),vertices(:,2), string);
-else
-    h_text = text(axesHandle, vertices(:,1),vertices(:,2), vertices(:,3), string);
-end
+h_text = text(axesHandle, vertices(:,1),vertices(:,2), string);
 
 assert(mod(length(varargin),2)==0);
 Narguments = length(varargin)/2;

@@ -309,3 +309,30 @@ So: MRG8 (posted 09:49) is on hold, not waiting on Sean; today's work goes on as
 ## D055 · 2026-12-15 09:56 ET · Sean Brennan
 Supersedes D054. "On second hand, let's go ahead and merge. And that way we have a rollback point if something goes really wrong."
 So: MRG8 is merged now, before the standalone build (W041), as return point R001 (skill git-workflow section 5): its message opens with the RETURN POINT line, Claude copies the files the build will change to `Project_VertexSkeleton\backups\2026_12_15_R001_standalone\`, and Sean tags the merged commit `R001-standalone`. Q128 was passed over (not answered); the build follows its recommended answer A (the pilot function shown to Sean first).
+
+## D056 · 2026-12-15 10:47 ET (clickable answer between 10:08 and 10:47 AM) · Sean Brennan
+Q129 A, after the pilot (`fcn_VSkel_checkInput`, `fcn_VSkel_polytopeCentroidAndArea`): convert the other functions the same way, one at a time with each test script, then the demo (standalone plan steps 5-8); the third exception row (checkInput has no FigNum or debug block) is approved.
+
+## D057 · 2026-12-15 11:03 ET · Sean Brennan
+"Please add back the dependencies.json, even if empty, as it prevents the repo from being flagged for re-scan. There's another crawler agent on the PC that looks for that."
+So: `dependencies.json` stays at the repo root as `[]`, never deleted (CLAUDE.md, Layout). Also in the same message: card #1 (W028, T007, B024) "was completed and passed last night, on another computer (the one that had the bug originally)."
+
+## D058 · 2026-12-15 11:15 ET (clickable answers between 11:03 and 11:14 AM) · Sean Brennan
+Card review (Sean, 11:02: "I want to close out soon with clear items"):
+- Q130 A: card W017 closes as done for the gating and parallel walls; holes get a new Someday card (W042); T011 stays as a test.
+- Q131 A: card W012 (clean-up without polyshape) closes, not done; Sean, 11:02: "fixing with speed-up work seems like poor use of time". Reopen only if a profile shows the clean-up matters.
+- Q132: "Please post cards first, then we can reorder. Hard to understand decision without cards." The cards are posted in Claude's proposed order; the order waits on Sean.
+- Card W026 (navigator to DebugTools) moved down (Sean, 11:02: "Card #2 is not 2nd priority now").
+
+## D059 · 2026-12-15 11:21 ET (clickable answers between 11:17 and 11:21 AM) · Sean Brennan
+- Q132 A: the cards keep the order posted at 11:15 (#1 W041, #2 W034, #3 W038, #4 W036, #5 W026, #6 W035, #7 W042).
+- Q133, in Sean's words: "Hold until we finish up few more remaining items. Release is planned after that." So: no merge request for the standalone branch yet; the remaining items go on as commits on `claude/2026-12-15-VertexSkeleton-standalone`; then one merge request and the release.
+
+## D060 · 2026-12-15 11:34 ET (message 11:29; clickable answers between 11:29 and 11:33 AM) · Sean Brennan
+Second card review. Sean, 11:29: "The goal of this code set is not to help 3D code, nor to expect help from 3D code. Any 3D codes in this repo should be intentionally set aside with the intent to create a new repo later. So the terminology here as referring these as helper functions is very confusing to Sean." By click:
+- Q134 B (not the recommended A): cut the 3D code out of the 2D functions now, before the release; the 2D functions refuse 3-column input. Supersedes Q123 A (helpers), D051.
+- Q138 A: the cut code is kept in `Archive3D/` in this repo, never on the path: whole copies of today's files and their 3D tests, with a README.
+- Q135 B (not the recommended A): card W038 (faster EnclosedSpheres) now, before the release, after the 3D cut.
+- Q136, in Sean's words: "B, but as Someday item. (Sean's goal is to have his PhD student work on this, to practice working with an agent. This would be done after release)". Demo 9 itself: "Demo 9 is fine and does require a little bit of polish, but Sean doesn't want this to affect deployment" (T012 passed).
+- Q137, in Sean's words: "A. But - please update the cards before any work. Sean uses an external viewer to track these, so unless the changes are written, Sean cannot see them." Order: #1 W041, #2 W043, #3 W038, #4 W034, #5 W026, #6 W035, #7 W042.
+- Card W026: "out of our hands, and it will probably end up in templates as one of its work items here soon."

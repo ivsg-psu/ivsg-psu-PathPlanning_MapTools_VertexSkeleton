@@ -1,9 +1,12 @@
 function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, figNumPositional, options)
 
 %% fcn_VSkel_polytopeFillStructureFromVertices
-% given a set of vertices, fills key details for a 2D or 3D polytope in a
+% given a set of vertices, fills key details for a 2D polytope in a
 % polytopeStructure format, where the subfields of polytopeStructure are
 % compatible with MATLAB "patch" formats.
+%
+% 2D (N x 2) only. 3D code: set aside in Archive3D/ for a future 3D repo
+% (VertexSkeleton W043, D060).
 %
 % FORMAT:
 %
@@ -42,19 +45,18 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 %     There are 2 required substructures that contain the above format:
 %
 %          polytopeStructure.polyPatch: contains a patch representation for
-%          all polytopes together, which includes in 3D all faces. The
-%          vertices and faces of polyPatch represent the entire object (in
-%          3D ) or object field (in 2D)
+%          all polytopes together. The
+%          vertices and faces of polyPatch represent the object field
 %
 %          polytopeStructure.subPolyPatch(ith_face): for each face,
 %          contains a patch representation using vertices for just that
-%          face. In 2D, this corresponds to each object. The vertices and
+%          face. This corresponds to each object. The vertices and
 %          faces correspond, respectively, to the vertices of only one face
 %          and the edges that define that face.
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_polytopeFillStructureFromVertices
@@ -91,9 +93,17 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 % - the old positional figure-number input is now called figNumPositional
 %   % (it was fig_num), without the underscore the template asks to avoid;
 %   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput (in the arguments block where the
+%   % input is required), not DebugTools; the library needs no other repo
+%   % (VertexSkeleton W041, D053)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 2D only: the 3D branches are cut out (whole copies of the file as it was
+%   % are in Archive3D/Functions/); 3-column input stops with VSkel:only2D
+%   % (VertexSkeleton W043, D060)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 144-146, 183-185, 445 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 154-156, 193-195, 449 (debug printing and debug figure); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -167,8 +177,8 @@ if 0==flag_max_speed
 
         if ~iscell(vertices)
             % Check the vertices input
-            fcn_DebugTools_checkInputsToFunctions(...
-                vertices, '2or3column_of_numbers');
+            fcn_VSkel_checkInput(...
+                vertices, '2column_of_numbers');
 
         end
     end
@@ -208,8 +218,11 @@ else
     vertices = {vertices};
 end
 
-% Is this 2D or 3D?
+% This function works on 2D shapes only (checked on the first polytope)
 dimension_of_points = length(vertices{1}(1,:));
+if 2~=dimension_of_points
+    error('VSkel:only2D', '%s works on 2D shapes only (N x 2 vertices). The 3D code is set aside in Archive3D/ for a future 3D repo.', mfilename);
+end
 
 
 
@@ -400,10 +413,6 @@ if flag_do_plot
         ([]),...   % plot_formatting
         (figNum));  % fig_num
 
-    if 3==dimension_of_points
-        view(axesHandle,3)
-    end
-
     goodAxis = axis(axesHandle);
     title(axesHandle,'All faces');
 
@@ -427,15 +436,10 @@ if flag_do_plot
 
         xlabel(axesHandle,'X');
         ylabel(axesHandle,'Y');
-        zlabel(axesHandle,'Z');
 
 
         % Make axis back to before
         axis(axesHandle,goodAxis);
-
-        if 3==dimension_of_points
-            view(axesHandle,3)
-        end
 
     end
 

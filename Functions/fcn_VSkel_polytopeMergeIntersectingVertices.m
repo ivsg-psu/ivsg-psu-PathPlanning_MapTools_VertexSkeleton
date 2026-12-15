@@ -12,6 +12,9 @@ function vertexSkeletonStartingPolytopes = ...
 % separates vertices into different polygons based on intersections of
 % points during cutting.
 %
+% 2D (N x 2) only. 3D code: set aside in Archive3D/ for a future 3D repo
+% (VertexSkeleton W043, D060).
+%
 % FORMAT:
 %
 % vertexSkeletonStartingPolytopes = ...
@@ -94,7 +97,7 @@ function vertexSkeletonStartingPolytopes = ...
 %
 % DEPENDENCIES:
 %
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_polytopeMergeIntersectingVertices
@@ -147,12 +150,19 @@ function vertexSkeletonStartingPolytopes = ...
 % - the old positional figure-number input is now called figNumPositional
 %   % (it was fig_num), without the underscore the template asks to avoid;
 %   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput, not DebugTools; the library
+%   % needs no other repo (VertexSkeleton W041, D053)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 2D only: the 3D code is cut out (whole copies of the file as it was are
+%   % in Archive3D/Functions/); 3-column input is refused (VertexSkeleton
+%   % W043, D060)
 
 % To-DO
 % 2025-05-05
 % - need to remove unused arguments (flag_vertexIsNonConvex: only its size is
 % checked since 2026_12_12; vertices gives the size of the shape)
-% - Not run by any test (coverage 2026-12-15, W014): lines 207-209, 276-278, 482 (debug printing and debug figure), 769 (safety error that should not happen), 788 (a loop of a piece with holes merged to one point; no test shape reaches it); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 217-219, 286-288, 491 (debug printing and debug figure), 778 (safety error that should not happen), 797 (a loop of a piece with holes merged to one point; no test shape reaches it); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -232,38 +242,38 @@ if 0==flag_max_speed
         assert(iscell(flag_vertexIsNonConvex) && length(flag_vertexIsNonConvex)==Nloops, 'flag_vertexIsNonConvex must have one cell per loop when vertices is a cell array.');
         assert(iscell(intersection_points) && length(intersection_points)==Nloops, 'intersection_points must have one cell per loop when vertices is a cell array.');
         for ith_loop = 1:Nloops
-            fcn_DebugTools_checkInputsToFunctions(vertices{ith_loop}, '2column_of_numbers');
-            fcn_DebugTools_checkInputsToFunctions(intersection_points{ith_loop}, '2column_of_numbers', length(vertices{ith_loop}(:,1)));
+            fcn_VSkel_checkInput(vertices{ith_loop}, '2column_of_numbers');
+            fcn_VSkel_checkInput(intersection_points{ith_loop}, '2column_of_numbers', length(vertices{ith_loop}(:,1)));
         end
-        fcn_DebugTools_checkInputsToFunctions(boundaryEngagedAtMinCut, '1column_of_numbers');
-        fcn_DebugTools_checkInputsToFunctions(indices_repeated, '1column_of_numbers', length(boundaryEngagedAtMinCut(:,1)));
+        fcn_VSkel_checkInput(boundaryEngagedAtMinCut, '1column_of_numbers');
+        fcn_VSkel_checkInput(indices_repeated, '1column_of_numbers', length(boundaryEngagedAtMinCut(:,1)));
     elseif flag_check_inputs
         % The number of inputs and the option names are checked by the
         % arguments block above
 
         % Check the vertices input
-        fcn_DebugTools_checkInputsToFunctions(...
-            vertices, '2or3column_of_numbers');
+        fcn_VSkel_checkInput(...
+            vertices, '2column_of_numbers');
 
         NumVertices = length(vertices(:,1));
 
         % Check the flag_vertexIsNonConvex input
-        fcn_DebugTools_checkInputsToFunctions(...
+        fcn_VSkel_checkInput(...
             flag_vertexIsNonConvex*1.00, '1column_of_numbers', NumVertices);
 
         % Check the boundaryEngagedAtMinCut input
-        fcn_DebugTools_checkInputsToFunctions(...
+        fcn_VSkel_checkInput(...
             boundaryEngagedAtMinCut, '1column_of_numbers');
 
         NumIndicesRepeated = length(boundaryEngagedAtMinCut(:,1));
 
         % Check the indices_repeated input
-        fcn_DebugTools_checkInputsToFunctions(...
+        fcn_VSkel_checkInput(...
             indices_repeated, '1column_of_numbers', NumIndicesRepeated);
 
         % Check the intersection_points input
-        fcn_DebugTools_checkInputsToFunctions(...
-            intersection_points, '2or3column_of_numbers',NumVertices);
+        fcn_VSkel_checkInput(...
+            intersection_points, '2column_of_numbers',NumVertices);
 
     end
 end
@@ -289,15 +299,18 @@ end
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% Is this 2D or 3D?
+% Only 2D is coded
 if iscell(intersection_points)
     dimension_of_points = length(intersection_points{1}(1,:));
 else
     dimension_of_points = length(intersection_points(1,:));
 end
+if 2~=dimension_of_points
+    error('VSkel:only2D', '%s works on 2D shapes only (N x 2 vertices). The 3D code is set aside in Archive3D/ for a future 3D repo.', mfilename);
+end
 
 % Calculate the unit vectors for each edge
-if 2==dimension_of_points && iscell(vertices)
+if iscell(vertices)
 
     %%%%%%
     % SEVERAL LOOPS of one piece (an outer loop and its holes). The same
@@ -326,7 +339,7 @@ if 2==dimension_of_points && iscell(vertices)
         vertexSkeletonStartingPolytopes.polytope(ith_polytope).vertices = piecesOfLoops{ith_polytope};
     end
 
-elseif 2==dimension_of_points
+else
 
     %%%%%%
     % At the cut distance given by intersection_points, the polytope's
@@ -379,10 +392,6 @@ elseif 2==dimension_of_points
         vertexSkeletonStartingPolytopes.polytope(ith_polytope).vertices = intersection_points(polytopeVertexIndices{ith_polytope},:);
     end
 
-else
-    warning('on','backtrace');
-    warning('A vector was given that has dimension: %.0d, where 2D was expected. An error will be thrown here.',dimension_of_points);
-    error('Function not yet coded for anything other than 2D');
 end
 
 

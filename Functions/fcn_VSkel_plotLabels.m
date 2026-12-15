@@ -124,8 +124,9 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 %      FigNum: a figure number to draw in, when Axes is not given. This
 %      function only draws, so it always draws: if FigNum is empty (the
 %      default), it draws into the current axes (making a figure if none
-%      is open). If set to -1, skips any input checking or debugging, and
-%      draws into Axes or the current axes.
+%      is open). If set to -1, skips the option checks and debugging, and
+%      draws into Axes or the current axes. The check of cut_distance
+%      always runs (in the arguments block).
 %
 % OUTPUTS:
 %
@@ -136,7 +137,7 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 %
 % DEPENDENCIES:
 %
-%      fcn_DebugTools_checkInputsToFunctions
+%      fcn_VSkel_checkInput
 %      fcn_VSkel_polytopeFirstOutwardCut
 %
 % EXAMPLES:
@@ -166,6 +167,10 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - 'inherit': an edge takes the number of a wall on its line only if
 %   % that wall also covers part of it (B032, Q124 B); TO-DO lines moved
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - cut_distance is checked in the arguments block by fcn_VSkel_checkInput
+%   % (always), not by DebugTools; the library needs no other repo
+%   % (VertexSkeleton W041, D053)
 
 % TO-DO:
 %
@@ -173,16 +178,15 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 % - 2D only
 % - labels of neighbouring corners can overlap on finely detailed shapes;
 %   % nothing moves them apart
-% - Not run by any test (coverage 2026-12-15, W014): lines 224-226, 426 (debug printing), 583-585 (fallback for a corner no earlier corner reaches; not expected), 634 (cannot be reached: corner numbers are never NaN); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 228-230, 429 (debug printing), 586-588 (fallback for a corner no earlier corner reaches; not expected), 637 (cannot be reached: corner numbers are never NaN); left as they are
 
 
-% Declare the inputs. This block only names the inputs and sets the
-% option defaults: it has no class, size, or validator checks, so it
-% adds little time to each call. The real input checks are in the
-% gated section below, which can be skipped with FigNum=-1 or with
-% the MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+% Declare the inputs. cut_distance is checked here, every call (about a
+% microsecond). The other inputs are only named, with the option defaults:
+% the rest of the checks are in the gated section below, which can be
+% skipped with FigNum=-1 or the MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS variable.
 arguments
-    cut_distance
+    cut_distance {fcn_VSkel_checkInput(cut_distance,'1column_of_numbers')}
     vertexSkeleton
     thisCut
     options.VertexLabels = false          % Corner labels: false, true or a style structure
@@ -245,8 +249,7 @@ if 0==flag_max_speed
         % The number of inputs and the option names are checked by the
         % arguments block above
 
-        % Check the cut_distance input
-        fcn_DebugTools_checkInputsToFunctions(cut_distance, '1column_of_numbers');
+        % (cut_distance is checked by the arguments block above)
 
         % Check the vertexSkeleton input: one entry per cut distance
         if ~isstruct(vertexSkeleton) || ~isfield(vertexSkeleton,'polytope') || length(vertexSkeleton)~=length(cut_distance) ...

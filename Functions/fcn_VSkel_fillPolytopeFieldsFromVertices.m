@@ -56,7 +56,7 @@ function [ ...
 % DEPENDENCIES:
 %
 %     fcn_VSkel_polytopeCentroidAndArea
-%     fcn_DebugTools_checkInputsToFunctions
+%     fcn_VSkel_checkInput
 %
 %
 % EXAMPLES:
@@ -106,9 +106,13 @@ function [ ...
 % - the old positional figure-number input is now called figNumPositional
 %   % (it was fig_num), without the underscore the template asks to avoid;
 %   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput (in the arguments block where the
+%   % input is required), not DebugTools; the library needs no other repo
+%   % (VertexSkeleton W041, D053)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 172-174, 218-220, 353 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 175-177, 221-223, 356 (debug printing and debug figure); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -201,7 +205,7 @@ if 0==flag_max_speed
         end
 
         % Check the vertices input to have 4 or more rows, 2 columns
-        %     fcn_DebugTools_checkInputsToFunctions(...
+        %     fcn_VSkel_checkInput(...
         %         polytopes.vertices, '2column_of_numbers',[4 5]);
 
 

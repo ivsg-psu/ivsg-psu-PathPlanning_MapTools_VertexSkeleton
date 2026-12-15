@@ -39,6 +39,12 @@
 %   % VertexSkeleton W014): one edge per vertex, and a 3D vertex with no
 %   % other face to test against, are errors
 
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 2D only (VertexSkeleton W043, D060): the 3D cases 20006, 20007, 20008
+%   % and 20009 are removed (kept in Archive3D/Functions/); in case 20010 the
+%   % 3D comparison is removed; in case 20012 the 3D bad input now expects
+%   % the error VSkel:only2D
+
 % TO-DO:
 %
 % (none)
@@ -284,9 +290,6 @@ else
     unit_normal_vectors = {unit_normal_vectors};
 end
 
-% Is this 2D or 3D?
-dimension_of_points = length(vertices{1}(1,:));
-
 
 % Make a list of all vertices, all vertices in edges, and all edges in
 % vertices
@@ -306,13 +309,8 @@ for ith_polytope = 1:Npolytopes
     %%%%%
     % Fill in vertices
     verticesInThisPolytope = vertices{ith_polytope};
-    if 2==dimension_of_points
-        % If in 2D, need to remove the last point because it's a repeat of
-        % the first
-        uniqueVerticesThisPolytope = verticesInThisPolytope(1:end-1,:);
-    else
-        uniqueVerticesThisPolytope = verticesInThisPolytope;
-    end
+    % Need to remove the last point because it's a repeat of the first
+    uniqueVerticesThisPolytope = verticesInThisPolytope(1:end-1,:);
     all_vertex_positions = [all_vertex_positions; uniqueVerticesThisPolytope]; %#ok<AGROW>
 
     NuniqueVerticesThisPolytope = length(uniqueVerticesThisPolytope);
@@ -323,19 +321,15 @@ for ith_polytope = 1:Npolytopes
 
     %%%%%
     % Fill in edge definitions and edge normals
-    if 2==dimension_of_points
-        nextEdge = (1:NuniqueVerticesThisPolytope)';
-        previousEdge = mod(nextEdge-2,NuniqueVerticesThisPolytope)+1;
-        thisVertex = nextEdge;
-        nextVertex = mod(thisVertex,NuniqueVerticesThisPolytope)+1;
-        for ith_vertex = 1:NuniqueVerticesThisPolytope
-            cell_array_edges_in_vertices{ith_vertex + previous_vertex_offset,1} = [previousEdge(ith_vertex,1) nextEdge(ith_vertex,1)]+previous_vertex_offset;
-            cell_array_vertices_in_edges{ith_vertex + previous_vertex_offset,1} = [thisVertex(ith_vertex,1) nextVertex(ith_vertex,1)]+previous_vertex_offset;
-        end
-        all_edge_normals = [all_edge_normals; unit_normal_vectors{ith_polytope}]; %#ok<AGROW>
-    else
-        error('3D case not yet coded for filling in edges');
+    nextEdge = (1:NuniqueVerticesThisPolytope)';
+    previousEdge = mod(nextEdge-2,NuniqueVerticesThisPolytope)+1;
+    thisVertex = nextEdge;
+    nextVertex = mod(thisVertex,NuniqueVerticesThisPolytope)+1;
+    for ith_vertex = 1:NuniqueVerticesThisPolytope
+        cell_array_edges_in_vertices{ith_vertex + previous_vertex_offset,1} = [previousEdge(ith_vertex,1) nextEdge(ith_vertex,1)]+previous_vertex_offset;
+        cell_array_vertices_in_edges{ith_vertex + previous_vertex_offset,1} = [thisVertex(ith_vertex,1) nextVertex(ith_vertex,1)]+previous_vertex_offset;
     end
+    all_edge_normals = [all_edge_normals; unit_normal_vectors{ith_polytope}]; %#ok<AGROW>
 
     previous_vertex_offset = previous_vertex_offset + NuniqueVerticesThisPolytope;
 end % Ends loop through polytopes
@@ -357,206 +351,7 @@ figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
 
-% Cases in 3D: 20006 to 20009
-
-%% TEST case: 3D polytope (square diamond)
-figNum = 20006;
-titleString = sprintf('TEST case: 3D polytope (square diamond)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figure(figNum); close(figNum);
-
-% The following is motivated by a diamond shape in 3D, e.g. a square
-% pyramid stacked atop another square pyramid. It has 6 vertices, 4 in the
-% middle in a square pattern, and one on each side of the square. It has 8
-% external faces, and each vertex connects 4 faces.
-clear cell_array_edges_in_vertices
-Nvertices = 6;
-cell_array_edges_in_vertices{1,1} = [1 2 3 4];
-cell_array_edges_in_vertices{2,1} = [1 2 5 6];
-cell_array_edges_in_vertices{3,1} = [2 3 6 7];
-cell_array_edges_in_vertices{4,1} = [3 4 7 8];
-cell_array_edges_in_vertices{5,1} = [4 1 8 5];
-cell_array_edges_in_vertices{6,1} = [5 6 7 8];
-
-Nfaces = 8;
-
-% Call the function
-edge_permutations = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, Nfaces, (figNum));
-
-% Check variable types
-assert(isnumeric(edge_permutations));
-
-% Check lengths
-assert(length(edge_permutations(:,1))   <= (Nfaces-3)*(nchoosek(4,3))*Nvertices);
-assert(length(edge_permutations(1,:))   == 4);
-
-% Make sure plot did NOT open up
-figHandles = get(groot, 'Children');
-assert(~any(figHandles==figNum));
-
-%% TEST case: 3D polytope (square bottom pyramid)
-%                    V1
-%                   /=\\
-%                  /===\ \
-%                 /=====\' \
-%                /=======\'' \
-%               /=========\ ' '\
-%              /===========\''   \
-%             /=============\ ' '  \
-%            /===============\  F2'  \
-%           /=======F1 =======\' ' ' ' \
-%          /===================\' ' '  ' \
-%         /=====================\' '   ' ' V3
-%        /=======================\  '   ' /
-%       /=========================\   ' /
-%      /===========================\'  /
-%     V5============================V2
-%
-% Correct answer should be:
-% 1     2     3     5
-% 1     2     4     5
-% 1     3     4     5
-% 2     3     4     5
-
-figNum = 20007;
-titleString = sprintf('TEST case: 3D polytope (square bottom pyramid)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figure(figNum); close(figNum);
-
-% The following is motivated by a diamond shape in 3D, e.g. a square
-% pyramid stacked atop another square pyramid. It has 6 vertices, 4 in the
-% middle in a square pattern, and one on each side of the square. It has 8
-% external faces, and each vertex connects 4 faces.
-clear cell_array_edges_in_vertices
-Nvertices = 5;
-cell_array_edges_in_vertices{1,1} = [1 2 3 4];
-cell_array_edges_in_vertices{2,1} = [1 2 5];
-cell_array_edges_in_vertices{3,1} = [2 3 5];
-cell_array_edges_in_vertices{4,1} = [3 4 5];
-cell_array_edges_in_vertices{5,1} = [4 1 5];
-
-Nfaces = 5;
-
-% Call the function
-edge_permutations = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, Nfaces, (figNum));
-
-% Check variable types
-assert(isnumeric(edge_permutations));
-
-% Check lengths
-assert(length(edge_permutations(:,1))   <= (Nfaces-3)*(nchoosek(4,3))*Nvertices);
-assert(length(edge_permutations(1,:))   == 4);
-
-% Make sure plot did NOT open up
-figHandles = get(groot, 'Children');
-assert(~any(figHandles==figNum));
-
-%% TEST case: 3D polytope (square cube)
-%             3-------4
-%            /  1    / |
-%           /       /  |
-%          2-------1 3 |8
-%          |       |  /
-%          |   2   | /
-%          |       |/
-%          6-------5   (4 on left, 5 on back, 6 on bottom)
-%
-% Correct answer should be:
-% 1     2     3     4
-% 1     2     3     5
-% 1     2     3     6
-% 1     2     4     5
-% 1     2     4     6
-% 1     3     4     5
-% 1     3     5     6
-% 1     4     5     6
-% 2     3     4     6
-% 2     3     5     6
-% 2     4     5     6
-% 3     4     5     6
-
-figNum = 20008;
-titleString = sprintf('TEST case: 3D polytope (square cube)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figure(figNum); close(figNum);
-
-% The following is motivated by a diamond shape in 3D, e.g. a square
-% pyramid stacked atop another square pyramid. It has 6 vertices, 4 in the
-% middle in a square pattern, and one on each side of the square. It has 8
-% external faces, and each vertex connects 4 faces.
-clear cell_array_edges_in_vertices
-Nvertices = 6;
-cell_array_edges_in_vertices{1,1} = [1 2 3];
-cell_array_edges_in_vertices{2,1} = [1 2 4];
-cell_array_edges_in_vertices{3,1} = [1 4 5];
-cell_array_edges_in_vertices{4,1} = [1 3 5];
-cell_array_edges_in_vertices{5,1} = [2 3 6];
-cell_array_edges_in_vertices{6,1} = [2 4 6];
-cell_array_edges_in_vertices{7,1} = [4 5 6];
-cell_array_edges_in_vertices{8,1} = [3 5 6];
-
-Nfaces = 6;
-
-% Call the function
-edge_permutations = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, Nfaces, (figNum));
-
-% Check variable types
-assert(isnumeric(edge_permutations));
-
-% Check lengths
-assert(length(edge_permutations(:,1))   <= (Nfaces-3)*(nchoosek(4,3))*Nvertices);
-assert(length(edge_permutations(1,:))   == 4);
-
-% Make sure plot did NOT open up
-figHandles = get(groot, 'Children');
-assert(~any(figHandles==figNum));
-
-%% TEST case: 3D polytope (triangular base pyramid)
-%                  1
-%                 / \ >
-%                /   \  >
-%               / (3) \   >
-%              /    1  \ 2 < > 4
-%             /      <  \   /
-%            /   <  (4)  \ /
-%           2-<-----------3
-%
-%
-% Correct answer should be:
-% 1     2     3     4
-
-figNum = 20009;
-titleString = sprintf('TEST case: 3D polytope (triangular base pyramid)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figure(figNum); close(figNum);
-
-% The following is motivated by a diamond shape in 3D, e.g. a square
-% pyramid stacked atop another square pyramid. It has 6 vertices, 4 in the
-% middle in a square pattern, and one on each side of the square. It has 8
-% external faces, and each vertex connects 4 faces.
-clear cell_array_edges_in_vertices
-Nvertices = 4;
-cell_array_edges_in_vertices{1,1} = [1 2 3];
-cell_array_edges_in_vertices{2,1} = [1 3 4];
-cell_array_edges_in_vertices{3,1} = [1 2 4];
-cell_array_edges_in_vertices{4,1} = [2 3 4];
-
-Nfaces = 4;
-
-% Call the function
-edge_permutations = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, Nfaces, (figNum));
-
-% Check variable types
-assert(isnumeric(edge_permutations));
-
-% Check lengths
-assert(length(edge_permutations(:,1))   <= (Nfaces-3)*(nchoosek(4,3))*Nvertices);
-assert(length(edge_permutations(1,:))   == 4);
-
-% Make sure plot did NOT open up
-figHandles = get(groot, 'Children');
-assert(~any(figHandles==figNum));
-
+% (The 3D cases 20006 to 20009 are kept in Archive3D/Functions/.)
 
 % Both forms of the call: 20010 to 20011
 
@@ -566,13 +361,12 @@ titleString = sprintf('TEST case: Old positional and new Name=Value calls give t
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figure(figNum); close(figNum);
 
-% A 2D polytope with 7 edges, and the 3D square-bottomed pyramid
+% A 2D polytope with 7 edges
 Nvertices = 7;
 edges2D = cell(Nvertices,1);
 for ith_vertex = 1:Nvertices
     edges2D{ith_vertex,1} = mod([ith_vertex-1; ith_vertex],Nvertices)+1;
 end
-edges3D = {[1 2 3 4]; [1 2 5]; [2 3 5]; [3 4 5]; [4 1 5]};
 
 % No optional input, fast mode, and empty figure number
 [oldPermsNone,  oldNotInNone ] = fcn_VSkel_findEdgePermutations(edges2D, Nvertices);
@@ -580,8 +374,6 @@ edges3D = {[1 2 3 4]; [1 2 5]; [2 3 5]; [3 4 5]; [4 1 5]};
 [newPermsFast,  newNotInFast ] = fcn_VSkel_findEdgePermutations(edges2D, Nvertices, FigNum=-1);
 [oldPermsEmpty, oldNotInEmpty] = fcn_VSkel_findEdgePermutations(edges2D, Nvertices, []);
 [newPermsEmpty, newNotInEmpty] = fcn_VSkel_findEdgePermutations(edges2D, Nvertices, FigNum=[]);
-[old3DPerms,    old3DNotIn   ] = fcn_VSkel_findEdgePermutations(edges3D, 5, -1);
-[new3DPerms,    new3DNotIn   ] = fcn_VSkel_findEdgePermutations(edges3D, 5, FigNum=-1);
 
 % With a figure number the results are printed: compare the printed text too
 printedOld = evalc('[oldPermsShown, oldNotInShown] = fcn_VSkel_findEdgePermutations(edges2D, Nvertices, figNum);');
@@ -594,8 +386,6 @@ assert(isequal(oldPermsEmpty, newPermsEmpty));
 assert(isequal(oldNotInEmpty, newNotInEmpty));
 assert(isequal(oldPermsNone, newPermsFast));
 assert(isequal(oldNotInNone, newNotInFast));
-assert(isequal(old3DPerms, new3DPerms));
-assert(isequal(old3DNotIn, new3DNotIn));
 assert(isequal(oldPermsShown, newPermsShown, newPermsFast));
 assert(isequal(oldNotInShown, newNotInShown, newNotInFast));
 assert(~isempty(printedOld));
@@ -632,11 +422,11 @@ titleString = sprintf('TEST case: Too few edges at a vertex, or in all, are erro
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figure(figNum); close(figNum);
 
-% Each bad input (the edges at each vertex, and the number of edges), and
-% the text its error message must contain
+% Each bad input (the edges at each vertex, and the number of edges), the
+% text its error message must contain, and the error identifier
 badCases = {
-    {1; 2},         2, 'Dimension 0 or 1';                 % one edge per vertex
-    {[1 2 3]},      3, 'must be greater than 1'};          % 3D: no other face to test against
+    {1; 2},         2, 'Dimension 0 or 1',        '';                 % one edge per vertex
+    {[1 2 3]},      3, 'works on 2D shapes only', 'VSkel:only2D'};    % 3 edges at a vertex (3D) is refused
 for ith_case = 1:size(badCases,1)
     flagErrored = false;
     try
@@ -644,6 +434,7 @@ for ith_case = 1:size(badCases,1)
     catch ME
         flagErrored = true;
         assert(contains(ME.message, badCases{ith_case,3}));
+        assert(isempty(badCases{ith_case,4}) || strcmp(ME.identifier, badCases{ith_case,4}));
     end
     assert(flagErrored);
 end
