@@ -2,10 +2,10 @@
 
 *Sean's request, kept here word for word so it need not be typed again. Not started: it waits until the W019 demo review (T004) is finished (Sean, 2026-12-14 06:13: "do not respond to this topic change until after we finish up the demo discussion"). Laid out from `Documentation_VertexSkeleton_template.md` once work starts.*
 
-**Status:** QUEUED, 2026-12-14 06:13, Sean Brennan (recorded by Claude).
+**Status:** BUILT, 2026-12-15 01:19, Claude, for Sean's review (T010, section 6). Designed 2026-12-14 23:58 to 2026-12-15 01:03 with Sean (D040-D043). Started on Sean's word at 11:57 PM ("let's get the plotting tool updated before doing the merge request"), on branch `claude/2026-12-14-VertexSkeleton-W025-timing`.
 
 ## Review now
-- **(Claude to user)** Nothing yet. Claude's suggestions on the three questions below come after the demo discussion.
+- **(Claude to user)** T010, below: the pictures and GIFs of the finished label options, section 6.
 
 ## 1. The request
 
@@ -32,25 +32,159 @@
 >
 > Finally, Sean is uncertain where to document this feature of the function. His instinct is to put it in the README within the function-by-function description area (not sure if the template shows this clearly, if not, please discus). Another option is to add another MD file for function documentation within the Documents folder. Again, Claude's suggestion is helpful.
 
+**(User to Claude)** Sean, 2026-12-15 00:09 (chat, on Q072), verbatim:
+
+> One of the challenges with specifying the E parameter is that we may be soon dealing with some unique situations that might challenge the definition of E as being some function of a cut distance. Here's an example. One of the future plotting scenarios is that we might have a field of polytopes wherein we might apply a cut depth across the entire field and watch how the objects in that field, which are disconnected from each other, all eventually erode away to zero. But some will erode away before others. When we flip that concept and have expansion equals 0 when the entire field is eroded, the actual E value for some of the polytopes would be negative because they will not appear at an individual polytope level. until the field's e-value got large enough. In other words, we would have an e-value for the entire field of polytopes and perhaps a separate one for each individual polytope.
+>
+> Another situation is going to arise where we may be given again a field of separated vertex skeletons, and we will want to grow them out with an increasing e-value all at the same time, such that each of the vertex skeletons is like a seed of a crystal, and the field of polytopes starts off as disconnected and very simplistic shapes but the shapes become more complicated as the e-value increases. In this example, the fields e-value and each individual vertex skeleton e-value matches.
+>
+> This suggests that the plotting tool for an individual vertex skeleton needs to be able to ingest negative e-values and cut values far larger than the one that would erode the entire object to zero. That way we could build out field plotting tools that use the individual polytope plotting tools as helpers. Does this make sense?
+>
+> Sharing these future directions because it affects how we define the E value in this particular plotting utility, and that we need to be careful about not over-constraining the definition such that future plotting goals cannot be achieved easily.
+
 ## 2. Questions Claude is to answer (after T004)
 1. How the user picks the cut/expansion label permutations (show: cut, expansion, both; format: plain or worded).
 2. Vertex and edge labels: a separate styling option, or one option that is both the flag and the style (a structure); default greys (very light for vertices, very dark for edges); pass-through of any text property.
 3. Where to document the feature: the README's function list, or its own Markdown file in `Documents/`.
 4. Claude to confirm with Sean which plotting function(s) "the plotting tool" means (E: `fcn_VSkel_animateVertexSkeleton` and/or `fcn_VSkel_plotVertexSkeleton`; not yet asked).
 
+## 3. What the code does now, and Claude's suggestions (2026-12-14 23:58)
+
+**(Claude to user)** What exists (read from the code, 23:55):
+- `fcn_VSkel_plotVertexSkeleton` draws every depth's outline and its vertex arrows, and **always** numbers every vertex at every depth with a plain number (`text(..., sprintf('%.0d', k))`, in the piece's colour). It has no options besides `FigNum`.
+- `fcn_VSkel_animateVertexSkeleton` draws the shrinking shape frame by frame (GIF), with options for timing, the skeleton, the frame size and wall weights. It has no labels.
+- `fcn_VSkel_plotPolytopeDetails` already has vertex and face (edge) label flags inside its `PlotFormatting` structure (`V1`, `F1`, plain, one colour). `fcn_VSkel_plotPolytopes` has none.
+
+Suggestions (Claude):
+1. **Which functions** (section 2 item 4): the two skeleton plotters, `fcn_VSkel_plotVertexSkeleton` and `fcn_VSkel_animateVertexSkeleton`, with the same option names, drawn by one new shared function (`fcn_VSkel_plotLabels`, with its own test script) so the label rules live in one place. In `plotVertexSkeleton` the vertex numbers become an option, off by default; that changes the picture existing callers get (the demos and tests are the only callers found here).
+2. **The cut and expansion label** (section 2 item 1): two options. `CutLabel` = `'none'` (default), `'cut'`, `'expansion'` or `'both'`; `CutLabelFormat` = `'plain'` (`c = 0.40 m`, `e = 1.20 m`) or `'worded'` (`cut = 0.40 m`, `expansion = 1.20 m`). The expansion is measured back from the end: e = (the cut at which the shape is finished, the last event) − c, so e = 0 where the shape has shrunk away and e = the last event's cut at the original shape. (Sean's example used the longest axis, 10; the cut at which a shape vanishes is its largest inscribed radius, not its axis, so the last event's cut is used.)
+3. **Vertex and edge labels** (section 2 item 2): one option each that is both the flag and the style. `VertexLabels` = `false` (default), `true` (default style), or a structure; likewise `EdgeLabels`. The structure's fields: `Form` (`'subscripted'`, V₁ as `V_{1}` in TeX, the default; or `'plain'`, 1), `Side` (`'outside'`, the default, or `'inside'` the enclosed area), and any text property MATLAB's `text` accepts (`FontSize`, `Color`, `BackgroundColor`, `Margin`, ...), passed straight through; an unknown field is an error that names it. A structure is one option, not two, so a caller cannot set a style while the flag is off, and a style can be saved and reused as one variable.
+
+**(Claude to user) Negative cuts, measured 2026-12-15 00:18** (`scratch\claudeRun_negativeCutW020.m`, log `negativeCutW020.txt`). Sean's proposal (00:18): for c < 0, move the original corners by c × their unit-cut vectors (depth 1). Each edge then moves outward by exactly |c|, the mitered outward offset. Checked against `polybuffer`'s outward mitered offset:
+- **Square (convex):** equal at every c tried, down to −2 m (difference 0 to 3e-14 m²). A convex shape has no outward events, so it is exact for every negative c.
+- **Floor plan:** equal within 1e-7 m² down to −1.0 m. The first outward event, where an edge beside an inward notch shrinks to zero length, is at c = −1.39 m. At −2 m the generic outline differs by 1.2 m² (it crosses itself where polybuffer closes the notch).
+- **Single bush:** equal within 2e-8 m² down to −0.05 m. Its first outward event is at c = −0.09 m (its notches are small). Past it, the difference grows: 0.035 m² at −0.2 m, 2.8 m² at −2 m.
+So the rule is exact up to the first outward event and generic past it, as Sean accepts. That event is cheap to find: each edge's length changes linearly with c.
+
+## 4. Label style mock-ups (Q077, 2026-12-15 00:23)
+
+**(Claude to user)** Sean (Q077): "Let's mock up some ideas before committing the function spec. Functions work best if design work happens first." One L-shaped room (6 corners), its skeleton (orange) and the shape at a cut of 0.4 m (pale blue). Vertex labels sit at the original corners, edge labels at the middle of each original edge, pushed outside the area (or inside, bottom middle and right), with a cut or expansion label in the upper right corner in each of its four forms. Made by `scratch\claudeRun_labelMockupsW020.m`.
+
+![Six tiles: M1 black-on-light-grey vertex boxes and white-on-dark-grey edge boxes; M2 light grey vertex text and dark edge text, no boxes; M3 white boxes with a light grey (vertex) or dark (edge) border; M4 grey and black text on white boxes with no border; then M1's and M2's colours with plain numbers placed inside the area.](../Images/VSkel_labelMockups_W020.png)
+
+What Claude sees in them:
+1. **M1 shaded boxes:** the clearest split between V and E, readable over the skeleton's lines, but the dark edge boxes are heavy and draw the eye away from the shape.
+2. **M2 grey text, no box:** the lightest look, closest to Sean's words. The light grey vertex labels fade where they cross a line (V₄, V₂ against the orange paths).
+3. **M3 outlined white boxes:** readable and calm; the border shade tells V from E. It adds 12 small boxes to a 6-corner shape.
+4. **M4 grey text on white:** like M2, but the white box hides any line under the text. It also cuts gaps into the walls (E₁, E₄, E₆), which can be read as gaps in the shape.
+5. **Inside, plain (bottom middle and right):** inside labels crowd the narrow arms and sit on the skeleton. Outside reads better as the default, as proposed.
+
+**(User to Claude)** Sean, 2026-12-15 00:31: "Sean is trying to think of situations where the background to the objects might not be white, because this would be a particular situation to think about filled text boxes. One of the first impressions, though, is that having the edge colors match between the font and the edges themselves is really useful. Can Claude put up a panel that has the vertex font color match the vertex skeleton orange trace? Just trying to get a sense of what that would look like in terms of readability, particularly for the labels that are inside the boundary."
+
+**(Claude to user)** Second sheet, 2026-12-15 00:32 (`scratch\claudeRun_labelMockups2W020.m`): vertex labels in the skeleton's orange, edge labels in the walls' black; outside and inside; on white, on a green background (a vegetation map) and on a dark one (a satellite image or dark map).
+
+![Six tiles: N1 orange vertex and black edge labels outside; N2 the same inside; N3 inside in bold; N4 bold outside on green; N5 bold inside on green; N6 the matched colours in white boxes with matching borders on a dark background.](../Images/VSkel_labelMockups2_W020.png)
+
+What Claude sees in them:
+1. **Matched colours, outside (N1, N4):** easy to read; a label's colour says what it labels. Bold (N4) holds up on green.
+2. **Inside (N2, N3, N5): the vertex labels land on their own skeleton paths.** A vertex's inside direction is exactly the path it travels, so an orange label sits on an orange line (V₁, V₂, V₃, V₆ are hard to read; bold does not fix it). If inside stays an option, an inside vertex label must be moved off its path (for example, beside it, between the path and an edge), not along it.
+3. **Dark background (N6):** black text cannot be read on it; white boxes with a border in the label's colour keep both the match and the reading. On white or light backgrounds the boxes are not needed.
+
+**(User to Claude)** Sean, 2026-12-15 00:43: "It's unclear to Sean how choice A works for backgrounds such as green. Only bold options were shown, not plain, in the template. Can a mockup show option A specifically for all the panels (N3 drops in prev. panel, N4 and N5 get rebuilt, assume N6 remains same?)"
+
+**(Claude to user)** Third sheet, 2026-12-15 00:45 (`scratch\claudeRun_labelMockups3W020.m`): option A (matched colours, normal weight, no box) everywhere; columns white, green, dark; rows outside, inside.
+
+![Five tiles: option A outside on white and on green, N6's boxed labels on dark (unchanged), option A inside on white and on green.](../Images/VSkel_labelMockups3_W020.png)
+
+What Claude sees in them:
+1. **Outside on green (N4a):** still readable at normal weight. The black edge labels are as clear as on white; the orange vertex labels have less contrast on green than on white, but every one can be read.
+2. **Inside (N2, N5a):** the background hardly matters, since inside labels sit on the shape's own light fill. The problem is the overlap with the skeleton paths, the same on both backgrounds.
+3. So option A (no box) works on white and light colours. Dark backgrounds need the boxes (N6), which the user can set through the style structure.
+
+Sean chose Q079 A (matched colours, no box) on the card, 2026-12-15 about 12:46 AM.
+
+**(User to Claude)** Sean, 2026-12-15 00:46: "Can Claude mock up what choices A, B, and C look like for Q080?"
+
+**(Claude to user)** Fourth sheet, 2026-12-15 00:47 (`scratch\claudeRun_labelMockups4W020.m`), in option A's colours, with the edge labels inside in all three: (A) each vertex label turned halfway from its path toward the next edge; (B) vertex labels outside; (C) vertex labels along the path. A first try at (A) put the labels on the walls; this one moves them further out along the same direction.
+
+![Three tiles: (A) vertex labels between path and wall, (B) vertex labels outside the corners, (C) vertex labels on their paths.](../Images/VSkel_labelMockups4_W020.png)
+
+What Claude sees in them:
+1. **(A) beside the path:** better than (C), but not clean. At this cut the gap between a path and its wall near a corner is only a few label-heights wide, so V₁, V₂ and V₆ still touch a line, and V₄ (the inward corner) falls into the pale blue shape. A placement that clears every line would have to check for room, which is more code than a label option deserves.
+2. **(B) vertex labels outside:** every vertex label is clear, while the edge labels inside still show the inside choice. The cleanest of the three.
+3. **(C) along the path:** the labels sit on their own orange paths; hard to read.
+
+## 5. Function spec (draft, 2026-12-15 00:50; D040-D042)
+
+**(Claude to user)** Written before any code, as Sean asked. Two points still open: Q082 and Q083, at the end.
+
+**New: `fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCut, ...)`**, which draws the labels for the shape at the cut `thisCut` into the current axes (or `Axes=`) and returns the text handles. It is used by both plotters and can be called on its own by field tools later (Sean, 00:09).
+- `thisCut`: any number (D041). From 0 to the last event, it uses the skeleton's depths. Past the last event, there are no corners to label (or the leftover points and segments, by option). Below 0, it moves the original corners outward by `thisCut` times their unit-cut vectors, with one warning past the shape's first outward event.
+- `CutLabel`: `'none'` (default), `'cut'`, `'expansion'` or `'both'`. `CutLabelFormat`: `'plain'` (`c = 0.40 m`) or `'worded'` (`cut = 0.40 m`). `ExpansionZeroCut`: the cut at which e = 0, by default the last event; e = `ExpansionZeroCut` − `thisCut`, so e may be negative. The label sits in the upper right corner of the axes, in a white box with a thin grey border (as on the sheets).
+- `VertexLabels`, `EdgeLabels`: `false` (default), `true` or a style structure (D040). Fields: `Form` (`'subscripted'`, the default, V₁ as `V_{1}`; or `'plain'`, 1); `Side` (edge labels only, `'outside'` default or `'inside'`; vertex labels are always outside, D042); any MATLAB text property, passed through. An unknown field is an error naming it. Defaults (D042): vertex labels `Color` the skeleton's orange [0.9 0.4 0.1], edge labels black, `FontSize` 9, no box.
+- `FigNum` last, as the template has it.
+
+**`fcn_VSkel_animateVertexSkeleton`** gains `FrameCuts` (any vector of cuts, D041), plus the label options above, passed to `fcn_VSkel_plotLabels` at each frame.
+
+**`fcn_VSkel_plotVertexSkeleton`** gains `VertexLabels` and `EdgeLabels`. Its always-on numbers at every depth go (D040). It draws no single cut, so it takes no `CutLabel`.
+
+**Numbering (D043):**
+- `plotVertexSkeleton` labels the original shape only (Q083 A).
+- The animation (and `fcn_VSkel_plotLabels`) takes `LabelTracking` (Q084 A). `'original'` (default) puts the labels on the original corners and walls, held still, while the shape shrinks inside. `'inherit'` makes the labels ride on the moving shape by Sean's minimum rule: when corners merge, the survivor takes the smallest of their numbers; at a split, both new corners keep the number of the corner that split; an edge keeps the number of the wall it lies on, and the smallest if two walls come onto one line. At each event the plotter matches each new corner to the old corners that arrive at the same point, and each new edge to the old edge on the same line. The skeleton finder is not changed.
+
+## 6. Built (2026-12-15 01:19)
+
+**(Claude to user)** As section 5, with these choices made while building:
+- **A new function, `fcn_VSkel_polytopeFirstOutwardCut`,** gives the first outward event. Both the animation and the labels need it, so it lives in one place. Its test checks a U-shape (−0.5 exactly), a square and an L-shape (none), polybuffer's area before the event, and the floor plan (−1.387 m).
+- **The animation:**
+  - `FrameCuts` keeps the order given.
+  - `ShowLeftovers` (default false) keeps the end points and segments past the last event.
+  - When `CutLabel` is shown, it replaces the title "Cut distance ...".
+  - With labels, the margin round the shape is larger (12% instead of 5%) and the GIF gets 128 colours instead of 32 (with 32, the background came out tinted).
+- **Label numbering:** corners and walls are numbered in the order of the skeleton's first depth (the input after its clean-up). Each label's number is in its `UserData`, so tests and later tools can read it.
+- **Tests:**
+  - `fcn_VSkel_plotLabels`: 2 DEMO cases, 6 TEST cases, 3 FAST cases. One TEST case labels the floor plan at every depth with `'inherit'` and checks that each edge's number names a wall parallel to it.
+  - The animation: TEST cases 20013 (FrameCuts) and 20014 (labels).
+  - `plotVertexSkeleton`: TEST case 20005 (labels), and 20003 now checks that nothing is labelled by default.
+  - All pass.
+
+Two rooms joined by a neck, `fcn_VSkel_plotVertexSkeleton(..., VertexLabels=true, EdgeLabels=true)`:
+
+![The two rooms' skeleton with orange corner labels V_1 to V_12 outside the corners and black edge labels E_1 to E_12 beside the walls; in the narrow neck, some labels of neighbouring corners and edges crowd each other.](../Images/VSkel_labels_plotVertexSkeleton_W020.png)
+
+The animation with the labels held on the original shape (`LabelTracking='original'`, `CutLabel='both'`):
+
+![Animated: the two rooms shrink inside fixed corner and edge labels; the box in the upper right counts c up and e down.](../Images/VSkel_labels_animateOriginal_W020.gif)
+
+The animation with the labels riding on the shape (`LabelTracking='inherit'`, `CutLabelFormat='worded'`), from a cut of −0.6 m (grown outward first) to 0.3 m past the last event:
+
+![Animated: the shape starts grown outward, shrinks to its original outline, splits; merged corners take the smallest number; past the last event only the cut box remains, with a negative expansion.](../Images/VSkel_labels_animateInherit_W020.gif)
+
+What Claude sees in them:
+1. **Crowding:** labels crowd where the shape is narrow (the neck) and once the pieces are small. A label's distance from its corner is a fixed share of the original shape's size, and nothing moves labels apart (the function's TO-DO).
+2. **The GIF background** is light grey (about 0.95), as in the older GIFs in `Images/`. This is not new with labels: it comes from how frames are captured.
+
 ## Plan
-1. After T004: Claude's suggestions on section 2, as numbered questions.
+1. ~~After T004: Claude's suggestions on section 2, as numbered questions.~~ Section 3, 2026-12-14 23:58; Q071-Q073.
+2. ~~After the answers: the documentation place and the default greys (section 2 items 2-3), then build, test (one test case per option value), pictures in this file, full check.~~ Built 2026-12-15 01:19 (section 6); full check and commit next.
+3. Sean reviews the pictures and GIFs in section 6 (T010).
 
 ## Tests for the user
-(none yet)
+- **T010** (2026-12-15, W020) Look at the three pictures in section 6 (no MATLAB needed; they are made by the library's own functions). Code has already checked the numbering rules, the cut label's text, the styles and the errors (the test scripts). Please judge:
+  - Do the labels read well, and is the colour match (orange corners, black edges) right in use?
+  - In the 'inherit' GIF, does the minimum rule make the merges and the split easy to follow?
+  - Is the crowding in narrow places acceptable for now, or should labels be moved apart (a new W-item)?
 
 ## Open questions
 
 ### Question list
-- (none asked yet; see section 2)
+- Q081 (what Side='inside' does for vertex labels; replaces Q080, whose recommendation changed after sheet 4): open (section 4). Answered so far: Q076 A (help text and a README line), Q079 A (matched colours, no box); Q077 and Q078 were replaced after the mock-ups.
 
 ## Change log
 - 2026-12-14 06:13, Claude: recorded Sean's request (W020), unanswered on purpose.
+- 2026-12-14 11:58 PM, Claude: section 3, suggestions; Q071-Q073 asked.
+- 2026-12-15 about 12:01 AM, Sean (clickable): Q071 A (both plotters, one shared helper), Q073 A (one option each, flag or structure); Q072 open for discussion. D040.
+- 2026-12-15 00:09-00:19: Sean's field scenarios (section 1); Claude's e = reference cut − c (Q074, unanswered, replaced); Sean on negative cuts (00:18); measured (section 3); Q075 A, adopt with a warning past the first outward event. D041. Section 3 item 2 is replaced by D041.
 
 ## Sources
 - Sean's chat message of 2026-12-14 06:13.

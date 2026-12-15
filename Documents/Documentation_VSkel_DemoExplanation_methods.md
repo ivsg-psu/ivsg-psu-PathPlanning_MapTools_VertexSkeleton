@@ -99,7 +99,7 @@ The first rebuilt version (Q068 B) chained the loops again at every cut. That ch
 2. ~~Rebuilt around four questions (T009, D038).~~ Done 2026-12-14 8:03 PM.
 3. ~~Sean runs it from the menu (T009b).~~ Changes needed, 9:37 PM.
 4. ~~One stored form; the handed-over curve; the summary in tiles (D039).~~ Done 2026-12-14 11:37 PM.
-5. Sean runs it from the menu (T009c).
+5. ~~Sean runs it from the menu (T009c).~~ Passed, Sean 2026-12-14 11:57 PM.
 
 ## Tests for the user
 - **T009c** (2026-12-14, W025, retest after T009b) Run `script_demo_VSkel` from the repo root, choose 8 in its menu, and let the demo play (about 80 s, after about 15 s of preparation). Code has already checked that it runs with no errors or warnings and that the stored skeleton's areas match `polybuffer`'s. Please judge:

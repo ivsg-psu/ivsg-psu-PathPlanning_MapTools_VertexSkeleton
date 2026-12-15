@@ -5,10 +5,11 @@ function [h_fig] = ...
 %
 % FORMAT:
 %
-%       h_fig = fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, (FigNum=figNum))
+%       h_fig = fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, ...
+%           (VertexLabels=vertexLabels), (EdgeLabels=edgeLabels), (FigNum=figNum))
 %
-%      The optional input is given as a Name=Value pair after the required
-%      inputs.
+%      Optional inputs are given as Name=Value pairs after the required
+%      inputs, in any order.
 %
 %      The older positional form (cut_distance, vertexSkeleton, fig_num)
 %      still works, for existing callers; it will be removed once no caller
@@ -50,6 +51,19 @@ function [h_fig] = ...
 %
 %    (OPTIONAL INPUTS, given as Name=Value pairs)
 %
+%      VertexLabels: false (the default) for no corner labels; true to
+%      label the original shape's corners V_1, V_2, ... in the default
+%      style; or a style structure (Form 'subscripted' or 'plain', Offset,
+%      and any text property, such as FontSize or Color). Drawn by
+%      fcn_VSkel_plotLabels: see its help for every field.
+%
+%      EdgeLabels: as VertexLabels, for the original shape's edges (E_1,
+%      E_2, ...), with one more field, Side: 'outside' (default) or
+%      'inside'.
+%
+%      Only the original shape is labelled (D043): the inner depths are
+%      drawn without labels.
+%
 %      FigNum: a figure number to plot results into. This function always
 %      plots: if FigNum is empty (the default), it plots into the current
 %      figure (making one if none is open). If set to -1, skips any input
@@ -64,6 +78,7 @@ function [h_fig] = ...
 %
 %     fcn_DebugTools_checkInputsToFunctions
 %     fcn_VSkel_polytopeLoopsFromFaces
+%     fcn_VSkel_plotLabels
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_plotVertexSkeleton
@@ -92,6 +107,11 @@ function [h_fig] = ...
 %   % field; each piece's outline is drawn by chaining its faces into
 %   % loops with fcn_VSkel_polytopeLoopsFromFaces (VertexSkeleton W010,
 %   % Q025 A, D016)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new options VertexLabels and EdgeLabels, which label the original
+%   % shape through fcn_VSkel_plotLabels; the vertex numbers that were
+%   % always printed at every depth are gone (VertexSkeleton W020, D040,
+%   % D043)
 
 % TO DO
 % -- none
@@ -106,6 +126,8 @@ arguments
     cut_distance
     vertexSkeleton
     fig_num = []           % old positional form, kept for existing callers
+    options.VertexLabels = false % Corner labels on the original shape: false, true or a style structure
+    options.EdgeLabels = false   % Edge labels on the original shape: false, true or a style structure
     options.FigNum = []    % Figure to plot into; [] for the current figure, -1 for fast mode
 end
 
@@ -228,8 +250,6 @@ end
 % Find size of vertex domain
 max_XY = max(all_original_vertices);
 min_XY = min(all_original_vertices);
-sizePlot = max(max_XY) - min(min_XY);
-nudge = sizePlot*0.006;
 
 % Make axis bigger
 if flag_rescale_axis
@@ -284,14 +304,6 @@ for ith_contraction = 1:Ncontractions
         end
 
 
-        % Number the original vertices with labels, nudging a litte so they don't
-        % land right on top of the points
-        for ith_vertex = 1:length(starting_points(:,1))
-            text(starting_points(ith_vertex,1)+nudge,starting_points(ith_vertex,2),...
-                sprintf('%.0d',ith_vertex), 'Color',last_color(ith_polytope,:));
-        end
-
-
         vectors_from_starting_points = ...
             vertexSkeleton(ith_contraction).polytope(ith_polytope).vector_direction_of_unit_cut * cut_length;
 
@@ -301,6 +313,17 @@ for ith_contraction = 1:Ncontractions
         quiver(starting_points(:,1),starting_points(:,2),vectors_from_starting_points(:,1),vectors_from_starting_points(:,2),0,'Color',last_color(ith_polytope,:), 'LineWidth',3,'MaxHeadSize',0.05);
     end
 
+end
+
+% Labels on the original shape, if asked for (fcn_VSkel_plotLabels; its
+% own checks run unless this call is in fast mode)
+if ~isequal(options.VertexLabels,false) || ~isequal(options.EdgeLabels,false)
+    labelFigNum = [];
+    if flag_max_speed
+        labelFigNum = -1;
+    end
+    fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, 0, VertexLabels=options.VertexLabels, ...
+        EdgeLabels=options.EdgeLabels, LabelTracking='original', Axes=gca, FigNum=labelFigNum);
 end
 axis(goodAxis);
 axis equal
