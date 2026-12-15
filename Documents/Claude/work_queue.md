@@ -20,59 +20,11 @@ Next IDs: Q139 · S001 · W044 · D061 · T013 · B033 · L007 · R002
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-15 12:04. The card number is the priority (Sean, 11:02, L005, proposed); this order agreed by Sean (Q137 A, D060). Cards #1-#3 are built and checked (unattended run from 11:38); the fresh-copy full check of all three together is running; then one merge request and release VSkel_2026_12_16b (D059). Cards #4-#7 are Someday or blocked. Finished cards (W028, W017, W012, and earlier W031-W033) are in "Finished cards", near the end.*
+*As of: 2026-12-15 12:35. The card number is the priority (Sean, 11:02, L005, proposed). Released 2026-12-15 about 12:34 as VSkel_2026_12_16b (MRG9, merged as 5844282, tag checked 12:35): the standalone library, the 3D code set aside, the faster EnclosedSpheres; those three cards are now in "Finished cards". What is left is Someday or blocked, in the order Sean agreed (Q137 A, D060). Finished cards are in "Finished cards", near the end.*
 
-### #1 The library needs nothing but MATLAB (a standalone repo)
-*Sean, 2026-12-15 09:26: "The idea would be to turn this into a standalone repo." Built 10:04-11:15 on branch `claude/2026-12-15-VertexSkeleton-standalone` (from return point R001).*
-- **Status:** Done, waiting for the merge request and release
-- **Goal:** G3
-- **What:** no IVSG library needed: GeometryClass out (W040, done), every DebugTools input check replaced by the library's own `fcn_VSkel_checkInput` (in the arguments block for required inputs), and the demo's own setup and menu instead of the IVSG bootstrap; `Installer/` removed; `dependencies.json` kept as `[]` (D057).
-- **Why:** anyone can copy the functions into a project and run them; the checks are about 100 times faster (0.2 against 28 µs a call).
-- **How:** `Documents/Documentation_VertexSkeleton_standalone.md` section 6; style exceptions in `Documents/Claude/style_exceptions.md` (D053, D056).
-- **Then:** one merge request and the release, after a few more items are finished (D059; Sean merges and releases).
-- **Next by:** Claude
-- **Next:** the merge request when Sean says the remaining items are done (committed and pushed as a632458). Checked: fresh-copy full check 10:54-11:06 with nothing but MATLAB (`scratch\freshStandaloneW041.txt`): 751 of 752 tests, 9 demos ran, 450 random shapes in fast mode with no error, the menu ran demo 9 and quit. The one failure (shrinkFromEdges' shrinker check now ran in fast mode on a vertices-only polytope) is fixed by moving that check back behind the gate: shrinkFromEdges 26 of 26, its fast form 22 of 22 (11:15).
-- **Sean's part:** Light: review and merge, about 15 min.
-- **Duration:** done
-- **Can start:** done
-- **As of:** 2026-12-15 12:04
-- **ID:** W041
-
-### #2 The 3D code is cut out of the 2D functions and set aside for a future 3D repo
-*Sean, 2026-12-15 11:29: "The goal of this code set is not to help 3D code, nor to expect help from 3D code. Any 3D codes in this repo should be intentionally set aside with the intent to create a new repo later." Today the 3D code is branches inside functions the 2D skeleton runs (survey of 05:27, `Documents/Documentation_VertexSkeleton_3Dstaging.md` section 2). The earlier "helpers" plan (Q123 A) is dropped: it would have kept 3D wired into this repo.*
-- **Status:** Done (12:00), waiting for the release
-- **Goal:** G1
-- **What:** (1) whole copies of the functions holding 3D code, as they are now, with their 3D test cases, into a folder `Archive3D/` in this repo, never on the path, with a short README saying it is set aside for a future 3D repo (Q138 A); (2) the 3D branches cut out of the live functions, which then refuse 3-column input with a clear error ("2D only; 3D is set aside in Archive3D/"); (3) the 3D test cases leave the live test scripts.
-- **Why:** this repo is 2D only; the 3D code goes to its own repo later, from the copies.
-- **How:** first a snapshot of today's skeletons on every test shape; then one function at a time (UnitDirectionVectors, plotPolytopeDetails, FillStructureFromVertices, findEdgePermutations, EnclosedSpheres, and the 3-column input checks of MaxEdgeCut, MinimumEnclosedSphere, MergeIntersectingVertices); then the full test suite and the snapshot compared: every 2D result must be the same.
-- **Then:** card #3 (it changes two of the same functions), then the release.
-- **Next by:** Claude
-- **Next:** goes into the release with card #3. Done 2026-12-15 11:39-11:59 (Sean, 11:38: "Please proceed unattended for remaining open items"): snapshot of 165 skeletons (65 named test shapes, 100 random) at 11:39; 16 files copied whole into `Archive3D/Functions/` (eight functions and their test scripts), with `Archive3D/README.md`; the 3D code cut by three subagents (no Bash), diffs reported; 3-column input stops with `VSkel:only2D` or `VSkel:badInput`. Checked: the snapshot after the cut, 0 of 165 skeletons differ (11:47, `scratch\snapshotCompare_afterW043_W043.txt`); full check 11:47-11:59: 733 of 733 tests (the 19 fewer are the removed 3D cases: FillStructure 6, UnitDirectionVectors 9, findEdgePermutations 4), 9 demos ran, 450 random shapes with no error (`scratch\finalCheckW008.txt`).
-- **Sean's part:** Light: reviews in the merge.
-- **Duration:** done (11:39-12:00)
-- **Can start:** done
-- **As of:** 2026-12-15 12:04
-- **ID:** W043 (replaces task (1) of W036; W036's other four tasks were done and released in VSkel_2026_12_16)
-
-### #3 The slowest step now, EnclosedSpheres, stops calling `rank` tens of thousands of times
-*The profiler (2026-12-15 05:42, `scratch\profileW033.txt`) puts 78% of the skeleton's time on the bush in `fcn_VSkel_polytopeFindEnclosedSpheres`, where MATLAB's `rank` is called 55,268 times for one 56-edge shape.*
-- **Status:** Done (12:00), waiting for the release
-- **Goal:** G1
-- **What:** replace those `rank` calls with a direct 2x2 test (a determinant against a scaled tolerance) (Q122 A, D051).
-- **Why:** detailed traced shapes are slow to skeletonize; this is where the time goes.
-- **How:** as W033: snapshot first, rewrite, same results on every test shape and on random shapes, snapshot after (L002: a snapshot, not a target).
-- **Then:** the release (Claude prepares the merge request and release notes, Sean merges and releases).
-- **Next by:** Claude
-- **Next:** goes into the release with card #2. Done 2026-12-15 12:00: the permutation loop (rank and A\y per permutation) replaced by one solve of all permutations by Cramer's rule (new `fcn_INTERNAL_det3`; singular when |det| <= 1e-13, the normals being unit vectors). Checked: 0 of 165 snapshot skeletons differ (`scratch\snapshotCompare_afterW038_W043.txt`); snapshot timing (L002, `scratch\timeW038_before.txt`, `_after.txt`): all 65 test-shape skeletons 1.124 s to 0.760 s (smallest of 3 passes), EnclosedSpheres under the profiler 1.83 s to 1.13 s, `rank` 106,496 calls to none. No new test case: the 165-shape comparison is the check (its script `scratch\claudeRun_snapshotW043.m`). Expected gain before starting, read from the 05:42 profile before starting (2026-12-15 11:41): all 55,268 `rank` calls are one line of EnclosedSpheres (`if rank(A)>2`, line 378 then), and `rank` took 0.21 s of EnclosedSpheres' 0.88 s (about 24%); so this card can save about a quarter of EnclosedSpheres' time, not most of it (the rest: its own loop 0.26 s, the vertex-projection checks 0.30 s).
-- **Sean's part:** Unattended: none.
-- **Duration:** done (11:59-12:01)
-- **Can start:** done
-- **As of:** 2026-12-15 12:04
-- **ID:** W038
-
-### #4 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)
+### #1 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)
 *Menu demo 9 (labels, the cut and expansion line, growing outward) is built and released; Sean, 11:29: "Demo 9 is fine and does require a little bit of polish, but Sean doesn't want this to affect deployment."*
-- **Status:** Someday (after the release)
+- **Status:** Someday (the release is out: can start when Sean names the polish)
 - **Goal:** G2
 - **What:** the polish Sean names, on `DemoScripts/script_demo_VSkel_labels.m` and its explanation `Documents/Documentation_VSkel_DemoExplanation_labels.md`.
 - **Why:** Sean (Q136): "Sean's goal is to have his PhD student work on this, to practice working with an agent. This would be done after release."
@@ -86,7 +38,7 @@ Next IDs: Q139 · S001 · W044 · D061 · T013 · B033 · L007 · R002
 - **As of:** 2026-12-15 11:34
 - **ID:** W034
 
-### #5 Other IVSG repos are offered the demo navigator, through DebugTools or the Templates repo
+### #2 Other IVSG repos are offered the demo navigator, through DebugTools or the Templates repo
 *`fcn_VSkel_demoPanels` plays any demo as panels with back, forward and speed buttons; every menu demo here uses it. Sean (Q041 A) wants it here first, then offered to DebugTools. Moved down from #2 (Sean, 2026-12-15 11:02: "Card #2 is not 2nd priority now"). Sean, 11:29: "Card 5 is out of our hands, and it will probably end up in templates as one of its work items here soon."*
 - **Status:** Blocked
 - **Goal:** G2
@@ -103,7 +55,7 @@ Next IDs: Q139 · S001 · W044 · D061 · T013 · B033 · L007 · R002
 - **As of:** 2026-12-15 11:15
 - **ID:** W026
 
-### #6 Fields of shapes have a design: one cut for all, or one expansion for all
+### #3 Fields of shapes have a design: one cut for all, or one expansion for all
 *Sean's future scenarios (D041): a field eroded by one cut, where shapes vanish at different times; a field grown from seed skeletons by one expansion.*
 - **Status:** Someday
 - **Goal:** G2
@@ -119,7 +71,7 @@ Next IDs: Q139 · S001 · W044 · D061 · T013 · B033 · L007 · R002
 - **As of:** 2026-12-15 04:57
 - **ID:** W035
 
-### #7 The weighted skeleton works on shapes with holes
+### #4 The weighted skeleton works on shapes with holes
 *Split from W017 (Q130 A, 2026-12-15 11:14): the weighted skeleton's gating and parallel walls of different weights are done; holes are still refused (`VSkel:weightedHoles`, `fcn_VSkel_polytopeFindWeightedSkeleton` line 265).*
 - **Status:** Someday
 - **Goal:** G1
@@ -336,6 +288,9 @@ Next IDs: Q139 · S001 · W044 · D061 · T013 · B033 · L007 · R002
 
 ## Finished cards
 *Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
+- **W041 The library needs nothing but MATLAB** (G3). No IVSG library needed: GeometryClass's uses made internal (W040), every DebugTools input check replaced by `fcn_VSkel_checkInput` (in the arguments block for required inputs; about 0.2 against 28 µs a call), the demo's own path setup and menu instead of the IVSG bootstrap, `Installer/` removed, `dependencies.json` kept as `[]` (D053-D057). Released in VSkel_2026_12_16b (5844282).
+- **W043 The 3D code is set aside for a future 3D repo** (G1). Whole copies of the eight functions that held 3D code, and their test scripts, in `Archive3D/` (never on the path); the 3D branches cut out of the live functions; 3-column input refused (D060). 165 skeletons identical before and after. Released in VSkel_2026_12_16b.
+- **W038 EnclosedSpheres stops calling rank** (G1). All three-wall systems solved at once by Cramer's rule; 165 skeletons identical; the 65 test-shape skeletons 1.12 s to 0.76 s (a snapshot). Released in VSkel_2026_12_16b.
 - **W036 The release clean-up answered on 2026-12-15** (G3). Tasks (2)-(5) done and released in VSkel_2026_12_16: the figNumPositional rename, the README's "Plotting and animation options", the demo explanations reviewed, the change request to MapGen. Task (1), staging the 3D code, is replaced by card W043 (cut out and set aside; Q134 B, D060); its "helpers" plan (Q123 A) is dropped.
 - **W028 A fresh clone installs and runs the demo on Sean's outside computer** (G3). Bootstrap v1.5 released in VSkel_2026_12_15; T007 passed on the outside computer, the one that had the bug (Sean, 2026-12-15 11:02: "Card #1 was completed and passed last night, on another computer (the one that had the bug originally)"). B024 closed. (Since W041 the demo no longer installs anything.)
 - **W017 The weighted skeleton says plainly where it is defined** (G1). Gating built 2026-12-15 (D050): parallel walls of different weights merged by `ParallelWeightRule`, `skeletonInfo` with `Zone`, warnings for nearly parallel walls and unequal head-on squeezes; released in VSkel_2026_12_16. Closed by Sean (Q130 A, 11:14); holes moved to card W042; T011 (the design and code review) still stands.
@@ -345,6 +300,8 @@ Next IDs: Q139 · S001 · W044 · D061 · T013 · B033 · L007 · R002
 - **W033 The slowest step, the maximum edge cut, is vectorized** (G1). `fcn_VSkel_polytopeFindMaxEdgeCut` solves all edges at once in closed form, with PathClass's own test and tolerances; same results on all 58 test shapes; TEST 20011 compares with the PathClass call on 55 shapes. Snapshot (L002): edge cut 0.026 s to 0.003 s, all skeletons 2.07 s to 1.87 s. Not done: random shapes. Found: the slowest step is now EnclosedSpheres (Q122); dropping PathClass waits on Q121. Released in VSkel_2026_12_16.
 
 ## Done (last two weeks)
+- [x] Standalone, 2D-only release merged as 5844282 (#8, MRG9) and released as VSkel_2026_12_16b by Sean, 2026-12-15 about 12:34 PM (tag checked 12:35; the merged files are identical to branch commit e75689f): W041, W043, W038.
+- [x] MRG8 merged as 234570b (#7), return point R001 tagged `VSkel_2026_12_15_R001_standalone`, 2026-12-15 about 10:00 AM.
 - [x] W040 GeometryClass dropped (Sean, 2026-12-15 09:26): `fcn_geometry_plotCircle` replaced by an internal `fcn_INTERNAL_plotCircle` in EnclosedSpheres and MinimumEnclosedSphere, `fcn_geometry_findPlaneNormal` by an internal copy in UnitDirectionVectors' 3D branch (not reachable, not tested); `dependencies.json` is `[]`. Fresh copy with no `Utilities/`: only DebugTools installed, 732 of 732 pass (`scratch\claudeRun_freshNoGeometryW040.m`, `freshNoGeometryW040.txt`, 09:30).
 - [x] W039 PathClass dropped from `dependencies.json` (Q121 B, D051), 2026-12-15 08:18: a fresh copy with no `Utilities/` installed DebugTools_2026_12_14 and GeometryClass_v2026_06_01 only, PathClass not on the path, and every test script passed, 732 of 732 (`scratch\claudeRun_freshNoPathClassW039.m`, `freshNoPathClassW039.txt`). README Dependencies and CLAUDE.md updated. Left: the outside computer (T007) will also show it.
 - [x] Unattended run #2 merged as 9b97833 (#6, MRG7) and released as VSkel_2026_12_16 by Sean, 2026-12-15 about 8:10 AM (tag checked 08:11): W031, W032, W033 finished; W017 gating, W034 demo 9 and W036 tasks 2-5 in it.
