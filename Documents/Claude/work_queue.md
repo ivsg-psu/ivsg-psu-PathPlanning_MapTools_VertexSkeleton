@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q092 · S001 · W031 · D048 · T011 · B028 · L004 · R001
+Next IDs: Q095 · S001 · W031 · D048 · T012 · B028 · L004 · R001
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -57,18 +57,19 @@ Next IDs: Q092 · S001 · W031 · D048 · T011 · B028 · L004 · R001
 
 ### #3 The weighted skeleton handles holes and parallel walls of different weights, or says plainly where it is undefined
 *The weighted skeleton (each wall moving at its own speed) works for one loop. Holes and parallel walls of different weights that come onto one line stop with errors today.*
-- **Status:** Now
+- **Status:** Waiting
 - **Goal:** G1
 - **What:** make holes and those parallel walls work, or document them as undefined with tests; study cycles and crossings (Biedl et al. 2015); decide the speed of a line segment's ends.
 - **Why:** weighted walls model walls a robot should keep further from; without holes the weighted skeleton cannot be used on real maps.
 - **How:** design only for now (Q091 A, D047), keeping today's line-segment end speed. It must set clear boundaries between cases known always to work, cases known to fail (from the literature) and the uncertain middle. Known-to-work comes first, so the function can gate its inputs to it. No code until Sean reviews.
-- **Then:** Sean reviews the design (questions numbered in it); then building (Claude).
-- **Next by:** Claude
-- **Next:** write `Documents/Documentation_VertexSkeleton_weightedLimits.md` from the template: Sean's words, the literature's fail cases (Biedl et al. 2015, Eppstein and Erickson 1999, Aichholzer and Aurenhammer), the always-works rules, the middle, proposed gating.
-- **Sean's part:** Light: a design review, about 20 min, tomorrow.
-- **Duration:** Claude 2 h, Sean 20 min
+- **Then:** after Sean's review, Claude builds the gating of the design's section 5 with its tests.
+- **Next by:** Sean
+- **Next:** review `Documents/Documentation_VertexSkeleton_weightedLimits.md` (written 2026-12-15 03:33: the function's limits today, Biedl et al. 2015 lemma by lemma, the three zones, the proposed gating) and answer Q092-Q094 there (T011).
+- **Sean's part:** Light: a design review, about 20 min.
+- **Duration:** Claude 2 h to build after the review, Sean 20 min
 - **Can start:** now
-- **As of:** 2026-12-15 02:53
+- **Waits on:** Sean's review (T011, Q092-Q094).
+- **As of:** 2026-12-15 03:33
 - **ID:** W017
 
 ### #4 The holes design's outside checks and a code coverage report are built
@@ -110,9 +111,11 @@ Next IDs: Q092 · S001 · W031 · D048 · T011 · B028 · L004 · R001
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
+- Q092-Q094 (W017, 2026-12-15 03:33): in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, "Open questions": a check for nearly parallel walls of different weights; holes with positive weights next or not; telling the caller which zone a run was in.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
+- T011 (2026-12-15 03:33, W017) Read sections 3-4 of `Documents/Documentation_VertexSkeleton_weightedLimits.md` (no MATLAB): are the zones (known to work, known to fail, uncertain) drawn where Sean wants them; anything missing? Then Q092-Q094.
 - T007 (2026-12-14 12:46, B024) On the outside computer, Sean renames the cloned folder to a name without hyphens (for example `VertexSkeleton`), deletes its `Utilities/` folder, `cd`s into it, and runs `script_demo_VSkel` twice (the second run uses what the first installed). Pass: both runs reach the demo menu. This is the live test of the README fix (clone into a folder without hyphens) before the change requests to Templates and DebugTools (Q051).
 
 
