@@ -5,6 +5,9 @@ function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_
 % projection vectors on each side of an edge converge to each other.
 % Returns Inf values if they do not intersect.
 %
+% 2D (N x 2) only. 3D code: set aside in Archive3D/ for a future 3D repo
+% (VertexSkeleton W043, D060).
+%
 % FORMAT:
 %
 % max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (FigNum=figNum))
@@ -94,9 +97,13 @@ function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - inputs checked by fcn_VSkel_checkInput, not DebugTools; the library
 %   % needs no other repo (VertexSkeleton W041, D053)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 2D only: the 3D code is cut out (whole copies of the file as it was are
+%   % in Archive3D/Functions/); 3-column input is refused (VertexSkeleton
+%   % W043, D060)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 149-151, 199-201, 340 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 156-158, 207-209, 344 (debug printing and debug figure); left as they are
 
 % Declare the inputs. This block only names the inputs and sets the
 % defaults: it has no class, size, or validator checks, so it adds little
@@ -174,17 +181,17 @@ if 0==flag_max_speed
         if ~iscell(vertices)
             % Check the vertices input
             fcn_VSkel_checkInput(...
-                vertices, '2or3column_of_numbers');
+                vertices, '2column_of_numbers');
 
             NumUniqueVerticies = length(vertices(:,1));
 
             % Check the unit_normal_vectors input
             fcn_VSkel_checkInput(...
-                unit_normal_vectors, '2or3column_of_numbers',NumUniqueVerticies);
+                unit_normal_vectors, '2column_of_numbers',NumUniqueVerticies);
 
             % Check the vertex_projection_vectors input
             fcn_VSkel_checkInput(...
-                unit_vertex_projection_vectors, '2or3column_of_numbers',NumUniqueVerticies);
+                unit_vertex_projection_vectors, '2column_of_numbers',NumUniqueVerticies);
         end
 
 
@@ -229,8 +236,11 @@ end
 % Initialize outputs
 max_edge_cuts_allPolys             = cell(Npolytopes, 1);
 
-% Is this 2D or 3D?
+% Only 2D is coded
 dimension_of_points = length(vertices{1}(1,:));
+if 2~=dimension_of_points
+    error('VSkel:only2D', '%s works on 2D shapes only (N x 2 vertices). The 3D code is set aside in Archive3D/ for a future 3D repo.', mfilename);
+end
 
 for ith_polytope = 1:Npolytopes
 
@@ -246,53 +256,47 @@ for ith_polytope = 1:Npolytopes
     max_edge_cuts_allPolys{ith_polytope} = inf(NumUniqueVerticies+1,1);
 
     % Calculate the unit vectors for each edge
-    if 2==dimension_of_points
 
-        % Find size of vertex domain
-        max_XY = max(thisPolytopeVertices);
-        min_XY = min(thisPolytopeVertices);
-        sizePlot = 2*(max(max_XY) - min(min_XY));
+    % Find size of vertex domain
+    max_XY = max(thisPolytopeVertices);
+    min_XY = min(thisPolytopeVertices);
+    sizePlot = 2*(max(max_XY) - min(min_XY));
 
-        % Use cross product to find all edges that have finite intersection
-        % points
-        cross_result = cross([edgeStartVectors zeros(NumUniqueVerticies,1)],[edgeEndVectors zeros(NumUniqueVerticies,1)],2);
-        flag_edgesHaveIntersections = cross_result(:,3)>0;
-        edgesToCheck = find(flag_edgesHaveIntersections);
+    % Use cross product to find all edges that have finite intersection
+    % points
+    cross_result = cross([edgeStartVectors zeros(NumUniqueVerticies,1)],[edgeEndVectors zeros(NumUniqueVerticies,1)],2);
+    flag_edgesHaveIntersections = cross_result(:,3)>0;
+    edgesToCheck = find(flag_edgesHaveIntersections);
 
-        % For each edge to check, where does the ray from its start vertex
-        % (along that vertex's projection) cross the ray from its end
-        % vertex? Both rays are cut to the length sizePlot, and solved all
-        % at once (VertexSkeleton W033): with p the start vertex, r its
-        % ray, q the end vertex and s its ray, p + t*r = q + u*s gives
-        %     t = ((q-p) x s)/(r x s),   u = ((q-p) x r)/(r x s)
-        % and the rays cross if 0 <= t <= 1 and 0 <= u <= 1. This is the
-        % same test, with the same tolerances, as the PathClass call it
-        % replaces (fcn_Path_findProjectionHitOntoPath, search type 0,
-        % which uses fcn_Path_findSensorHitOnWall with tolerance eps*1000),
-        % so the results are the same; it was called once per edge.
-        p = thisPolytopeVertices(edgesToCheck,:);
-        q = thisPolytopeVertices(edgesToCheck+1,:);
-        r = sizePlot*edgeStartVectors(edgesToCheck,:);
-        s = sizePlot*edgeEndVectors(edgesToCheck,:);
-        crossTolerance = eps*1000;
-        r_cross_s = r(:,1).*s(:,2) - r(:,2).*s(:,1);
-        q_minus_p = q - p;
-        tValues = (q_minus_p(:,1).*s(:,2) - q_minus_p(:,2).*s(:,1))./r_cross_s;
-        uValues = (q_minus_p(:,1).*r(:,2) - q_minus_p(:,2).*r(:,1))./r_cross_s;
-        flag_hit = abs(r_cross_s) > crossTolerance ...
-            & tValues >= -crossTolerance & tValues <= 1 + crossTolerance ...
-            & uValues >= -crossTolerance & uValues <= 1 + crossTolerance;
+    % For each edge to check, where does the ray from its start vertex
+    % (along that vertex's projection) cross the ray from its end
+    % vertex? Both rays are cut to the length sizePlot, and solved all
+    % at once (VertexSkeleton W033): with p the start vertex, r its
+    % ray, q the end vertex and s its ray, p + t*r = q + u*s gives
+    %     t = ((q-p) x s)/(r x s),   u = ((q-p) x r)/(r x s)
+    % and the rays cross if 0 <= t <= 1 and 0 <= u <= 1. This is the
+    % same test, with the same tolerances, as the PathClass call it
+    % replaces (fcn_Path_findProjectionHitOntoPath, search type 0,
+    % which uses fcn_Path_findSensorHitOnWall with tolerance eps*1000),
+    % so the results are the same; it was called once per edge.
+    p = thisPolytopeVertices(edgesToCheck,:);
+    q = thisPolytopeVertices(edgesToCheck+1,:);
+    r = sizePlot*edgeStartVectors(edgesToCheck,:);
+    s = sizePlot*edgeEndVectors(edgesToCheck,:);
+    crossTolerance = eps*1000;
+    r_cross_s = r(:,1).*s(:,2) - r(:,2).*s(:,1);
+    q_minus_p = q - p;
+    tValues = (q_minus_p(:,1).*s(:,2) - q_minus_p(:,2).*s(:,1))./r_cross_s;
+    uValues = (q_minus_p(:,1).*r(:,2) - q_minus_p(:,2).*r(:,1))./r_cross_s;
+    flag_hit = abs(r_cross_s) > crossTolerance ...
+        & tValues >= -crossTolerance & tValues <= 1 + crossTolerance ...
+        & uValues >= -crossTolerance & uValues <= 1 + crossTolerance;
 
-        % The cut distance of each hit: how far the crossing point is from
-        % the edge, along the edge's inward normal (the dot product)
-        edgeUnitNormals = unit_normal_vectors{ith_polytope}(edgesToCheck,:);
-        cutDistances = sum(edgeUnitNormals.*(tValues.*r),2);
-        max_edge_cuts_allPolys{ith_polytope}(edgesToCheck(flag_hit)) = cutDistances(flag_hit);
-    else
-        warning('on','backtrace');
-        warning('A vector was given that has dimension: %.0d, where 2D was expected',dimension_of_points);
-        error('Function not yet coded for anything other than 2D');
-    end
+    % The cut distance of each hit: how far the crossing point is from
+    % the edge, along the edge's inward normal (the dot product)
+    edgeUnitNormals = unit_normal_vectors{ith_polytope}(edgesToCheck,:);
+    cutDistances = sum(edgeUnitNormals.*(tValues.*r),2);
+    max_edge_cuts_allPolys{ith_polytope}(edgesToCheck(flag_hit)) = cutDistances(flag_hit);
 end % Ends loop through polytopes
 
 % Save results

@@ -47,7 +47,7 @@ Next IDs: Q139 · S001 · W044 · D061 · T013 · B033 · L007 · R002
 - **How:** first a snapshot of today's skeletons on every test shape; then one function at a time (UnitDirectionVectors, plotPolytopeDetails, FillStructureFromVertices, findEdgePermutations, EnclosedSpheres, and the 3-column input checks of MaxEdgeCut, MinimumEnclosedSphere, MergeIntersectingVertices); then the full test suite and the snapshot compared: every 2D result must be the same.
 - **Then:** card #3 (it changes two of the same functions), then the release.
 - **Next by:** Claude
-- **Next:** start when Sean says go (cards agreed at 11:32, Q137 A).
+- **Next:** goes into the release with card #3. Done 2026-12-15 11:39-11:59 (Sean, 11:38: "Please proceed unattended for remaining open items"): snapshot of 165 skeletons (65 named test shapes, 100 random) at 11:39; 16 files copied whole into `Archive3D/Functions/` (eight functions and their test scripts), with `Archive3D/README.md`; the 3D code cut by three subagents (no Bash), diffs reported; 3-column input stops with `VSkel:only2D` or `VSkel:badInput`. Checked: the snapshot after the cut, 0 of 165 skeletons differ (11:47, `scratch\snapshotCompare_afterW043_W043.txt`); full check 11:47-11:59: 733 of 733 tests (the 19 fewer are the removed 3D cases: FillStructure 6, UnitDirectionVectors 9, findEdgePermutations 4), 9 demos ran, 450 random shapes with no error (`scratch\finalCheckW008.txt`).
 - **Sean's part:** Light: reviews in the merge.
 - **Duration:** Claude about 2 h
 - **Can start:** now
@@ -63,7 +63,7 @@ Next IDs: Q139 · S001 · W044 · D061 · T013 · B033 · L007 · R002
 - **How:** as W033: snapshot first, rewrite, same results on every test shape and on random shapes, snapshot after (L002: a snapshot, not a target).
 - **Then:** the release (Claude prepares the merge request and release notes, Sean merges and releases).
 - **Next by:** Claude
-- **Next:** after card #2 (both change EnclosedSpheres and findEdgePermutations).
+- **Next:** after card #2 (both change EnclosedSpheres and findEdgePermutations). Expected gain, read from the 05:42 profile before starting (2026-12-15 11:41): all 55,268 `rank` calls are one line of EnclosedSpheres (`if rank(A)>2`, line 378 then), and `rank` took 0.21 s of EnclosedSpheres' 0.88 s (about 24%); so this card can save about a quarter of EnclosedSpheres' time, not most of it (the rest: its own loop 0.26 s, the vertex-projection checks 0.30 s).
 - **Sean's part:** Unattended: none.
 - **Duration:** Claude 1 h
 - **Can start:** after card #2

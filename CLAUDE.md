@@ -16,7 +16,7 @@
 
 ## Purpose
 A MATLAB library (`fcn_VSkel_*`) that finds the paths the vertices of a polytope follow as its edges are shrunk inward: the polytope's vertex skeleton. It is used by IVSG path-planning and map tools; the shrinking code came from the MapGen library in 2025. Readers: IVSG students and researchers. GitHub: `ivsg-psu/ivsg-psu-PathPlanning_MapTools_VertexSkeleton`.
-Goal, in order (Sean, 2026-12-11): first show and complete vertex skeleton operations in 2D; only once 2D is very well done, extend to 3D and perhaps higher dimensions. The 3D work may move to a new repository.
+Goal, in order (Sean, 2026-12-11): first show and complete vertex skeleton operations in 2D; only once 2D is very well done, extend to 3D and perhaps higher dimensions. The 3D work may move to a new repository. Since 2026-12-15 (D060) this repo is 2D only: "The goal of this code set is not to help 3D code, nor to expect help from 3D code"; the 3D code is set aside in `Archive3D/` for a new repo.
 
 ## Start here
 - State: `Documents/Claude/handoff.md`, `work_queue.md`, `decisions.md` (handoff and queue are printed at session start by the hook in `.claude/settings.json`).
@@ -34,6 +34,7 @@ Goal, in order (Sean, 2026-12-11): first show and complete vertex skeleton opera
 - `Utilities/`: no longer used (standalone since 2026-12-15); still git-ignored, so an old one left on a computer does no harm.
 - `Documents/*.pptx`: slide decks describing the library.
 - Root folder: the main demo and repo files only (the older `*_OLD.m` files and `vGraphAnimation.gif` were removed for release VSkel_2026_12_14, Sean, D031).
+- `Archive3D/`: 3D code set aside for a future 3D repo (whole copies of the eight functions that held 3D code, with their test scripts, as of 2026-12-15); never on the path, never edited (D060). The library is 2D only: 3-column input stops with `VSkel:only2D` or `VSkel:badInput`.
 - `DemoScripts/`: demo scripts run from the main demo's menu. `LargeData/` (git-ignored) is created when the first large file needs it. (`Installer/` was removed with the IVSG bootstrap, W041.) `dependencies.json` stays at the root as an empty list `[]`, never deleted: another tool on Sean's computer looks for it to decide whether a repo needs a re-scan (Sean, 2026-12-15, D057).
 
 ## Single sources ("one list in one place")

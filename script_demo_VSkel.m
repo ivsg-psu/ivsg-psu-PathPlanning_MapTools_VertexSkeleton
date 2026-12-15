@@ -75,7 +75,9 @@
 %   % arguments block, instead of DebugTools. This demo replaces the IVSG
 %   % BOOTSTRAP block and the Installer folder with a short setup of its
 %   % own (the path, the two flags, a release check) and its own menu.
-%   % Labels of walls on one line keep their own numbers (B032).
+%   % Labels of walls on one line keep their own numbers (B032). The
+%   % library is 2D only: the 3D code is cut out and set aside in
+%   % Archive3D/ for a future 3D repo (W043, D060).
 
 % TO-DO:
 %

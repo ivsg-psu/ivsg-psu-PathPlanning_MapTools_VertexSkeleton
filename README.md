@@ -120,6 +120,7 @@ The following are the top level directories within the repository:
 	<li>/Data folder: Data files used by the demos and tests.</li>
 	<li>/Documents folder: An explanation of each menu demo (<code>Documentation_VSkel_DemoExplanation_...md</code>), design documents (<code>Documentation_VertexSkeleton_...md</code>), and slide decks describing the library.</li>
 	<li>/Images folder: The images and animations in this README and in the demo explanations.</li>
+	<li>/Archive3D folder: 3D code set aside for a future 3D repo (not part of the library, never on the path; see its README). The library is 2D only.</li>
 </ul>
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>

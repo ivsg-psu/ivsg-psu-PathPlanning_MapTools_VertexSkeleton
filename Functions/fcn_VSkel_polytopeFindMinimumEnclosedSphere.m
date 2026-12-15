@@ -6,6 +6,9 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 %% fcn_VSkel_polytopeFindMinimumEnclosedSphere
 % finds the minimum cut possible before a vertex is eliminated
 %
+% 2D (N x 2) only. 3D code: set aside in Archive3D/ for a future 3D repo
+% (VertexSkeleton W043, D060).
+%
 % FORMAT:
 %
 % [min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points, touchingInfo] = ...
@@ -155,10 +158,14 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - inputs checked by fcn_VSkel_checkInput, not DebugTools; the library
 %   % needs no other repo (VertexSkeleton W041, D053)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 2D only: the 3D code is cut out (whole copies of the file as it was are
+%   % in Archive3D/Functions/); 3-column input is refused (VertexSkeleton
+%   % W043, D060)
 
 % To-DO
 % 2025-05-05 - need to remove unused arguments
-% - Not run by any test (coverage 2026-12-15, W014): lines 214-216, 283-285, 309, 443 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 221-223, 290-292, 326, 450 (debug printing and debug figure); left as they are
 
 % Declare the inputs. This block only names the inputs and sets the
 % defaults: it has no class, size, or validator checks, so it adds little
@@ -248,25 +255,25 @@ if 0==flag_max_speed
 
         % Check the vertices input
         fcn_VSkel_checkInput(...
-            vertices, '2or3column_of_numbers');
+            vertices, '2column_of_numbers');
 
         NumUniqueVerticies = length(vertices(:,1));
 
         % Check the vertices input
         fcn_VSkel_checkInput(...
-            vertices, '2or3column_of_numbers');
+            vertices, '2column_of_numbers');
 
         % Check the unit_normal_vectors input
         fcn_VSkel_checkInput(...
-            unit_normal_vectors, '2or3column_of_numbers',NumUniqueVerticies);
+            unit_normal_vectors, '2column_of_numbers',NumUniqueVerticies);
 
         % Check the unit_vertex_projection_vectors input
         fcn_VSkel_checkInput(...
-            unit_vertex_projection_vectors, '2or3column_of_numbers',NumUniqueVerticies);
+            unit_vertex_projection_vectors, '2column_of_numbers',NumUniqueVerticies);
 
         % Check the vector_direction_of_unit_cut input
         fcn_VSkel_checkInput(...
-            vector_direction_of_unit_cut, '2or3column_of_numbers',NumUniqueVerticies);
+            vector_direction_of_unit_cut, '2column_of_numbers',NumUniqueVerticies);
 
         assert(length(sphereRadii)==NumUniqueVerticies);
         assert(length(definingBoundaries)==NumUniqueVerticies);
@@ -297,6 +304,16 @@ end
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+% Only 2D is coded (the first loop's vertices tell the dimension)
+if iscell(vertices)
+    columnsOfVertices = size(vertices{1},2);
+else
+    columnsOfVertices = size(vertices,2);
+end
+if 2~=columnsOfVertices
+    error('VSkel:only2D', '%s works on 2D shapes only (N x 2 vertices). The 3D code is set aside in Archive3D/ for a future 3D repo.', mfilename);
+end
+
 % Several loops (a cell array): find the smallest cut over all of them
 if iscell(vertices)
     [min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points, touchingInfo] = ...
@@ -311,48 +328,38 @@ if iscell(vertices)
     return
 end
 
-% Is this 2D or 3D?
-dimension_of_points = length(vertices(1,:));
 NumUniqueVerticies = length(vertices(:,1))-1;
 
-% Calculate the unit vectors for each edge
-if 2==dimension_of_points
-    % Initialize variables
-    minCutsEachVertex   = zeros(NumUniqueVerticies,1);
-    boundariesEngagedAtMinCut = zeros(NumUniqueVerticies+1,1);
-    % For each vertex, solve for the radii to all the non-participating
-    % edges. Non-participating edges are those that are not to either side
-    % of this vertex.
-    for ith_vertex = 1:NumUniqueVerticies
-        this_vertex_radii = sphereRadii{ith_vertex};
-        this_vertex_edges = definingBoundaries{ith_vertex};
-        [this_vertex_min_cut, this_vertex_min_cut_index]   = min(this_vertex_radii);
-        minCutsEachVertex(ith_vertex,1) = this_vertex_min_cut;
-        boundariesEngagedAtMinCut(ith_vertex,1) = this_vertex_edges(this_vertex_min_cut_index,1);
-    end
-    boundariesEngagedAtMinCut(NumUniqueVerticies+1,1) = boundariesEngagedAtMinCut(1,1);
-
-    % Find the minimum cut
-    [min_cut, ~] = min(minCutsEachVertex);
-
-    % Find repeats that have the same cut distance
-    indices_repeated = find(minCutsEachVertex<(min_cut+1E5*eps));
-
-    % Find intersection points
-    intersection_points = vertices + vector_direction_of_unit_cut*min_cut;
-
-    % Set boundaryEngagedAtMinCut
-    boundaryEngagedAtMinCut = boundariesEngagedAtMinCut(indices_repeated);
-
-    % The same, as loop and vertex numbers (one loop here)
-    Ntouching = length(indices_repeated);
-    touchingInfo = [ones(Ntouching,1) indices_repeated ones(Ntouching,1) boundaryEngagedAtMinCut];
-
-else
-    warning('on','backtrace');
-    warning('A vector was given that has dimension: %.0d, where 2D was expected',dimension_of_points);
-    error('Function not yet coded for anything other than 2D');
+% Initialize variables
+minCutsEachVertex   = zeros(NumUniqueVerticies,1);
+boundariesEngagedAtMinCut = zeros(NumUniqueVerticies+1,1);
+% For each vertex, solve for the radii to all the non-participating
+% edges. Non-participating edges are those that are not to either side
+% of this vertex.
+for ith_vertex = 1:NumUniqueVerticies
+    this_vertex_radii = sphereRadii{ith_vertex};
+    this_vertex_edges = definingBoundaries{ith_vertex};
+    [this_vertex_min_cut, this_vertex_min_cut_index]   = min(this_vertex_radii);
+    minCutsEachVertex(ith_vertex,1) = this_vertex_min_cut;
+    boundariesEngagedAtMinCut(ith_vertex,1) = this_vertex_edges(this_vertex_min_cut_index,1);
 end
+boundariesEngagedAtMinCut(NumUniqueVerticies+1,1) = boundariesEngagedAtMinCut(1,1);
+
+% Find the minimum cut
+[min_cut, ~] = min(minCutsEachVertex);
+
+% Find repeats that have the same cut distance
+indices_repeated = find(minCutsEachVertex<(min_cut+1E5*eps));
+
+% Find intersection points
+intersection_points = vertices + vector_direction_of_unit_cut*min_cut;
+
+% Set boundaryEngagedAtMinCut
+boundaryEngagedAtMinCut = boundariesEngagedAtMinCut(indices_repeated);
+
+% The same, as loop and vertex numbers (one loop here)
+Ntouching = length(indices_repeated);
+touchingInfo = [ones(Ntouching,1) indices_repeated ones(Ntouching,1) boundaryEngagedAtMinCut];
 
 
 %% Plot results?

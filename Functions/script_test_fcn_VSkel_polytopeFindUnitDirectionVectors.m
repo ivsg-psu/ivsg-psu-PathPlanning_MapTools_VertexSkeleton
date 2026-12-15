@@ -67,6 +67,15 @@
 % - new TEST case 20021 for error lines no test ran (coverage,
 %   % VertexSkeleton W014): a 3-column vertex matrix, a structure vertex in
 %   % no polygon, and an edge of no length are errors
+%
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 2D only: TEST cases 20010 to 20017 (the 3D cases) and the unfinished,
+%   % commented-out 3D case 20018 are removed; they are kept in
+%   % Archive3D/Functions/ (VertexSkeleton W043, D060). TEST case 20021 now
+%   % expects a 3-column input to fail: a vertex matrix with VSkel:badInput
+%   % (or VSkel:only2D if input checks are off), a structure and a cell
+%   % array with VSkel:only2D. Other figure numbers are unchanged
+% - 3D code: set aside in Archive3D/ for a future 3D repo.
 
 % TO-DO:
 %
@@ -435,452 +444,6 @@ assert(all(abs(unit_normal_vectors_length - 1)<1E-10)==true);
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));
 
-% Basic testing examples in 3D
-
-%% TEST case: 3D polytope (cube)
-figNum = 20010;
-titleString = sprintf('TEST case: 3D polytope (cube)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figHandle = figure(figNum); clf(figHandle);
-
-% The following is motivated by a square cube. It has 6
-% external faces, and each vertex connects 3 faces.
-clear vertices
-vertices{1} = flipud([0 0 0; 0 1 0; 1 1 0; 1 0 0])*5;  % Bottom XY face
-vertices{2} = flipud([0 0 0; 0 0 1; 0 1 1; 0 1 0])*5;  % Bottom YZ face
-vertices{3} = flipud([0 0 0; 1 0 0; 1 0 1; 0 0 1])*5;  % Bottom XZ face
-vertices{4} = flipud([1 1 1; 0 1 1; 0 0 1; 1 0 1])*5;  % Top XY face
-vertices{5} = flipud([1 1 1; 1 0 1; 1 0 0; 1 1 0])*5;  % Top YZ face
-vertices{6} = flipud([1 1 1; 1 1 0; 0 1 0; 0 1 1])*5;  % Top XZ face
-
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, -1);
-Nvertices = length(polytopeStructure.polyPatch.Vertices(:,1));
-
-% Call the function
-[unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
-    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,figNum);
-
-sgtitle(figHandle, titleString, 'Interpreter','none');
-
-% Check variable types
-Nfaces    = length(vertices);
-assert(length(unit_normal_vectors(:,1)) == Nfaces);
-
-assert(length(vector_direction_of_unit_cut(:,1)) == Nvertices);
-assert(length(flag_vertexIsNonConvex(:,1)) == Nvertices);
-
-% Check that all unit vectors are unit length
-unit_normal_vectors_length = sum(unit_normal_vectors.^2,2).^0.5;
-assert(all(abs(unit_normal_vectors_length - 1)<1E-10)==true);
-
-% Make sure plot opened up
-assert(~isempty(findobj(figHandle,'Type','axes')));
-
-%% TEST case: 3D polytope (square bottom pyramid)
-%                    V5
-%                   /=\\
-%                  /===\ \
-%                 /=====\' \
-%                /=======\'' \
-%               /=========\ ' '\
-%              /===========\''   \
-%             /=============\ ' '  \
-%            /===============\  F3'  \
-%           /=======F2 =======\' ' ' ' \
-%          /===================\' ' '  ' \
-%         /=====================\' '   ' ' V3
-%        /=======================\  '   ' /
-%       /=========================\   ' /
-%      /===========================\'  /
-%     V1============================V2
-%
-
-figNum = 20011;
-titleString = sprintf('TEST case: 3D polytope (square bottom pyramid)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figHandle = figure(figNum); clf(figHandle);
-
-clear vertices
-vertices{1} = flipud([0 0 0; 0 2 0; 2 2 0; 2 0 0])*5;  % Bottom XY face
-vertices{2} = flipud([0 0 0; 2 0 0; 1 1 2])*5;         % front face
-vertices{3} = flipud([2 0 0; 2 2 0; 1 1 2])*5;         % right face
-vertices{4} = flipud([2 2 0; 0 2 0; 1 1 2])*5;         % back face
-vertices{5} = flipud([0 2 0; 0 0 0; 1 1 2])*5;         % left face
-
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, -1);
-Nvertices = length(polytopeStructure.polyPatch.Vertices(:,1));
-
-% Call the function
-[unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
-    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,figNum);
-
-sgtitle(figHandle, titleString, 'Interpreter','none');
-
-% Check variable types
-Nfaces    = length(vertices);
-assert(length(unit_normal_vectors(:,1)) == Nfaces);
-
-assert(length(vector_direction_of_unit_cut(:,1)) == Nvertices);
-assert(length(flag_vertexIsNonConvex(:,1)) == Nvertices);
-
-% Check that all unit vectors are unit length
-unit_normal_vectors_length = sum(unit_normal_vectors.^2,2).^0.5;
-assert(all(abs(unit_normal_vectors_length - 1)<1E-10)==true);
-
-% Make sure plot opened up
-assert(~isempty(findobj(figHandle,'Type','axes')));
-
-%% TEST case: 3D polytope (triangular base pyramid)
-%                  4
-%                 / \ >
-%                /   \  >
-%               / (3) \   >
-%              /    1  \ 2 < > 3
-%             /      <  \   /
-%            /   <  (4)  \ /
-%           1-<-----------2
-%
-%
-% Correct answer should be:
-% 1     2     3     4
-
-figNum = 20012;
-titleString = sprintf('TEST case: 3D polytope (triangular base pyramid)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figHandle = figure(figNum); clf(figHandle);
-
-clear vertices
-vertices{1} = flipud([0 0 0; 1 1 0; 2 0 0])*5;    % Bottom XY face
-vertices{2} = flipud([0 0 0; 2 0 0; 1 0.5 2])*5;  % front face
-vertices{3} = flipud([2 0 0; 1 1 0; 1 0.5 2])*5;  % right face
-vertices{4} = flipud([1 1 0; 0 0 0; 1 0.5 2])*5;  % left face
-
-
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, -1);
-Nvertices = length(polytopeStructure.polyPatch.Vertices(:,1));
-
-% Call the function
-[unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
-    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,figNum);
-
-sgtitle(figHandle, titleString, 'Interpreter','none');
-
-% Check variable types
-Nfaces    = length(vertices);
-assert(length(unit_normal_vectors(:,1)) == Nfaces);
-
-assert(length(vector_direction_of_unit_cut(:,1)) == Nvertices);
-assert(length(flag_vertexIsNonConvex(:,1)) == Nvertices);
-
-% Check that all unit vectors are unit length
-unit_normal_vectors_length = sum(unit_normal_vectors.^2,2).^0.5;
-assert(all(abs(unit_normal_vectors_length - 1)<1E-10)==true);
-
-% Make sure plot opened up
-assert(~isempty(findobj(figHandle,'Type','axes')));
-
-%% TEST case: 3D polytope (cube inside out)
-figNum = 20013;
-titleString = sprintf('TEST case: 3D polytope (cube inside out)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figHandle = figure(figNum); clf(figHandle);
-
-% The following is motivated by a square cube. It has 6
-% external faces, and each vertex connects 3 faces.
-clear vertices
-vertices{1} = ([0 0 0; 0 1 0; 1 1 0; 1 0 0])*5;  % Bottom XY face
-vertices{2} = ([0 0 0; 0 0 1; 0 1 1; 0 1 0])*5;  % Bottom YZ face
-vertices{3} = ([0 0 0; 1 0 0; 1 0 1; 0 0 1])*5;  % Bottom XZ face
-vertices{4} = ([1 1 1; 0 1 1; 0 0 1; 1 0 1])*5;  % Top XY face
-vertices{5} = ([1 1 1; 1 0 1; 1 0 0; 1 1 0])*5;  % Top YZ face
-vertices{6} = ([1 1 1; 1 1 0; 0 1 0; 0 1 1])*5;  % Top XZ face
-
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, -1);
-Nvertices = length(polytopeStructure.polyPatch.Vertices(:,1));
-
-% Call the function
-[unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
-    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,figNum);
-
-sgtitle(figHandle, titleString, 'Interpreter','none');
-
-% Check variable types
-Nfaces    = length(vertices);
-assert(length(unit_normal_vectors(:,1)) == Nfaces);
-
-assert(length(vector_direction_of_unit_cut(:,1)) == Nvertices);
-assert(length(flag_vertexIsNonConvex(:,1)) == Nvertices);
-
-% Check that all unit vectors are unit length
-unit_normal_vectors_length = sum(unit_normal_vectors.^2,2).^0.5;
-assert(all(abs(unit_normal_vectors_length - 1)<1E-10)==true);
-
-% Make sure plot opened up
-assert(~isempty(findobj(figHandle,'Type','axes')));
-
-%% TEST case: 3D polytope (cube inside cube)
-figNum = 20014;
-titleString = sprintf('TEST case: 3D polytope (cube inside cube)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figHandle = figure(figNum); clf(figHandle);
-
-% The following is motivated by a square cube. It has 6
-% external faces, and each vertex connects 3 faces.
-clear vertices
-vertices{1} = ([0 0 0; 0 1 0; 1 1 0; 1 0 0])*5 + ones(4,1)*[2.5 2.5 2.5];  % Bottom XY face
-vertices{2} = ([0 0 0; 0 0 1; 0 1 1; 0 1 0])*5 + ones(4,1)*[2.5 2.5 2.5];  % Bottom YZ face
-vertices{3} = ([0 0 0; 1 0 0; 1 0 1; 0 0 1])*5 + ones(4,1)*[2.5 2.5 2.5];  % Bottom XZ face
-vertices{4} = ([1 1 1; 0 1 1; 0 0 1; 1 0 1])*5 + ones(4,1)*[2.5 2.5 2.5];  % Top XY face
-vertices{5} = ([1 1 1; 1 0 1; 1 0 0; 1 1 0])*5 + ones(4,1)*[2.5 2.5 2.5];  % Top YZ face
-vertices{6} = ([1 1 1; 1 1 0; 0 1 0; 0 1 1])*5 + ones(4,1)*[2.5 2.5 2.5];  % Top XZ face
-vertices{7} = flipud([0 0 0; 0 1 0; 1 1 0; 1 0 0])*10;  % Bottom XY face
-vertices{8} = flipud([0 0 0; 0 0 1; 0 1 1; 0 1 0])*10;  % Bottom YZ face
-vertices{9} = flipud([0 0 0; 1 0 0; 1 0 1; 0 0 1])*10;  % Bottom XZ face
-vertices{10} = flipud([1 1 1; 0 1 1; 0 0 1; 1 0 1])*10;  % Top XY face
-vertices{11} = flipud([1 1 1; 1 0 1; 1 0 0; 1 1 0])*10;  % Top YZ face
-vertices{12} = flipud([1 1 1; 1 1 0; 0 1 0; 0 1 1])*10;  % Top XZ face
-
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, -1);
-Nvertices = length(polytopeStructure.polyPatch.Vertices(:,1));
-
-% Call the function
-[unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
-    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,figNum);
-
-sgtitle(figHandle, titleString, 'Interpreter','none');
-
-% Check variable types
-Nfaces    = length(vertices);
-assert(length(unit_normal_vectors(:,1)) == Nfaces);
-
-assert(length(vector_direction_of_unit_cut(:,1)) == Nvertices);
-assert(length(flag_vertexIsNonConvex(:,1)) == Nvertices);
-
-% Check that all unit vectors are unit length
-unit_normal_vectors_length = sum(unit_normal_vectors.^2,2).^0.5;
-assert(all(abs(unit_normal_vectors_length - 1)<1E-10)==true);
-
-% Make sure plot opened up
-assert(~isempty(findobj(figHandle,'Type','axes')));
-
-%% TEST case: 3D polytope (cube created by adjacent faces)
-figNum = 20015;
-titleString = sprintf('TEST case: 3D polytope (cube created by adjacent faces)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figHandle = figure(figNum); clf(figHandle);
-
-% The following is motivated by a square cube. It has 6
-% external faces, and each vertex connects 3 faces.
-clear vertices
-vertices{1} = flipud([0 0 0; 0 1 0; 1 1 0])*5;  % Bottom XY face (1 of 2)
-vertices{2} = flipud([0 0 0; 1 1 0; 1 0 0])*5;  % Bottom XY face (2 of 2)
-vertices{3} = flipud([0 0 0; 0 0 1; 0 1 1; 0 1 0])*5;  % Bottom YZ face
-vertices{4} = flipud([0 0 0; 1 0 0; 1 0 1; 0 0 1])*5;  % Bottom XZ face
-vertices{5} = flipud([1 1 1; 0 1 1; 0 0 1; 1 0 1])*5;  % Top XY face
-vertices{6} = flipud([1 1 1; 1 0 1; 1 0 0; 1 1 0])*5;  % Top YZ face
-vertices{7} = flipud([1 1 1; 1 1 0; 0 1 0; 0 1 1])*5;  % Top XZ face
-
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, -1);
-Nvertices = length(polytopeStructure.polyPatch.Vertices(:,1));
-
-% Call the function
-[unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
-    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,figNum);
-
-sgtitle(figHandle, titleString, 'Interpreter','none');
-
-% Check variable types
-Nfaces    = length(vertices);
-assert(length(unit_normal_vectors(:,1)) == Nfaces);
-
-assert(length(vector_direction_of_unit_cut(:,1)) == Nvertices);
-assert(length(flag_vertexIsNonConvex(:,1)) == Nvertices);
-
-% Check that all unit vectors are unit length
-unit_normal_vectors_length = sum(unit_normal_vectors.^2,2).^0.5;
-assert(all(abs(unit_normal_vectors_length - 1)<1E-10)==true);
-
-% Make sure plot opened up
-assert(~isempty(findobj(figHandle,'Type','axes')));
-
-%% TEST case: 3D polytope (shape created by adjoint patches)
-figNum = 20016;
-titleString = sprintf('TEST case: 3D polytope (shape created by adjoint patches)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figHandle = figure(figNum); clf(figHandle);
-
-% The following is motivated by a square cube. It has 6
-% external faces, and each vertex connects 3 faces.
-clear vertices
-vertices = cell(6,1);
-vertices{1} = ([0 0 0; 10 0 0; 10 10 0; 0 10 0]);  % Bottom XY face
-vertices{2} = ([10 0 0; 7.5 0 2.5; 7.5 10 2.5; 10 10 0]);  % Right YZ face on base of bottom
-vertices{3} = ([2.5 0 2.5; 2.5 10 2.5; 7.5 10 2.5; 7.5 0 2.5]);  % Top XY face on base of bottom
-vertices{4} = ([2.5 0 2.5; 0 0 0; 0 10 0; 2.5 10 2.5]);  % Left YZ face on inset of bottom
-vertices{5} = ([0 0 0; 2.5 0 2.5; 7.5 0 2.5; 10 0 0]);  % Front XZ of bottom
-vertices{6} = ([0 10 0; 10 10 0; 7.5 10 2.5; 2.5 10 2.5]);  % Front XZ of bottom
-
-% Generate the next side by rotation
-% Define the angle of rotation in degrees
-angle = 90; % Rotate by 45 degrees
-
-% Convert angle to radians
-theta = deg2rad(angle);
-
-% Create the rotation matrix for rotation about the y-axis
-R = [cos(theta) 0 sin(theta);
-     0         1 0;
-     -sin(theta) 0 cos(theta)];
-
-rotatedPoints = cell(length(vertices),1);
-for ith_face = 1:length(vertices)
-    points = vertices{ith_face};
-    Npoints = length(points(:,1));
-    points_shifted = points - ones(Npoints,1)*[5 0 5];
-
-    % Rotate the points
-    rotated_shifted_points = (R * points_shifted')'; % Transpose for matrix multiplication
-
-    rotatedPoints{ith_face} = rotated_shifted_points + ones(Npoints,1)*[5 0 5];
-end
-
-full_vertices = [vertices; rotatedPoints];
-
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(full_vertices, -1);
-Nvertices = length(polytopeStructure.polyPatch.Vertices(:,1));
-
-% Call the function
-[unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
-    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,figNum);
-
-sgtitle(figHandle, titleString, 'Interpreter','none');
-
-% Check variable types
-Nfaces    = length(full_vertices);
-assert(length(unit_normal_vectors(:,1)) == Nfaces);
-
-assert(length(vector_direction_of_unit_cut(:,1)) == Nvertices);
-assert(length(flag_vertexIsNonConvex(:,1)) == Nvertices);
-
-% Check that all unit vectors are unit length
-unit_normal_vectors_length = sum(unit_normal_vectors.^2,2).^0.5;
-assert(all(abs(unit_normal_vectors_length - 1)<1E-10)==true);
-
-% Make sure plot opened up
-assert(~isempty(findobj(figHandle,'Type','axes')));
-
-%% TEST case: 3D polytope (triangular base pyramid with cut-out on face 1 and 2)
-%                  4
-%                 / \ >
-%                /   \  >
-%               / (3) \   >
-%              /    1  \ 2 < > 3
-%             /      <  \   /
-%            /   <  (4)  \ /
-%           1-<-----------2
-%
-%
-% Correct answer should be:
-% 1     2     3     4
-
-figNum = 20017;
-titleString = sprintf('TEST case: 3D polytope (triangular base pyramid with cut-out on face 1 and 2)');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figHandle = figure(figNum); clf(figHandle);
-
-clear vertices
-vertices{1} = flipud([0 0 0; 1 2 0; 2 0 0; 1 1 0])*5;    % Bottom XY face with cut-out
-vertices{2} = flipud([0 0 0; 1 1 0; 1 0.5 2])*5;  % front face left cut out
-vertices{3} = flipud([1 1 0; 2 0 0; 1 0.5 2])*5;  % front face right cut out
-vertices{4} = flipud([2 0 0; 1 2 0; 1 0.5 2])*5;  % right face
-vertices{5} = flipud([1 2 0; 0 0 0; 1 0.5 2])*5;  % left face
-
-
-polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, -1);
-Nvertices = length(polytopeStructure.polyPatch.Vertices(:,1));
-
-% Call the function
-[unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
-    fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,figNum);
-
-sgtitle(figHandle, titleString, 'Interpreter','none');
-
-% Check variable types
-Nfaces    = length(vertices);
-assert(length(unit_normal_vectors(:,1)) == Nfaces);
-
-assert(length(vector_direction_of_unit_cut(:,1)) == Nvertices);
-assert(length(flag_vertexIsNonConvex(:,1)) == Nvertices);
-
-% Check that all unit vectors are unit length
-unit_normal_vectors_length = sum(unit_normal_vectors.^2,2).^0.5;
-assert(all(abs(unit_normal_vectors_length - 1)<1E-10)==true);
-
-% Make sure plot opened up
-assert(~isempty(findobj(figHandle,'Type','axes')));
-
-%% TEST case: 3D polytope (square bottom pyramid cut into cube)
-%                    V5
-%                   /=\\
-%                  /===\ \
-%                 /=====\' \
-%                /=======\'' \
-%               /=========\ ' '\
-%              /===========\''   \
-%             /=============\ ' '  \
-%            /===============\  F3'  \
-%           /=======F2 =======\' ' ' ' \
-%          /===================\' ' '  ' \
-%         /=====================\' '   ' ' V3
-%        /=======================\  '   ' /
-%       /=========================\   ' /
-%      /===========================\'  /
-%     V1============================V2
-%
-% Unfinished (commented out 2025_10_02): kept here, still commented out.
-
-% URHERE
-% figNum = 20018;
-% titleString = sprintf('TEST case: 3D polytope (square bottom pyramid cut into cube)');
-% fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-% figHandle = figure(figNum); clf(figHandle);
-%
-% clear vertices
-% % vertices{1} = flipud([0 0 0; 0 2 0; 2 2 0; 2 0 0])*5;  % Pyramid bottom XY face
-% vertices{1} = ([0 0 0; 2 0 0; 1 1 2])*5;         % Pyramid front face
-% vertices{2} = ([2 0 0; 2 2 0; 1 1 2])*5;         % Pyramid right face
-% vertices{3} = ([2 2 0; 0 2 0; 1 1 2])*5;         % Pyramid back face
-% vertices{4} = ([0 2 0; 0 0 0; 1 1 2])*5;         % Pyramid left face
-%
-% vertices{5} = flipud([0 0 0; 0 0 1; 0 1 1; 0 1 0])*10;  % Cube bottom YZ face
-% vertices{6} = flipud([0 0 0; 1 0 0; 1 0 1; 0 0 1])*10;  % Cube bottom XZ face
-% vertices{7} = flipud([1 1 1; 0 1 1; 0 0 1; 1 0 1])*10;  % Cube top XY face
-% vertices{8} = flipud([1 1 1; 1 0 1; 1 0 0; 1 1 0])*10;  % Cube top YZ face
-% vertices{9} = flipud([1 1 1; 1 1 0; 0 1 0; 0 1 1])*10;  % Cube top XZ face
-%
-% polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertices, -1);
-% Nvertices = length(polytopeStructure.polyPatch.Vertices(:,1));
-%
-% % Call the function
-% [unit_normal_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = ...
-%     fcn_VSkel_polytopeFindUnitDirectionVectors(polytopeStructure,figNum);
-%
-% sgtitle(figHandle, titleString, 'Interpreter','none');
-%
-% % Check variable types
-% Nfaces    = length(vertices);
-% assert(length(unit_normal_vectors(:,1)) == Nfaces);
-%
-% assert(length(vector_direction_of_unit_cut(:,1)) == Nvertices);
-% assert(length(flag_vertexIsNonConvex(:,1)) == Nvertices);
-%
-% % Check that all unit vectors are unit length
-% unit_normal_vectors_length = sum(unit_normal_vectors.^2,2).^0.5;
-% assert(all(abs(unit_normal_vectors_length - 1)<1E-10)==true);
-%
-% % Make sure plot opened up
-% assert(~isempty(findobj(figHandle,'Type','axes')));
-
 % Calling forms: the older positional form and the Name=Value form
 
 %% TEST case: Old positional and new Name=Value calls give the same results
@@ -980,9 +543,35 @@ zeroLengthEdge.polyPatch.Faces = [1 2 3 4];
 zeroLengthEdge.subPolyPatch(1).Vertices = [0 0; 1 0; 1 0; 0 1];
 zeroLengthEdge.subPolyPatch(1).Faces = [1 2; 2 3; 3 4; 4 1];
 
-% Each bad input, and the text its error message must contain
+% A 3-column vertex matrix is refused: the input check (VSkel:badInput) runs
+% first when input checks are on; VSkel:only2D if they are switched off
+flagErrored = false;
+try
+    fcn_VSkel_polytopeFindUnitDirectionVectors([0 0 0; 1 0 0; 0 1 0; 0 0 0], FigNum=[]);
+catch ME
+    flagErrored = true;
+    assert(ismember(ME.identifier, {'VSkel:badInput','VSkel:only2D'}));
+end
+assert(flagErrored);
+
+% A 3-column structure and a cell array holding a 3-column matrix: VSkel:only2D
+threeColumnStructure.polyPatch.Vertices = [0 0 0; 1 0 0; 0 1 0];
+threeColumnStructure.polyPatch.Faces = [1 2 3];
+threeColumnStructure.subPolyPatch(1).Vertices = [0 0 0; 1 0 0; 0 1 0];
+threeColumnStructure.subPolyPatch(1).Faces = [1 2; 2 3; 3 1];
+for thisThreeColumnInput = {threeColumnStructure, {[0 0 0; 1 0 0; 0 1 0; 0 0 0]}}
+    flagErrored = false;
+    try
+        fcn_VSkel_polytopeFindUnitDirectionVectors(thisThreeColumnInput{1}, FigNum=[]);
+    catch ME
+        flagErrored = true;
+        assert(strcmp(ME.identifier, 'VSkel:only2D'));
+    end
+    assert(flagErrored);
+end
+
+% Each other bad input, and the text its error message must contain
 badCases = {
-    [0 0 0; 1 0 0; 0 1 0; 0 0 0], 'other than 2D';      % a 3-column vertex matrix
     notClosed,                    'not part of a closed polygon';
     zeroLengthEdge,               'Degenerate A matrix'};
 for ith_case = 1:size(badCases,1)

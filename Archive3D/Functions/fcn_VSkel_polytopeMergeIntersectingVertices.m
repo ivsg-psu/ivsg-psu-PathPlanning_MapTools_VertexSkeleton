@@ -1,0 +1,803 @@
+function vertexSkeletonStartingPolytopes = ...
+    fcn_VSkel_polytopeMergeIntersectingVertices( ...
+    vertices, ...
+    flag_vertexIsNonConvex,...
+    boundaryEngagedAtMinCut, ...
+    indices_repeated, ...
+    intersection_points, ...
+    figNumPositional, ...
+    options)
+
+%% fcn_VSkel_polytopeMergeIntersectingVertices
+% separates vertices into different polygons based on intersections of
+% points during cutting.
+%
+% FORMAT:
+%
+% vertexSkeletonStartingPolytopes = ...
+%     fcn_VSkel_polytopeMergeIntersectingVertices( ...
+%     vertices, ...
+%     flag_vertexIsNonConvex,...
+%     boundaryEngagedAtMinCut, ...
+%     indices_repeated, ...
+%     intersection_points, ...
+%     (FigNum=figNum));
+%
+% The older positional form (vertices, flag_vertexIsNonConvex,
+% boundaryEngagedAtMinCut, indices_repeated, intersection_points, fig_num)
+% still works, for existing callers; it will be removed once no caller
+% uses it.
+%
+% Old input name -> new option name: fig_num (positional; figNumPositional inside the code) -> FigNum
+%
+% INPUTS:
+%
+%     vertices: a (M+1)-by-2 matrix of xy points with row1 = rowm+1, where
+%         M is the number of the individual polytope vertices
+%
+%     flag_vertexIsNonConvex: an N x 1 array of flags (true or false) that
+%     indicate whether the vertex is not convex (1 = NOT convex)
+%
+%     boundaryEngagedAtMinCut: a (M+1)-by-2 matrix of the ID of the boundary
+%     constraining the radius of each vertex.
+%
+%     indices_repeated: which vertex indicies have repeated cut depths
+%     that match the minimum
+%
+%     intersection_points: locations of all verticies after the min_cut is
+%     applied
+%
+%     SEVERAL LOOPS (VertexSkeleton W010): vertices may also be a cell
+%     array of the closed loops of one piece, its outer loop
+%     (counter-clockwise) first, then its holes (clockwise).
+%     flag_vertexIsNonConvex and intersection_points are then cell arrays
+%     with one cell per loop, and indices_repeated and
+%     boundaryEngagedAtMinCut number the vertices and edges of all loops
+%     one after the other, loop 1 first (edge k starts at vertex k), as
+%     fcn_VSkel_polytopeFindMinimumEnclosedSphere gives them for a cell
+%     array.
+%
+%     (OPTIONAL INPUTS, given as Name=Value pairs)
+%
+%     FigNum: a figure number to plot results. If set to -1, skips any
+%     input checking or debugging, no figures will be generated, and sets
+%     up code to maximize speed. Default is [] (no plot).
+%
+% OUTPUTS:
+%
+%     vertexSkeletonStartingPolytopes: a structure with one entry per
+%     piece (separate region) of the shape after the cut, the start of the
+%     next depth of the skeleton:
+%
+%        vertexSkeletonStartingPolytopes.polytope(polytope_index).vertices
+%
+%     For ONE LOOP given as a matrix, each vertices field is one closed
+%     loop: an (N+1)-by-2 matrix whose last row repeats the first. Where
+%     the boundary touched itself, it is cut apart, so one loop can become
+%     several. A loop can also be a line segment [a; b; a] (where two
+%     parallel walls met) or a point [a; a].
+%
+%     For SEVERAL LOOPS given as a cell array, each vertices field is a
+%     cell array of closed loops: the piece's outer loop
+%     (counter-clockwise) first, then its holes (clockwise), if any. A hole
+%     whose corner lands on the outer loop (or on another hole) is joined
+%     to it, so that piece has one hole fewer. A line segment or a point
+%     is a piece of its own, a cell array with one loop. For example, the
+%     10 x 5 rectangle with a hole from 4 to 6 in x and 1 to 4 in y, cut by
+%     0.5, gives four pieces: the 3 x 4 rectangles left and right of the
+%     hole, and the two line segments where the hole's bottom and top walls
+%     met the outer walls.
+%
+%     (The skeleton itself, vertexSkeleton, is made from these pieces by
+%     fcn_VSkel_polytopeFindVertexSkeleton, which gives each piece as
+%     Vertices, Faces and vector_direction_of_unit_cut.)
+%
+% DEPENDENCIES:
+%
+%     fcn_VSkel_checkInput
+%
+% % EXAMPLES:
+% For additional examples, see: script_test_fcn_VSkel_polytopeMergeIntersectingVertices
+%
+% This function was written on 2025_05_03 by S. Brennan
+% Questions or comments? sbrennan@psu.edu
+%
+% IVSG template: function v1.1 (2026-12-14)
+
+% Revision History:
+% 2025_05_03 - S. Brennan
+% -- first write of code
+% 2026_12_11 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- the two calls to fcn_VSkel_plotPolytopeDetails use its five-input
+%    % form; the label colour field is now vertexLabels_Color, its name in
+%    % that function (VertexSkeleton B002, D009)
+% 2026_12_12 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- shapes that split in several places at the same cut distance (two
+%    % rooms joined by a neck, L, T, plus, comb) work; before, they ended in
+%    % "Too many vertices encountered". The boundary is now listed once as
+%    % point IDs and cut apart wherever a point is visited twice, in place
+%    % of the search through negative-valued vertex numbers (VertexSkeleton
+%    % B009)
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes Name=Value options (FigNum last), as in the IVSG template; the
+%   % older positional form still works (VertexSkeleton W006, D020)
+% - removed two unused lines in the plotting section (a label offset that
+%   % nothing used), so the Code Analyzer is clean
+% 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - takes the loops of a piece with holes (a cell array): a hole whose
+%   % corner lands on another loop is joined to it by splicing the two
+%   % walks, the point touched getting two point IDs; then the B009 steps
+%   % run as before, and the loops that result are sorted into outer loops
+%   % and holes, each hole with the outer loop around it (VertexSkeleton
+%   % W010 part 2). One loop (a matrix) gives what it gave before
+% - the OUTPUTS in the header describe what the function returns now (the
+%   % old text described the whole skeleton's fields)
+% - two vertices are at the same place when closer than 1e-10 times the
+%   % shape's size, for all vertices; this was a fixed 1E-3 for vertices
+%   % known to touch, and 1E-8 times the size for others (VertexSkeleton
+%   % Q037 A, D021, B022)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - IVSG function template v1.1: the plot keeps its axes handle and gives
+%   % it to the axis and colour-order calls (no more gca); the loops are
+%   % drawn by fcn_VSkel_plotPolytopeDetails into the same axes
+%   % (VertexSkeleton W030, Q090 A)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the old positional figure-number input is now called figNumPositional
+%   % (it was fig_num), without the underscore the template asks to avoid;
+%   % callers are unchanged (VertexSkeleton W036, Q108)
+% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - inputs checked by fcn_VSkel_checkInput, not DebugTools; the library
+%   % needs no other repo (VertexSkeleton W041, D053)
+
+% To-DO
+% 2025-05-05
+% - need to remove unused arguments (flag_vertexIsNonConvex: only its size is
+% checked since 2026_12_12; vertices gives the size of the shape)
+% - Not run by any test (coverage 2026-12-15, W014): lines 210-212, 279-281, 485 (debug printing and debug figure), 772 (safety error that should not happen), 791 (a loop of a piece with holes merged to one point; no test shape reaches it); left as they are
+
+
+% Declare the inputs. This block only names the inputs and sets the
+% defaults: it has no class, size, or validator checks, so it adds little
+% time to each call. The real input checks are in the gated section below,
+% which can be skipped with FigNum=-1 or with the
+% MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
+arguments
+    vertices
+    flag_vertexIsNonConvex
+    boundaryEngagedAtMinCut
+    indices_repeated
+    intersection_points
+    figNumPositional = [] % old positional form, kept for existing callers
+    options.FigNum = []   % new Name=Value form; figure to plot in, -1 for fast mode
+end
+
+% Merge the two forms of the figure number. Giving it both ways is an
+% error; otherwise use the one given (an empty one counts as not given).
+if isempty(options.FigNum)
+    figNum = figNumPositional;
+elseif isempty(figNumPositional)
+    figNum = options.FigNum;
+else
+    error('The figure number was given twice: give either the positional fig_num or FigNum=..., not both.');
+end
+
+%% Debugging and Input checks
+
+% Check if flag_max_speed set. This occurs if the figure number is given a
+% value of -1, which is not a valid figure number.
+flag_max_speed = 0;
+if isequal(figNum,-1)
+    flag_do_debug = 0; % % % % Flag to plot the results for debugging
+    flag_check_inputs = 0; % Flag to perform input checking
+    flag_max_speed = 1;
+else
+    % Check to see if we are externally setting debug mode to be "on"
+    flag_do_debug = 0; % % % % Flag to plot the results for debugging
+    flag_check_inputs = 1; % Flag to perform input checking
+    MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS = getenv("MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS");
+    MATLABFLAG_VSKEL_FLAG_DO_DEBUG = getenv("MATLABFLAG_VSKEL_FLAG_DO_DEBUG");
+    if ~isempty(MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS) && ~isempty(MATLABFLAG_VSKEL_FLAG_DO_DEBUG)
+        flag_do_debug = str2double(MATLABFLAG_VSKEL_FLAG_DO_DEBUG);
+        flag_check_inputs  = str2double(MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS);
+    end
+end
+
+% flag_do_debug = 1;
+
+if flag_do_debug
+    st = dbstack; %#ok<*UNRCH>
+    fprintf(1,'STARTING function: %s, in file: %s\n',st(1).name,st(1).file);
+    debug_fig_num = 999978; %#ok<NASGU>
+else
+    debug_fig_num = []; %#ok<NASGU>
+end
+
+%% check input arguments?
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   _____                   _
+%  |_   _|                 | |
+%    | |  _ __  _ __  _   _| |_ ___
+%    | | | '_ \| '_ \| | | | __/ __|
+%   _| |_| | | | |_) | |_| | |_\__ \
+%  |_____|_| |_| .__/ \__,_|\__|___/
+%              | |
+%              |_|
+% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Inputs
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+if 0==flag_max_speed
+    if flag_check_inputs && iscell(vertices)
+        % Several loops of one piece: the loops, their flags and where they
+        % are at the cut are given one cell per loop; the touching vertices
+        % and the edges they land on are numbered over all loops
+        Nloops = length(vertices);
+        assert(iscell(flag_vertexIsNonConvex) && length(flag_vertexIsNonConvex)==Nloops, 'flag_vertexIsNonConvex must have one cell per loop when vertices is a cell array.');
+        assert(iscell(intersection_points) && length(intersection_points)==Nloops, 'intersection_points must have one cell per loop when vertices is a cell array.');
+        for ith_loop = 1:Nloops
+            fcn_VSkel_checkInput(vertices{ith_loop}, '2column_of_numbers');
+            fcn_VSkel_checkInput(intersection_points{ith_loop}, '2column_of_numbers', length(vertices{ith_loop}(:,1)));
+        end
+        fcn_VSkel_checkInput(boundaryEngagedAtMinCut, '1column_of_numbers');
+        fcn_VSkel_checkInput(indices_repeated, '1column_of_numbers', length(boundaryEngagedAtMinCut(:,1)));
+    elseif flag_check_inputs
+        % The number of inputs and the option names are checked by the
+        % arguments block above
+
+        % Check the vertices input
+        fcn_VSkel_checkInput(...
+            vertices, '2or3column_of_numbers');
+
+        NumVertices = length(vertices(:,1));
+
+        % Check the flag_vertexIsNonConvex input
+        fcn_VSkel_checkInput(...
+            flag_vertexIsNonConvex*1.00, '1column_of_numbers', NumVertices);
+
+        % Check the boundaryEngagedAtMinCut input
+        fcn_VSkel_checkInput(...
+            boundaryEngagedAtMinCut, '1column_of_numbers');
+
+        NumIndicesRepeated = length(boundaryEngagedAtMinCut(:,1));
+
+        % Check the indices_repeated input
+        fcn_VSkel_checkInput(...
+            indices_repeated, '1column_of_numbers', NumIndicesRepeated);
+
+        % Check the intersection_points input
+        fcn_VSkel_checkInput(...
+            intersection_points, '2or3column_of_numbers',NumVertices);
+
+    end
+end
+
+% Does user want to show the plots?
+flag_do_plot = 0; % Default is no plotting
+if ~isempty(figNum) && (0==flag_max_speed) % Only create a figure if NOT maximizing speed
+    flag_do_plot = 1; % Set flag to do plotting
+elseif flag_do_debug % If in debug mode, do plotting but to an arbitrary figure number
+    fig = figure;
+    figNum = fig.Number; % the plot at the end draws into figNum
+    flag_do_plot = 1;
+end
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   __  __       _
+%  |  \/  |     (_)
+%  | \  / | __ _ _ _ __
+%  | |\/| |/ _` | | '_ \
+%  | |  | | (_| | | | | |
+%  |_|  |_|\__,_|_|_| |_|
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Is this 2D or 3D?
+if iscell(intersection_points)
+    dimension_of_points = length(intersection_points{1}(1,:));
+else
+    dimension_of_points = length(intersection_points(1,:));
+end
+
+% Calculate the unit vectors for each edge
+if 2==dimension_of_points && iscell(vertices)
+
+    %%%%%%
+    % SEVERAL LOOPS of one piece (an outer loop and its holes). The same
+    % three steps as for one loop, below, done over all loops at once, with
+    % one more step between STEP 2 and STEP 3:
+    %
+    % STEP 2b) JOIN loops that touch. If two loops share a point ID (a
+    % vertex of one lands on an edge or a vertex of the other), they become
+    % one loop: walk loop A up to the shared point, go once around loop B,
+    % starting and ending at that point, then go on along loop A. The point
+    % is met twice in this walk, and the two visits get two different point
+    % IDs (two vertices at one place, which move apart as the walls move
+    % on); with one ID, STEP 3 would cut the join apart again. Any other
+    % point the two loops share is cut apart in STEP 3, as a split.
+    %
+    % Afterwards each loop is sorted by its direction: counter-clockwise
+    % loops (positive area) are outer loops, clockwise ones (negative area)
+    % are holes, and each hole goes with the outer loop it lies inside.
+    % Loops with no area (line segments, points) are pieces of their own.
+    shapeSize = max(max(vertcat(vertices{:}),[],1) - min(vertcat(vertices{:}),[],1));
+    piecesOfLoops = fcn_INTERNAL_mergeSeveralLoops(intersection_points, indices_repeated, boundaryEngagedAtMinCut, shapeSize);
+
+    % Output final results: each piece is a cell array of closed loops
+    vertexSkeletonStartingPolytopes = struct;
+    for ith_polytope = 1:length(piecesOfLoops)
+        vertexSkeletonStartingPolytopes.polytope(ith_polytope).vertices = piecesOfLoops{ith_polytope};
+    end
+
+elseif 2==dimension_of_points
+
+    %%%%%%
+    % At the cut distance given by intersection_points, the polytope's
+    % boundary touches itself: vertices land on other vertices or on edges.
+    % The boundary is cut apart at every place where it touches itself. Each
+    % loop that results is a polytope of the next depth.
+    %
+    % Steps:
+    % STEP 1) Give every point a number (point ID). A vertex keeps its own
+    % number, unless other vertices land on the same location; then all of
+    % them get the lowest of their numbers. For example, if vertex 4 lands
+    % on 5 and 6 (of 8 vertices), then
+    %
+    %    mergedVertexIDList = [1 2 3 4 4 4 7 8 1]'
+    %
+    % STEP 2) List the point IDs met when walking once around the boundary,
+    % starting at vertex 1. Where a vertex lands on an edge, its
+    % point ID is inserted between the two ends of that edge. If several
+    % land on one edge, they are inserted in the order in which they are met
+    % along the edge. For example, if vertex 7 (of 11) lands on edge 3, which
+    % goes from vertex 3 to vertex 4, the walk is
+    %
+    %    pointSequence = [1 2 3 7 4 5 6 7 8 9 10 11]'
+    %
+    % STEP 3) A point ID that appears more than once in the walk is a place
+    % where the boundary touches itself. Walk along the sequence; each time
+    % a point ID comes back, the points since its first visit form a closed
+    % loop, which is taken out as one polytope. In the example, the loops
+    % are [4 5 6 7 4] and [1 2 3 7 8 9 10 11 1]. A loop can also be a line
+    % segment ([3 4 3], where two parallel edges meet) or one point ([1 1]).
+
+    % Initialize output
+    vertexSkeletonStartingPolytopes = struct;
+
+    %%%%%%
+    % STEP 1) find which vertices land on the same point
+    shapeSize = max(max(vertices,[],1) - min(vertices,[],1));
+    mergedVertexIDList = fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations(intersection_points, indices_repeated, shapeSize);
+
+    %%%%%%
+    % STEP 2) find the point IDs along the boundary
+    pointSequence = fcn_INTERNAL_findPointSequence(intersection_points, indices_repeated, boundaryEngagedAtMinCut, mergedVertexIDList);
+
+    %%%%%
+    % STEP 3) cut the boundary apart where it touches itself
+    polytopeVertexIndices = fcn_INTERNAL_separatePointSequenceIntoPolytopes(pointSequence);
+
+    % Output final results
+    for ith_polytope = 1:length(polytopeVertexIndices)
+        vertexSkeletonStartingPolytopes.polytope(ith_polytope).vertices = intersection_points(polytopeVertexIndices{ith_polytope},:);
+    end
+
+else
+    warning('on','backtrace');
+    warning('A vector was given that has dimension: %.0d, where 2D was expected. An error will be thrown here.',dimension_of_points);
+    error('Function not yet coded for anything other than 2D');
+end
+
+
+%% Plot results?
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   _____       _
+%  |  __ \     | |
+%  | |  | | ___| |__  _   _  __ _
+%  | |  | |/ _ \ '_ \| | | |/ _` |
+%  | |__| |  __/ |_) | |_| | (_| |
+%  |_____/ \___|_.__/ \__,_|\__, |
+%                            __/ |
+%                           |___/
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+if flag_do_plot
+
+    % check whether the figure already has data
+    temp_h = figure(figNum);
+    flag_rescale_axis = 0;
+    if isempty(get(temp_h,'Children'))
+        flag_rescale_axis = 1;
+    end
+
+    % The axes to plot into: the figure's current axes, or new axes if it
+    % has none (found after the check above). Every plotting call below
+    % is given this axes handle, so nothing can land in another figure,
+    % even if MATLAB makes another figure current part way through (it
+    % can, in hidden runs)
+    axesHandle = get(temp_h,'CurrentAxes');
+    if isempty(axesHandle)
+        axesHandle = axes('Parent',temp_h);
+    end
+
+    % The loops given (one, or several), for plotting
+    if iscell(vertices)
+        loopsGiven = vertices;
+    else
+        loopsGiven = {vertices};
+    end
+
+    % Find size of vertex domain
+    max_XY = max(vertcat(loopsGiven{:}));
+    min_XY = min(vertcat(loopsGiven{:}));
+
+    if flag_rescale_axis
+        axis_range_x = max_XY(1,1)-min_XY(1,1);
+        axis_range_y = max_XY(1,2)-min_XY(1,2);
+        percent_larger = 0.3;
+        axis(axesHandle,[min_XY(1,1)-percent_larger*axis_range_x, max_XY(1,1)+percent_larger*axis_range_x,  min_XY(1,2)-percent_larger*axis_range_y, max_XY(1,2)+percent_larger*axis_range_y]);
+        goodAxis = axis(axesHandle);
+    end
+
+    for ith_loop = 1:length(loopsGiven)
+        fcn_VSkel_plotPolytopeDetails(...
+            loopsGiven{ith_loop},...
+            ([]), ...  % faceVectorsToPlot
+            ([]), ...  % vertexVectorsToPlot
+            ([]),... % plot_formatting
+            (figNum));  % fig_num
+    end
+
+    colors = get(axesHandle,'ColorOrder');
+
+    for ith_polytope = 1:length(vertexSkeletonStartingPolytopes.polytope)
+        % Get the vertices for this polytope: one loop, or the loops of a
+        % piece with holes
+        vertexPoints = vertexSkeletonStartingPolytopes.polytope(ith_polytope).vertices;
+        if ~iscell(vertexPoints)
+            vertexPoints = {vertexPoints};
+        end
+
+        % Set the color for this plot
+        this_color_index = mod(ith_polytope,length(colors(:,1)))+1;
+        plot_formatting.vertices_plot.Color = colors(this_color_index,:);
+        plot_formatting.vertices_plot.vertexLabels_Color = colors(this_color_index,:);
+
+        % Call the plotting function, once per loop
+        for ith_loop = 1:length(vertexPoints)
+            fcn_VSkel_plotPolytopeDetails(...
+                vertexPoints{ith_loop},...
+                ([]), ...  % faceVectorsToPlot
+                ([]), ...  % vertexVectorsToPlot
+                (plot_formatting),... % plot_formatting
+                (figNum));  % fig_num
+        end
+    end
+
+
+    % Make axis slightly larger?
+    if flag_rescale_axis
+        axis(axesHandle,goodAxis);
+    end
+end
+
+if flag_do_debug
+    fprintf(1,'ENDING function: %s, in file: %s\n\n',st(1).name,st(1).file);
+end
+
+end % Ends INTERNAL_fcn_findUnitDirectionVectors
+
+
+
+%% Functions follow
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   ______                _   _
+%  |  ____|              | | (_)
+%  | |__ _   _ _ __   ___| |_ _  ___  _ __  ___
+%  |  __| | | | '_ \ / __| __| |/ _ \| '_ \/ __|
+%  | |  | |_| | | | | (__| |_| | (_) | | | \__ \
+%  |_|   \__,_|_| |_|\___|\__|_|\___/|_| |_|___/
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
+
+%% fcn_INTERNAL_findIndicesInThisIntersection
+function indices_in_this_merge = fcn_INTERNAL_findIndicesInThisIntersection(intersection_points, ~, this_index, shapeSize)
+% Given a list of vertices and this index, returns the indices of all
+% vertices that are at the SAME point as this index, within a tolerance.
+% (The second input, the list of vertices known to touch something, is no
+% longer needed: one tolerance is used for all vertices, Q037 A.)
+
+NumUniqueVerticies = length(intersection_points(:,1))-1;
+allIndices = (1:NumUniqueVerticies)';
+current_point = intersection_points(this_index,:);
+distancesSquared = sum((intersection_points(allIndices,:) - current_point).^2,2);
+
+% Two vertices are at the same place if they are closer than 1e-10 times
+% the size of the shape, the largest extent of its vertices (Q037 A; this
+% was a fixed 1E-3 for the vertices known to touch something, and 1E-8
+% times the size for the others). This holds for the vertices known to be
+% touching something at this cut distance, and also for a vertex that
+% lands here without being in indices_repeated: next to a vertex on a
+% straight wall, a corner's own search finds nothing, because the two
+% edges it would touch are parallel.
+samePlaceTolerance = 1E-10*shapeSize;
+flag_vertices_same = distancesSquared<=samePlaceTolerance^2;
+
+% Find which vertices are intersecting here
+indices_in_this_merge = allIndices(flag_vertices_same);
+
+end % Ends fcn_INTERNAL_findIndicesInThisIntersection
+
+%% fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations
+function mergedVertexIDList = fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations(intersection_points, indices_repeated, shapeSize)
+% STEP 1) Gives every row of intersection_points a point ID: its own row
+% number, or, for vertices that land on the same location, the lowest row
+% number among them. The last row repeats the first vertex, so it has the
+% first vertex's ID.
+
+NumUniqueVerticies = length(intersection_points(:,1))-1;
+
+% Initialize output
+mergedVertexIDList = [(1:NumUniqueVerticies)'; 1];
+
+% Keep track of which of the indices_repeated are done
+flag_alreadyAnalyzed = false(length(indices_repeated),1);
+
+for ith_repeatTest = 1:length(indices_repeated)
+    if ~flag_alreadyAnalyzed(ith_repeatTest)
+        this_index = indices_repeated(ith_repeatTest);
+        indices_in_this_merge = fcn_INTERNAL_findIndicesInThisIntersection(intersection_points, indices_repeated, this_index, shapeSize);
+        mergedVertexIDList(indices_in_this_merge) = min(indices_in_this_merge);
+        flag_alreadyAnalyzed(ismember(indices_repeated,indices_in_this_merge)) = true;
+    end
+end % Ends for loop through repeated indices
+
+% The last row is the first vertex again
+mergedVertexIDList(end) = mergedVertexIDList(1);
+end % Ends fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations
+
+
+%% fcn_INTERNAL_findPointSequence
+function pointSequence = fcn_INTERNAL_findPointSequence(intersection_points, indices_repeated, boundaryEngagedAtMinCut, mergedVertexIDList)
+% STEP 2) Lists the point IDs met when walking once around the boundary. The
+% first point is not repeated at the end.
+
+NumUniqueVerticies = length(intersection_points(:,1))-1;
+
+pointSequence = [];
+for ith_edge = 1:NumUniqueVerticies
+    % The walk first meets the vertex at the start of this edge
+    pointSequence = [pointSequence; mergedVertexIDList(ith_edge)]; %#ok<AGROW>
+
+    % Then the vertices that land on this edge, nearest to its start first.
+    % Those that land at one of its ends have that end's point ID, so they
+    % only repeat it; STEP 3 removes such repeats.
+    verticesOnThisEdge = indices_repeated(boundaryEngagedAtMinCut==ith_edge);
+    if ~isempty(verticesOnThisEdge)
+        edgeVector = intersection_points(ith_edge+1,:) - intersection_points(ith_edge,:);
+        distancesAlongEdge = (intersection_points(verticesOnThisEdge,:) - intersection_points(ith_edge,:))*edgeVector';
+        [~,walkingOrder] = sort(distancesAlongEdge);
+        pointSequence = [pointSequence; mergedVertexIDList(verticesOnThisEdge(walkingOrder))]; %#ok<AGROW>
+    end
+end
+
+end % Ends fcn_INTERNAL_findPointSequence
+
+%% fcn_INTERNAL_separatePointSequenceIntoPolytopes
+function polytopeVertexIndices = fcn_INTERNAL_separatePointSequenceIntoPolytopes(pointSequence)
+% STEP 3) Cuts the walk around the boundary apart at each point ID that is
+% visited more than once. Each output cell is a closed list of point IDs
+% (first one repeated at the end) that starts with its lowest ID.
+
+% Remove points that follow themselves: the edge between them has shrunk to
+% nothing. The walk is closed, so the last point is also checked against
+% the first.
+previousPoints = [pointSequence(end); pointSequence(1:end-1)];
+if all(pointSequence==pointSequence(1))
+    pointSequence = pointSequence(1); % Everything lands on one point
+else
+    pointSequence = pointSequence(pointSequence~=previousPoints);
+end
+
+% Walk along the points, taking out a loop each time a point comes back
+loops = {};
+pointsSoFar = [];
+for ith_point = 1:length(pointSequence)
+    thisPoint = pointSequence(ith_point);
+    firstVisit = find(pointsSoFar==thisPoint,1);
+    if isempty(firstVisit)
+        pointsSoFar = [pointsSoFar; thisPoint]; %#ok<AGROW>
+    else
+        loops{end+1,1} = pointsSoFar(firstVisit:end); %#ok<AGROW>
+        pointsSoFar = pointsSoFar(1:firstVisit);
+    end
+end
+loops{end+1,1} = pointsSoFar; % What is left is the last loop
+
+% Let each loop start at its lowest point ID, and close it
+Nloops = length(loops);
+polytopeVertexIndices = cell(Nloops,1);
+firstTwoPoints = zeros(Nloops,2);
+for ith_loop = 1:Nloops
+    thisLoop = loops{ith_loop};
+    [~,lowestLocation] = min(thisLoop);
+    thisLoop = [thisLoop(lowestLocation:end); thisLoop(1:lowestLocation-1)];
+    polytopeVertexIndices{ith_loop} = [thisLoop; thisLoop(1)];
+    firstTwoPoints(ith_loop,:) = polytopeVertexIndices{ith_loop}(1:2)';
+end
+
+% Put the loops in a fixed order: lowest first point first. Between loops
+% that start at the same point, the one with the higher second point comes
+% first.
+[~,loopOrder] = sortrows(firstTwoPoints,[1 -2]);
+polytopeVertexIndices = polytopeVertexIndices(loopOrder);
+
+end % Ends fcn_INTERNAL_separatePointSequenceIntoPolytopes
+
+%% fcn_INTERNAL_mergeSeveralLoops
+function piecesOfLoops = fcn_INTERNAL_mergeSeveralLoops(intersection_points, indices_repeated, boundaryEngagedAtMinCut, shapeSize)
+% The several-loop form of STEPS 1 to 3 (see the main code). The vertices
+% of all loops are numbered one after the other, loop 1 first, and so are
+% the edges (edge k starts at vertex k), as in indices_repeated and
+% boundaryEngagedAtMinCut. Returns a cell array of pieces; each piece is a
+% cell array of closed loops, its outer loop first, then its holes.
+
+Nloops = length(intersection_points);
+
+% Number all vertices of all loops one after the other
+NverticesEachLoop = cellfun(@(thisLoop) length(thisLoop(:,1))-1, intersection_points(:));
+firstVertexEachLoop = cumsum([1; NverticesEachLoop(1:end-1)]);
+uniqueEachLoop = cellfun(@(thisLoop) thisLoop(1:end-1,:), intersection_points(:), 'UniformOutput', false);
+allPoints = vertcat(uniqueEachLoop{:});
+NpointsTotal = length(allPoints(:,1));
+
+%%%%%%
+% STEP 1) find which vertices land on the same point, over all loops. The
+% function for one loop expects a closed list (first row repeated at the
+% end), so the first point is added at the end and its ID dropped after.
+mergedVertexIDList = fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations([allPoints; allPoints(1,:)], indices_repeated, shapeSize);
+mergedVertexIDList = mergedVertexIDList(1:NpointsTotal);
+
+% Where each point ID is: its row in allPoints. IDs added in STEP 2b (the
+% second visit of a joined point) sit where the point they copy sits.
+rowOfPointID = (1:NpointsTotal)';
+
+%%%%%%
+% STEP 2) find the point IDs along each loop
+pointSequences = cell(Nloops,1);
+for ith_loop = 1:Nloops
+    thisSequence = [];
+    for ith_vertex = 1:NverticesEachLoop(ith_loop)
+        % The number of this edge's start and end vertex among all vertices
+        thisEdge = firstVertexEachLoop(ith_loop) + ith_vertex - 1;
+        endVertex = firstVertexEachLoop(ith_loop) + mod(ith_vertex, NverticesEachLoop(ith_loop));
+
+        % The walk first meets the vertex at the start of this edge, then
+        % the vertices (of any loop) that land on this edge, nearest to its
+        % start first
+        thisSequence = [thisSequence; mergedVertexIDList(thisEdge)]; %#ok<AGROW>
+        verticesOnThisEdge = indices_repeated(boundaryEngagedAtMinCut==thisEdge);
+        if ~isempty(verticesOnThisEdge)
+            edgeVector = allPoints(endVertex,:) - allPoints(thisEdge,:);
+            distancesAlongEdge = (allPoints(verticesOnThisEdge,:) - allPoints(thisEdge,:))*edgeVector';
+            [~,walkingOrder] = sort(distancesAlongEdge);
+            thisSequence = [thisSequence; mergedVertexIDList(verticesOnThisEdge(walkingOrder))]; %#ok<AGROW>
+        end
+    end
+    pointSequences{ith_loop} = fcn_INTERNAL_removeRepeatsInClosedWalk(thisSequence);
+end
+
+%%%%%%
+% STEP 2b) join loops that share a point ID, two at a time, until no two
+% loops share one
+flagLoopIsActive = true(Nloops,1);
+flagJoined = true;
+while flagJoined
+    flagJoined = false;
+    for ith_loop = 1:Nloops
+        for jth_loop = (ith_loop+1):Nloops
+            if flagLoopIsActive(ith_loop) && flagLoopIsActive(jth_loop)
+                sharedPoints = intersect(pointSequences{ith_loop}, pointSequences{jth_loop});
+                if ~isempty(sharedPoints)
+                    % Join at the lowest shared point ID
+                    joinPoint = sharedPoints(1);
+                    walkA = fcn_INTERNAL_startWalkAt(pointSequences{ith_loop}, joinPoint);
+                    walkB = fcn_INTERNAL_startWalkAt(pointSequences{jth_loop}, joinPoint);
+                    if length(walkB)>1
+                        % The second visit of the join point gets a new ID,
+                        % at the same place
+                        rowOfPointID(end+1,1) = rowOfPointID(joinPoint); %#ok<AGROW>
+                        secondVisitID = length(rowOfPointID);
+                        pointSequences{ith_loop} = [walkA; secondVisitID; walkB(2:end)];
+                    end
+                    pointSequences{jth_loop} = [];
+                    flagLoopIsActive(jth_loop) = false;
+                    flagJoined = true;
+                end
+            end
+        end
+    end
+end
+
+%%%%%
+% STEP 3) cut each walk apart where it touches itself, and turn point IDs
+% into points
+allLoops = {};
+for ith_loop = find(flagLoopIsActive)'
+    loopsOfIDs = fcn_INTERNAL_separatePointSequenceIntoPolytopes(pointSequences{ith_loop});
+    for ith_cut = 1:length(loopsOfIDs)
+        allLoops{end+1,1} = allPoints(rowOfPointID(loopsOfIDs{ith_cut}),:); %#ok<AGROW>
+    end
+end
+
+%%%%%
+% Sort the loops into outer loops and holes, by the sign of their area;
+% loops with (nearly) no area, as line segments and points, are pieces of
+% their own
+Nloops = length(allLoops);
+signedAreas = zeros(Nloops,1);
+for ith_loop = 1:Nloops
+    thisLoop = allLoops{ith_loop};
+    signedAreas(ith_loop) = 0.5*sum(thisLoop(1:end-1,1).*thisLoop(2:end,2) - thisLoop(2:end,1).*thisLoop(1:end-1,2));
+end
+areaTolerance = 1E-12*shapeSize^2;
+flagIsHole = signedAreas < -areaTolerance;
+outerLoops = find(~flagIsHole);
+
+% Each hole goes with the smallest outer loop that contains it. The point
+% tested is just beside the middle of the hole's longest edge, on the side
+% away from the hole (inside the shape)
+holesOfEachOuter = cell(length(outerLoops),1);
+for ith_hole = find(flagIsHole)'
+    thisHole = allLoops{ith_hole};
+    edgeVectors = diff(thisHole,1,1);
+    [~,longestEdge] = max(sum(edgeVectors.^2,2));
+    edgeDirection = edgeVectors(longestEdge,:)/norm(edgeVectors(longestEdge,:));
+    leftNormal = edgeDirection*[0 1; -1 0];
+    testPoint = mean(thisHole(longestEdge:longestEdge+1,:),1) + 1E-6*shapeSize*leftNormal;
+
+    containingOuter = 0;
+    smallestArea = inf;
+    for ith_outer = 1:length(outerLoops)
+        thisOuter = allLoops{outerLoops(ith_outer)};
+        if signedAreas(outerLoops(ith_outer))>areaTolerance && ...
+                inpolygon(testPoint(1), testPoint(2), thisOuter(:,1), thisOuter(:,2)) && ...
+                signedAreas(outerLoops(ith_outer))<smallestArea
+            containingOuter = ith_outer;
+            smallestArea = signedAreas(outerLoops(ith_outer));
+        end
+    end
+    if 0==containingOuter
+        error('VSkel:holeWithoutOuter','After the merge, a hole (a clockwise loop) lies inside no outer loop. This should not happen; please report the shape.');
+    end
+    holesOfEachOuter{containingOuter} = [holesOfEachOuter{containingOuter}; {thisHole}];
+end
+
+% The pieces: each outer loop, then its holes
+piecesOfLoops = cell(length(outerLoops),1);
+for ith_outer = 1:length(outerLoops)
+    piecesOfLoops{ith_outer} = [allLoops(outerLoops(ith_outer)); holesOfEachOuter{ith_outer}];
+end
+
+end % Ends fcn_INTERNAL_mergeSeveralLoops
+
+%% fcn_INTERNAL_removeRepeatsInClosedWalk
+function pointSequence = fcn_INTERNAL_removeRepeatsInClosedWalk(pointSequence)
+% Removes points that follow themselves in a closed walk (the last point
+% is checked against the first), as STEP 3 does
+previousPoints = [pointSequence(end); pointSequence(1:end-1)];
+if all(pointSequence==pointSequence(1))
+    pointSequence = pointSequence(1);
+else
+    pointSequence = pointSequence(pointSequence~=previousPoints);
+end
+end % Ends fcn_INTERNAL_removeRepeatsInClosedWalk
+
+%% fcn_INTERNAL_startWalkAt
+function pointSequence = fcn_INTERNAL_startWalkAt(pointSequence, startPoint)
+% Turns a closed walk (first point not repeated at the end) so that it
+% starts at the first visit of startPoint
+firstVisit = find(pointSequence==startPoint,1);
+pointSequence = [pointSequence(firstVisit:end); pointSequence(1:firstVisit-1)];
+end % Ends fcn_INTERNAL_startWalkAt
