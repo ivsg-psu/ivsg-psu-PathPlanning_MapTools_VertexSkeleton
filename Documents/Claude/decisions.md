@@ -249,3 +249,7 @@ Affects: W020, `fcn_VSkel_plotLabels`, `fcn_VSkel_animateVertexSkeleton`, `fcn_V
 ## D045 · 2026-12-15 02:02 ET · Sean Brennan
 T010b passed (W020): "T010b passed, use 7 point minimum. Indeed, the random shapes were much easier to evaluate. The inheritance of vertices is intuitive and seems to work well." `LabelShrink=true` now means a 7-point minimum (was 5).
 Affects: W020, `fcn_VSkel_plotLabels`, the label design file (Figure 10).
+
+## D046 · 2026-12-15 02:20 ET · Sean Brennan
+The work queue's goals (Q088, answered in the chat). "Let's remove G4. The 2D work that remains is extensive, and other goals (5 more) will be added soon that are intensively 2D, once G1 to G3 are done. Sean senses we are close." G1's done-when reads "every (primary) open bug": "This gives some leeway as some known bugs not be critical path." G1-G3 are no longer drafts. W005 (3D) leaves the cards for a Someday line with no goal.
+Affects: `Documents/Claude/work_queue.md` (Goals, card #8 removed, W005).

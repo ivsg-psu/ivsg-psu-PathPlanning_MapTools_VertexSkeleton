@@ -1,12 +1,12 @@
 # Work queue: VertexSkeleton
-Next IDs: Q088 · S001 · W031 · D046 · T011 · B028 · L003 · R001
+Next IDs: Q090 · S001 · W031 · D047 · T011 · B028 · L003 · R001
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
-- **G1 (draft) The 2D vertex skeleton is complete and very well done: it gives the right skeleton for any 2D shape an IVSG user brings (convex or not, with holes, traced from a picture), and agrees with MATLAB's polybuffer.** Done when: every open bug of the skeleton is closed with a BUG case, and random and traced test shapes agree with polybuffer's mitered offset.
-- **G2 (draft) IVSG students and researchers can see, learn and use the skeleton: menu demos, plots, animations and the README explain it plainly.** Done when: every menu demo and plotting option is reviewed by Sean and documented.
-- **G3 (draft) The library installs and runs on any IVSG computer, on the current IVSG template, and ships as GitHub releases.** Done when: a fresh clone on Sean's outside computer runs the demo twice (T007), and every file's template version line matches the Templates README.
-- **G4 (draft) The vertex skeleton reaches 3D and perhaps higher dimensions, once 2D is very well done (possibly in a new repository).** Done when: Sean has scoped it.
+- **G1 The 2D vertex skeleton is complete and very well done: it gives the right skeleton for any 2D shape an IVSG user brings (convex or not, with holes, traced from a picture), and agrees with MATLAB's polybuffer.** Done when: every (primary) open bug of the skeleton is closed with a BUG case, and random and traced test shapes agree with polybuffer's mitered offset.
+- **G2 IVSG students and researchers can see, learn and use the skeleton: menu demos, plots, animations and the README explain it plainly.** Done when: every menu demo and plotting option is reviewed by Sean and documented.
+- **G3 The library installs and runs on any IVSG computer, on the current IVSG template, and ships as GitHub releases.** Done when: a fresh clone on Sean's outside computer runs the demo twice (T007), and every file's template version line matches the Templates README.
+*(Sean, 2026-12-15 02:20, D046: no 3D goal for now; about five more 2D goals will follow once G1-G3 are done.)*
 
 ## Names
 - **Vertex skeleton**: the paths a shape's corners follow as all its walls move inward at the same speed (the library's main output).
@@ -20,7 +20,7 @@ Next IDs: Q088 · S001 · W031 · D046 · T011 · B028 · L003 · R001
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-15 02:11*
+*As of: 2026-12-15 02:20*
 
 ### #1 The skeleton's small sliver on finely detailed outlines is explained, and fixed if the skeleton is wrong
 *On outlines with edges of a few millimetres, the skeleton's shape at some cuts keeps a small sliver that polybuffer does not (0.0022 m² on the B2 stand-in at 0.3 m). The cracks and spikes first reported turned out correct; only this sliver is left, and it is not known which side is wrong.*
@@ -135,22 +135,8 @@ Next IDs: Q088 · S001 · W031 · D046 · T011 · B028 · L003 · R001
 - **As of:** 2026-12-15 02:11
 - **ID:** W012
 
-### #8 The vertex skeleton is extended to 3D, perhaps in a new repository
-*Sean's long-term aim. It waits until 2D is complete and very well done.*
-- **Status:** Blocked
-- **Goal:** G4
-- **What:** a vertex skeleton for 3D shapes, and perhaps higher dimensions.
-- **Why:** 3D maps and objects; the 2D work is the base for it.
-- **How:** Sean scopes it first; possibly a new repository.
-- **Then:** a design file, then building (Claude).
-- **Next by:** Sean
-- **Next:** Sean scopes it, once G1 is reached.
-- **Sean's part:** Heavy: scoping and design reviews.
-- **Duration:** Sean 1 h to scope; the build not estimated
-- **Can start:** after G1
-- **Waits on:** G1 (2D complete and very well done), Sean.
-- **As of:** 2026-12-15 02:11
-- **ID:** W005
+## Someday (no goal yet)
+- W005 Extend the vertex skeleton to 3D and perhaps higher dimensions, possibly in a new repository. Not a card: its goal G4 was removed (Sean, 2026-12-15 02:20: "The 2D work that remains is extensive, and other goals (5 more) will be added soon that are intensively 2D, once G1 to G3 are done"). Old text under Item notes.
 
 ## Waiting on the user
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
