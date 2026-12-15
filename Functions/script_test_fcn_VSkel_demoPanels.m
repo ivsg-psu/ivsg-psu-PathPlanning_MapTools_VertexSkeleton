@@ -9,6 +9,8 @@
 % - first write of the code (VertexSkeleton W024, Q041 A)
 % - the slower and faster buttons and keys (T005, D027): TEST 20008, and
 %   % the keyboard case 20003
+% - tiles a step makes are cleared before the next step (W025, D039):
+%   % TEST 20009
 
 % TO-DO:
 %
@@ -339,6 +341,32 @@ assert(4==state.PlaySpeed);
 % Make sure plot opened up
 assert(~isempty(findobj(demoFigure,'Type','axes')));
 
+%% TEST case: Tiles a step makes are cleared before the next step
+figNum = 20009;
+titleString = sprintf('TEST case: Tiles a step makes are cleared before the next step');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+drawCounter = containers.Map('KeyType','char','ValueType','double');
+panels = fcn_INTERNAL_threePanels(drawCounter);
+% Panel 2 draws its steps as two tiles, hiding the main axes
+panels(2).DrawFcn = @(axesHandle, stepIndex) fcn_INTERNAL_drawTiles(axesHandle, stepIndex);
+demoFigure = fcn_VSkel_demoPanels(panels, StartPanel=2, AutoPlay=false, WaitAtEnd=false, FigNum=figNum);
+state = getappdata(demoFigure, 'demoPanelsState');
+mainAxes = state.Axes;
+assert(2==numel(findall(demoFigure,'Type','axes','Tag','demoPanels_tile')));
+assert(strcmp(get(mainAxes,'Visible'),'off'));
+% The next step of the same panel: still two tiles, not four
+fcn_INTERNAL_press(demoFigure, 'demoPanels_nextStep');
+assert(2==numel(findall(demoFigure,'Type','axes','Tag','demoPanels_tile')));
+% The next panel draws into the main axes: no tiles, main axes shown
+fcn_INTERNAL_press(demoFigure, 'demoPanels_nextPanel');
+assert(isempty(findall(demoFigure,'Type','axes','Tag','demoPanels_tile')));
+assert(strcmp(get(mainAxes,'Visible'),'on'));
+assert(~isempty(get(mainAxes,'Children')));
+
+% Make sure plot opened up
+assert(~isempty(findobj(demoFigure,'Type','axes')));
+
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -507,6 +535,22 @@ end
 plot(axesHandle, 1:stepIndex+1, panelIndex*ones(1,stepIndex+1), '.-');
 stepLines = {sprintf('drawn: panel %.0f, step %.0f', panelIndex, stepIndex)};
 end % Ends fcn_INTERNAL_drawCounted
+
+%% fcn_INTERNAL_drawTiles
+function stepLines = fcn_INTERNAL_drawTiles(axesHandle, stepIndex)
+% Hides the main axes and draws two tiles side by side in its place, each
+% tagged 'demoPanels_tile' so the navigator clears them
+set(axesHandle, 'Visible', 'off');
+demoFigure = ancestor(axesHandle, 'figure');
+mainPosition = get(axesHandle, 'Position');
+for ith_tile = 1:2
+	tilePosition = [mainPosition(1) + (ith_tile-1)*mainPosition(3)/2, mainPosition(2), 0.45*mainPosition(3), mainPosition(4)];
+	tileAxes = axes(demoFigure, 'Units', 'normalized', 'Position', tilePosition, 'Tag', 'demoPanels_tile');
+	hold(tileAxes, 'on'); % without hold, plot resets the axes and its Tag
+	plot(tileAxes, 1:stepIndex+1, ith_tile*ones(1,stepIndex+1), '.-');
+end
+stepLines = {sprintf('drawn: two tiles, step %.0f', stepIndex)};
+end % Ends fcn_INTERNAL_drawTiles
 
 %% fcn_INTERNAL_press
 function fcn_INTERNAL_press(demoFigure, buttonTag)

@@ -119,6 +119,8 @@ Random bush seed 4 (area 2e-3 m² off) and seed 3's split (2.9 mm apart) are B02
 5. **Q4, the split:** per shape, step 1 the map at the first split's cut (the pieces after it); step 2 the number of separate pieces against the cut, with (S)'s split cut as a vertical line and every cut (P) had to try as a red dot (the 200-cut scan, then the bisection), the number of calls and the time in the narration. A split that lasts less than one scan step could be missed by (P); said in the narration.
 6. **Summary:** a table: the four questions as rows, the two shapes as columns, this run's answers.
 
+**Changed after T009b (Sean, 9:37 PM; D039).** Items 4 and 6 are replaced. (S) is now one stored form: for each stretch between events, the loops are chained once, so the outline at a cut is one multiply-add, faster than `polybuffer` on every shape measured (Q069 A). Item 4's plots add the skeleton handed over with the map (no one-time cost), and each step names its shape first. Item 6 is five tiles instead of a table (Q070 A). The demo's explanation file has the details and numbers.
+
 The image (E) needs the Image Processing Toolbox; without it, panel 2 shows (S) and (P) only and says so.
 
 ## Plan
@@ -127,7 +129,8 @@ The image (E) needs the Image Processing Toolbox; without it, panel 2 shows (S) 
 3. Fix B025 (slits and spikes in the shrunk outline of finely detailed outlines) and B026 (the traced SingleBush outline stops the skeleton) first (Q061 A), each with a BUG test case.
 4. ~~Build demo 7 (the bush scenario: seeded bushes, A3's look, and the traced real bush) and its explanation.~~ Done 2026-12-14 4:15 PM: `script_demo_VSkel_timing.m` and `Documentation_VSkel_DemoExplanation_timing.md`, with test shape `'random bush'`; B026 fixed and B025's sliver set aside (W029) first. ~~Then demo 8 (the three-way comparison, Q059 B).~~ Done 2026-12-14 5:54 PM: `script_demo_VSkel_methods.m` and `Documentation_VSkel_DemoExplanation_methods.md` (T009).
 4. Run hidden, pictures, full check; commit on `claude/2026-12-14-VertexSkeleton-W025-timing`.
-5. Rebuild demo 8 as section 5 (T009 changes needed, D038), its explanation file and pictures; full check; then T009b.
+5. ~~Rebuild demo 8 as section 5 (T009 changes needed, D038), its explanation file and pictures; full check; then T009b.~~ Done 8:15 PM (9aa25f3); T009b changes needed 9:37 PM.
+6. The T009b changes (section 5, D039); full check; then T009c.
 
 ## Tests for the user
 - T008 (demo 7): passed, Sean 2026-12-14 5:41 PM ("The demo of the timing test looked really good").

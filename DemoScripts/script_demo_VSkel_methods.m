@@ -1,8 +1,11 @@
 %% script_demo_VSkel_methods
 % Demo: four questions about shrinking a shape by a cut, asked of three
 % ways to do it:
-%   (S) the vertex skeleton: found once, then reused at every cut (each
-%       corner moved along its path);
+%   (S) the vertex skeleton: found once and stored, then read at every
+%       cut. Stored means: for each stretch of cut between two events,
+%       the corners chained into closed loops once, with each corner's
+%       direction of travel, so that the shape at any cut is one
+%       multiply-add (corners + directions times the cut);
 %   (P) polybuffer, MATLAB's own polygon offset, from scratch at each cut
 %       (with mitered corners, as the skeleton gives);
 %   (E) an image: the shape drawn into pixels, then eroded with a disk of
@@ -53,6 +56,13 @@
 % - rebuilt around four questions, each on the floor plan and the bush
 %   (T009 review, D038; Q067 A; Q068 B: two forms of the skeleton's
 %   answer, closed outlines and corners plus edge list)
+%
+% 2026_12_14 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - one stored form of the skeleton, its loops chained once per stretch
+%   between events, so a cut is one multiply-add (Q069 A); question 3
+%   adds the skeleton given beforehand (a map handed to the robot) to
+%   the pay-back plots, each step named by its shape; the summary is a
+%   picture in tiles, not a table (T009b review, D039, Q070 A)
 
 % TO-DO:
 %
@@ -132,24 +142,20 @@ end
 panels(end+1) = fcn_INTERNAL_panel(sameLines, ...
 	2*Nshapes, secondsPerPanel+3.5, @(demoAxes, stepIndex) fcn_INTERNAL_drawSame(demoAxes, shapes(ceil(stepIndex/2)), originalGray, 0==mod(stepIndex,2)));
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{'2. No pre-computing: for the shape at one cut, (S) must first find the skeleton, then move the corners;';
-	'(P) polybuffer goes straight to the shape. The time for one cut, log scale (medians over repeats, this computer).'}, ...
+	{'2. No pre-computing: for the shape at one cut, (S) must first find the skeleton and store it (each stretch''s loops chained';
+	'once), then read the shape at the cut; (P) polybuffer goes straight to the shape. The time for one cut, log scale.'}, ...
 	1, secondsPerPanel+3.5, @(demoAxes, stepIndex) fcn_INTERNAL_drawNoPrecompute(demoAxes, shapes));
-panels(end+1) = fcn_INTERNAL_panel( ...
-	{'3. Skeleton found beforehand (a mapped site): the time per cut. (S) closed outlines: the corners moved to the cut and chained';
-	'into closed loops, the same form polybuffer gives. (S) corners plus edge list: the corners moved, joined by the skeleton''s';
-	'list of edges (unchanged between events); enough for drawing or collision checks. (P) polybuffer from scratch at each cut.'}, ...
-	1+Nshapes, secondsPerPanel+3.5, @(demoAxes, stepIndex) fcn_INTERNAL_drawPrecomputed(demoAxes, shapes, stepIndex));
+panels(end+1) = fcn_INTERNAL_panel({}, ...
+	1+Nshapes, secondsPerPanel+4, @(demoAxes, stepIndex) fcn_INTERNAL_drawPrecomputed(demoAxes, shapes, stepIndex));
 panels(end+1) = fcn_INTERNAL_panel( ...
 	{'4. The cut where the shape first splits in two. (S) the skeleton lists every event with its exact cut: it is read off the list.';
 	sprintf('(P) polybuffer only answers "what is the shape at cut c?": it tries %.0f evenly spaced cuts until the shape has two regions,', NscanCuts);
 	sprintf('then halves the gap until the cut is known to %.0e m. A split that lasts less than one try''s step could be missed.', splitTolerance)}, ...
 	2*Nshapes, secondsPerPanel+1.5, @(demoAxes, stepIndex) fcn_INTERNAL_drawSplit(demoAxes, shapes(ceil(stepIndex/2)), originalGray, 2==mod(stepIndex-1,2)+1));
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{'Summary, from this run. (S) and (P) give the same exact shape; (E) gives the rounded shape, off by its pixels, and is slowest.';
-	'With no pre-computing, (P) is far faster. With the skeleton found beforehand, row 3 is the close race (it can change between runs);';
-	'and (S) alone knows the exact cut of every event, such as the first split, at no extra cost.'}, ...
-	1, secondsPerPanel+5, @(demoAxes, stepIndex) fcn_INTERNAL_drawSummary(demoAxes, shapes));
+	{'Summary, from this run: the four answers in pictures. Top: the same shape? and the first split. Bottom: the total time over';
+	'many cuts (collision checks against a mapped obstacle), with the skeleton found here first, and with it handed over beforehand.'}, ...
+	1, secondsPerPanel+7, @(demoAxes, stepIndex) fcn_INTERNAL_drawSummary(demoAxes, shapes, originalGray));
 
 %% Show the panels
 % Plays them in order; the buttons along the bottom go back and forward
@@ -203,35 +209,48 @@ for ith_repeat = 1:3
 end
 oneShape.SkeletonSeconds = median(skeletonTimes);
 
-% Per cut, at NtimingCuts cuts from 1% to 99% of the last event: (S) as
-% corners plus edge list, (S) as closed outlines, and (P)
+% (S) stored: each stretch's loops chained once (the median of 3), and
+% how much memory the stored form takes against the skeleton's structure
+fcn_INTERNAL_storeSkeleton(oneShape.Cuts, oneShape.Skeleton);
+storeTimes = zeros(1,3);
+for ith_repeat = 1:3
+	storeTimer = tic;
+	storedSkeleton = fcn_INTERNAL_storeSkeleton(oneShape.Cuts, oneShape.Skeleton);
+	storeTimes(ith_repeat) = toc(storeTimer);
+end
+oneShape.Stored = storedSkeleton;
+oneShape.StoreSeconds = median(storeTimes);
+skeletonStructure = oneShape.Skeleton; %#ok<NASGU> whos reads it by name
+storedInfo = whos('storedSkeleton');
+structureInfo = whos('skeletonStructure');
+oneShape.StoredBytes = storedInfo.bytes;
+oneShape.StructureBytes = structureInfo.bytes;
+
+% Per cut, at NtimingCuts cuts from 1% to 99% of the last event: (S) read
+% from the stored skeleton, and (P)
 timingCuts = linspace(0.01, 0.99, NtimingCuts)*oneShape.Cuts(end);
-fcn_INTERNAL_moveCorners(oneShape.Cuts, oneShape.Skeleton, timingCuts(2)); % warm-ups: not timed
-fcn_INTERNAL_shapeAtCut(oneShape.Cuts, oneShape.Skeleton, timingCuts(2));
+fcn_INTERNAL_outlineAtCut(oneShape.Stored, timingCuts(2)); % warm-ups: not timed
 polybuffer(oneShape.Outline, -timingCuts(2), 'JointType', 'miter', 'MiterLimit', 1000);
-cornerTimes = zeros(1,NtimingCuts);
-outlineTimes = zeros(1,NtimingCuts);
+storedTimes = zeros(1,NtimingCuts);
 bufferTimes = zeros(1,NtimingCuts);
 for ith_cut = 1:NtimingCuts
 	cutTimer = tic;
-	fcn_INTERNAL_moveCorners(oneShape.Cuts, oneShape.Skeleton, timingCuts(ith_cut));
-	cornerTimes(ith_cut) = toc(cutTimer);
-	cutTimer = tic;
-	fcn_INTERNAL_shapeAtCut(oneShape.Cuts, oneShape.Skeleton, timingCuts(ith_cut));
-	outlineTimes(ith_cut) = toc(cutTimer);
+	fcn_INTERNAL_outlineAtCut(oneShape.Stored, timingCuts(ith_cut));
+	storedTimes(ith_cut) = toc(cutTimer);
 	cutTimer = tic;
 	polybuffer(oneShape.Outline, -timingCuts(ith_cut), 'JointType', 'miter', 'MiterLimit', 1000);
 	bufferTimes(ith_cut) = toc(cutTimer);
 end
-oneShape.CornerSeconds = median(cornerTimes);
-oneShape.OutlineSeconds = median(outlineTimes);
+oneShape.StoredSeconds = median(storedTimes);
 oneShape.BufferSeconds = median(bufferTimes);
+% With no pre-computing, (S) pays for everything at the one cut asked for
+oneShape.OnceSeconds = oneShape.SkeletonSeconds + oneShape.StoreSeconds;
 
 % Question 1: the areas at the compared cut. The rounded offset
 % (polybuffer with round corners) is the shape an eroded image tends to
 % as its pixels shrink.
 comparePieces = fcn_INTERNAL_shapeAtCut(oneShape.Cuts, oneShape.Skeleton, compareCut);
-oneShape.SkeletonArea = fcn_INTERNAL_areaOfPieces(comparePieces);
+oneShape.SkeletonArea = fcn_INTERNAL_outlineArea(fcn_INTERNAL_outlineAtCut(oneShape.Stored, compareCut));
 oneShape.BufferShape = polybuffer(oneShape.Outline, -compareCut, 'JointType', 'miter', 'MiterLimit', 1000);
 oneShape.BufferArea = area(oneShape.BufferShape);
 oneShape.RoundArea = area(polybuffer(oneShape.Outline, -compareCut, 'JointType', 'round'));
@@ -292,11 +311,12 @@ end % Ends fcn_INTERNAL_measureShape
 
 %% fcn_INTERNAL_shapeAtCut
 function pieces = fcn_INTERNAL_shapeAtCut(cut_distance, vertexSkeleton, thisCut)
-% The shape at the cut thisCut, by reuse, as closed outlines: the pieces
-% of the last depth that starts at or before thisCut, each corner moved
-% along its path by the rest of the way, and its edges chained into closed
-% loops (the form polybuffer gives). Each piece comes back as its moved
-% corners and its loops (empty for a finished point).
+% The shape at the cut thisCut, piece by piece, for drawing (not timed):
+% the pieces of the last depth that starts at or before thisCut, each
+% corner moved along its path by the rest of the way, and its edges
+% chained into closed loops. Each piece comes back as its moved corners
+% and its loops (empty for a finished point), so a drawing can show
+% points and line segments their own way.
 thisDepth = find(cut_distance <= thisCut + 1E-12, 1, 'last');
 depthPieces = vertexSkeleton(thisDepth).polytope;
 pieces = struct('Vertices', cell(1,numel(depthPieces)), 'Loops', []);
@@ -309,31 +329,67 @@ for ith_piece = 1:numel(depthPieces)
 end
 end % Ends fcn_INTERNAL_shapeAtCut
 
-%% fcn_INTERNAL_moveCorners
-function movedCorners = fcn_INTERNAL_moveCorners(cut_distance, vertexSkeleton, thisCut)
-% The shape at the cut thisCut, by reuse, as corners plus edge list: each
-% piece's corners moved along their paths; which corners are joined is the
-% skeleton's Faces list, unchanged between events, so nothing more is done
-thisDepth = find(cut_distance <= thisCut + 1E-12, 1, 'last');
-depthPieces = vertexSkeleton(thisDepth).polytope;
-movedCorners = cell(1, numel(depthPieces));
-for ith_piece = 1:numel(depthPieces)
-	movedCorners{ith_piece} = depthPieces(ith_piece).Vertices + depthPieces(ith_piece).vector_direction_of_unit_cut*(thisCut - cut_distance(thisDepth));
+%% fcn_INTERNAL_storeSkeleton
+function storedSkeleton = fcn_INTERNAL_storeSkeleton(cut_distance, vertexSkeleton)
+% The skeleton in the form a robot would be handed with its map: for each
+% stretch of cut between two events (each depth), every loop of every
+% piece chained once, as one list of points with a NaN row between loops
+% (Base), and beside each point its direction of travel for a cut of 1
+% (Direction, zeros beside the NaN rows). Which corners join which does
+% not change within a stretch, so the shape at any cut c in it is
+% Base + Direction*(c - the stretch's first cut): one multiply-add. A
+% finished point (a piece with no edges) has no outline and is left out.
+Ndepths = numel(cut_distance);
+storedSkeleton.Cuts = cut_distance;
+storedSkeleton.Base = cell(1, Ndepths);
+storedSkeleton.Direction = cell(1, Ndepths);
+for ith_depth = 1:Ndepths
+	basePoints = zeros(0,2);
+	directions = zeros(0,2);
+	depthPieces = vertexSkeleton(ith_depth).polytope;
+	for ith_piece = 1:numel(depthPieces)
+		thisPiece = depthPieces(ith_piece);
+		if isempty(thisPiece.Faces)
+			continue
+		end
+		% Chain the edges into loops by corner number: the loop function
+		% walks the edges only, so corner numbers stand in for the corners
+		Ncorners = size(thisPiece.Vertices,1);
+		numberLoops = fcn_VSkel_polytopeLoopsFromFaces([(1:Ncorners)' (1:Ncorners)'], thisPiece.Faces, FigNum=-1);
+		for ith_loop = 1:numel(numberLoops)
+			cornerNumbers = numberLoops{ith_loop}(:,1);
+			basePoints = [basePoints; thisPiece.Vertices(cornerNumbers,:); NaN NaN]; %#ok<AGROW>
+			directions = [directions; thisPiece.vector_direction_of_unit_cut(cornerNumbers,:); 0 0]; %#ok<AGROW>
+		end
+	end
+	storedSkeleton.Base{ith_depth} = basePoints;
+	storedSkeleton.Direction{ith_depth} = directions;
 end
-end % Ends fcn_INTERNAL_moveCorners
+end % Ends fcn_INTERNAL_storeSkeleton
 
-%% fcn_INTERNAL_areaOfPieces
-function totalArea = fcn_INTERNAL_areaOfPieces(pieces)
-% The area of the shape at a cut: the signed areas of all its loops
-% (outer loops counter-clockwise count plus, holes clockwise count minus)
+%% fcn_INTERNAL_outlineAtCut
+function outlinePoints = fcn_INTERNAL_outlineAtCut(storedSkeleton, thisCut)
+% The shape at the cut thisCut, read from the stored skeleton: find the
+% stretch the cut is in, then one multiply-add. The result is closed
+% loops with a NaN row between them, as MATLAB's plot and fill take them.
+thisDepth = find(storedSkeleton.Cuts <= thisCut + 1E-12, 1, 'last');
+outlinePoints = storedSkeleton.Base{thisDepth} + storedSkeleton.Direction{thisDepth}*(thisCut - storedSkeleton.Cuts(thisDepth));
+end % Ends fcn_INTERNAL_outlineAtCut
+
+%% fcn_INTERNAL_outlineArea
+function totalArea = fcn_INTERNAL_outlineArea(outlinePoints)
+% The area inside the loops of an outline (NaN rows between loops): the
+% signed areas of all its loops (outer loops counter-clockwise count
+% plus, holes clockwise count minus)
 totalArea = 0;
-for ith_piece = 1:numel(pieces)
-	for ith_loop = 1:numel(pieces(ith_piece).Loops)
-		thisLoop = pieces(ith_piece).Loops{ith_loop};
+loopBreaks = [0; find(isnan(outlinePoints(:,1))); size(outlinePoints,1)+1];
+for ith_loop = 1:numel(loopBreaks)-1
+	thisLoop = outlinePoints(loopBreaks(ith_loop)+1:loopBreaks(ith_loop+1)-1, :);
+	if size(thisLoop,1) >= 3
 		totalArea = totalArea + fcn_INTERNAL_signedArea(thisLoop);
 	end
 end
-end % Ends fcn_INTERNAL_areaOfPieces
+end % Ends fcn_INTERNAL_outlineArea
 
 %% fcn_INTERNAL_signedArea
 function loopArea = fcn_INTERNAL_signedArea(thisLoop)
@@ -568,9 +624,9 @@ end % Ends fcn_INTERNAL_drawBars
 %% fcn_INTERNAL_drawNoPrecompute
 function stepLines = fcn_INTERNAL_drawNoPrecompute(demoAxes, shapes)
 % Question 2: one cut, with nothing found beforehand
-skeletonTotal = [shapes.SkeletonSeconds]' + [shapes.OutlineSeconds]';
+skeletonTotal = [shapes.OnceSeconds]' + [shapes.StoredSeconds]';
 fcn_INTERNAL_drawBars(demoAxes, shapes, [skeletonTotal [shapes.BufferSeconds]'], ...
-	{'(S) find the skeleton, then the closed outline at the cut', '(P) polybuffer at the cut'}, [0 0.25 0.6; 0.85 0 0]);
+	{'(S) find the skeleton, store it, then read the shape at the cut', '(P) polybuffer at the cut'}, [0 0.25 0.6; 0.85 0 0]);
 stepLines = cell(1, numel(shapes));
 for ith_shape = 1:numel(shapes)
 	stepLines{ith_shape} = sprintf('%s: %s.', shapes(ith_shape).Label, fcn_INTERNAL_fasterText(skeletonTotal(ith_shape), shapes(ith_shape).BufferSeconds));
@@ -581,50 +637,58 @@ end % Ends fcn_INTERNAL_drawNoPrecompute
 %% fcn_INTERNAL_drawPrecomputed
 function stepLines = fcn_INTERNAL_drawPrecomputed(demoAxes, shapes, stepIndex)
 % Question 3. Step 1: the time per cut, both shapes, as bars. Steps after
-% it, one per shape: the total time over many cuts, the skeleton's
-% one-time cost included, to show when finding it pays back.
+% it, one per shape: the total time over many cuts, with the skeleton
+% handed over beforehand (a map given to the robot), and with it found
+% here first, to show when finding it pays back. The narration names the
+% shape first (Sean, T009b).
 if 1==stepIndex
-	fcn_INTERNAL_drawBars(demoAxes, shapes, [[shapes.OutlineSeconds]' [shapes.CornerSeconds]' [shapes.BufferSeconds]'], ...
-		{'(S) closed outlines at the cut', '(S) corners plus edge list at the cut', '(P) polybuffer at the cut'}, ...
-		[0 0.25 0.6; 0.35 0.55 0.85; 0.85 0 0]);
-	stepLines = cell(1, numel(shapes));
+	fcn_INTERNAL_drawBars(demoAxes, shapes, [[shapes.StoredSeconds]' [shapes.BufferSeconds]'], ...
+		{'(S) read the shape at the cut from the stored skeleton', '(P) polybuffer at the cut'}, [0 0.25 0.6; 0.85 0 0]);
+	stepLines = {'3. Both shapes, skeleton found beforehand (a mapped site): the time per cut. (S) is stored with its map: for each stretch';
+		'between two events, its loops chained once, so the shape at a cut is one multiply-add. (P) polybuffer starts from scratch at each cut.'};
+	shapeTexts = cell(1, numel(shapes));
 	for ith_shape = 1:numel(shapes)
-		stepLines{ith_shape} = sprintf('%s: closed outlines, %s; corners plus edge list, %s.', shapes(ith_shape).Label, ...
-			fcn_INTERNAL_fasterText(shapes(ith_shape).OutlineSeconds, shapes(ith_shape).BufferSeconds), ...
-			fcn_INTERNAL_fasterText(shapes(ith_shape).CornerSeconds, shapes(ith_shape).BufferSeconds));
+		shapeTexts{ith_shape} = sprintf('%s: %s, stored in %s.', shapes(ith_shape).Label, ...
+			fcn_INTERNAL_fasterText(shapes(ith_shape).StoredSeconds, shapes(ith_shape).BufferSeconds), fcn_INTERNAL_bytesText(shapes(ith_shape).StoredBytes));
 	end
+	stepLines{end+1} = strjoin(shapeTexts, '  ');
 	return
 end
 oneShape = shapes(stepIndex-1);
 fcn_INTERNAL_resetAxes(demoAxes);
+breakEven = fcn_INTERNAL_drawTotals(demoAxes, oneShape, 2.5, 11);
+legend(demoAxes, 'Location', 'southoutside', 'Orientation', 'vertical');
+stepLines = {sprintf('3. %s, skeleton found beforehand: the total time over many cuts, such as collision checks against a mapped obstacle.', oneShape.Label);
+	sprintf('Handed over with the map: %s at every cut. Found here first (%s, once), (S) pays for itself %s.', ...
+	fcn_INTERNAL_fasterText(oneShape.StoredSeconds, oneShape.BufferSeconds), fcn_INTERNAL_timeText(oneShape.OnceSeconds), fcn_INTERNAL_crossText(breakEven))};
+end % Ends fcn_INTERNAL_drawPrecomputed
+
+%% fcn_INTERNAL_drawTotals
+function breakEven = fcn_INTERNAL_drawTotals(demoAxes, oneShape, lineWidth, fontSize)
+% The total time over 1 to a million cuts, log-log: (S) handed over with
+% the map, (S) found here first then read, and (P); a circle where the
+% second passes (P), with its number of cuts. Returns that number (Inf
+% if never).
 Ncuts = logspace(0, 6, 200);
-totalOutlines = oneShape.SkeletonSeconds + Ncuts*oneShape.OutlineSeconds;
-totalCorners = oneShape.SkeletonSeconds + Ncuts*oneShape.CornerSeconds;
+totalGiven = Ncuts*oneShape.StoredSeconds;
+totalFound = oneShape.OnceSeconds + Ncuts*oneShape.StoredSeconds;
 totalBuffer = Ncuts*oneShape.BufferSeconds;
-plot(demoAxes, Ncuts, totalOutlines, '-', 'Color', [0 0.25 0.6], 'LineWidth', 2.5, 'DisplayName', '(S) skeleton once, then closed outlines at each cut');
-plot(demoAxes, Ncuts, totalCorners, '-.', 'Color', [0.35 0.55 0.85], 'LineWidth', 2.5, 'DisplayName', '(S) skeleton once, then corners plus edge list at each cut');
-plot(demoAxes, Ncuts, totalBuffer, '--', 'Color', [0.85 0 0], 'LineWidth', 2.5, 'DisplayName', '(P) polybuffer at each cut');
-breakEvens = [fcn_INTERNAL_breakEven(oneShape.SkeletonSeconds, oneShape.OutlineSeconds, 0, oneShape.BufferSeconds), ...
-	fcn_INTERNAL_breakEven(oneShape.SkeletonSeconds, oneShape.CornerSeconds, 0, oneShape.BufferSeconds)];
-for ith_point = 1:2
-	thisPoint = breakEvens(ith_point);
-	if isfinite(thisPoint) && thisPoint > 1 && thisPoint <= Ncuts(end)
-		pointTime = thisPoint*oneShape.BufferSeconds;
-		plot(demoAxes, thisPoint, pointTime, 'o', 'MarkerSize', 12, 'LineWidth', 2, 'Color', [0 0 0], 'HandleVisibility', 'off');
-		text(demoAxes, thisPoint, pointTime, sprintf('  about %s cuts', fcn_INTERNAL_roundText(thisPoint)), 'VerticalAlignment', 'top', 'FontSize', 11);
-	end
+plot(demoAxes, Ncuts, totalGiven, '-', 'Color', [0 0.25 0.6], 'LineWidth', lineWidth, 'DisplayName', '(S) skeleton handed over with the map, read at each cut');
+plot(demoAxes, Ncuts, totalFound, '-.', 'Color', [0.35 0.55 0.85], 'LineWidth', lineWidth, 'DisplayName', '(S) skeleton found here first, then read at each cut');
+plot(demoAxes, Ncuts, totalBuffer, '--', 'Color', [0.85 0 0], 'LineWidth', lineWidth, 'DisplayName', '(P) polybuffer at each cut');
+breakEven = fcn_INTERNAL_breakEven(oneShape.OnceSeconds, oneShape.StoredSeconds, 0, oneShape.BufferSeconds);
+if isfinite(breakEven) && breakEven > 1 && breakEven <= Ncuts(end)
+	pointTime = breakEven*oneShape.BufferSeconds;
+	plot(demoAxes, breakEven, pointTime, 'o', 'MarkerSize', 2+4*lineWidth, 'LineWidth', 2, 'Color', [0 0 0], 'HandleVisibility', 'off');
+	text(demoAxes, breakEven, pointTime, sprintf('  about %s cuts', fcn_INTERNAL_roundText(breakEven)), 'VerticalAlignment', 'top', 'FontSize', fontSize);
 end
-allTotals = [totalOutlines totalCorners totalBuffer];
+allTotals = [totalGiven totalFound totalBuffer];
 set(demoAxes, 'XScale', 'log', 'YScale', 'log', 'XLim', Ncuts([1 end]), ...
 	'YLim', [10^floor(log10(min(allTotals))) 10^ceil(log10(max(allTotals)))]);
 grid(demoAxes, 'on');
 xlabel(demoAxes, 'Number of cuts asked for');
-ylabel(demoAxes, 'Total time (s), log scale');
-legend(demoAxes, 'Location', 'southoutside', 'Orientation', 'vertical');
-stepLines = {sprintf('%s: the skeleton took %s, once. When it has paid for itself against (P):', ...
-	oneShape.Label, fcn_INTERNAL_timeText(oneShape.SkeletonSeconds));
-	sprintf('with closed outlines, %s; with corners plus edge list, %s.', fcn_INTERNAL_crossText(breakEvens(1)), fcn_INTERNAL_crossText(breakEvens(2)))};
-end % Ends fcn_INTERNAL_drawPrecomputed
+ylabel(demoAxes, 'Total time (s)');
+end % Ends fcn_INTERNAL_drawTotals
 
 %% fcn_INTERNAL_drawSplit
 function stepLines = fcn_INTERNAL_drawSplit(demoAxes, oneShape, originalGray, flagSearch)
@@ -665,42 +729,141 @@ stepLines = {sprintf('%s: (S) read the split in %s; (P) %.0f polybuffer calls, %
 end % Ends fcn_INTERNAL_drawSplit
 
 %% fcn_INTERNAL_drawSummary
-function stepLines = fcn_INTERNAL_drawSummary(demoAxes, shapes)
-% The four questions as rows, the shapes as columns, this run's answers,
-% as a table of text on hidden axes
-fcn_INTERNAL_resetAxes(demoAxes);
-rowFormat = ['%-35s' repmat('%-29s', 1, numel(shapes))];
-rows = {sprintf(rowFormat, '', shapes.Label)};
-cells = cell(7, numel(shapes));
-for ith_shape = 1:numel(shapes)
+function stepLines = fcn_INTERNAL_drawSummary(demoAxes, shapes, originalGray)
+% The four answers as a picture in tiles (Sean, T009b), every title
+% written from this run's numbers. Top row: (S) and (P) the same shape;
+% (S) and (E) not; the first split, (S) read against (P) searched, as log
+% bars with each shape at its split inset above. Bottom row, one tile
+% per shape: the total time over many cuts, the skeleton handed over
+% with the map or found here first, against (P). The main axes are
+% hidden; the tiles are axes tagged 'demoPanels_tile', which the
+% navigator deletes before the next step.
+set(demoAxes, 'Visible', 'off');
+demoFigure = ancestor(demoAxes, 'figure');
+tileRegion = get(demoAxes, 'OuterPosition');
+tileRegion(4) = tileRegion(4) + 0.04; % the narration is two lines: use the room under it
+Nshapes = numel(shapes);
+bushShape = shapes(end); % the most detailed shape, for the two map tiles
+tileFont = 8;
+
+% Top left: (S) and (P), the same shape
+tileAxes = fcn_INTERNAL_makeTile(demoFigure, tileRegion, 1, 3, 1, tileFont);
+fill(tileAxes, bushShape.Loops{1}(:,1), bushShape.Loops{1}(:,2), originalGray, 'EdgeColor', 'none');
+plot(tileAxes, bushShape.Loops{1}(:,1), bushShape.Loops{1}(:,2), '-', 'Color', [0 0 0], 'LineWidth', 1);
+fcn_INTERNAL_drawShrunk(tileAxes, bushShape, bushShape.CompareCut, false, 1.5);
+[xValues, yValues] = boundary(bushShape.BufferShape);
+plot(tileAxes, xValues, yValues, ':', 'Color', [0.85 0 0], 'LineWidth', 2);
+fcn_INTERNAL_mapAxes(tileAxes, bushShape);
+xlabel(tileAxes, '');
+ylabel(tileAxes, '');
+areaGaps = abs([shapes.SkeletonArea] - [shapes.BufferArea]);
+title(tileAxes, {'Same shape, (S) and (P)? Yes'; sprintf('(S) blue, (P) red dots; areas within %.0e m^2', max(areaGaps))}, 'FontSize', tileFont);
+
+% Top middle: (S) and (E), not the same shape
+tileAxes = fcn_INTERNAL_makeTile(demoFigure, tileRegion, 1, 3, 2, tileFont);
+fill(tileAxes, bushShape.Loops{1}(:,1), bushShape.Loops{1}(:,2), originalGray, 'EdgeColor', [0 0 0], 'LineWidth', 1);
+fcn_INTERNAL_drawShrunk(tileAxes, bushShape, bushShape.CompareCut, false, 1.5);
+if isempty(bushShape.Image.Differs)
+	fcn_INTERNAL_mapAxes(tileAxes, bushShape);
+	title(tileAxes, {'Same shape, (S) and (E)?'; 'not measured: no Image Processing Toolbox'}, 'FontSize', tileFont);
+else
+	differColor = [0.85 0.1 0.6];
+	pixelColors = repmat(reshape(differColor, 1, 1, 3), size(bushShape.Image.Differs,1), size(bushShape.Image.Differs,2));
+	image(tileAxes, 'XData', bushShape.Image.XLimits, 'YData', bushShape.Image.YLimits, 'CData', pixelColors, ...
+		'AlphaData', double(bushShape.Image.Differs));
+	fcn_INTERNAL_mapAxes(tileAxes, bushShape);
+	zoomCenter = bushShape.Image.ZoomCenter;
+	zoomHalf = bushShape.Image.ZoomHalfWidth;
+	axis(tileAxes, [zoomCenter(1)+zoomHalf*[-1 1] zoomCenter(2)+zoomHalf*[-1 1]]);
+	errorPercents = arrayfun(@(oneShape) oneShape.Image.ErrorPercent, shapes);
+	title(tileAxes, {'Same shape, (S) and (E)? No: (E) dropped'; ...
+		sprintf('magenta pixels off; area %+.1f%% to %+.1f%%', min(errorPercents), max(errorPercents))}, 'FontSize', tileFont);
+end
+xlabel(tileAxes, '');
+ylabel(tileAxes, '');
+
+% Top right: the first split, (S) read against (P) searched
+tileAxes = fcn_INTERNAL_makeTile(demoFigure, tileRegion, 1, 3, 3, tileFont);
+splitSeconds = [[shapes.SplitLookupSeconds]' [shapes.SplitSearchSeconds]'];
+splitSeconds(isnan([shapes.SplitCut]), :) = NaN;
+lowLimit = 10^floor(log10(min(splitSeconds(:))));
+highLimit = 10^(log10(lowLimit) + (log10(max(splitSeconds(:))) - log10(lowLimit))/0.45); % bars fill the lower 45%
+barHandles = bar(tileAxes, splitSeconds, 'grouped', 'BaseValue', lowLimit);
+barColors = [0 0.25 0.6; 0.85 0 0];
+for ith_bar = 1:2
+	set(barHandles(ith_bar), 'FaceColor', barColors(ith_bar,:), 'EdgeColor', 'none');
+	for ith_shape = 1:Nshapes
+		if ~isnan(splitSeconds(ith_shape,ith_bar))
+			text(tileAxes, barHandles(ith_bar).XEndPoints(ith_shape), splitSeconds(ith_shape,ith_bar), ...
+				fcn_INTERNAL_timeText(splitSeconds(ith_shape,ith_bar)), 'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'FontSize', tileFont-1);
+		end
+	end
+end
+set(tileAxes, 'YScale', 'log', 'YLim', [lowLimit highLimit], 'XLim', [0.5 Nshapes+0.5], 'XTick', 1:Nshapes, 'XTickLabel', {shapes.Label});
+grid(tileAxes, 'on');
+ylabel(tileAxes, 'Time (s)');
+splitRatios = splitSeconds(:,2)./splitSeconds(:,1);
+title(tileAxes, {'First split: (S) read, blue; (P) searched, red'; ...
+	sprintf('(S) %s to %s times faster', fcn_INTERNAL_roundText(min(splitRatios)), fcn_INTERNAL_roundText(max(splitRatios)))}, 'FontSize', tileFont);
+% Each shape at its first split, inset in the white space above its bars
+barPosition = get(tileAxes, 'Position');
+for ith_shape = 1:Nshapes
 	oneShape = shapes(ith_shape);
-	cells{1,ith_shape} = sprintf('areas apart by %.0e m^2', abs(oneShape.SkeletonArea - oneShape.BufferArea));
-	if isnan(oneShape.Image.Area)
-		cells{2,ith_shape} = 'not measured (no toolbox)';
-	else
-		cells{2,ith_shape} = sprintf('%+.1f%%, %s per cut', oneShape.Image.ErrorPercent, fcn_INTERNAL_timeText(oneShape.Image.ErodeSeconds));
-	end
-	cells{3,ith_shape} = fcn_INTERNAL_fasterText(oneShape.SkeletonSeconds + oneShape.OutlineSeconds, oneShape.BufferSeconds);
-	cells{4,ith_shape} = fcn_INTERNAL_fasterText(oneShape.OutlineSeconds, oneShape.BufferSeconds);
-	cells{5,ith_shape} = fcn_INTERNAL_fasterText(oneShape.CornerSeconds, oneShape.BufferSeconds);
 	if isnan(oneShape.SplitCut)
-		cells{6,ith_shape} = 'no split';
-		cells{7,ith_shape} = '';
-	else
-		cells{6,ith_shape} = sprintf('(S) exact, read in %s', fcn_INTERNAL_timeText(oneShape.SplitLookupSeconds));
-		cells{7,ith_shape} = sprintf('(P) %.0f calls, %s', numel(oneShape.ProbeCuts), fcn_INTERNAL_timeText(oneShape.SplitSearchSeconds));
+		continue
 	end
+	slotWidth = barPosition(3)/Nshapes;
+	insetAxes = axes(demoFigure, 'Units', 'normalized', 'Tag', 'demoPanels_tile', 'FontSize', tileFont-2, ...
+		'Position', [barPosition(1)+(ith_shape-1)*slotWidth+0.1*slotWidth, barPosition(2)+0.6*barPosition(4), 0.8*slotWidth, 0.38*barPosition(4)]);
+	hold(insetAxes, 'on');
+	fill(insetAxes, oneShape.Loops{1}(:,1), oneShape.Loops{1}(:,2), originalGray, 'EdgeColor', [0 0 0], 'LineWidth', 0.5);
+	fcn_INTERNAL_drawShrunk(insetAxes, oneShape, oneShape.SplitCut, false, 1);
+	fcn_INTERNAL_mapAxes(insetAxes, oneShape);
+	set(insetAxes, 'XTick', [], 'YTick', [], 'Box', 'on');
+	xlabel(insetAxes, '');
+	ylabel(insetAxes, '');
+	grid(insetAxes, 'off');
 end
-rowNames = {'1. Same shape: (S) against (P)', '   (E) eroded image against (S)', '2. No pre-computing, one cut', ...
-	'3. Pre-computed: closed outlines', '   corners plus edge list', '4. First split', ''};
-for ith_row = 1:numel(rowNames)
-	rows{end+1} = sprintf(rowFormat, rowNames{ith_row}, cells{ith_row,:}); %#ok<AGROW>
+
+% Bottom row: the total time over many cuts, one tile per shape
+for ith_shape = 1:Nshapes
+	oneShape = shapes(ith_shape);
+	tileAxes = fcn_INTERNAL_makeTile(demoFigure, tileRegion, 2, Nshapes, ith_shape, tileFont);
+	breakEven = fcn_INTERNAL_drawTotals(tileAxes, oneShape, 1.5, tileFont-1);
+	if 1==ith_shape
+		legend(tileAxes, {'(S) handed over with the map', '(S) found here first', '(P) polybuffer'}, 'Location', 'southeast', 'FontSize', tileFont-1);
+	end
+	title(tileAxes, {sprintf('%s. Handed over with the map: %s at every cut', oneShape.Label, ...
+		fcn_INTERNAL_fasterText(oneShape.StoredSeconds, oneShape.BufferSeconds)); ...
+		sprintf('Found here first: (S) passes (P) %s', fcn_INTERNAL_crossText(breakEven))}, 'FontSize', tileFont);
 end
-text(demoAxes, 0.5, 1, rows, 'Units', 'normalized', 'FontName', 'FixedWidth', 'FontSize', 10, ...
-	'VerticalAlignment', 'top', 'HorizontalAlignment', 'center', 'Interpreter', 'none');
-axis(demoAxes, 'off');
 stepLines = {};
 end % Ends fcn_INTERNAL_drawSummary
+
+%% fcn_INTERNAL_makeTile
+function tileAxes = fcn_INTERNAL_makeTile(demoFigure, tileRegion, rowIndex, Ncolumns, columnIndex, tileFont)
+% One tile of the summary: axes in row rowIndex (1 top, 2 bottom) and
+% column columnIndex of Ncolumns, inside tileRegion (the main axes' place,
+% normalized), with room left for a two-line title and the tick labels;
+% tagged 'demoPanels_tile' so the navigator deletes it before the next step
+rowHeight = tileRegion(4)/2;
+columnWidth = tileRegion(3)/Ncolumns;
+tileLeft = tileRegion(1) + (columnIndex-1)*columnWidth;
+tileBottom = tileRegion(2) + (2-rowIndex)*rowHeight;
+tileAxes = axes(demoFigure, 'Units', 'normalized', 'Tag', 'demoPanels_tile', 'FontSize', tileFont, ...
+	'Position', [tileLeft+0.06, tileBottom+0.055, columnWidth-0.075, rowHeight-0.055-0.075]);
+hold(tileAxes, 'on');
+end % Ends fcn_INTERNAL_makeTile
+
+%% fcn_INTERNAL_bytesText
+function bytesText = fcn_INTERNAL_bytesText(Nbytes)
+% A memory size as text, in kB below a megabyte, else in MB
+if Nbytes < 1024^2
+	bytesText = sprintf('%.0f kB', Nbytes/1024);
+else
+	bytesText = sprintf('%.1f MB', Nbytes/1024^2);
+end
+end % Ends fcn_INTERNAL_bytesText
 
 %% fcn_INTERNAL_drawOriginal
 function fcn_INTERNAL_drawOriginal(demoAxes, oneShape, originalGray)
