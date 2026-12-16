@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
+Next IDs: Q157 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -21,7 +21,7 @@ Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-16 06:02. The card number is the priority (L005). Tonight's unattended queue (D062) finished: seven cards are in "Finished cards" (W044-W050), each study's results in `Documents/Documentation_VertexSkeleton_research_<topic>.md`, its follow-up as a question (Q144-Q155) rather than a new card. Left: the two builds that wait on Sean's design reviews, then the two cards that wait on others. All on branch `claude/2026-12-16-VertexSkeleton-research` (MRG11).*
+*As of: 2026-12-16 13:25. The card number is the priority (L005). The unattended queue of 2026-12-16 (D062) is merged (MRG11, #12): its cards are in "Finished cards" (W044-W050), each study's results in `Documents/Documentation_VertexSkeleton_research_<topic>.md`, its follow-up as a question (Q144-Q155) rather than a new card. Card #4 (navigator offered to other repos) finished with Templates' release. Left: the two builds that wait on Sean's design reviews, then demo 9's polish.*
 
 ### #1 Fields of shapes have a design: one cut for all, or one expansion for all
 *Sean's future scenarios (D041): a field eroded by one cut, where shapes vanish at different times; a field grown from seed skeletons by one expansion. Moved up 2026-12-16 (Q139: "Card 3 design, and if time permits, an implementation").*
@@ -75,23 +75,6 @@ Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - **As of:** 2026-12-15 11:34
 - **ID:** W034
 
-### #4 Other IVSG repos are offered the demo navigator, through DebugTools or the Templates repo
-*`fcn_VSkel_demoPanels` plays any demo as panels with back, forward and speed buttons; every menu demo here uses it. Sean (Q041 A) wants it here first, then offered to DebugTools. Moved down from #2 (Sean, 2026-12-15 11:02: "Card #2 is not 2nd priority now"). Sean, 11:29: "Card 5 is out of our hands, and it will probably end up in templates as one of its work items here soon."*
-- **Status:** Blocked
-- **Goal:** G2
-- **What:** send a change request offering the navigator to DebugTools (or the Templates repo) for every IVSG repo's demos.
-- **Why:** all IVSG demos could share one navigator instead of each repo writing its own. (This repo keeps its own copy either way, now that it is standalone, D053.)
-- **How:** a change request (skill change-requests) with the function, its test script and how the demos use it; the receiver decides.
-- **Then:** the receiving repo answers with a receipt.
-- **Next by:** Templates
-- **Next:** when Templates_2026_12_16 is released (receipt Done), consider taking its navigator here
-- **Sean's part:** Unattended: none; he starts the DebugTools and Templates sessions when he wishes.
-- **Duration:** Claude 30 min
-- **Can start:** after the Templates release
-- **Waits on:** Templates' Done receipt for REQ_VertexSkeleton_W026. Taken as Templates W034 (2026-12-16 00:19): Templates carries the navigator itself, with a Close button, q/Escape and a figure menu; built and approved by Sean, on a Templates branch (note of 05:02), release Templates_2026_12_16 planned. DebugTools: Taken as its W066 (2026-12-15 03:40); its role is to be deprecated per the Templates note.
-- **As of:** 2026-12-16 05:22
-- **ID:** W026
-
 ## Waiting on other repos
 - W037 Waiting on MapGenClassLibrary: REQ_VertexSkeleton_W037 (sent 2026-12-15 05:51; card #10 task 5, Q112 A): a note in MapGen that VertexSkeleton is the maintained version of the shrinking code, and the polybuffer finding.
 
@@ -112,6 +95,7 @@ Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - Q152-Q153 (2026-12-16 05:57, card W042) are in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, Open questions: Q152 how weights are given for a shape with holes (a cell array per loop, recommended); Q153 whether a run with holes and nothing else uncertain is 'works' (recommended) or 'uncertain'.
 - Q154 (2026-12-16 05:59, card W049) Voronoi diagrams and medial axes have long been combined with potential fields (hybrids, skeleton-based navigation functions, Voronoi fields); no use of the straight skeleton was found. Next? (A) after B034 is fixed, a scratch study on the showcase warehouse: a field that stalls behind a concave obstacle, escaped by the hallway graph, weighted and unweighted; (B) first an attended read of the listed papers (Latombe's NF2 above all); (C) leave it. Details: `Documents/Documentation_VertexSkeleton_research_potentialFields.md`.
 - Q155 (2026-12-16 06:01, card W050) The skeleton grows as corners cubed because every step tests every corner against every wall from scratch; the reflex-corner flags are passed to `fcn_VSkel_polytopeFindEnclosedSpheres` but unused. Build a speed-up? (A) split candidates only from reflex corners, as one small card, checked by the 165-skeleton snapshot, then decide on an event queue; (B) both together; (C) not now. Details: `Documents/Documentation_VertexSkeleton_research_speed.md`.
+- Q156 (2026-12-16 13:25, card W026 finished) Templates release Templates_2026_12_16 (template v1.6) carries its own demo navigator, grown from this repo's `fcn_VSkel_demoPanels`: drawn icons in a control strip, a progress bar to click along, a Close button and q/Escape, optional Marks, speed kept between demos, and a figure menu in place of the Command Window menu. Take it back into this repo? (A) yes, as a new card on its own branch: copy `fcn_Templates_demoPanels`, `_demoMenu`, `_demoIcon` with their tests, renamed `fcn_VSkel_*`, replace this repo's navigator and menu, and check all 9 menu demos; (B) keep this repo's own navigator; (C) later, after cards #1 and #2.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
@@ -314,6 +298,7 @@ Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 
 ## Finished cards
 *Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
+- **W026 Other IVSG repos are offered the demo navigator** (G2, was card #4), 2026-12-16 13:25. Templates' receipt Done: the navigator is in release Templates_2026_12_16 (template v1.6) as `fcn_Templates_demoPanels` with a figure menu, a Close button, q/Escape and optional Marks; a repo copying it renames it `fcn_<Repo>_demoPanels`. DebugTools' part (its W066) is to be deprecated per Templates' note. Whether this repo takes the Templates version back: Q156.
 - **W050 We know which speed-up methods the literature already has** (G1), 2026-12-16 06:01, commit f1bc6ce. The cube comes from recomputing every corner against every wall at every step (the reflex flags are passed in but unused); fixes: split candidates only from reflex corners, then an event queue. `Documents/Documentation_VertexSkeleton_research_speed.md`; Q155.
 - **W049 We know what the literature says about skeletons with potential fields** (G5), 2026-12-16 05:59, commit 21bbf2d. Long done with Voronoi diagrams and medial axes; no straight-skeleton use found; the roof as a polygonal field, weights, stored form and local updates are new. `..._research_potentialFields.md`; Q154.
 - **W048 We know the part of a skeleton a local edit changes can be predicted** (G5), 2026-12-16 05:56, commit afa8705. Within two rings of faces around the edited walls in all 24 edits (99.6% within one), known before the edit. `..._research_locality.md`; Q151.
@@ -333,6 +318,7 @@ Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - **W033 The slowest step, the maximum edge cut, is vectorized** (G1). `fcn_VSkel_polytopeFindMaxEdgeCut` solves all edges at once in closed form, with PathClass's own test and tolerances; same results on all 58 test shapes; TEST 20011 compares with the PathClass call on 55 shapes. Snapshot (L002): edge cut 0.026 s to 0.003 s, all skeletons 2.07 s to 1.87 s. Not done: random shapes. Found: the slowest step is now EnclosedSpheres (Q122); dropping PathClass waits on Q121. Released in VSkel_2026_12_16.
 
 ## Done (last two weeks)
+- [x] MRG11, the research branch `claude/2026-12-16-VertexSkeleton-research`, merged as f941434 (#12) by Sean, 2026-12-16 about 1:24 PM; main's files checked identical to branch commit d5a6d97. Before it, #10 merged the same branch with a wrong title and #11 reverted it (main's files checked identical to #9 after the revert).
 - [x] Transfer test of the repo to the organization account, 2026-12-16 04:29-04:50 (Sean's request): `Documents/TransferErrors.md`, 10 findings (TE1-TE10) in the kit setup; the fresh-copy MATLAB check on the new clone is identical to 12-15 (733 pass, 0 fail, all demos, 450 random shapes).
 - [x] MRG10, the records branch `claude/2026-12-15-VertexSkeleton-records2`, merged as 3a65497 (#9) by Sean, 2026-12-15 about 12:43 PM.
 - [x] Standalone, 2D-only release merged as 5844282 (#8, MRG9) and released as VSkel_2026_12_16b by Sean, 2026-12-15 about 12:34 PM (tag checked 12:35; the merged files are identical to branch commit e75689f): W041, W043, W038.
