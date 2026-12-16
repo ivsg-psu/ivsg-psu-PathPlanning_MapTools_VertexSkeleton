@@ -21,162 +21,45 @@ Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-16 05:22. The card number is the priority (L005). Cards #1-#9 are the unattended queue of 2026-12-16 in Sean's order (Q142 A, D062), on branch `claude/2026-12-16-VertexSkeleton-research`; #10 and #11 wait on others. Results of each study: one GitHub-ready file `Documents/Documentation_VertexSkeleton_research_<topic>.md`.*
+*As of: 2026-12-16 06:02. The card number is the priority (L005). Tonight's unattended queue (D062) finished: seven cards are in "Finished cards" (W044-W050), each study's results in `Documents/Documentation_VertexSkeleton_research_<topic>.md`, its follow-up as a question (Q144-Q155) rather than a new card. Left: the two builds that wait on Sean's design reviews, then the two cards that wait on others. All on branch `claude/2026-12-16-VertexSkeleton-research` (MRG11).*
 
-### #1 The test and demo warnings are explained, and any that are faults are fixed
-*The 2026-12-16 transfer check (Documents/TransferErrors.md) passed 733 of 733 tests but printed 20 warnings in 4 test scripts and 3 in the weighted demo, the same as on 12-15. Some tests check warnings on purpose; the rest are unknown.*
-- **Status:** Now (done 2026-12-16 05:31; the card moves to Finished at the end of tonight's run)
-- **Result:** three kinds. (1) The weighted skeleton's head-on squeeze warning (18 in tests, 3 in the weighted demo): designed (D050), not a fault; TEST and FAST cases now run it quietly, the 3 DEMO cases and the demo still print it, with a comment saying why. (2) plotPolytopes' "Invalid argument": TEST case 20008 checks it on purpose; now checked quietly (a switched-off warning still sets lastwarn, measured). (3) findEdgePermutations: a real fault, B033, fixed with BUG case 90002. Tests now print 3 warnings, all in DEMO cases (`scratch\testW044.txt`). Q144 asks whether the DEMO cases and the demo should stay loud.
-- **Goal:** G1
-- **What:** list every warning the tests and demos print, say for each whether a test expects it, and fix any that is a fault (with a BUG case).
-- **Why:** a warning nobody expects hides real faults and teaches users to ignore warnings (Q139 B, D062).
-- **How:** read `scratch\freshTransfer_output.txt`; trace each warning to its line; tests that check warnings keep them, others get fixed or silenced inside the test.
-- **Then:** Sean sees the list in the handoff; fixes go in the next merge.
-- **Next by:** Claude
-- **Next:** trace the 20 test warnings in scratch\freshTransfer_output.txt
-- **Sean's part:** Unattended: none.
-- **Duration:** Claude 45 min
-- **Can start:** now
-- **As of:** 2026-12-16 05:22
-- **ID:** W044
-
-### #2 We know whether the last surviving skeleton edge gives an object's major axis
-*Sean, 05:19: "the last surviving edge of the vertex skeleton has an orientation that gives a very good direction vector for the major axis of an axis-aligned bounding box ... one that aligns with the object's major and minor axes, not with the global world".*
-- **Status:** Now (done 2026-12-16 05:37; moves to Finished at the end of tonight's run)
-- **Result:** `Documents/Documentation_VertexSkeleton_research_lastEdge.md`. Holds for elongated shapes (aspect 1.5 and up: median 9°, 3 and up: 3.4°, 88% within 10°); fails for round ones, where the axis is ill-defined anyway; failure modes: parallel-sided legs outliving the body, multi-lobed shapes.
-- **Goal:** G5
-- **What:** compare the last edge's direction with the object's own axes (minimum-area bounding rectangle, and principal axes of the area) on many shapes; report the angle errors and where it fails.
-- **Why:** if it holds, the skeleton gives an object's orientation for free.
-- **How:** test shapes, Claude's drawn outlines (Q140 A) and random shapes; a results file with figures.
-- **Then:** Sean reads the results; a function only if it holds.
-- **Next by:** Claude
-- **Next:** write the drawn outlines and the comparison script
-- **Sean's part:** Unattended: reads the results later.
-- **Duration:** Claude 1 h
-- **Can start:** now
-- **As of:** 2026-12-16 05:22
-- **ID:** W045
-
-### #3 We know how well pruned skeletons, expanded back, stand in for a shape seen from far away
-*Sean, 05:19: pruning the skeleton one or more levels and expanding it to the original cut should give simpler shapes with fewer vertices, with artifacts from edge collisions in non-convex shapes. Use: distant objects in another project need far fewer vertices. Test with complex cutouts (a traced pedestrian, a horse), not symmetric signs, with pixel differences as the cutout moves away from a camera.*
-- **Status:** Now (done 2026-12-16 05:45; moves to Finished at the end of tonight's run)
-- **Result:** `Documents/Documentation_VertexSkeleton_research_pruning.md`. The full skeleton expanded back rebuilds the shape exactly (with radius min(cut, true distance)); levels are too coarse (level 2 already drops limbs); pruning by significance gives a smooth ladder of inner shapes, but `reducepoly` on the outline draws as well with as few or fewer corners. Found B034 (Q145); Q146 on adding the option.
-- **Goal:** G5
-- **What:** for each shape and pruning level: vertices kept, area and outline difference, and the pixel difference at a range of camera distances.
-- **Why:** lower-order shapes chosen automatically could cut the computing for far objects.
-- **How:** `fcn_VSkel_pruneVertexSkeleton` levels, expand by the original cut (the skeleton's paths run backwards), project mathematically and rasterize (no windows); results file.
-- **Then:** card #4 (fields design) uses what is learned; Sean decides on a function.
-- **Next by:** Claude
-- **Next:** after card #2, build prune-then-expand in a scratch script
-- **Sean's part:** Unattended: reads the results later.
-- **Duration:** Claude 2 h
-- **Can start:** now
-- **As of:** 2026-12-16 05:22
-- **ID:** W046
-
-### #4 Fields of shapes have a design: one cut for all, or one expansion for all
+### #1 Fields of shapes have a design: one cut for all, or one expansion for all
 *Sean's future scenarios (D041): a field eroded by one cut, where shapes vanish at different times; a field grown from seed skeletons by one expansion. Moved up 2026-12-16 (Q139: "Card 3 design, and if time permits, an implementation").*
-- **Status:** Now (design done 2026-12-16 05:47; the build waits on Q147-Q149, or on Sean's go with the defaults; implementation only if time is left after card #9)
-- **Result so far:** `Documents/Documentation_VertexSkeleton_fields.md`: the two alignments in numbers, full and pruned members (pruned grows by clearance, from card #3), three functions (fieldBuild, fieldAtValue, animateField), code tests, plan.
+- **Status:** Waiting (design done 2026-12-16 05:47; not built tonight: the run's time went to the research cards)
+- **Result so far:** `Documents/Documentation_VertexSkeleton_fields.md`: the two alignments in numbers, full and pruned members (pruned grows by clearance, from card W046), three functions (fieldBuild, fieldAtValue, animateField), code tests, plan.
 - **Goal:** G2
-- **What:** a design file, `Documents/Documentation_VertexSkeleton_fields.md`: inputs, the two alignments, plotting and animating a field on `fcn_VSkel_plotLabels` and the animator; code if time permits, every default Claude picks marked for Sean's review. (Q103, D048: "(B), but highly functionalized"; includes expanding pruned skeletons, card #3.)
+- **What:** a design file, `Documents/Documentation_VertexSkeleton_fields.md`: inputs, the two alignments, plotting and animating a field on `fcn_VSkel_plotLabels` and the animator; code if time permits, every default Claude picks marked for Sean's review. (Q103, D048: "(B), but highly functionalized"; includes expanding pruned skeletons, the finished card W046.)
 - **Why:** the plotting tools were shaped for this; a design fixes the interface before code.
 - **How:** design template; Sean's words of D041; numbered questions for Sean.
 - **Then:** Sean reviews; building (Claude).
-- **Next by:** Claude
-- **Next:** after card #3, draft the design file
+- **Next by:** Sean
+- **Next:** Sean reviews the design and answers Q147-Q149 (or says go with the defaults); then Claude builds fieldBuild and fieldAtValue (plan step 1)
 - **Sean's part:** Heavy: research direction and design reviews.
-- **Duration:** Claude 1 h for the design, Sean 20 min
-- **Can start:** now
-- **As of:** 2026-12-16 05:22
+- **Duration:** Claude 2-3 h for the first build, Sean 20 min
+- **Can start:** after Sean's review
+- **Waits on:** Q147-Q149
+- **As of:** 2026-12-16 06:02
 - **ID:** W035
 
-### #5 We know whether reflex-vertex lines cut a non-convex shape into convex pieces whose skeletons glue together
-*Sean, 05:19: the skeleton at a non-convex (reflex) corner often forms a line that looks like where one would cut the shape into convex pieces. If so: cut, skeletonize the convex pieces (faster), and find the rule that glues their skeletons into the whole one.*
-- **Status:** Now (done 2026-12-16 05:52; moves to Finished at the end of tonight's run)
-- **Result:** `Documents/Documentation_VertexSkeleton_research_convexPieces.md`. Holds: bisector cuts from every reflex corner gave only convex pieces on all 18 shapes (r+1 pieces); gluing exact on room-and-arm shapes when only real walls move (cut edges stay), 0-11% off on organic shapes; pieces' own skeletons glue badly (2-50%). One cut without a skeleton: 7-95 ms against 25-280 ms for the skeleton. Q150.
-- **Goal:** G5
-- **What:** test whether the reflex lines are convex-decomposition cuts on complex shapes; then try the cut-and-glue on simple cases and compare with the full skeleton.
-- **Why:** skeleton cost grows fast with branching; convex pieces are simpler and faster.
-- **How:** drawn outlines and test shapes; results file with figures; compare with the literature on straight-skeleton decomposition.
-- **Then:** Sean reads the results.
-- **Next by:** Claude
-- **Next:** after card #4
-- **Sean's part:** Unattended: reads the results later.
-- **Duration:** Claude 2 h
-- **Can start:** now
-- **As of:** 2026-12-16 05:22
-- **ID:** W047
-
-### #6 We know whether the part of a skeleton a local edit changes can be predicted beforehand
-*Sean, 05:19: small edits of a big outline change the skeleton only near the edit, plus neighbours. "Can we a priori predict where the neighbors are?" Use: update a tree's skeleton after one branch is pruned without recomputing all of it.*
-- **Status:** Now (done 2026-12-16 05:56; moves to Finished at the end of tonight's run)
-- **Result:** `Documents/Documentation_VertexSkeleton_research_locality.md`. Yes, from the skeleton before the edit: in 24 edits on 6 shapes, every change lay within ring 2 of the edited walls' faces (99.6% within ring 1); the only other points were the moved corner's new ground. A fast-update scheme proposed, tied to card #5's gluing. Q151.
-- **Goal:** G5
-- **What:** measure which skeleton parts change after local edits on complex shapes, and test candidate predictors (for example the region swept by the edited walls' faces).
-- **Why:** a fast local update would make large changing maps cheap.
-- **How:** edit outlines locally, compare skeletons face by face; results file.
-- **Then:** Sean reads the results.
-- **Next by:** Claude
-- **Next:** after card #5
-- **Sean's part:** Unattended: reads the results later.
-- **Duration:** Claude 2 h
-- **Can start:** now
-- **As of:** 2026-12-16 05:22
-- **ID:** W048
-
-### #7 The weighted skeleton works on shapes with holes
+### #2 The weighted skeleton works on shapes with holes
 *Split from W017 (Q130 A, 2026-12-15 11:14): holes are still refused (`VSkel:weightedHoles`). Design draft queued for tonight (Q139 D).*
-- **Status:** Now (design drafted 2026-12-16 05:57; the build waits on Sean's review, T011, and Q152-Q153)
+- **Status:** Waiting (design drafted 2026-12-16 05:57)
 - **Result so far:** `Documents/Documentation_VertexSkeleton_weightedLimits.md` section 6: what the literature allows, the new join event (a corner reaching another loop's wall), walls in several pieces, output and zone, tests planned (weights 1 equal the library; a ring worked by hand; random weights; a split face).
 - **Goal:** G1
 - **What:** holes with positive weights, as their own design first (Q093 A), then built with tests; also an exact check of runs where walls merged.
 - **Why:** without holes the weighted skeleton cannot be used on real maps.
 - **How:** a design section in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, reviewed by Sean before code.
 - **Then:** Sean reviews; building (Claude).
-- **Next by:** Claude
-- **Next:** after card #6, draft the design section (no code)
+- **Next by:** Sean
+- **Next:** Sean reviews section 6 of the weighted design (with T011) and answers Q152-Q153; then Claude builds section 6.2 with the tests of 6.3
 - **Sean's part:** Medium: a design review, about 20 min; T011 still stands.
-- **Duration:** Claude 1 h design, 2-3 h build
-- **Can start:** now
-- **As of:** 2026-12-16 05:22
+- **Duration:** Claude 2-3 h build
+- **Can start:** after Sean's review
+- **Waits on:** T011, Q152-Q153
+- **As of:** 2026-12-16 06:02
 - **ID:** W042
 
-### #8 We know what the literature says about vertex skeletons with potential fields
-*Sean, 05:19: like Voronoi diagrams combined with potential fields to escape local minima, perhaps using the skeleton's hallways.*
-- **Status:** Now (done 2026-12-16 05:59; moves to Finished at the end of tonight's run)
-- **Result:** `Documents/Documentation_VertexSkeleton_research_potentialFields.md`. Done before with Voronoi diagrams and medial axes (Hwang-Ahuja 1992, Latombe's NF2 from memory, Dolgov-Thrun Voronoi field, Voronoi uncertainty fields); no straight-skeleton use found. New here: the roof as an exactly polygonal field, weights, stored form, local updates. Reading list; Q154.
-- **Goal:** G5
-- **What:** a literature summary: has this been done, with what results, and what is new here.
-- **Why:** avoid reinventing; find the open part.
-- **How:** WebSearch snippets only (Q141 A); papers needing a full read are listed for an attended session.
-- **Then:** Sean reads it.
-- **Next by:** Claude
-- **Next:** after card #7
-- **Sean's part:** Unattended: reads the summary later.
-- **Duration:** Claude 45 min
-- **Can start:** now
-- **As of:** 2026-12-16 05:22
-- **ID:** W049
-
-### #9 We know which speed-up methods the literature already has for the skeleton
-*Sean, 05:19: "Before we spend a lot of time quite possibly reinventing all of that past work, Sean's suggestion is to review it and try to infer methodologies and ideas that we may be missing. This is medium to low priority because the repo currently works very well."*
-- **Status:** Now (done 2026-12-16 06:01; moves to Finished at the end of tonight's run)
-- **Result:** `Documents/Documentation_VertexSkeleton_research_speed.md`. The cube comes from recomputing every corner against every wall at every step; two standard fixes fit the code: split candidates only from reflex corners (the flags are already passed in, unused) and an event queue with local updates (to about n^2 log n). Faster codes (kinetic triangulation, motorcycle graphs) listed, not recommended now. Q155.
-- **Goal:** G1
-- **What:** review the references found earlier (README "Background and Literature") and new searches; list methods this code does not use, with expected gain.
-- **Why:** traced outlines grow roughly with corners cubed; known methods may fix that.
-- **How:** WebSearch snippets only (Q141 A); results file.
-- **Then:** Sean picks any to build.
-- **Next by:** Claude
-- **Next:** after card #8
-- **Sean's part:** Unattended: reads the summary later.
-- **Duration:** Claude 45 min
-- **Can start:** now
-- **As of:** 2026-12-16 05:22
-- **ID:** W050
-
-### #10 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)
+### #3 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)
 *Menu demo 9 (labels, the cut and expansion line, growing outward) is built and released; Sean, 11:29: "Demo 9 is fine and does require a little bit of polish, but Sean doesn't want this to affect deployment."*
 - **Status:** Someday (the release is out: can start when Sean names the polish)
 - **Goal:** G2
@@ -192,7 +75,7 @@ Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - **As of:** 2026-12-15 11:34
 - **ID:** W034
 
-### #11 Other IVSG repos are offered the demo navigator, through DebugTools or the Templates repo
+### #4 Other IVSG repos are offered the demo navigator, through DebugTools or the Templates repo
 *`fcn_VSkel_demoPanels` plays any demo as panels with back, forward and speed buttons; every menu demo here uses it. Sean (Q041 A) wants it here first, then offered to DebugTools. Moved down from #2 (Sean, 2026-12-15 11:02: "Card #2 is not 2nd priority now"). Sean, 11:29: "Card 5 is out of our hands, and it will probably end up in templates as one of its work items here soon."*
 - **Status:** Blocked
 - **Goal:** G2
@@ -431,6 +314,13 @@ Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 
 ## Finished cards
 *Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
+- **W050 We know which speed-up methods the literature already has** (G1), 2026-12-16 06:01, commit f1bc6ce. The cube comes from recomputing every corner against every wall at every step (the reflex flags are passed in but unused); fixes: split candidates only from reflex corners, then an event queue. `Documents/Documentation_VertexSkeleton_research_speed.md`; Q155.
+- **W049 We know what the literature says about skeletons with potential fields** (G5), 2026-12-16 05:59, commit 21bbf2d. Long done with Voronoi diagrams and medial axes; no straight-skeleton use found; the roof as a polygonal field, weights, stored form and local updates are new. `..._research_potentialFields.md`; Q154.
+- **W048 We know the part of a skeleton a local edit changes can be predicted** (G5), 2026-12-16 05:56, commit afa8705. Within two rings of faces around the edited walls in all 24 edits (99.6% within one), known before the edit. `..._research_locality.md`; Q151.
+- **W047 We know reflex-corner lines cut a shape into convex pieces that glue back** (G5), 2026-12-16 05:52, commit f6ff3d0. Bisector cuts always convex; gluing exact on room-and-arm shapes when only real walls move, 0-11% off on organic ones. `..._research_convexPieces.md`; Q150.
+- **W046 We know how pruned skeletons stand in for distant shapes** (G5), 2026-12-16 05:45, commit bede610. The full skeleton rebuilds the shape exactly; significance pruning gives a smooth ladder of inner shapes, but outline simplification draws as well with fewer corners; found B034. `..._research_pruning.md`; Q145, Q146.
+- **W045 We know whether the last skeleton edge gives the major axis** (G5), 2026-12-16 05:37, commit 02f7e04. Yes for elongated shapes (median 3.4° from aspect 3), no for round ones. `..._research_lastEdge.md`.
+- **W044 The test and demo warnings are explained** (G1), 2026-12-16 05:31, commit cc24f9d. Designed warnings now quiet in TEST and FAST cases; B033 fixed with BUG case 90002; 3 DEMO cases still print on purpose (Q144).
 - **W041 The library needs nothing but MATLAB** (G3). No IVSG library needed: GeometryClass's uses made internal (W040), every DebugTools input check replaced by `fcn_VSkel_checkInput` (in the arguments block for required inputs; about 0.2 against 28 µs a call), the demo's own path setup and menu instead of the IVSG bootstrap, `Installer/` removed, `dependencies.json` kept as `[]` (D053-D057). Released in VSkel_2026_12_16b (5844282).
 - **W043 The 3D code is set aside for a future 3D repo** (G1). Whole copies of the eight functions that held 3D code, and their test scripts, in `Archive3D/` (never on the path); the 3D branches cut out of the live functions; 3-column input refused (D060). 165 skeletons identical before and after. Released in VSkel_2026_12_16b.
 - **W038 EnclosedSpheres stops calling rank** (G1). All three-wall systems solved at once by Cramer's rule; 165 skeletons identical; the 65 test-shape skeletons 1.12 s to 0.76 s (a snapshot). Released in VSkel_2026_12_16b.
