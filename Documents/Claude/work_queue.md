@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q154 · S001 · W051 · D063 · T013 · B035 · L007 · R002
+Next IDs: Q155 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -144,7 +144,8 @@ Next IDs: Q154 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 
 ### #8 We know what the literature says about vertex skeletons with potential fields
 *Sean, 05:19: like Voronoi diagrams combined with potential fields to escape local minima, perhaps using the skeleton's hallways.*
-- **Status:** Now
+- **Status:** Now (done 2026-12-16 05:59; moves to Finished at the end of tonight's run)
+- **Result:** `Documents/Documentation_VertexSkeleton_research_potentialFields.md`. Done before with Voronoi diagrams and medial axes (Hwang-Ahuja 1992, Latombe's NF2 from memory, Dolgov-Thrun Voronoi field, Voronoi uncertainty fields); no straight-skeleton use found. New here: the roof as an exactly polygonal field, weights, stored form, local updates. Reading list; Q154.
 - **Goal:** G5
 - **What:** a literature summary: has this been done, with what results, and what is new here.
 - **Why:** avoid reinventing; find the open part.
@@ -225,6 +226,7 @@ Next IDs: Q154 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - Q150 (2026-12-16 05:52, card W047) Bisector cuts from the reflex corners always gave convex pieces, and gluing with "only real walls move" is exact on room-and-arm shapes, 0-11% off on organic ones. Follow up? (A) try clipping each piece also by the neighbours' moved walls that can reach it, as a scratch study; (B) build the single-cut offset as a library function now, documented as exact only for rooms and arms; (C) leave it. Details: `Documents/Documentation_VertexSkeleton_research_convexPieces.md`.
 - Q151 (2026-12-16 05:56, card W048) Every skeleton change seen after a local edit lay within two rings of faces around the edited walls, known before the edit. Next? (A) prototype the local update (recompute only inside that region, glue, compare) in a scratch study, with larger edits; (B) first add wall indices (faces) to the library's own skeleton output; (C) leave it. Details: `Documents/Documentation_VertexSkeleton_research_locality.md`.
 - Q152-Q153 (2026-12-16 05:57, card W042) are in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, Open questions: Q152 how weights are given for a shape with holes (a cell array per loop, recommended); Q153 whether a run with holes and nothing else uncertain is 'works' (recommended) or 'uncertain'.
+- Q154 (2026-12-16 05:59, card W049) Voronoi diagrams and medial axes have long been combined with potential fields (hybrids, skeleton-based navigation functions, Voronoi fields); no use of the straight skeleton was found. Next? (A) after B034 is fixed, a scratch study on the showcase warehouse: a field that stalls behind a concave obstacle, escaped by the hallway graph, weighted and unweighted; (B) first an attended read of the listed papers (Latombe's NF2 above all); (C) leave it. Details: `Documents/Documentation_VertexSkeleton_research_potentialFields.md`.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
