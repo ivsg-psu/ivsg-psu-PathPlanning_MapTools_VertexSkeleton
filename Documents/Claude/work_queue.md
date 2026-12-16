@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q144 · S001 · W051 · D063 · T013 · B033 · L007 · R002
+Next IDs: Q145 · S001 · W051 · D063 · T013 · B034 · L007 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -25,7 +25,8 @@ Next IDs: Q144 · S001 · W051 · D063 · T013 · B033 · L007 · R002
 
 ### #1 The test and demo warnings are explained, and any that are faults are fixed
 *The 2026-12-16 transfer check (Documents/TransferErrors.md) passed 733 of 733 tests but printed 20 warnings in 4 test scripts and 3 in the weighted demo, the same as on 12-15. Some tests check warnings on purpose; the rest are unknown.*
-- **Status:** Now
+- **Status:** Now (done 2026-12-16 05:31; the card moves to Finished at the end of tonight's run)
+- **Result:** three kinds. (1) The weighted skeleton's head-on squeeze warning (18 in tests, 3 in the weighted demo): designed (D050), not a fault; TEST and FAST cases now run it quietly, the 3 DEMO cases and the demo still print it, with a comment saying why. (2) plotPolytopes' "Invalid argument": TEST case 20008 checks it on purpose; now checked quietly (a switched-off warning still sets lastwarn, measured). (3) findEdgePermutations: a real fault, B033, fixed with BUG case 90002. Tests now print 3 warnings, all in DEMO cases (`scratch\testW044.txt`). Q144 asks whether the DEMO cases and the demo should stay loud.
 - **Goal:** G1
 - **What:** list every warning the tests and demos print, say for each whether a test expects it, and fix any that is a fault (with a BUG case).
 - **Why:** a warning nobody expects hides real faults and teaches users to ignore warnings (Q139 B, D062).
@@ -211,6 +212,7 @@ Next IDs: Q144 · S001 · W051 · D063 · T013 · B033 · L007 · R002
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
 - Q143 (2026-12-16 05:22, D062) Confirm the draft goal for tonight's research cards: "G5 The skeleton's uses beyond offsetting are tested on complex 2D shapes: simpler shapes for distant objects, fast local updates, convex decomposition, path planning, object orientation. Done when: each idea has a results file with evidence and Sean has picked which to build." (A) keep as written; (B) reword; (C) fold the cards into G1/G2 instead. Work goes on meanwhile.
+- Q144 (2026-12-16 05:31, card W044) The weighted skeleton's head-on squeeze warning (two walls of different weights meeting head-on; the run is marked uncertain) still prints in three DEMO cases of the test scripts and three times in menu demo 6 (weighted). Should those stay? (A) keep them printing, with the new comments saying the warning is on purpose (a student sees what an uncertain run looks like); (B) quiet them too, the uncertainty still recorded in `skeletonInfo`; (C) quiet the test DEMO cases only, keep the menu demo's.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
@@ -275,6 +277,10 @@ Next IDs: Q144 · S001 · W051 · D063 · T013 · B033 · L007 · R002
 
 ## Closed bugs
 *Closed B-items, moved here unchanged from "Bugs (open)" on 2026-12-15 02:22 (Sean, Q089), so the start-up text, which stops at Item notes, is not cut for length.*
+- B033 `fcn_VSkel_findEdgePermutations` with one edge ID per vertex printed a warning before its error and switched the caller's warning backtrace on for the rest of the MATLAB session   (found 2026-12-16 05:27 by Claude, card W044, in the transfer check's output)
+  Expected: the error alone, and the caller's warning settings unchanged.
+  Repro: `fcn_VSkel_findEdgePermutations({1; 2}, 2, FigNum=[])` with `warning('off','backtrace')` first; afterwards the backtrace is on and lastwarn holds "Expecting a 2D point set. Dimension found: 1" (measured on the old code, `scratch\testW044.txt`).
+  Fix (2026-12-16 05:29): one `error('VSkel:badInput', ...)` whose message keeps "Dimension 0 or 1 not coded yet", so TEST case 20012 is unchanged. Guard: BUG case 90002 (no warning, backtrace left off or on as it was); findEdgePermutations 21 of 21 pass. No new rule. Status: closed (fixed).
 - B032 `fcn_VSkel_plotLabels` with `LabelTracking='inherit'`: two different walls that lie on one straight line get the same edge number   (found 2026-12-15 05:57 by Claude, in menu demo 9's snapshots, W034)
   Symptom: the two rooms after the neck closes (panel 4, step 6, cut 1.36 m; `scratch\W034_labels_panel4_step6.png`): both rooms' top walls show E₇ (the left room's was E₁₁), both bottoms E₁ (the right room's was E₅), and E₂ appears on two walls of the left room.
   Expected: each wall keeps its own number (E₁₁ on the left room's top, E₅ on the right room's bottom).
