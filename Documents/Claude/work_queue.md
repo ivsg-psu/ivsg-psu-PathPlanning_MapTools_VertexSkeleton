@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q151 · S001 · W051 · D063 · T013 · B035 · L007 · R002
+Next IDs: Q152 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -110,7 +110,8 @@ Next IDs: Q151 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 
 ### #6 We know whether the part of a skeleton a local edit changes can be predicted beforehand
 *Sean, 05:19: small edits of a big outline change the skeleton only near the edit, plus neighbours. "Can we a priori predict where the neighbors are?" Use: update a tree's skeleton after one branch is pruned without recomputing all of it.*
-- **Status:** Now
+- **Status:** Now (done 2026-12-16 05:56; moves to Finished at the end of tonight's run)
+- **Result:** `Documents/Documentation_VertexSkeleton_research_locality.md`. Yes, from the skeleton before the edit: in 24 edits on 6 shapes, every change lay within ring 2 of the edited walls' faces (99.6% within ring 1); the only other points were the moved corner's new ground. A fast-update scheme proposed, tied to card #5's gluing. Q151.
 - **Goal:** G5
 - **What:** measure which skeleton parts change after local edits on complex shapes, and test candidate predictors (for example the region swept by the edited walls' faces).
 - **Why:** a fast local update would make large changing maps cheap.
@@ -221,6 +222,7 @@ Next IDs: Q151 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - Q146 (2026-12-16 05:45, card W046) Pruning by significance (an arc's length minus the rise of its radius, below a threshold) gives a smooth ladder of simpler shapes that stay inside the object, but it does not beat simplifying the outline with `reducepoly` for drawing. Put it into `fcn_VSkel_pruneVertexSkeleton`? (A) yes, as an option; (B) not now, keep it in the study; (C) only after the fields design (card W035) decides what fields need.
 - Q147-Q149 (2026-12-16 05:47, card W035) are in `Documents/Documentation_VertexSkeleton_fields.md`, Open questions: Q147 the names of the two alignments ('cut', 'expansion') and the default; Q148 whether pruned members may have round corners while full ones are mitered; Q149 whether members that grow into each other overlap, merge or stop.
 - Q150 (2026-12-16 05:52, card W047) Bisector cuts from the reflex corners always gave convex pieces, and gluing with "only real walls move" is exact on room-and-arm shapes, 0-11% off on organic ones. Follow up? (A) try clipping each piece also by the neighbours' moved walls that can reach it, as a scratch study; (B) build the single-cut offset as a library function now, documented as exact only for rooms and arms; (C) leave it. Details: `Documents/Documentation_VertexSkeleton_research_convexPieces.md`.
+- Q151 (2026-12-16 05:56, card W048) Every skeleton change seen after a local edit lay within two rings of faces around the edited walls, known before the edit. Next? (A) prototype the local update (recompute only inside that region, glue, compare) in a scratch study, with larger edits; (B) first add wall indices (faces) to the library's own skeleton output; (C) leave it. Details: `Documents/Documentation_VertexSkeleton_research_locality.md`.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
