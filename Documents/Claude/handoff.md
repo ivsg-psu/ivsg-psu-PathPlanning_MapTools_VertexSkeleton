@@ -1,15 +1,13 @@
-# Handoff — 2026-12-15 12:41 ET
-Was doing: shutdown for the day (Sean, 12:41, D061), so the PhD student's work (card #1, demo 9 polish) cannot conflict with Claude's. State: everything committed and pushed; the last branch of Claude's, `claude/2026-12-15-VertexSkeleton-records2` (records only, commits d656ef5 and the shutdown records), waits for Sean's merge as MRG10.
-Files touched (uncommitted): none.
+# Handoff — 2026-12-16 05:24 ET
+Was doing: the unattended queue of 2026-12-16 (D062, Q139-Q142), cards #1-#9 in order, on branch `claude/2026-12-16-VertexSkeleton-research` (from origin/main 3a65497). Records tidy done (this file, the cards, D062, seen.txt).
+Files touched (uncommitted): see `git status`; committed as the work goes.
 Running now: nothing.
-Next step: none for Claude. Claude starts no work in this repo while the student's branch is open, unless Sean says so (D061). At the next session: read the receipts the start-up hook lists; check `main` with `git log --oneline -3 origin/main`; ask Sean what to work on.
-State of the repo: release VSkel_2026_12_16b (5844282) is the newest: standalone (only MATLAB; `fcn_VSkel_checkInput` in arguments blocks; the demo's own setup and menu; `dependencies.json` kept as `[]`, D057), 2D only (3D code in `Archive3D/`, never on the path, D060), EnclosedSpheres about a third faster. Return point R001 = tag `VSkel_2026_12_15_R001_standalone`.
-Cards (work_queue.md, Priorities): #1 demo 9 polish (the student's; the files it may touch are on the card); #2 navigator to DebugTools (blocked, likely a Templates task); #3 fields of shapes (Someday, design first); #4 weighted skeleton with holes (Someday, design first).
-Open questions: none.
-Waiting on the user: MRG10 (merge the records branch); T011 (the weighted design and code review; not needed for any release); the delete list `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\delete_ready.txt` (6 entries, three of them test copies of the repo).
-Waiting on other repos: Templates receipt for REQ_VertexSkeleton_W026 (DebugTools took it as its W066); MapGenClassLibrary receipt for REQ_VertexSkeleton_W037.
-Gotchas found this session: L004 (text searches in MATLAB, never Bash; subagent briefs say no Bash); L005 (card number = priority); L006 (in the chat, name work by its card, never a W number alone); Sean switches branches in GitHub Desktop in the same folder, so read `git branch --show-current` before every edit and commit; checks declared in an arguments block run in fast mode too (shrinkFromEdges' shrinker check stays gated for that reason).
-Loose ends (small, no card): B024's full entry is marked closed but still sits in "Bugs (open)"; the coverage TO-DO line numbers of `fcn_VSkel_polytopeFindWeightedSkeleton` were stale before today; two functions keep an empty CHECK_INPUTS gate (polytopeFindVertexAngles, polytopeFindVertexSkeleton); local branches of merged work remain in this checkout (harmless; Sean's Delete branch removed them on GitHub).
-How to check the code: `scratch\claudeRun_freshStandaloneW041.m` (fresh copy with nothing but MATLAB: menu, all tests, demos, random shapes; set its copy folder name first); `scratch\claudeRun_snapshotW043.m` (165 skeletons against the 'before' snapshot); `scratch\claudeRun_timeW038.m` (timing snapshot); `scratch\claudeRun_testW031.m` (named test scripts).
-Commit message ready: the newest COMMITTED_ file in `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\commits\VertexSkeleton\` (no pending one).
+Next step: card #1 (warnings): trace the 20 test warnings in `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\scratch\freshTransfer_output.txt`.
+State of the repo: release VSkel_2026_12_16b (5844282) is the newest; MRG10 merged as 3a65497. No student branch on GitHub (fetch --prune, 04:56), so D061's hold does not block; card #10's files (demo 9) stay untouched.
+Open questions: Q143 (confirm draft goal G5 for the research cards).
+Waiting on the user: Q143; T011; TE1 (run `update_repo_kit.ps1`) and TE6 (approve folders) from `Documents/TransferErrors.md`; the delete list `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\delete_ready.txt` (7 entries).
+Waiting on other repos: Templates (REQ_VertexSkeleton_W026, Taken; navigator built, release Templates_2026_12_16 planned); MapGenClassLibrary (REQ_VertexSkeleton_W037, no receipt).
+Gotchas found this session: the repo's own pre-v0.9 start-up hook prints the handoff twice (TE1); the work queue's "Item notes" heading now sits right after "Bugs (open)" so every card shows at start-up; goal numbers are IDs too (G4 was the removed 3D goal, so the new draft is G5).
+How to check the code: `scratch\claudeRun_freshTransfer.m` (fresh copy, menu, all tests, demos, random shapes; set a new copy folder first).
+Commit message ready: the pending `commit_message_VertexSkeleton_2026_12_16_*` file in `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\commits\VertexSkeleton\`.
 Context not carried over: none

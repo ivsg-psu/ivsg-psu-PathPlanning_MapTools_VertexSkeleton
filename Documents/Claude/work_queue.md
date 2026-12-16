@@ -1,12 +1,13 @@
 # Work queue: VertexSkeleton
-Next IDs: Q139 · S001 · W044 · D062 · T013 · B033 · L007 · R002
+Next IDs: Q144 · S001 · W051 · D063 · T013 · B033 · L007 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
 - **G1 The 2D vertex skeleton is complete and very well done: it gives the right skeleton for any 2D shape an IVSG user brings (convex or not, with holes, traced from a picture), and agrees with MATLAB's polybuffer.** Done when: every (primary) open bug of the skeleton is closed with a BUG case, and random and traced test shapes agree with polybuffer's mitered offset.
 - **G2 IVSG students and researchers can see, learn and use the skeleton: menu demos, plots, animations and the README explain it plainly.** Done when: every menu demo and plotting option is reviewed by Sean and documented.
 - **G3 The library installs and runs on any IVSG computer, on the current IVSG template, and ships as GitHub releases.** Done when: a fresh clone on Sean's outside computer runs the demo twice (T007), and every file's template version line matches the Templates README.
-*(Sean, 2026-12-15 02:20, D046: no 3D goal for now; about five more 2D goals will follow once G1-G3 are done.)*
+- **G5 (draft) The skeleton's uses beyond offsetting are tested on complex 2D shapes: simpler shapes for distant objects, fast local updates, convex decomposition, path planning, object orientation.** Done when: each idea has a results file with evidence (holds, fails, or holds with limits) and Sean has picked which to build.
+*(Sean, 2026-12-15 02:20, D046: no 3D goal for now; about five more 2D goals will follow once G1-G3 are done. G5 drafted by Claude 2026-12-16 for Sean's research items of 05:19, D062; Q143. Not G4: that number belonged to the removed 3D goal, and IDs are never reused.)*
 
 ## Names
 - **Vertex skeleton**: the paths a shape's corners follow as all its walls move inward at the same speed (the library's main output).
@@ -20,9 +21,153 @@ Next IDs: Q139 · S001 · W044 · D062 · T013 · B033 · L007 · R002
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-15 12:35. The card number is the priority (Sean, 11:02, L005, proposed). Released 2026-12-15 about 12:34 as VSkel_2026_12_16b (MRG9, merged as 5844282, tag checked 12:35): the standalone library, the 3D code set aside, the faster EnclosedSpheres; those three cards are now in "Finished cards". What is left is Someday or blocked, in the order Sean agreed (Q137 A, D060). Finished cards are in "Finished cards", near the end.*
+*As of: 2026-12-16 05:22. The card number is the priority (L005). Cards #1-#9 are the unattended queue of 2026-12-16 in Sean's order (Q142 A, D062), on branch `claude/2026-12-16-VertexSkeleton-research`; #10 and #11 wait on others. Results of each study: one GitHub-ready file `Documents/Documentation_VertexSkeleton_research_<topic>.md`.*
 
-### #1 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)
+### #1 The test and demo warnings are explained, and any that are faults are fixed
+*The 2026-12-16 transfer check (Documents/TransferErrors.md) passed 733 of 733 tests but printed 20 warnings in 4 test scripts and 3 in the weighted demo, the same as on 12-15. Some tests check warnings on purpose; the rest are unknown.*
+- **Status:** Now
+- **Goal:** G1
+- **What:** list every warning the tests and demos print, say for each whether a test expects it, and fix any that is a fault (with a BUG case).
+- **Why:** a warning nobody expects hides real faults and teaches users to ignore warnings (Q139 B, D062).
+- **How:** read `scratch\freshTransfer_output.txt`; trace each warning to its line; tests that check warnings keep them, others get fixed or silenced inside the test.
+- **Then:** Sean sees the list in the handoff; fixes go in the next merge.
+- **Next by:** Claude
+- **Next:** trace the 20 test warnings in scratch\freshTransfer_output.txt
+- **Sean's part:** Unattended: none.
+- **Duration:** Claude 45 min
+- **Can start:** now
+- **As of:** 2026-12-16 05:22
+- **ID:** W044
+
+### #2 We know whether the last surviving skeleton edge gives an object's major axis
+*Sean, 05:19: "the last surviving edge of the vertex skeleton has an orientation that gives a very good direction vector for the major axis of an axis-aligned bounding box ... one that aligns with the object's major and minor axes, not with the global world".*
+- **Status:** Now
+- **Goal:** G5
+- **What:** compare the last edge's direction with the object's own axes (minimum-area bounding rectangle, and principal axes of the area) on many shapes; report the angle errors and where it fails.
+- **Why:** if it holds, the skeleton gives an object's orientation for free.
+- **How:** test shapes, Claude's drawn outlines (Q140 A) and random shapes; a results file with figures.
+- **Then:** Sean reads the results; a function only if it holds.
+- **Next by:** Claude
+- **Next:** write the drawn outlines and the comparison script
+- **Sean's part:** Unattended: reads the results later.
+- **Duration:** Claude 1 h
+- **Can start:** now
+- **As of:** 2026-12-16 05:22
+- **ID:** W045
+
+### #3 We know how well pruned skeletons, expanded back, stand in for a shape seen from far away
+*Sean, 05:19: pruning the skeleton one or more levels and expanding it to the original cut should give simpler shapes with fewer vertices, with artifacts from edge collisions in non-convex shapes. Use: distant objects in another project need far fewer vertices. Test with complex cutouts (a traced pedestrian, a horse), not symmetric signs, with pixel differences as the cutout moves away from a camera.*
+- **Status:** Now
+- **Goal:** G5
+- **What:** for each shape and pruning level: vertices kept, area and outline difference, and the pixel difference at a range of camera distances.
+- **Why:** lower-order shapes chosen automatically could cut the computing for far objects.
+- **How:** `fcn_VSkel_pruneVertexSkeleton` levels, expand by the original cut (the skeleton's paths run backwards), project mathematically and rasterize (no windows); results file.
+- **Then:** card #4 (fields design) uses what is learned; Sean decides on a function.
+- **Next by:** Claude
+- **Next:** after card #2, build prune-then-expand in a scratch script
+- **Sean's part:** Unattended: reads the results later.
+- **Duration:** Claude 2 h
+- **Can start:** now
+- **As of:** 2026-12-16 05:22
+- **ID:** W046
+
+### #4 Fields of shapes have a design: one cut for all, or one expansion for all
+*Sean's future scenarios (D041): a field eroded by one cut, where shapes vanish at different times; a field grown from seed skeletons by one expansion. Moved up 2026-12-16 (Q139: "Card 3 design, and if time permits, an implementation").*
+- **Status:** Now
+- **Goal:** G2
+- **What:** a design file, `Documents/Documentation_VertexSkeleton_fields.md`: inputs, the two alignments, plotting and animating a field on `fcn_VSkel_plotLabels` and the animator; code if time permits, every default Claude picks marked for Sean's review. (Q103, D048: "(B), but highly functionalized"; includes expanding pruned skeletons, card #3.)
+- **Why:** the plotting tools were shaped for this; a design fixes the interface before code.
+- **How:** design template; Sean's words of D041; numbered questions for Sean.
+- **Then:** Sean reviews; building (Claude).
+- **Next by:** Claude
+- **Next:** after card #3, draft the design file
+- **Sean's part:** Heavy: research direction and design reviews.
+- **Duration:** Claude 1 h for the design, Sean 20 min
+- **Can start:** now
+- **As of:** 2026-12-16 05:22
+- **ID:** W035
+
+### #5 We know whether reflex-vertex lines cut a non-convex shape into convex pieces whose skeletons glue together
+*Sean, 05:19: the skeleton at a non-convex (reflex) corner often forms a line that looks like where one would cut the shape into convex pieces. If so: cut, skeletonize the convex pieces (faster), and find the rule that glues their skeletons into the whole one.*
+- **Status:** Now
+- **Goal:** G5
+- **What:** test whether the reflex lines are convex-decomposition cuts on complex shapes; then try the cut-and-glue on simple cases and compare with the full skeleton.
+- **Why:** skeleton cost grows fast with branching; convex pieces are simpler and faster.
+- **How:** drawn outlines and test shapes; results file with figures; compare with the literature on straight-skeleton decomposition.
+- **Then:** Sean reads the results.
+- **Next by:** Claude
+- **Next:** after card #4
+- **Sean's part:** Unattended: reads the results later.
+- **Duration:** Claude 2 h
+- **Can start:** now
+- **As of:** 2026-12-16 05:22
+- **ID:** W047
+
+### #6 We know whether the part of a skeleton a local edit changes can be predicted beforehand
+*Sean, 05:19: small edits of a big outline change the skeleton only near the edit, plus neighbours. "Can we a priori predict where the neighbors are?" Use: update a tree's skeleton after one branch is pruned without recomputing all of it.*
+- **Status:** Now
+- **Goal:** G5
+- **What:** measure which skeleton parts change after local edits on complex shapes, and test candidate predictors (for example the region swept by the edited walls' faces).
+- **Why:** a fast local update would make large changing maps cheap.
+- **How:** edit outlines locally, compare skeletons face by face; results file.
+- **Then:** Sean reads the results.
+- **Next by:** Claude
+- **Next:** after card #5
+- **Sean's part:** Unattended: reads the results later.
+- **Duration:** Claude 2 h
+- **Can start:** now
+- **As of:** 2026-12-16 05:22
+- **ID:** W048
+
+### #7 The weighted skeleton works on shapes with holes
+*Split from W017 (Q130 A, 2026-12-15 11:14): holes are still refused (`VSkel:weightedHoles`). Design draft queued for tonight (Q139 D).*
+- **Status:** Now
+- **Goal:** G1
+- **What:** holes with positive weights, as their own design first (Q093 A), then built with tests; also an exact check of runs where walls merged.
+- **Why:** without holes the weighted skeleton cannot be used on real maps.
+- **How:** a design section in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, reviewed by Sean before code.
+- **Then:** Sean reviews; building (Claude).
+- **Next by:** Claude
+- **Next:** after card #6, draft the design section (no code)
+- **Sean's part:** Medium: a design review, about 20 min; T011 still stands.
+- **Duration:** Claude 1 h design, 2-3 h build
+- **Can start:** now
+- **As of:** 2026-12-16 05:22
+- **ID:** W042
+
+### #8 We know what the literature says about vertex skeletons with potential fields
+*Sean, 05:19: like Voronoi diagrams combined with potential fields to escape local minima, perhaps using the skeleton's hallways.*
+- **Status:** Now
+- **Goal:** G5
+- **What:** a literature summary: has this been done, with what results, and what is new here.
+- **Why:** avoid reinventing; find the open part.
+- **How:** WebSearch snippets only (Q141 A); papers needing a full read are listed for an attended session.
+- **Then:** Sean reads it.
+- **Next by:** Claude
+- **Next:** after card #7
+- **Sean's part:** Unattended: reads the summary later.
+- **Duration:** Claude 45 min
+- **Can start:** now
+- **As of:** 2026-12-16 05:22
+- **ID:** W049
+
+### #9 We know which speed-up methods the literature already has for the skeleton
+*Sean, 05:19: "Before we spend a lot of time quite possibly reinventing all of that past work, Sean's suggestion is to review it and try to infer methodologies and ideas that we may be missing. This is medium to low priority because the repo currently works very well."*
+- **Status:** Now
+- **Goal:** G1
+- **What:** review the references found earlier (README "Background and Literature") and new searches; list methods this code does not use, with expected gain.
+- **Why:** traced outlines grow roughly with corners cubed; known methods may fix that.
+- **How:** WebSearch snippets only (Q141 A); results file.
+- **Then:** Sean picks any to build.
+- **Next by:** Claude
+- **Next:** after card #8
+- **Sean's part:** Unattended: reads the summary later.
+- **Duration:** Claude 45 min
+- **Can start:** now
+- **As of:** 2026-12-16 05:22
+- **ID:** W050
+
+### #10 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)
 *Menu demo 9 (labels, the cut and expansion line, growing outward) is built and released; Sean, 11:29: "Demo 9 is fine and does require a little bit of polish, but Sean doesn't want this to affect deployment."*
 - **Status:** Someday (the release is out: can start when Sean names the polish)
 - **Goal:** G2
@@ -38,7 +183,7 @@ Next IDs: Q139 · S001 · W044 · D062 · T013 · B033 · L007 · R002
 - **As of:** 2026-12-15 11:34
 - **ID:** W034
 
-### #2 Other IVSG repos are offered the demo navigator, through DebugTools or the Templates repo
+### #11 Other IVSG repos are offered the demo navigator, through DebugTools or the Templates repo
 *`fcn_VSkel_demoPanels` plays any demo as panels with back, forward and speed buttons; every menu demo here uses it. Sean (Q041 A) wants it here first, then offered to DebugTools. Moved down from #2 (Sean, 2026-12-15 11:02: "Card #2 is not 2nd priority now"). Sean, 11:29: "Card 5 is out of our hands, and it will probably end up in templates as one of its work items here soon."*
 - **Status:** Blocked
 - **Goal:** G2
@@ -46,46 +191,14 @@ Next IDs: Q139 · S001 · W044 · D062 · T013 · B033 · L007 · R002
 - **Why:** all IVSG demos could share one navigator instead of each repo writing its own. (This repo keeps its own copy either way, now that it is standalone, D053.)
 - **How:** a change request (skill change-requests) with the function, its test script and how the demos use it; the receiver decides.
 - **Then:** the receiving repo answers with a receipt.
-- **Next by:** DebugTools
-- **Next:** DebugTools and the Templates repo answer REQ_VertexSkeleton_W026 (both sent 2026-12-15 02:53, the code copied to `scratch\repro_W026\`); Claude reads the receipts at session start. DebugTools: Taken as its W066 (03:40; it plans first, builds after Sean approves there). Templates: no receipt yet.
+- **Next by:** Templates
+- **Next:** when Templates_2026_12_16 is released (receipt Done), consider taking its navigator here
 - **Sean's part:** Unattended: none; he starts the DebugTools and Templates sessions when he wishes.
 - **Duration:** Claude 30 min
-- **Can start:** now
-- **Waits on:** receipts from DebugTools and Templates (REQ_VertexSkeleton_W026).
-- **As of:** 2026-12-15 11:15
+- **Can start:** after the Templates release
+- **Waits on:** Templates' Done receipt for REQ_VertexSkeleton_W026. Taken as Templates W034 (2026-12-16 00:19): Templates carries the navigator itself, with a Close button, q/Escape and a figure menu; built and approved by Sean, on a Templates branch (note of 05:02), release Templates_2026_12_16 planned. DebugTools: Taken as its W066 (2026-12-15 03:40); its role is to be deprecated per the Templates note.
+- **As of:** 2026-12-16 05:22
 - **ID:** W026
-
-### #3 Fields of shapes have a design: one cut for all, or one expansion for all
-*Sean's future scenarios (D041): a field eroded by one cut, where shapes vanish at different times; a field grown from seed skeletons by one expansion.*
-- **Status:** Someday
-- **Goal:** G2
-- **What:** (Sean, Q103, D048: "(B), but highly functionalized"; one of his 5 next research areas: expanding increasingly pruned skeletons (L1, L2 ...) by the same distance as the original, to test the skeleton as a lossy feature-compression of a shape; "for now, you can add this as a Someday ... goal is NOT to make the to-do list longer but to get to very solid release point") a design file, `Documents/Documentation_VertexSkeleton_fields.md`: inputs, the two alignments, plotting and animating a field built on `fcn_VSkel_plotLabels` and the animator. No code.
-- **Why:** the plotting tools were shaped for this (any cut, a shared ExpansionZeroCut); a design fixes the interface before code.
-- **How:** design template; Sean's words of D041; numbered questions for Sean.
-- **Then:** Sean reviews; then building (Claude).
-- **Next by:** Sean
-- **Next:** none until Sean moves it up, after the release point.
-- **Sean's part:** Heavy: research direction and design reviews.
-- **Duration:** Claude 1 h for the design, Sean 20 min
-- **Can start:** someday
-- **As of:** 2026-12-15 04:57
-- **ID:** W035
-
-### #4 The weighted skeleton works on shapes with holes
-*Split from W017 (Q130 A, 2026-12-15 11:14): the weighted skeleton's gating and parallel walls of different weights are done; holes are still refused (`VSkel:weightedHoles`, `fcn_VSkel_polytopeFindWeightedSkeleton` line 265).*
-- **Status:** Someday
-- **Goal:** G1
-- **What:** holes with positive weights, as their own design first (Q093 A), then built with tests; also an exact check of runs where walls merged (today only that they finish).
-- **Why:** without holes the weighted skeleton cannot be used on real maps.
-- **How:** a design section in `Documents/Documentation_VertexSkeleton_weightedLimits.md` (known to work, known to fail, uncertain), reviewed by Sean before code (as W017).
-- **Then:** building (Claude).
-- **Next by:** Sean
-- **Next:** none until Sean moves it up. T011 (the review of the weighted design and the code built) still stands.
-- **Sean's part:** Medium: a design review, about 20 min.
-- **Duration:** Claude 2-3 h
-- **Can start:** someday
-- **As of:** 2026-12-15 11:15
-- **ID:** W042
 
 ## Waiting on other repos
 - W037 Waiting on MapGenClassLibrary: REQ_VertexSkeleton_W037 (sent 2026-12-15 05:51; card #10 task 5, Q112 A): a note in MapGen that VertexSkeleton is the maintained version of the shrinking code, and the polybuffer finding.
@@ -97,6 +210,7 @@ Next IDs: Q139 · S001 · W044 · D062 · T013 · B033 · L007 · R002
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
+- Q143 (2026-12-16 05:22, D062) Confirm the draft goal for tonight's research cards: "G5 The skeleton's uses beyond offsetting are tested on complex 2D shapes: simpler shapes for distant objects, fast local updates, convex decomposition, path planning, object orientation. Done when: each idea has a results file with evidence and Sean has picked which to build." (A) keep as written; (B) reword; (C) fold the cards into G1/G2 instead. Work goes on meanwhile.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
@@ -108,8 +222,13 @@ Next IDs: Q139 · S001 · W044 · D062 · T013 · B033 · L007 · R002
 - (none)
 
 ## Bugs (open)
-*B028-B032 closed 2026-12-15: moved to "Closed bugs".*
 *Full B-items are kept here until closed (skill debugging).*
+- (none open; B024's closed record is below Item notes, 2026-12-16)
+
+## Item notes
+*2026-12-16: this heading moved up so the start-up text stops here and shows every card whole. Below: B024's closed record, the rules learned, the older item notes, then "Closed bugs".*
+
+### B024 (closed 2026-12-15; to join "Closed bugs")
 - B024 `script_demo_VSkel` stops at the bootstrap on another computer: "Unrecognized function or variable 'fcn_DebugTools_autoInstallRepos'"   (reported 2026-12-14 12:34 by Sean, screenshot, release VSkel_2026_12_14)
   Symptom: `fcn_INTERNAL_setupWorkspace` line 402, `func_handle_autoInstallRepos(...)`, right after "This VSkel repo needs (dependencies.json): ...".
   Expected: the bootstrap installs DebugTools and the libraries, as it does here.
@@ -131,7 +250,7 @@ Next IDs: Q139 · S001 · W044 · D062 · T013 · B033 · L007 · R002
   17:16: fault H1 and the late path checks FIXED by bootstrap v1.5 (Templates_2026_12_14), copied in on branch `claude/2026-12-14-VertexSkeleton-W025-timing` (W028): a hyphen-named copy with an old empty DebugTools_v2023 folder ran twice with no error (`scratch\reproW028.txt`).
   Status: closed 2026-12-15: T007 passed on the outside computer that had the bug (Sean, 11:02: "Card #1 was completed and passed last night, on another computer (the one that had the bug originally)"). Guard: the fresh-copy checks of W039-W041 (`scratch\claudeRun_fresh*.m`). Since W041 the demo installs nothing, so this fault cannot come back. (Left in this section for now; to move to "Closed bugs" with the next queue tidy.)
 
-## Rules learned (to place into the kit)
+### Rules learned (to place into the kit)
 *`L### (<who>, YYYY-MM-DD HH:MM) "<their words>" → proposed layer: global / skill / project`*
 - L001 (Sean, 2026-12-13 11:34) "For the runs, please keep an eye out on the weekly usage. I think we'll be okay, but if the usage gets beyond 95%, please hold. This is the main repo doing work, but there's one other agent that's also active, but should be lightly so. They also have same instruction about holding at 95% for week quota" → proposed layer: global (check the weekly limit with the usage tool before and during large or parallel runs; hold at 95%). Changed by Sean 2026-12-13 12:39 for today: "Since this is the only item for Sean today, go ahead and put the hold limit at 99 percent instead of 95 percent, for the usage."
 - L002 (Sean, 2026-12-14 23:52) "There's not really a need to refine the numbers so exactly ... it will also change significantly from computer to computer. As well, we've not made much effort to optimize the speed of the code, and so this is more of a snapshot of where we are now than it is a boast or even a good metric of what the algorithm can do. So if the effort being done here is to refine the exact numbers, let's pause that because there's much other work that needs to be done." → proposed layer: project (timing demos: measure once, print what the run measures, call it a snapshot; do not chase run-to-run or method-to-method differences in the numbers).
@@ -140,7 +259,9 @@ Next IDs: Q139 · S001 · W044 · D062 · T013 · B033 · L007 · R002
 - L006 (Sean, 2026-12-15 11:23) "Can the W items instead refer to the cards? And any details in the cards? The purpose of the cards was to avoid Sean having to look up what W items meant... it's just too confusing." → applied now in this repo's chat: work is named by its card, "card #3 (EnclosedSpheres speed)", linked to the card, with what is needed said in the message; a W-ID appears only in brackets after the card, if at all; details go into the card, not only the chat. Proposed layer: global (the rule that W-IDs are links, Kit W077, conflicts: in the chat, cards replace W-IDs where a card exists).
 - L004 (Sean, 2026-12-15 05:26, after a survey subagent stopped on a Bash permission prompt) "Please use MATLAB toolsets for text searches to avoid posting permission requests" → proposed layer: global (text searches that Claude's own Grep/Glob/Read cannot do are written as a `claudeRun_` MATLAB script, the pre-approved form; every subagent brief says: no Bash, only Grep, Glob, Read, and `claudeRun_` scripts run by the main session).
 
-## Item notes
+### Older item notes
+- W035 card's What before its 2026-12-16 move to #4 (kept word for word): (Sean, Q103, D048: "(B), but highly functionalized"; one of his 5 next research areas: expanding increasingly pruned skeletons (L1, L2 ...) by the same distance as the original, to test the skeleton as a lossy feature-compression of a shape; "for now, you can add this as a Someday ... goal is NOT to make the to-do list longer but to get to very solid release point") a design file, `Documents/Documentation_VertexSkeleton_fields.md`: inputs, the two alignments, plotting and animating a field built on `fcn_VSkel_plotLabels` and the animator. No code. Why: the plotting tools were shaped for this (any cut, a shared ExpansionZeroCut).
+- W042 card before its 2026-12-16 move to #7: holes refused at `fcn_VSkel_polytopeFindWeightedSkeleton` line 265; the design section lists known to work, known to fail, uncertain (as W017); "today only that they finish" for runs where walls merged.
 *The old priority lines, kept unchanged but for `- [ ] ` (moved to cards 2026-12-15 02:11, skill session-handoff cards.md §4), and the old `## Now` note.*
 - W029 (Unattended) B025's remaining sliver: on finely detailed outlines the skeleton's shape at some cuts keeps a small sliver that polybuffer (mitered) does not (B2 stand-in at 0.3 m: 0.0022 m^2 at (0.39, 0.59); the first difference over 1e-6 m^2 during depth 43/49/58 of B1/B2/B3). Find which is right and fix the skeleton if it is wrong. Kept apart from the demo work (Sean, 2026-12-14 3:57 PM: "This refinement of cracks/spikes may be a necessary fix, later, but it isn't the main goal right now") — done when: the cause is known, with a BUG case — links: B025, W025. Repros: `scratch\claudeRun_reproB025*.m`
 - W028 (Sean light) Receipt Done (read 2026-12-14 4:04 PM): release Templates_2026_12_14, bootstrap v1.5 (path checks warn before the install; a Utilities DebugTools used only if it holds the installer). Left: copy the v1.5 block verbatim into `script_demo_VSkel.m` (needs the block's text: the Templates repo is not on this computer's approved list, so Sean gives its path for reading, or pastes it), test on a hyphen-named copy, then T007. Q065 A (2026-12-14, answered by 5:00 PM): read access approved; waiting on the path, which Sean adds to `CLAUDE.local.md`'s approved list (read only) or names in the chat. 17:13 Sean gave the path; 17:16 TAKEN: the v1.5 block copied verbatim (MATLAB script `scratch\claudeRun_bootstrapW028.m`: block equal to the source, nothing outside it changed) and tested on a hyphen-named copy with an old empty DebugTools_v2023 folder, run twice: no error, the minus-sign warning before the install, the old folder skipped (`scratch\reproW028.txt`). Left: T007 on the outside computer, after the next release. Was: Waiting on Templates: REQ_VertexSkeleton_W028 (sent 2026-12-14 12:47): bootstrap runs its space/minus-sign path checks before the install, and uses a found Utilities DebugTools only if it holds the installer (B024, faults H2 and H1) — done when: a template release with the new block, taken into this repo and tested on Sean's outside computer — links: B024, Q051. Blocked: on the Templates session. Taken as Templates W029 (12:48): both faults confirmed in bootstrap v1.4 (Templates_2026_12_12) too; fix planned as bootstrap v1.5. Templates is on hold for Sean since 2026-12-12 5:43 AM; starts when he says so.
@@ -300,6 +421,8 @@ Next IDs: Q139 · S001 · W044 · D062 · T013 · B033 · L007 · R002
 - **W033 The slowest step, the maximum edge cut, is vectorized** (G1). `fcn_VSkel_polytopeFindMaxEdgeCut` solves all edges at once in closed form, with PathClass's own test and tolerances; same results on all 58 test shapes; TEST 20011 compares with the PathClass call on 55 shapes. Snapshot (L002): edge cut 0.026 s to 0.003 s, all skeletons 2.07 s to 1.87 s. Not done: random shapes. Found: the slowest step is now EnclosedSpheres (Q122); dropping PathClass waits on Q121. Released in VSkel_2026_12_16.
 
 ## Done (last two weeks)
+- [x] Transfer test of the repo to the organization account, 2026-12-16 04:29-04:50 (Sean's request): `Documents/TransferErrors.md`, 10 findings (TE1-TE10) in the kit setup; the fresh-copy MATLAB check on the new clone is identical to 12-15 (733 pass, 0 fail, all demos, 450 random shapes).
+- [x] MRG10, the records branch `claude/2026-12-15-VertexSkeleton-records2`, merged as 3a65497 (#9) by Sean, 2026-12-15 about 12:43 PM.
 - [x] Standalone, 2D-only release merged as 5844282 (#8, MRG9) and released as VSkel_2026_12_16b by Sean, 2026-12-15 about 12:34 PM (tag checked 12:35; the merged files are identical to branch commit e75689f): W041, W043, W038.
 - [x] MRG8 merged as 234570b (#7), return point R001 tagged `VSkel_2026_12_15_R001_standalone`, 2026-12-15 about 10:00 AM.
 - [x] W040 GeometryClass dropped (Sean, 2026-12-15 09:26): `fcn_geometry_plotCircle` replaced by an internal `fcn_INTERNAL_plotCircle` in EnclosedSpheres and MinimumEnclosedSphere, `fcn_geometry_findPlaneNormal` by an internal copy in UnitDirectionVectors' 3D branch (not reachable, not tested); `dependencies.json` is `[]`. Fresh copy with no `Utilities/`: only DebugTools installed, 732 of 732 pass (`scratch\claudeRun_freshNoGeometryW040.m`, `freshNoGeometryW040.txt`, 09:30).
