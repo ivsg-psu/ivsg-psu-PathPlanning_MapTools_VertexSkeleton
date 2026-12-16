@@ -98,11 +98,6 @@ function [edge_permutations, edge_not_in_vertex] = ...
 % - 2D only: the 3D code is cut out (whole copies of the file as it was are
 %   % in Archive3D/Functions/); 3-column input is refused (VertexSkeleton
 %   % W043, D060)
-% 2026_12_16 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
-% - B033: one edge ID per vertex now gives only the error, with identifier
-%   % VSkel:badInput; it used to print a warning first and switch the
-%   % caller's warning backtrace on for the rest of the MATLAB session
-%   % (VertexSkeleton W044)
 
 
 
@@ -320,9 +315,9 @@ cell_array_edges_in_vertices = cellfun(@(edgeIDs) reshape(edgeIDs,1,[]), ...
 % Is this a 2D polytope? (2 edge IDs at each vertex.) Only 2D is coded.
 dimension_of_points = length(cell_array_edges_in_vertices{1});
 if dimension_of_points<=1
-    % An error alone: no warning first, and the caller's warning settings
-    % are left as they were (B033)
-    error('VSkel:badInput', 'Expecting 2 edge IDs at each vertex (a 2D shape); found %.0f. Dimension 0 or 1 not coded yet.', dimension_of_points);
+    warning('on','backtrace');
+    warning('Expecting a 2D point set. Dimension found: %.0f',dimension_of_points);
+    error('Dimension 0 or 1 not coded yet.');
 elseif dimension_of_points>=3
     error('VSkel:only2D', '%s works on 2D shapes only (N x 2 vertices). The 3D code is set aside in Archive3D/ for a future 3D repo.', mfilename);
 end
