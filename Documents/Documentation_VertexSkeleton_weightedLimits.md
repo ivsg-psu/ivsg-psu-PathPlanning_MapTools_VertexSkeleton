@@ -6,6 +6,7 @@
 
 ## Review now
 - **(Claude to user)** Section 4, the three zones (4.2 changed: parallel walls of different weights are now merged by a rule, not refused); section 5, what was built; T011.
+- **(Claude to user, 2026-12-16)** Section 6, the new design draft for holes with positive weights, and Q152-Q153.
 
 ## 1. What it is for
 
@@ -84,18 +85,55 @@ Two facts that look odd but are not failures:
 5. **Tests** (`script_test_fcn_VSkel_polytopeFindWeightedSkeleton`, 40 pass at 05:37): 20016 inside 4.1 (`Zone` 'works', no warning; a rectangle and a triangle, times by hand); 20015 a weight of 0 and of -1, and a wrong rule (refused); 20010 parallel walls in the input and 20013 made adjacent by an edge event (merged, by each rule; times, the merged wall's place and speed by hand); 20011 a hole (refused); 20017 a near-parallel pair (warned); 20018 a head-on squeeze with unequal weights (marked uncertain). The random-weight checks (20006, 20014) count runs with merges instead of checking them, since a merged wall lies on no input wall's moved line.
 6. **Seen when building:** the library's own DEMO rectangle (bottom weight 3, top 1) is a head-on squeeze of unequal weights, so it, and the weighted menu demo, now print the `VSkel:weightedUnequalSqueeze` warning. Kept, as Q094 A asks (Q117 A: default taken; for Sean at the merge).
 
-## 6. Plan
+## 6. Holes with positive weights (design draft, 2026-12-16; card W042, no code)
+**(Claude to user)** Drafted during the unattended run of 2026-12-16 (Q139 D, D062), from this file, the unweighted holes design (`Documents/Documentation_VertexSkeleton_holes.md`) and the literature of section 3. For Sean's review; nothing is built.
+
+### 6.1 What the literature allows
+- **Holes with all weights above 0 are well defined:**
+  - each point is swept once (Lemma 4);
+  - no crossings (Lemma 6);
+  - the skeleton is connected (Lemma 15).
+- **What changes from one loop:**
+  - the skeleton is no longer a tree: it has a loop around each hole, the walkway of `fcn_VSkel_pruneVertexSkeleton`;
+  - a face's boundary may not be simple (Lemma 8): a wall's front can split around a hole and its two parts merge again behind it, with weights 1 and 3 in the paper's example.
+- **No new ambiguity:** the ambiguity of 4.2 (parallel walls of different weights made adjacent) can happen with holes as without, and the merge rule of section 5 covers it the same way.
+
+### 6.2 What has to change in the function
+1. **Input:** loops as the unweighted skeleton takes them: the outline counter-clockwise, holes clockwise, cleaned by the same rules (`fcn_VSkel_polytopeCleanLoops`: holes not inside are cut away with a warning). Weights: one per edge of every loop. The format is Q152.
+2. **A new kind of event: a corner of one loop reaching a wall of another loop.** For example, a reflex corner of the outline reaching a hole's wall, or a corner of a hole reaching the outline. The two loops then **join** into one loop. This is the reverse of the split event the function already handles, where one loop's corner reaching its own wall divides it in two. The unweighted library already joins loops this way (`fcn_VSkel_polytopeMergeIntersectingVertices`, holes design section 3 item 4). The weighted event search must test every corner against the walls of **every** loop, not only its own.
+3. **Walls may then have several pieces:** after a join, one input wall can appear as two edges of the loop (the split face of Lemma 8). `wallIndex` already allows that: several faces can carry the same input edge's index. The merge of section 5, which finds two adjacent walls on one line, must not merge two pieces of the **same** wall that happen to become adjacent again; they are the same wall, with the same weight, so a merge there is harmless but should keep the index.
+4. **Output:** each piece as `Vertices` + `Faces`, holes as faces that run the other way, the same form as the unweighted skeleton (holes design section 6.3). Every reader (plotter, animator, prune) then works unchanged.
+5. **The zone:** a run with holes and no other uncertain case is in 4.1 ("works"). The paper proves it is well defined, and section 6.3's tests check the implementation. If Sean prefers caution until the tests have run for a while, holes could instead be marked 'uncertain' with a reason "holes" (Q153).
+
+### 6.3 Tests planned (code tests, in its test script)
+- **Weights 1 equal the library** on every test shape with holes (ring, warehouse, showcase warehouse and the others in `fcn_VSkel_loadTestShape`), compared as TEST case 20001 compares single loops.
+- **A ring worked by hand:** a 10 × 10 square with a centred 4 × 4 square hole.
+  - With the hole's walls at weight 3 and the outline at 1, the hole's walls move toward the outline three times as fast. The 3 m gap closes at t = 3/(1+3) = 0.75, where each strip of the ring becomes a line. Corners and line ends follow from section 2's rules, worked by hand in the test.
+  - With weights reversed (outline 3, hole 1), the gap closes at the same time, but nearer the hole.
+- **Random weights on every holed test shape:** the exact checks of TEST case 20006: each face on its wall's moved line, and the rate of area change equal to the weighted wall lengths.
+- **A face split around a hole** (Lemma 8's kind): a long wall facing a small hole, with the hole's walls heavier, so the wall's front parts around the hole and meets itself behind it. Checked by `wallIndex`: one input edge on two faces at once.
+- **Gating:** a hole whose walls become parallel and adjacent to the outline's walls with a different weight is merged and marked uncertain, as in 4.2. Holes alone give `Zone` 'works' (or 'uncertain', per Q153).
+
+### 6.4 Use this is for
+The walkway around weighted pillars: heavier pillar walls ("keep further from these") push the walkway away from them. Run `fcn_VSkel_pruneVertexSkeleton` on the weighted skeleton of the showcase warehouse, with B034 in mind: its clearances are wrong along line-segment stretches.
+
+## 7. Plan
 1. ~~Read the literature; write this design (Q091 A).~~ 2026-12-15 03:33.
 2. ~~Sean answers Q092-Q094 and Q120.~~ 2026-12-15 5:09-5:14 AM, all A (D050).
 3. ~~Build the gating of section 5 with its tests.~~ 2026-12-15 about 5:37 AM (Q095 A: before the design review).
 4. Sean reviews design and code together at the merge (T011).
-5. Holes with positive weights: their own design next (Q093 A).
+5. ~~Holes with positive weights: their own design next (Q093 A).~~ Drafted 2026-12-16 05:57 as section 6 (card W042).
+6. Sean reviews section 6 and answers Q152-Q153; then the build of section 6.2, step by step with the tests of 6.3 (about 2-3 h).
 
 ## Tests for the user
 - **T011** (2026-12-15, W017) Read sections 3 to 5 (no MATLAB needed). Judge: are the three zones drawn where you want them, now that parallel walls are merged by a rule (4.2, 4.3)? Is anything you know to work (or fail) missing from 4.1 or 4.2? Is the weighted demo's new warning (section 5 item 6) what you want users to see?
 
 ## Open questions
-(none open)
+**(Claude to user)**
+
+**Q152.** How are the weights given for a shape with holes (section 6.2 item 1)? (A) *Recommended:* a cell array matching the loops, `Weights={outlineWeights, hole1Weights, ...}`, each one per edge of its loop; a plain vector stays allowed for one loop, so no caller changes; (B) one vector, the loops' edges in order; (C) a weight per loop only (every wall of a loop the same).
+
+**Q153.** Which zone is a run with holes and nothing else uncertain (section 6.2 item 5)? (A) *Recommended:* 'works', since the paper proves it well defined and section 6.3's tests check the code; (B) 'uncertain', with a reason "holes", until the code has been used for a while.
 
 ## Change log
 - 2026-12-15 03:33, Claude: first write (W017, Q091 A, D047), from the function's code and the Biedl et al. 2015 paper.
@@ -105,6 +143,7 @@ Two facts that look odd but are not failures:
   - **Q094.** Telling the caller which zone a run was in (section 5 item 3): (A) *Recommended:* a field `Zone` in the output ('works' or 'uncertain'), plus a warning the first time a run enters an uncertain case; (B) only the warning; (C) neither. **Answer: A.**
   - **Q120.** When two parallel walls of different weights become adjacent (the ambiguous case), which weight does the merged wall take? (A) *Recommended:* an option, default the average (Sean's inheritance idea, 05:05), with 'max' (the faster survives: never closer to a heavy wall than asked) and 'min' available, and a warning naming the walls; (B) always the average; (C) always the maximum. **Answer: A.**
 - 2026-12-15 about 5:37 AM, Claude: built the gating (section 5 rewritten as built; 4.2 and 4.3 changed for the merge rule; Plan and T011 updated).
+- 2026-12-16 05:57, Claude (card W042, unattended run, Q139 D): new section 6, the design draft for holes with positive weights; Plan is now section 7; Q152-Q153.
 
 ## Sources
 - T. Biedl, M. Held, S. Huber, D. Kaaser, P. Palfrader, "Weighted straight skeletons in the plane", Computational Geometry 48(2):120-133, 2015, doi 10.1016/j.comgeo.2014.08.006; open access at https://pmc.ncbi.nlm.nih.gov/articles/PMC4235777/

@@ -37,6 +37,12 @@
 %   % 20015 (wrong inputs and options are errors), 20016 (a GIF with labels
 %   % gets more colours) and 20017 (a weighted piece with a hole is filled
 %   % with the hole left open)
+%
+% 2026_12_16 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TEST cases that build the weighted rectangle run it through the new
+%   % fcn_INTERNAL_quiet, so its expected head-on squeeze warning is not
+%   % printed (VertexSkeleton W044); checks unchanged. DEMO case 10003
+%   % still prints its one warning, and says so
 
 % TO-DO:
 %
@@ -161,7 +167,9 @@ vertices = [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4
 weights = ones(12,1);
 weights(3) = 3;
 
-% Find its weighted skeleton (-1: fast mode, no plot)
+% Find its weighted skeleton (-1: fast mode, no plot). It prints one
+% warning, on purpose: the corridor's two walls (weights 3 and 1) meet
+% head-on, a case no source settles, so the run is marked uncertain.
 [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=weights, FigNum=-1);
 
 % For automatic testing only: save the GIF in a temporary folder
@@ -414,7 +422,7 @@ figHandle = figure(figNum); clf(figHandle);
 % rectangle with its four corner paths (fcn_INTERNAL_twoStages). The
 % bottom corners' paths, between the bottom wall (1) and a side wall (0),
 % get the colour at 0.5; the top corners' paths the colour at 0.
-[~, weightedSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1], FigNum=-1);
+[~, weightedSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1], FigNum=-1));
 [cut_distance, vertexSkeleton] = fcn_INTERNAL_twoStages(weightedSkeleton(1).polytope(1), 0.5);
 fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Weights=[3 1 1 1], Nframes=4, FigNum=figNum);
 sgtitle(figHandle, titleString, 'Interpreter','none');
@@ -431,7 +439,7 @@ fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figHandle = figure(figNum); clf(figHandle);
 
 % The same as TEST case 20009, with the green-to-red range
-[~, weightedSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1], FigNum=-1);
+[~, weightedSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1], FigNum=-1));
 [cut_distance, vertexSkeleton] = fcn_INTERNAL_twoStages(weightedSkeleton(1).polytope(1), 0.5);
 fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Weights=[3 1 1 1], WeightColors='greenred', Nframes=4, FigNum=figNum);
 sgtitle(figHandle, titleString, 'Interpreter','none');
@@ -461,7 +469,7 @@ assert(isequal(colorbarHandle.Ticks, 2));
 % (light): drawn as a thick line in one colour with a thin line in the
 % other on top. Shown at a time just after 1.25 (a two-stage skeleton
 % again, starting from the line).
-[weightedCuts, weightedSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1], FigNum=-1);
+[weightedCuts, weightedSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1], FigNum=-1));
 assert(abs(weightedCuts(2)-1.25)<1E-10);
 [cut_distance, vertexSkeleton] = fcn_INTERNAL_twoStages(weightedSkeleton(2).polytope(1), 0.5);
 clf(figHandle);
@@ -492,7 +500,7 @@ assert(flag_errored);
 
 % An unknown colour range is an error
 flag_errored = false;
-[~, weightedSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1], FigNum=-1);
+[~, weightedSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1], FigNum=-1));
 [cut_distance, vertexSkeleton] = fcn_INTERNAL_twoStages(weightedSkeleton(1).polytope(1), 0.5);
 try
     fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, Weights=[3 1 1 1], WeightColors='rainbow');
@@ -591,7 +599,7 @@ fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figure(figNum); close(figNum);
 
 [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 2; 0 2; 0 0], FigNum=-1);
-[weightedCuts, weightedSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1], FigNum=-1);
+[weightedCuts, weightedSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1], FigNum=-1));
 % Each case: the whole argument list, and the text the error message must
 % contain
 badCases = {
@@ -831,6 +839,19 @@ movedPiece.Vertices = onePiece.Vertices + timeStep*onePiece.vector_direction_of_
 vertexSkeleton = struct('polytope',{onePiece, movedPiece});
 cut_distance = [0; timeStep];
 end % Ends fcn_INTERNAL_twoStages
+
+%% fcn_INTERNAL_quiet
+function varargout = fcn_INTERNAL_quiet(skeletonCall)
+% Runs a weighted-skeleton call with its expected warning kept off the
+% screen: the test rectangle's bottom wall (weight 3) and top wall (weight
+% 1) meet head-on, which the weighted skeleton marks as uncertain with
+% 'VSkel:weightedUnequalSqueeze' (its own test script checks that warning)
+warningState = warning;
+restoreWarnings = onCleanup(@() warning(warningState));
+warning('off','VSkel:weightedUnequalSqueeze');
+varargout = cell(1,max(nargout,1));
+[varargout{:}] = skeletonCall();
+end % Ends fcn_INTERNAL_quiet
 
 %% fcn_INTERNAL_checkWeightColors
 function fcn_INTERNAL_checkWeightColors(figHandle, colorStops)

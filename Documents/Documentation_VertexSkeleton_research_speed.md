@@ -1,0 +1,70 @@
+# Research: speed-up methods the literature has that this code does not use
+
+Card W050 (G1), 2026-12-16. Written by Claude for Sean Brennan during the unattended run of 2026-12-16 (D062). The sources:
+- the README's "Background and Literature" (17 references, checked 2026-12-13);
+- web search snippets (Q141 A: no paper read in full tonight);
+- a reading of this library's code.
+
+## Review now
+**(Claude to user)** The short answer, then the table in section 2 (methods by gain and effort). Q155 is at the end.
+
+**Sean's request (2026-12-16 05:19):** "Before we spend a lot of time quite possibly reinventing all of that past work, Sean's suggestion is to review it and try to infer methodologies and ideas that we may be missing. This is medium to low priority because the repo currently works very well. Speed so far has not been a significant issue."
+
+**Short answer.**
+- **Why it grows as corners cubed:** at every step from one event to the next, the library recomputes every corner against every wall from scratch.
+  - Each step costs about n² for n corners, and there are about n steps, so about n³ in all.
+  - This matches the measured growth on traced outlines: 5.5 s at 111 corners, 28 s at 210, 95 s at 344.
+- **Two well-known ideas would bring it to about n² log n, and both fit the present code:**
+  1. **Only reflex corners can split the shape.** Only inward corners need testing against far walls; outward corners only meet their neighbours. The code already computes which corners are reflex and passes the flags to `fcn_VSkel_polytopeFindEnclosedSpheres`, which then does not use them (`flag_vertexIsNonConvex ... % not yet used below`, line 306).
+  2. **Keep the candidate events between steps (an event queue).** After an event, only the corners next to it get new candidates; all other candidates stay valid. Card #6 found the same locality for edits of the outline.
+- **The fastest known practical codes** (kinetic triangulations, about n log n on average) would mean a new core. They are listed in section 2, not recommended now.
+
+## 1. How the library finds events today (read from the code, 2026-12-16)
+In `fcn_VSkel_polytopeFindVertexSkeleton`, a loop (line 365 onward) does, for every step:
+- `fcn_VSkel_polytopeFindMaxEdgeCut` (line 456): the cut at which each edge shrinks to nothing (edge events), all edges at once, vectorized in W033.
+- `fcn_VSkel_polytopeFindEnclosedSpheres` (line 457): for **every** corner, against **every** other edge, the circle touching the corner's two walls and that edge, from `fcn_VSkel_findEdgePermutations`. That is V·(NE−2) systems, all solved at once by Cramer's rule (W038). The reflex-corner flags are passed in but not used.
+- The smallest cut among these gives the next event. The pieces are moved to it, and `fcn_VSkel_polytopeMergeIntersectingVertices` joins corners and splits pieces.
+- Everything is computed again at the next step, from the new pieces.
+
+This is Felkel and Obdržálek's event-driven scheme (README item 6), but without its event queue: the "simple discrete simulation", which costs O(n² log n) with a queue and O(n³) without one.
+
+## 2. Methods the literature has
+| # | Method | What it saves here | Expected gain | Effort | Source |
+|---|---|---|---|---|---|
+| 1 | **Split events only from reflex corners.** Edge events only between neighbours (already `MaxEdgeCut`). | The V·(NE−2) systems become R·(NE−2), for R reflex corners. A convex shape needs none. | About n/R per step: twice as fast for the bush (28 of 56 corners reflex), far more for nearly convex shapes. | Small: use the flags already passed in. The B-cases and the 165-skeleton snapshot check that nothing changes. | Standard: a split event is "a reflex vertex hitting an edge" ([Wikipedia](https://www.wikipedia.org/wiki/Straight_skeleton); README item 6) |
+| 2 | **An event queue with local updates.** Keep every candidate's time; after an event, recompute only for the corners and edges it touched; drop candidates made invalid. | n² work per step becomes about n (the touched corners against all edges), plus the queue. | n³ becomes about n² log n: at 344 corners, roughly 100 times fewer systems (an estimate, E). | Medium: bookkeeping of which candidates an event invalidates; the same tests check it. | Felkel and Obdržálek 1998 (README item 6); Aichholzer et al.'s simulation in O(n² log n) ([arXiv 1405.4691](https://arxiv.org/pdf/1405.4691)) |
+| 3 | **Pruning split candidates by space.** A reflex corner can only reach edges in front of it, within the cut where it would vanish anyway. A grid or bounding boxes skip the rest. | Fewer systems per reflex corner. | A constant factor, large for big sparse maps. | Small to medium. | The motorcycle-graph view: reflex corners as motorcycles that stop at others' tracks (README items 8, 9; [Cheng and Vigneron 2007](https://www.sthu.org/misc/SKRW14/papers/Cheng_2007_MotorcycleGraphsStraightSkeleton.pdf)) |
+| 4 | **Kinetic triangulation of the shape**: the shrinking tracked by a triangulation whose triangles collapse or flip. | Replaces the event search entirely. | About n log n on average in practice; the flip events grow about linearly on real data. | Large: a new core. | Palfrader, Held, Huber, ESA 2012, code "Surfer"; "Surfer2" for weights ([Springer](https://link.springer.com/chapter/10.1007/978-3-642-33090-2_66), [PHH12.pdf](https://www.sthu.org/research/publications/files/PHH12.pdf), [Held's projects](https://www.cosy.sbg.ac.at/~held/projects/wsk/wsk.html)) |
+| 5 | **Motorcycle graph first, then the skeleton.** | The hard part (reflex corners) solved separately and fast. | Near n log n in practice ("Bone"). | Large. | Huber and Held 2012 (README item 9); Cheng, Mencel, Vigneron 2014, O(n log n log r + r^(4/3+ε)) ([arXiv 1405.4691](https://arxiv.org/pdf/1405.4691)) |
+| 6 | **Special shapes:** convex in O(n) (also weighted, Biedl et al. Lemma 28), monotone in O(n log n) (README item 14, code "Monos"). | A fast path when the input qualifies. | Large for those shapes only. | Medium. | README items 13-14 |
+| 7 | **An outside code as reference or accelerator:** CGAL, Surfer2. | Everything. | Large. | Breaks the "nothing but MATLAB" rule (D053) unless used only to check results. | README item 12; Surfer2 on GitHub (snippet) |
+| 8 | **This repo's own finding (card #5):** for one cut only, convex pieces from the reflex corners and the real-walls rule, no skeleton. | The skeleton itself, when only one cut is needed. | 7-95 ms against 25-280 ms (one snapshot). | Exact only for room-and-arm shapes. | `Documentation_VertexSkeleton_research_convexPieces.md` |
+
+## 3. What Claude would do, in order (not done tonight)
+1. **Method 1 first:** small, safe, and checkable. The 165-skeleton snapshot (`scratch\claudeRun_snapshotW043.m`) must come out identical, then time the traced bush outlines again (one snapshot, L002).
+2. **Then method 2,** which removes the cube. It changes the main loop. The snapshot and all test scripts check it, and B-cases guard the known hard shapes (two rooms, comb, tips that meet).
+3. **Methods 3-7 only if a use needs much larger shapes** than traced bushes (thousands of corners).
+
+The weakest point of this plan: method 2's invalidation rules are where published codes have had bugs (the README notes Felkel and Obdržálek's flaws). The snapshot test is the guard, and it has 165 skeletons, including every test shape and the random families.
+
+## 4. How this was checked
+- The code facts (the loop, the unused flags, the V·(NE−2) systems) come from reading `fcn_VSkel_polytopeFindVertexSkeleton.m` (lines 365, 456-457) and `fcn_VSkel_polytopeFindEnclosedSpheres.m` (lines 172, 306, 371) on 2026-12-16.
+- The cubic growth was measured earlier (B026's notes, 2026-12-14: 5.5 s, 28 s, 95 s for 111, 210, 344 corners).
+- The gains in the table are estimates (E) from counting systems, not measurements.
+
+## Open questions
+**(Claude to user)**
+
+**Q155.** Build a speed-up? (A) *Recommended:* method 1 (split candidates only from reflex corners) as one small card, checked by the 165-skeleton snapshot and timed on the traced bushes; then decide on method 2; (B) methods 1 and 2 together as one card; (C) not now, since speed is not an issue (Sean, 05:19).
+
+## Change log
+- 2026-12-16 06:01: first version (Claude, card W050, unattended run).
+
+## Sources
+- README "Background and Literature", items 6, 8, 9, 12-14 (checked 2026-12-13).
+- [Straight skeleton, Wikipedia](https://www.wikipedia.org/wiki/Straight_skeleton)
+- [Cheng, Mencel, Vigneron, A faster algorithm for computing straight skeletons (arXiv 1405.4691)](https://arxiv.org/pdf/1405.4691)
+- [Palfrader, Held, Huber, On computing straight skeletons by means of kinetic triangulations, ESA 2012](https://link.springer.com/chapter/10.1007/978-3-642-33090-2_66), [PDF](https://www.sthu.org/research/publications/files/PHH12.pdf)
+- [Held, weighted straight skeleton projects (Surfer2)](https://www.cosy.sbg.ac.at/~held/projects/wsk/wsk.html)
+- [Cheng and Vigneron 2007, Motorcycle graphs and straight skeletons](https://www.sthu.org/misc/SKRW14/papers/Cheng_2007_MotorcycleGraphsStraightSkeleton.pdf)
+- [On implementing straight skeletons: challenges and experiences](https://core.ac.uk/download/326319667.pdf)

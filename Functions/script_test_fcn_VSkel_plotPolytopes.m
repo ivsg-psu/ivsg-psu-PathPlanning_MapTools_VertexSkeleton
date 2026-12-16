@@ -48,6 +48,10 @@
 %   % 20007 (wrong numbers of inputs are errors) and 20008 (the default
 %   % line style and width, and an old-form input of the wrong size is
 %   % ignored with a warning)
+%
+% 2026_12_16 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TEST case 20008 checks its warning with warnings switched off (still
+%   % recorded by lastwarn), so it no longer prints (VertexSkeleton W044)
 
 % TO-DO:
 %
@@ -514,9 +518,11 @@ assert(isscalar(drawnLines));
 assert(strcmp(drawnLines.LineStyle,'-') && drawnLines.LineWidth==1);
 
 % The wrong size: warned, ignored, and the line still drawn. The warning is
-% checked with lastwarn, so warnings are switched on for this call (a test
-% runner may have switched them off), then put back
-oldWarningState = warning('on','all');
+% checked with lastwarn. Warnings are switched off for this call, then put
+% back: a warning that is switched off is not printed but still sets
+% lastwarn (checked in R2025b, 2026-12-16, VertexSkeleton W044), so the
+% test runs quietly whatever state a test runner left the warnings in
+oldWarningState = warning('off','all');
 lastwarn('');
 fcn_VSkel_plotPolytopes(polytopes, figNum, 'r-', 3, [1 2]);
 warningText = lastwarn;

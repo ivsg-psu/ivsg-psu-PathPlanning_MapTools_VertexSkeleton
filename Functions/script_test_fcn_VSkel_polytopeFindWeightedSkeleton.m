@@ -31,6 +31,13 @@
 %   % squeeze marks the run uncertain); the fail condition for parallel
 %   % walls is now one for a wrong rule; FAST case 80003 switches the
 %   % head-on squeeze warning off around its 40 timed calls
+%
+% 2026_12_16 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TEST and FAST cases whose shapes give the expected head-on squeeze
+%   % warning now run through fcn_INTERNAL_quiet, so a test run prints a
+%   % warning only when something unexpected happens (VertexSkeleton
+%   % W044); their checks are unchanged. The two DEMO cases still print
+%   % their one warning each, and say so in a comment
 
 % TO-DO:
 %
@@ -80,6 +87,10 @@ vertices = [0 0; 10 0; 10 5; 0 5; 0 0];
 % others, so the shrunk shape keeps further away from it
 weights = [3 1 1 1];
 
+% This shape prints one warning, on purpose: the bottom wall (weight 3) and
+% the top wall (weight 1) meet head-on, a case no source settles for
+% different weights, so the run is marked uncertain (TEST case 20018).
+
 % The call, exactly as you would type it:
 %   vertices - the corners of the shape, found above
 %   Weights  - the speed of each edge
@@ -121,6 +132,9 @@ vertices = [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4
 % The corridor's bottom wall moves in 3 times as fast as the others
 weights = ones(12,1);
 weights(3) = 3;
+
+% This shape prints one warning, on purpose: the corridor's two walls
+% (weights 3 and 1) meet head-on, so the run is marked uncertain.
 
 % The call, exactly as you would type it:
 %   vertices - the corners of the shape, found above
@@ -217,7 +231,7 @@ figure(figNum); close(figNum);
 % 1.25 the shape is the line from (1.25,3.75) to (8.75,3.75), its ends
 % moving in at speed 1; the end is the point (5, 3.75).
 rectangleVertices = [0 0; 10 0; 10 5; 0 5; 0 0];
-[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(rectangleVertices, Weights=[3 1 1 1]);
+[cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(rectangleVertices, Weights=[3 1 1 1]));
 assert(max(abs(cut_distance - [0; 1.25; 5]))<1E-10);
 % The corners at the start move with velocity d solving [n_a; n_b] d = [w_a; w_b]:
 % the bottom-left corner, between the left wall (normal (1,0), weight 1)
@@ -235,7 +249,7 @@ assert(isempty(vertexSkeleton(3).polytope(1).Faces));
 % moves right at 1 (the left wall's weight), its right end left at 2 (the
 % right wall's): they meet after 6.25/3, at t = 1.25 + 6.25/3 = 10/3 and
 % x = 1.25 + 6.25/3 = 10/3.
-[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(rectangleVertices, Weights=[3 2 1 1]);
+[cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(rectangleVertices, Weights=[3 2 1 1]));
 assert(max(abs(cut_distance - [0; 1.25; 10/3]))<1E-10);
 assert(max(abs(vertexSkeleton(end).polytope(1).Vertices - [10/3 3.75]))<1E-10);
 
@@ -269,7 +283,7 @@ figure(figNum); close(figNum);
 %    capped by walls of weight 1) becomes the point (3.75, 0.75).
 loops = fcn_VSkel_loadTestShape('L, unequal widths');
 weights = [3 1 1 1 1 1];
-[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(loops{1}, Weights=weights);
+[cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(loops{1}, Weights=weights));
 assert(max(abs(cut_distance - [0; 0.25; 1; 1.25; 2.25]))<1E-10);
 depthTwoPieces = vertexSkeleton(2).polytope;
 assert(numel(depthTwoPieces)==2);
@@ -307,7 +321,7 @@ figure(figNum); close(figNum);
 loops = fcn_VSkel_loadTestShape('two rooms');
 weights = ones(12,1);
 weights(3) = 3;
-[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(loops{1}, Weights=weights);
+[cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(loops{1}, Weights=weights));
 assert(max(abs(cut_distance - [0; 0.25; 1.75; 2; 2.5]))<1E-10);
 depthTwoVertices = vertcat(vertexSkeleton(2).polytope.Vertices);
 assert(any(vecnorm(depthTwoVertices - [3.75 2.25],2,2)<1E-10));
@@ -396,7 +410,7 @@ figure(figNum); close(figNum);
 % cross the line, 1.1662; here they move at the walls' weight, 1, as the
 % library does with all weights 1, so the last time differs.)
 hexagonVertices = [0 0; 10 0; 13 5; 10 10; 0 10; -3 5; 0 0];
-[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(hexagonVertices, Weights=[2 1 1 1 1 1]);
+[cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(hexagonVertices, Weights=[2 1 1 1 1 1]));
 assert(length(cut_distance)==4);
 assert(max(abs(cut_distance(1:3) - [0; 2.5; 10/3]))<1E-10);
 assert(max(abs(vertexSkeleton(end).polytope(1).Vertices - [5 20/3]))<1E-10);
@@ -469,7 +483,7 @@ figure(figNum); close(figNum);
 % (4,0)-(10,0). With the same weight, they are one wall: the skeleton is
 % that of the rectangle with that weight on its bottom wall.
 splitBottomVertices = [0 0; 4 0; 10 0; 10 5; 0 5; 0 0];
-cut_distance = fcn_VSkel_polytopeFindWeightedSkeleton(splitBottomVertices, Weights=[3 3 1 1 1]);
+cut_distance = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(splitBottomVertices, Weights=[3 3 1 1 1]));
 assert(max(abs(cut_distance - [0; 1.25; 5]))<1E-10);
 
 % With different weights, 3 and 1, the skeleton is not uniquely defined
@@ -610,7 +624,7 @@ figure(figNum); close(figNum);
 % lying on the bottom wall (edge 1, pointing in +x) and the top wall (edge
 % 3, pointing in -x): the face pointing in +x is on edge 1, the other on 3.
 rectangleVertices = [0 0; 10 0; 10 5; 0 5; 0 0];
-[~, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(rectangleVertices, Weights=[3 1 1 1]);
+[~, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(rectangleVertices, Weights=[3 1 1 1]));
 assert(isequal(vertexSkeleton(1).polytope(1).wallIndex, [1; 2; 3; 4]));
 linePiece = vertexSkeleton(2).polytope(1);
 faceDirectionX = linePiece.Vertices(linePiece.Faces(:,2),1) - linePiece.Vertices(linePiece.Faces(:,1),1);
@@ -627,7 +641,7 @@ flagBottomFace = abs(faceStartY)<1E-12 & abs(faceEndY)<1E-12;
 assert(isequal(firstPiece.wallIndex(flagBottomFace), 4));
 % A bottom wall given as two edges of the same weight is one wall: the
 % first of the two edges
-[~, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 4 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 3 1 1 1]);
+[~, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 4 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 3 1 1 1]));
 assert(isequal(vertexSkeleton(1).polytope(1).wallIndex, [1; 3; 4; 5]));
 
 % Every test shape with one loop, with weights drawn at random between 1
@@ -815,7 +829,7 @@ fprintf(1,'Figure: %.0f: FAST mode, empty figNum\n',figNum);
 figure(figNum); close(figNum);
 
 vertices = [0 0; 10 0; 10 5; 0 5; 0 0];
-[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=[3 1 1 1], FigNum=[]);
+[cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=[3 1 1 1], FigNum=[]));
 
 assert(max(abs(cut_distance - [0; 1.25; 5]))<1E-10);
 assert(length(vertexSkeleton)==3);
@@ -830,7 +844,7 @@ fprintf(1,'Figure: %.0f: FAST mode, figNum=-1\n',figNum);
 figure(figNum); close(figNum);
 
 vertices = [0 0; 10 0; 10 5; 0 5; 0 0];
-[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=[3 1 1 1], FigNum=-1);
+[cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=[3 1 1 1], FigNum=-1));
 
 assert(max(abs(cut_distance - [0; 1.25; 5]))<1E-10);
 assert(length(vertexSkeleton)==3);
