@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q155 · S001 · W051 · D063 · T013 · B035 · L007 · R002
+Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -161,7 +161,8 @@ Next IDs: Q155 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 
 ### #9 We know which speed-up methods the literature already has for the skeleton
 *Sean, 05:19: "Before we spend a lot of time quite possibly reinventing all of that past work, Sean's suggestion is to review it and try to infer methodologies and ideas that we may be missing. This is medium to low priority because the repo currently works very well."*
-- **Status:** Now
+- **Status:** Now (done 2026-12-16 06:01; moves to Finished at the end of tonight's run)
+- **Result:** `Documents/Documentation_VertexSkeleton_research_speed.md`. The cube comes from recomputing every corner against every wall at every step; two standard fixes fit the code: split candidates only from reflex corners (the flags are already passed in, unused) and an event queue with local updates (to about n^2 log n). Faster codes (kinetic triangulation, motorcycle graphs) listed, not recommended now. Q155.
 - **Goal:** G1
 - **What:** review the references found earlier (README "Background and Literature") and new searches; list methods this code does not use, with expected gain.
 - **Why:** traced outlines grow roughly with corners cubed; known methods may fix that.
@@ -227,6 +228,7 @@ Next IDs: Q155 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - Q151 (2026-12-16 05:56, card W048) Every skeleton change seen after a local edit lay within two rings of faces around the edited walls, known before the edit. Next? (A) prototype the local update (recompute only inside that region, glue, compare) in a scratch study, with larger edits; (B) first add wall indices (faces) to the library's own skeleton output; (C) leave it. Details: `Documents/Documentation_VertexSkeleton_research_locality.md`.
 - Q152-Q153 (2026-12-16 05:57, card W042) are in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, Open questions: Q152 how weights are given for a shape with holes (a cell array per loop, recommended); Q153 whether a run with holes and nothing else uncertain is 'works' (recommended) or 'uncertain'.
 - Q154 (2026-12-16 05:59, card W049) Voronoi diagrams and medial axes have long been combined with potential fields (hybrids, skeleton-based navigation functions, Voronoi fields); no use of the straight skeleton was found. Next? (A) after B034 is fixed, a scratch study on the showcase warehouse: a field that stalls behind a concave obstacle, escaped by the hallway graph, weighted and unweighted; (B) first an attended read of the listed papers (Latombe's NF2 above all); (C) leave it. Details: `Documents/Documentation_VertexSkeleton_research_potentialFields.md`.
+- Q155 (2026-12-16 06:01, card W050) The skeleton grows as corners cubed because every step tests every corner against every wall from scratch; the reflex-corner flags are passed to `fcn_VSkel_polytopeFindEnclosedSpheres` but unused. Build a speed-up? (A) split candidates only from reflex corners, as one small card, checked by the 165-skeleton snapshot, then decide on an event queue; (B) both together; (C) not now. Details: `Documents/Documentation_VertexSkeleton_research_speed.md`.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
