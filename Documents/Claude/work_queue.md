@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q145 · S001 · W051 · D063 · T013 · B034 · L007 · R002
+Next IDs: Q147 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -59,7 +59,8 @@ Next IDs: Q145 · S001 · W051 · D063 · T013 · B034 · L007 · R002
 
 ### #3 We know how well pruned skeletons, expanded back, stand in for a shape seen from far away
 *Sean, 05:19: pruning the skeleton one or more levels and expanding it to the original cut should give simpler shapes with fewer vertices, with artifacts from edge collisions in non-convex shapes. Use: distant objects in another project need far fewer vertices. Test with complex cutouts (a traced pedestrian, a horse), not symmetric signs, with pixel differences as the cutout moves away from a camera.*
-- **Status:** Now
+- **Status:** Now (done 2026-12-16 05:45; moves to Finished at the end of tonight's run)
+- **Result:** `Documents/Documentation_VertexSkeleton_research_pruning.md`. The full skeleton expanded back rebuilds the shape exactly (with radius min(cut, true distance)); levels are too coarse (level 2 already drops limbs); pruning by significance gives a smooth ladder of inner shapes, but `reducepoly` on the outline draws as well with as few or fewer corners. Found B034 (Q145); Q146 on adding the option.
 - **Goal:** G5
 - **What:** for each shape and pruning level: vertices kept, area and outline difference, and the pixel difference at a range of camera distances.
 - **Why:** lower-order shapes chosen automatically could cut the computing for far objects.
@@ -214,6 +215,8 @@ Next IDs: Q145 · S001 · W051 · D063 · T013 · B034 · L007 · R002
 *Self-contained: files, items, options (recommended first), what each leads to.*
 - Q143 (2026-12-16 05:22, D062) Confirm the draft goal for tonight's research cards: "G5 The skeleton's uses beyond offsetting are tested on complex 2D shapes: simpler shapes for distant objects, fast local updates, convex decomposition, path planning, object orientation. Done when: each idea has a results file with evidence and Sean has picked which to build." (A) keep as written; (B) reword; (C) fold the cards into G1/G2 instead. Work goes on meanwhile.
 - Q144 (2026-12-16 05:31, card W044) The weighted skeleton's head-on squeeze warning (two walls of different weights meeting head-on; the run is marked uncertain) still prints in three DEMO cases of the test scripts and three times in menu demo 6 (weighted). Should those stay? (A) keep them printing, with the new comments saying the warning is on purpose (a student sees what an uncertain run looks like); (B) quiet them too, the uncertainty still recorded in `skeletonInfo`; (C) quiet the test DEMO cases only, keep the menu demo's.
+- Q145 (2026-12-16 05:45, card W046, B034) After two parallel walls meet, the library's cut keeps growing along the line segment left behind, so it is no longer the distance to the walls (a 4 x 1 rectangle ends at cut 2; its centre is 0.5 from the walls), yet `fcn_VSkel_pruneVertexSkeleton`'s header calls the cuts "the clearances". How to fix? (A) a new output with the true clearance, min(cut, distance to the outline), and the header corrected; (B) the header corrected only; (C) the skeleton stops the cut growing once parallel walls meet (affects every caller). Details: `Documents/Documentation_VertexSkeleton_research_pruning.md` section 3.
+- Q146 (2026-12-16 05:45, card W046) Pruning by significance (an arc's length minus the rise of its radius, below a threshold) gives a smooth ladder of simpler shapes that stay inside the object, but it does not beat simplifying the outline with `reducepoly` for drawing. Put it into `fcn_VSkel_pruneVertexSkeleton`? (A) yes, as an option; (B) not now, keep it in the study; (C) only after the fields design (card W035) decides what fields need.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
@@ -226,7 +229,7 @@ Next IDs: Q145 · S001 · W051 · D063 · T013 · B034 · L007 · R002
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
-- (none open; B024's closed record is below Item notes, 2026-12-16)
+- B034 After two exactly parallel walls meet, the cut is no longer the distance to the walls, but `fcn_VSkel_pruneVertexSkeleton` calls the cuts at its edges' ends "the clearances"   (found 2026-12-16 05:40 by Claude, card W046). Repro: `scratch\claudeRun_clearanceW046.m` (log `clearanceW046.txt`): a 4 x 1 rectangle ends at cut 2.0, its centre 0.5 from the walls; the drawn dog has 43 nodes whose cut exceeds their true distance by over 1 mm (up to 0.15 m). Effect: expanding a skeleton by its cuts bulges out past the outline; walkway clearances read from these numbers are too large along line-segment stretches. Fix waits on Q145. (B024's closed record is below Item notes.)
 
 ## Item notes
 *2026-12-16: this heading moved up so the start-up text stops here and shows every card whole. Below: B024's closed record, the rules learned, the older item notes, then "Closed bugs".*
