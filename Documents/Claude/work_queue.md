@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q150 · S001 · W051 · D063 · T013 · B035 · L007 · R002
+Next IDs: Q151 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -93,7 +93,8 @@ Next IDs: Q150 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 
 ### #5 We know whether reflex-vertex lines cut a non-convex shape into convex pieces whose skeletons glue together
 *Sean, 05:19: the skeleton at a non-convex (reflex) corner often forms a line that looks like where one would cut the shape into convex pieces. If so: cut, skeletonize the convex pieces (faster), and find the rule that glues their skeletons into the whole one.*
-- **Status:** Now
+- **Status:** Now (done 2026-12-16 05:52; moves to Finished at the end of tonight's run)
+- **Result:** `Documents/Documentation_VertexSkeleton_research_convexPieces.md`. Holds: bisector cuts from every reflex corner gave only convex pieces on all 18 shapes (r+1 pieces); gluing exact on room-and-arm shapes when only real walls move (cut edges stay), 0-11% off on organic shapes; pieces' own skeletons glue badly (2-50%). One cut without a skeleton: 7-95 ms against 25-280 ms for the skeleton. Q150.
 - **Goal:** G5
 - **What:** test whether the reflex lines are convex-decomposition cuts on complex shapes; then try the cut-and-glue on simple cases and compare with the full skeleton.
 - **Why:** skeleton cost grows fast with branching; convex pieces are simpler and faster.
@@ -219,6 +220,7 @@ Next IDs: Q150 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - Q145 (2026-12-16 05:45, card W046, B034) After two parallel walls meet, the library's cut keeps growing along the line segment left behind, so it is no longer the distance to the walls (a 4 x 1 rectangle ends at cut 2; its centre is 0.5 from the walls), yet `fcn_VSkel_pruneVertexSkeleton`'s header calls the cuts "the clearances". How to fix? (A) a new output with the true clearance, min(cut, distance to the outline), and the header corrected; (B) the header corrected only; (C) the skeleton stops the cut growing once parallel walls meet (affects every caller). Details: `Documents/Documentation_VertexSkeleton_research_pruning.md` section 3.
 - Q146 (2026-12-16 05:45, card W046) Pruning by significance (an arc's length minus the rise of its radius, below a threshold) gives a smooth ladder of simpler shapes that stay inside the object, but it does not beat simplifying the outline with `reducepoly` for drawing. Put it into `fcn_VSkel_pruneVertexSkeleton`? (A) yes, as an option; (B) not now, keep it in the study; (C) only after the fields design (card W035) decides what fields need.
 - Q147-Q149 (2026-12-16 05:47, card W035) are in `Documents/Documentation_VertexSkeleton_fields.md`, Open questions: Q147 the names of the two alignments ('cut', 'expansion') and the default; Q148 whether pruned members may have round corners while full ones are mitered; Q149 whether members that grow into each other overlap, merge or stop.
+- Q150 (2026-12-16 05:52, card W047) Bisector cuts from the reflex corners always gave convex pieces, and gluing with "only real walls move" is exact on room-and-arm shapes, 0-11% off on organic ones. Follow up? (A) try clipping each piece also by the neighbours' moved walls that can reach it, as a scratch study; (B) build the single-cut offset as a library function now, documented as exact only for rooms and arms; (C) leave it. Details: `Documents/Documentation_VertexSkeleton_research_convexPieces.md`.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
