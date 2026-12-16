@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q147 · S001 · W051 · D063 · T013 · B035 · L007 · R002
+Next IDs: Q150 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -76,7 +76,8 @@ Next IDs: Q147 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 
 ### #4 Fields of shapes have a design: one cut for all, or one expansion for all
 *Sean's future scenarios (D041): a field eroded by one cut, where shapes vanish at different times; a field grown from seed skeletons by one expansion. Moved up 2026-12-16 (Q139: "Card 3 design, and if time permits, an implementation").*
-- **Status:** Now
+- **Status:** Now (design done 2026-12-16 05:47; the build waits on Q147-Q149, or on Sean's go with the defaults; implementation only if time is left after card #9)
+- **Result so far:** `Documents/Documentation_VertexSkeleton_fields.md`: the two alignments in numbers, full and pruned members (pruned grows by clearance, from card #3), three functions (fieldBuild, fieldAtValue, animateField), code tests, plan.
 - **Goal:** G2
 - **What:** a design file, `Documents/Documentation_VertexSkeleton_fields.md`: inputs, the two alignments, plotting and animating a field on `fcn_VSkel_plotLabels` and the animator; code if time permits, every default Claude picks marked for Sean's review. (Q103, D048: "(B), but highly functionalized"; includes expanding pruned skeletons, card #3.)
 - **Why:** the plotting tools were shaped for this; a design fixes the interface before code.
@@ -217,6 +218,7 @@ Next IDs: Q147 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - Q144 (2026-12-16 05:31, card W044) The weighted skeleton's head-on squeeze warning (two walls of different weights meeting head-on; the run is marked uncertain) still prints in three DEMO cases of the test scripts and three times in menu demo 6 (weighted). Should those stay? (A) keep them printing, with the new comments saying the warning is on purpose (a student sees what an uncertain run looks like); (B) quiet them too, the uncertainty still recorded in `skeletonInfo`; (C) quiet the test DEMO cases only, keep the menu demo's.
 - Q145 (2026-12-16 05:45, card W046, B034) After two parallel walls meet, the library's cut keeps growing along the line segment left behind, so it is no longer the distance to the walls (a 4 x 1 rectangle ends at cut 2; its centre is 0.5 from the walls), yet `fcn_VSkel_pruneVertexSkeleton`'s header calls the cuts "the clearances". How to fix? (A) a new output with the true clearance, min(cut, distance to the outline), and the header corrected; (B) the header corrected only; (C) the skeleton stops the cut growing once parallel walls meet (affects every caller). Details: `Documents/Documentation_VertexSkeleton_research_pruning.md` section 3.
 - Q146 (2026-12-16 05:45, card W046) Pruning by significance (an arc's length minus the rise of its radius, below a threshold) gives a smooth ladder of simpler shapes that stay inside the object, but it does not beat simplifying the outline with `reducepoly` for drawing. Put it into `fcn_VSkel_pruneVertexSkeleton`? (A) yes, as an option; (B) not now, keep it in the study; (C) only after the fields design (card W035) decides what fields need.
+- Q147-Q149 (2026-12-16 05:47, card W035) are in `Documents/Documentation_VertexSkeleton_fields.md`, Open questions: Q147 the names of the two alignments ('cut', 'expansion') and the default; Q148 whether pruned members may have round corners while full ones are mitered; Q149 whether members that grow into each other overlap, merge or stop.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*

@@ -54,7 +54,11 @@ The use: in another project, distant objects carry all their facets, though a vi
 
 ![Pixels that differ against distance, pedestrian](../Images/VSkel_research_prune_pixels.png)
 
-The pixel difference falls roughly as 1/distance, since the differences lie along the outline. Each level's curve crosses 1 pixel at the distance given in the table.
+How fast the pixel difference falls with distance depends on the kind of difference:
+- a missing area (level 2: the arms and head) falls about as 1/distance²;
+- thin differences along the outline (level 1: the rounded corners) fall more slowly, nearer 1/distance.
+
+Each level's curve crosses 1 pixel at the distance given in the table. The legend counts straight pieces of the skeleton graph, not arcs.
 
 ![Pedestrian as the camera sees it](../Images/VSkel_research_prune_views.png)
 
