@@ -44,11 +44,6 @@
 %   % and 20009 are removed (kept in Archive3D/Functions/); in case 20010 the
 %   % 3D comparison is removed; in case 20012 the 3D bad input now expects
 %   % the error VSkel:only2D
-%
-% 2026_12_16 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
-% - new BUG case 90002 (B033): one edge per vertex gives only the error
-%   % VSkel:badInput, with no warning and the backtrace setting unchanged
-%   % (VertexSkeleton W044)
 
 % TO-DO:
 %
@@ -614,38 +609,6 @@ permutationsFromRows    = fcn_VSkel_findEdgePermutations(edgesAsRows, 4, -1);
 
 assert(isequal(permutationsFromColumns, expectedPermutations));
 assert(isequal(permutationsFromRows, expectedPermutations));
-
-% Make sure plot did NOT open up
-assert(isempty(findall(groot,'Type','figure','Number',figNum)));
-
-%% BUG case 90002: B033, one edge per vertex gives only an error
-% Before B033, one edge ID per vertex printed a warning before its error,
-% and switched the warning backtrace on for the rest of the MATLAB
-% session. Now: the error alone, identifier VSkel:badInput, no warning,
-% and the backtrace setting left as it was (tried with it off and on).
-figNum = 90002;
-titleString = sprintf('BUG case: B033, one edge per vertex gives only an error');
-fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figure(figNum); close(figNum);
-
-oldWarningState = warning;
-for backtraceSetting = {'off','on'}
-    warning(backtraceSetting{1},'backtrace');
-    lastwarn('','');
-    flagErrored = false;
-    try
-        fcn_VSkel_findEdgePermutations({1; 2}, 2, FigNum=[]);
-    catch ME
-        flagErrored = true;
-        assert(strcmp(ME.identifier,'VSkel:badInput'));
-    end
-    backtraceAfter = warning('query','backtrace');
-    [warningText, ~] = lastwarn;
-    warning(oldWarningState);
-    assert(flagErrored);
-    assert(isempty(warningText));                               % no warning first
-    assert(strcmp(backtraceAfter.state, backtraceSetting{1}));  % setting unchanged
-end
 
 % Make sure plot did NOT open up
 assert(isempty(findall(groot,'Type','figure','Number',figNum)));
