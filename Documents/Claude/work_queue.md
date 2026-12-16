@@ -42,7 +42,8 @@ Next IDs: Q145 · S001 · W051 · D063 · T013 · B034 · L007 · R002
 
 ### #2 We know whether the last surviving skeleton edge gives an object's major axis
 *Sean, 05:19: "the last surviving edge of the vertex skeleton has an orientation that gives a very good direction vector for the major axis of an axis-aligned bounding box ... one that aligns with the object's major and minor axes, not with the global world".*
-- **Status:** Now
+- **Status:** Now (done 2026-12-16 05:37; moves to Finished at the end of tonight's run)
+- **Result:** `Documents/Documentation_VertexSkeleton_research_lastEdge.md`. Holds for elongated shapes (aspect 1.5 and up: median 9°, 3 and up: 3.4°, 88% within 10°); fails for round ones, where the axis is ill-defined anyway; failure modes: parallel-sided legs outliving the body, multi-lobed shapes.
 - **Goal:** G5
 - **What:** compare the last edge's direction with the object's own axes (minimum-area bounding rectangle, and principal axes of the area) on many shapes; report the angle errors and where it fails.
 - **Why:** if it holds, the skeleton gives an object's orientation for free.
