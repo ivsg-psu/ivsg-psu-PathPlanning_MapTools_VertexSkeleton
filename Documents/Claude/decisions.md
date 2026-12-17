@@ -349,3 +349,9 @@ Transfer test and the unattended queue for 2026-12-16. Sean, 04:56: "Let's resum
 - Q141 A: literature by WebSearch snippets only (pre-approved) plus the README's references; papers needing a full read are listed for an attended session.
 - Q142 A: order quick to deep: records tidy, warnings, last-edge bounding box, pruning study with the card W035 design (code if time), reflex-line decomposition, locality, card W042 design, potential-field literature, speed literature. The cards are ranked in this order.
 - Affects: work_queue.md cards; branch `claude/2026-12-16-VertexSkeleton-research`. Draft goal G5 (draft) added for the research cards (G4 was the removed 3D goal; not reused); Q143 asks Sean to confirm it.
+
+## D063 · 2026-12-16 22:03 ET (clickable answer 22:02) · Sean Brennan
+Q156 A, "Yes, new card": this repo takes back Templates' v1.6 demo navigator and figure menu (release Templates_2026_12_16), copied and renamed `fcn_VSkel_*`, replacing `fcn_VSkel_demoPanels`'s current code and the Command Window menu of `script_demo_VSkel.m`. ← Q156. Affects: new card W051 (#3); demo 9's polish card moves to #4.
+
+## D064 · 2026-12-16 22:06 ET (clickable answers 22:05) · Sean Brennan
+Card W051's plan: Q157 A, the new navigator's test script is Templates' renamed, plus any case of this repo's old test script that Templates' lacks; Q158 B, the scripted-menu variable is renamed `MATLABFLAG_VSKEL_DEMO_MENU_RESPONSES`, as in Templates' main demo (CLAUDE.md and Claude's check script follow); Q159 A, Claude builds it now, unattended, and the on-screen look of the menu and demos becomes a T-step for Sean. ← Q157, Q158, Q159. Affects: card W051; `script_demo_VSkel.m`; CLAUDE.md's Commands line.

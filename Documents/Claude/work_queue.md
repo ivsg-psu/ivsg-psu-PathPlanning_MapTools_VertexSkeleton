@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
+Next IDs: Q162 · S001 · W052 · D065 · T014 · B036 · L007 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -21,7 +21,7 @@ Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-16 06:02. The card number is the priority (L005). Tonight's unattended queue (D062) finished: seven cards are in "Finished cards" (W044-W050), each study's results in `Documents/Documentation_VertexSkeleton_research_<topic>.md`, its follow-up as a question (Q144-Q155) rather than a new card. Left: the two builds that wait on Sean's design reviews, then the two cards that wait on others. All on branch `claude/2026-12-16-VertexSkeleton-research` (MRG11).*
+*As of: 2026-12-16 13:25. The card number is the priority (L005). The unattended queue of 2026-12-16 (D062) is merged (MRG11, #12): its cards are in "Finished cards" (W044-W050), each study's results in `Documents/Documentation_VertexSkeleton_research_<topic>.md`, its follow-up as a question (Q144-Q155) rather than a new card. Card #4 (navigator offered to other repos) finished with Templates' release. Left: the two builds that wait on Sean's design reviews, then demo 9's polish.*
 
 ### #1 Fields of shapes have a design: one cut for all, or one expansion for all
 *Sean's future scenarios (D041): a field eroded by one cut, where shapes vanish at different times; a field grown from seed skeletons by one expansion. Moved up 2026-12-16 (Q139: "Card 3 design, and if time permits, an implementation").*
@@ -59,7 +59,24 @@ Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - **As of:** 2026-12-16 06:02
 - **ID:** W042
 
-### #3 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)
+### #3 The menu demos use Templates' v1.6 navigator and figure menu
+*Templates' navigator grew from this repo's `fcn_VSkel_demoPanels` and came back better (drawn icons in a control strip, a progress bar to click along, Close and q/Escape, Marks, speed kept between demos, a figure menu instead of the Command Window menu). Sean, 2026-12-16 22:02, Q156: "A: Yes, new card".*
+- **Status:** Waiting (built 2026-12-16 22:23 on branch `claude/2026-12-16-VertexSkeleton-navigator`, MRG13; full fresh-copy check 780 pass, 0 fail, 3 warnings (DEMO cases, as before), all 9 demos ran, the scripted menu ran demo 9 and closed, 450 random shapes correct; plan D064)
+- **Goal:** G2
+- **What:** copy Templates_2026_12_16's `fcn_Templates_demoPanels`, `fcn_Templates_demoMenu`, `fcn_Templates_demoIcon` and their test scripts, renamed `fcn_VSkel_*` (error IDs `VSkel:demo...`, flags `MATLABFLAG_VSKEL_*`); the new `fcn_VSkel_demoPanels` replaces the old one under the same name; `script_demo_VSkel.m`'s menu calls `fcn_VSkel_demoMenu` in place of its `fcn_INTERNAL_demoMenu`.
+- **Why:** one navigator across IVSG repos, and this repo gets the improvements Sean approved in Templates.
+- **How:** survey 2026-12-16 22:03: the navigator's inputs, options and panel fields are the same as this repo's (plus optional Marks), so the 9 DemoScripts need no call changes and the student's demo 9 files stay untouched; the menu takes the same N x 3 `demoList`. The scripted-menu variable becomes `MATLABFLAG_VSKEL_DEMO_MENU_RESPONSES`, as in Templates (Q158 B; CLAUDE.md and the check script updated). Test script: Templates' renamed, plus the old script's cases it lacks (Q157 A). Check: the old navigator's test cases still pass against the new one (or are replaced by Templates' cases), all 9 demos run hidden through the scripted menu, full fresh-copy check.
+- **Then:** T-step for Sean: run the menu and two or three demos on screen (look, controls, Close); then a merge request.
+- **Next by:** Sean
+- **Next:** Sean merges MRG13 (it holds MRG12's records too). T013 passed 2026-12-16 23:14 (Sean: "The demo rerun with new format looks good."), after the B035 fix.
+- **Waits on:** MRG13
+- **Sean's part:** Light: agree the plan; one on-screen look at the end.
+- **Duration:** Claude about 1.5-2 h
+- **Can start:** now (no student branch on GitHub, checked 2026-12-16 1:24 PM)
+- **As of:** 2026-12-16 22:23
+- **ID:** W051
+
+### #4 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)
 *Menu demo 9 (labels, the cut and expansion line, growing outward) is built and released; Sean, 11:29: "Demo 9 is fine and does require a little bit of polish, but Sean doesn't want this to affect deployment."*
 - **Status:** Someday (the release is out: can start when Sean names the polish)
 - **Goal:** G2
@@ -74,23 +91,6 @@ Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - **Can start:** after the release
 - **As of:** 2026-12-15 11:34
 - **ID:** W034
-
-### #4 Other IVSG repos are offered the demo navigator, through DebugTools or the Templates repo
-*`fcn_VSkel_demoPanels` plays any demo as panels with back, forward and speed buttons; every menu demo here uses it. Sean (Q041 A) wants it here first, then offered to DebugTools. Moved down from #2 (Sean, 2026-12-15 11:02: "Card #2 is not 2nd priority now"). Sean, 11:29: "Card 5 is out of our hands, and it will probably end up in templates as one of its work items here soon."*
-- **Status:** Blocked
-- **Goal:** G2
-- **What:** send a change request offering the navigator to DebugTools (or the Templates repo) for every IVSG repo's demos.
-- **Why:** all IVSG demos could share one navigator instead of each repo writing its own. (This repo keeps its own copy either way, now that it is standalone, D053.)
-- **How:** a change request (skill change-requests) with the function, its test script and how the demos use it; the receiver decides.
-- **Then:** the receiving repo answers with a receipt.
-- **Next by:** Templates
-- **Next:** when Templates_2026_12_16 is released (receipt Done), consider taking its navigator here
-- **Sean's part:** Unattended: none; he starts the DebugTools and Templates sessions when he wishes.
-- **Duration:** Claude 30 min
-- **Can start:** after the Templates release
-- **Waits on:** Templates' Done receipt for REQ_VertexSkeleton_W026. Taken as Templates W034 (2026-12-16 00:19): Templates carries the navigator itself, with a Close button, q/Escape and a figure menu; built and approved by Sean, on a Templates branch (note of 05:02), release Templates_2026_12_16 planned. DebugTools: Taken as its W066 (2026-12-15 03:40); its role is to be deprecated per the Templates note.
-- **As of:** 2026-12-16 05:22
-- **ID:** W026
 
 ## Waiting on other repos
 - W037 Waiting on MapGenClassLibrary: REQ_VertexSkeleton_W037 (sent 2026-12-15 05:51; card #10 task 5, Q112 A): a note in MapGen that VertexSkeleton is the maintained version of the shrinking code, and the polybuffer finding.
@@ -176,6 +176,8 @@ Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 
 ## Closed bugs
 *Closed B-items, moved here unchanged from "Bugs (open)" on 2026-12-15 02:22 (Sean, Q089), so the start-up text, which stops at Item notes, is not cut for length.*
+- B035 `script_demo_VSkel` stopped with "Unrecognized function or variable 'fcn_VSkel_demoMenu'" on branch `claude/2026-12-16-VertexSkeleton-navigator`   (found 2026-12-16 23:00 by Sean, T013, in his own MATLAB). Seen: "Skipping setup: it was done earlier in this session." then the error at the menu call. Expected: the menu opens.
+  Cause: the demo skipped its path setup whenever `flag_VSkel_Folders_Initialized` was set, so a path set earlier in the session (before the branch switch added the file, or for another copy) was used as it was. Claude's checks missed it because each started a fresh MATLAB. Reproduced 23:01 (`scratch\claudeRun_reproB035.m`: flag set, nothing on the path, same error). Fix (Q160 A): the demo runs `rehash path` and sets up again when `which('fcn_VSkel_demoMenu')` is not this copy's `Functions` file; a run that is set up still skips (repro 23:02: set up again, menu opened; second run skipped). Guard: step 0b of Claude's full check (`scratch\claudeRun_freshTransfer.m`; the main demo has no test script). Status: **closed 2026-12-16 23:03**. Also undone (Q160 A): a stray `%%` in the demo's revision history. Other repos: not shared (Q161 A, 2026-12-16 23:08): Templates' main demo clears its setup flag on every run (`script_demo_Templates.m` lines 126-128), so it cannot hit this; the bug came from this repo's standalone rewrite (W041), which kept the skip but not the clear.
 - B033 `fcn_VSkel_findEdgePermutations` with one edge ID per vertex printed a warning before its error and switched the caller's warning backtrace on for the rest of the MATLAB session   (found 2026-12-16 05:27 by Claude, card W044, in the transfer check's output)
   Expected: the error alone, and the caller's warning settings unchanged.
   Repro: `fcn_VSkel_findEdgePermutations({1; 2}, 2, FigNum=[])` with `warning('off','backtrace')` first; afterwards the backtrace is on and lastwarn holds "Expecting a 2D point set. Dimension found: 1" (measured on the old code, `scratch\testW044.txt`).
@@ -314,6 +316,7 @@ Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 
 ## Finished cards
 *Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
+- **W026 Other IVSG repos are offered the demo navigator** (G2, was card #4), 2026-12-16 13:25. Templates' receipt Done: the navigator is in release Templates_2026_12_16 (template v1.6) as `fcn_Templates_demoPanels` with a figure menu, a Close button, q/Escape and optional Marks; a repo copying it renames it `fcn_<Repo>_demoPanels`. DebugTools' part (its W066) is to be deprecated per Templates' note. Whether this repo takes the Templates version back: Q156.
 - **W050 We know which speed-up methods the literature already has** (G1), 2026-12-16 06:01, commit f1bc6ce. The cube comes from recomputing every corner against every wall at every step (the reflex flags are passed in but unused); fixes: split candidates only from reflex corners, then an event queue. `Documents/Documentation_VertexSkeleton_research_speed.md`; Q155.
 - **W049 We know what the literature says about skeletons with potential fields** (G5), 2026-12-16 05:59, commit 21bbf2d. Long done with Voronoi diagrams and medial axes; no straight-skeleton use found; the roof as a polygonal field, weights, stored form and local updates are new. `..._research_potentialFields.md`; Q154.
 - **W048 We know the part of a skeleton a local edit changes can be predicted** (G5), 2026-12-16 05:56, commit afa8705. Within two rings of faces around the edited walls in all 24 edits (99.6% within one), known before the edit. `..._research_locality.md`; Q151.
@@ -333,6 +336,7 @@ Next IDs: Q156 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - **W033 The slowest step, the maximum edge cut, is vectorized** (G1). `fcn_VSkel_polytopeFindMaxEdgeCut` solves all edges at once in closed form, with PathClass's own test and tolerances; same results on all 58 test shapes; TEST 20011 compares with the PathClass call on 55 shapes. Snapshot (L002): edge cut 0.026 s to 0.003 s, all skeletons 2.07 s to 1.87 s. Not done: random shapes. Found: the slowest step is now EnclosedSpheres (Q122); dropping PathClass waits on Q121. Released in VSkel_2026_12_16.
 
 ## Done (last two weeks)
+- [x] MRG11, the research branch `claude/2026-12-16-VertexSkeleton-research`, merged as f941434 (#12) by Sean, 2026-12-16 about 1:24 PM; main's files checked identical to branch commit d5a6d97. Before it, #10 merged the same branch with a wrong title and #11 reverted it (main's files checked identical to #9 after the revert).
 - [x] Transfer test of the repo to the organization account, 2026-12-16 04:29-04:50 (Sean's request): `Documents/TransferErrors.md`, 10 findings (TE1-TE10) in the kit setup; the fresh-copy MATLAB check on the new clone is identical to 12-15 (733 pass, 0 fail, all demos, 450 random shapes).
 - [x] MRG10, the records branch `claude/2026-12-15-VertexSkeleton-records2`, merged as 3a65497 (#9) by Sean, 2026-12-15 about 12:43 PM.
 - [x] Standalone, 2D-only release merged as 5844282 (#8, MRG9) and released as VSkel_2026_12_16b by Sean, 2026-12-15 about 12:34 PM (tag checked 12:35; the merged files are identical to branch commit e75689f): W041, W043, W038.
