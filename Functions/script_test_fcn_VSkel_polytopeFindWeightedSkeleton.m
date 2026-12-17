@@ -38,6 +38,11 @@
 %   % warning only when something unexpected happens (VertexSkeleton
 %   % W044); their checks are unchanged. The two DEMO cases still print
 %   % their one warning each, and say so in a comment
+%
+% 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the two DEMO cases switch the expected head-on squeeze warning off
+%   % around their calls (lines marked for automatic testing only); menu
+%   % demo 6 still shows it (Q144 C, VertexSkeleton card #5)
 
 % TO-DO:
 %
@@ -87,15 +92,22 @@ vertices = [0 0; 10 0; 10 5; 0 5; 0 0];
 % others, so the shrunk shape keeps further away from it
 weights = [3 1 1 1];
 
-% This shape prints one warning, on purpose: the bottom wall (weight 3) and
-% the top wall (weight 1) meet head-on, a case no source settles for
-% different weights, so the run is marked uncertain (TEST case 20018).
+% On this shape the bottom wall (weight 3) and the top wall (weight 1) meet
+% head-on, a case no source settles for different weights, so the run is
+% marked uncertain and the function warns (TEST case 20018 checks it; menu
+% demo 6 shows the warning). Typed by itself, the call prints it.
+
+% For automatic testing only: the expected warning is switched off here
+warningState = warning('off','VSkel:weightedUnequalSqueeze');
 
 % The call, exactly as you would type it:
 %   vertices - the corners of the shape, found above
 %   Weights  - the speed of each edge
 %   FigNum   - the figure to plot the skeleton in
 [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=weights, FigNum=figNum);
+
+% For automatic testing only: the warning back as it was
+warning(warningState);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
@@ -133,14 +145,21 @@ vertices = [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4
 weights = ones(12,1);
 weights(3) = 3;
 
-% This shape prints one warning, on purpose: the corridor's two walls
-% (weights 3 and 1) meet head-on, so the run is marked uncertain.
+% On this shape the corridor's two walls (weights 3 and 1) meet head-on, so
+% the run is marked uncertain and the function warns. Typed by itself, the
+% call prints it.
+
+% For automatic testing only: the expected warning is switched off here
+warningState = warning('off','VSkel:weightedUnequalSqueeze');
 
 % The call, exactly as you would type it:
 %   vertices - the corners of the shape, found above
 %   Weights  - the speed of each edge
 %   FigNum   - the figure to plot the skeleton in
 [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=weights, FigNum=figNum);
+
+% For automatic testing only: the warning back as it was
+warning(warningState);
 
 sgtitle(figHandle, titleString, 'Interpreter','none');
 
