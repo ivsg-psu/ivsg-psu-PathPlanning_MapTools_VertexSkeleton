@@ -1,0 +1,25 @@
+# Studies
+
+Research studies of the vertex skeleton, kept so their results can be rerun and checked. They are not part of the library: this folder is never on the MATLAB path, and nothing in `Functions/` calls it.
+
+Each study writes its numbers (`.txt`, `.mat`) to a folder in the computer's temporary folder, `VSkel_Studies`, and its figures to the repo's `Images/` folder, where the results files embed them. Rerunning a study redraws those figures.
+
+To run one, from MATLAB, with this repo's main demo run once first (it sets the path):
+
+```matlab
+run('<repo>/Studies/script_study_VSkel_pruneW046.m')
+```
+
+| Study | What it measures | Results file |
+|---|---|---|
+| `script_study_VSkel_lastEdgeBoxW045.m` | The skeleton's last edge as the major axis of an object's own bounding box | `Documents/Documentation_VertexSkeleton_research_lastEdge.md` |
+| `script_study_VSkel_clearanceW046.m` | The cut against the true distance to the walls (bug B034) | `Documents/Documentation_VertexSkeleton_research_pruning.md` |
+| `script_study_VSkel_pruneW046.m` | Pruned skeletons expanded back, seen by a camera at a distance | `Documents/Documentation_VertexSkeleton_research_pruning.md` |
+| `script_study_VSkel_pruneLadderW046.m` | The ladder of shapes from pruning by significance | `Documents/Documentation_VertexSkeleton_research_pruning.md` |
+| `script_study_VSkel_convexW047.m` | Cuts from the inward corners into convex pieces, and gluing their skeletons | `Documents/Documentation_VertexSkeleton_research_convexPieces.md` |
+| `script_study_VSkel_convexTimeW047.m` | The time the convex-pieces method takes | `Documents/Documentation_VertexSkeleton_research_convexPieces.md` |
+| `script_study_VSkel_localityW048.m` | How far a local edit's changes to the skeleton reach | `Documents/Documentation_VertexSkeleton_research_locality.md` |
+
+Helpers: `fcn_VSkel_studyDrawnShapes.m` (the five drawn outlines, from `fcn_VSkel_loadTestShape`), `fcn_VSkel_studyConvexGlue.m` (the gluing step of the convex-pieces study).
+
+The scripts were moved here on 2026-12-17 (Sean's Q172 A, D069) from Claude's work folder; only their paths changed.
