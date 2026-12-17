@@ -393,3 +393,6 @@ Older questions asked again with their own options:
 - Q154, in Sean's words: "A, but B must happen as well" (the warehouse potential-field study after B034 is fixed, and an attended read of the listed papers).
 - Q155 B: the reflex-corner split and the event queue together, as one card.
 ← Q143-Q146, Q150, Q151, Q154, Q155. Affects: new cards #4-#9; B034; G5.
+
+## D071 · 2026-12-17 01:55 ET (message 01:54) · Sean Brennan
+After merging card #1 (MRG15, #15): "Merged. Let's hold merge requests until the morning. Please update work queue cards and confirm when done. Pause until Sean is done reviewing these." So: no merge requests until the morning (records may be committed and pushed on a `claude/` branch, with no request); Claude starts no new work in this repo until Sean says his review of card #1's results is done. Affects: work_queue.md (card #1 finished, the other cards renumbered #1-#8).

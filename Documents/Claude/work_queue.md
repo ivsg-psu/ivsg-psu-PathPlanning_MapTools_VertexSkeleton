@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q177 · S001 · W058 · D071 · T015 · B037 · L009 · R002
+Next IDs: Q177 · S001 · W058 · D072 · T015 · B037 · L009 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -21,28 +21,9 @@ Next IDs: Q177 · S001 · W058 · D071 · T015 · B037 · L009 · R002
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-16 13:25. The card number is the priority (L005). The unattended queue of 2026-12-16 (D062) is merged (MRG11, #12): its cards are in "Finished cards" (W044-W050), each study's results in `Documents/Documentation_VertexSkeleton_research_<topic>.md`, its follow-up as a question (Q144-Q155) rather than a new card. Card #4 (navigator offered to other repos) finished with Templates' release. Left: the two builds that wait on Sean's design reviews, then demo 9's polish.*
+*As of: 2026-12-17 01:55. The card number is the priority (L005). Card #1 (fields of shapes, W035) is merged (MRG15, #15, 9329c52) and in "Finished cards"; its review items stay open below (T014, Q176). The other cards moved up one number (old #2 is now #1, ... old #9 is now #8). Hold (D071, Sean 01:54): no merge requests until the morning, and Claude is paused until Sean has reviewed card #1's results; none of these cards is started until then.*
 
-### #1 Fields of shapes: one cut for all, or one expansion for all (built, waiting for Sean's merge and T014)
-*Sean's future scenarios (D041): a field eroded by one cut, where shapes vanish at different times; a field grown from seed skeletons by one expansion. Moved up 2026-12-16 (Q139: "Card 3 design, and if time permits, an implementation").*
-- **Status:** Built by 2026-12-17 01:39 (plan steps 1-5, unattended, Q165 A); waiting for Sean: the card's one merge request (L007), T014 (the demo), Q176 (B036 in the library's outward rule)
-- **Result so far:** `Documents/Documentation_VertexSkeleton_fields.md`: the two alignments in numbers, full and pruned members (pruned grows by clearance, from card W046), three functions (fieldBuild, fieldAtValue, animateField), code tests, plan.
-- **Goal:** G2
-- **What:** a design file, `Documents/Documentation_VertexSkeleton_fields.md`: inputs, the two alignments, plotting and animating a field on `fcn_VSkel_plotLabels` and the animator; code if time permits, every default Claude picks marked for Sean's review. (Q103, D048: "(B), but highly functionalized"; includes expanding pruned skeletons, the finished card W046.)
-- **Why:** the plotting tools were shaped for this; a design fixes the interface before code.
-- **How:** design template; Sean's words of D041; numbered questions for Sean.
-- **Then:** Sean reviews; building (Claude).
-- **Next by:** Sean (merge, T014, Q176)
-- **Built:** fcn_VSkel_fieldBuild, fieldAtValue, animateField, shapeAtExpansion with tests; menu demo 10 with its explanation file; the depth-pruning results file; drawn shapes in loadTestShape; Studies/. Commits on `claude/2026-12-17-VertexSkeleton-fields`.
-- **History:** Q147 A (D065) and Q149 (D066: all three contact options by a flag, default overlap) answered 2026-12-16 23:37; Q148 and Q162 withdrawn: pruning is not part of the fields (D067, 2026-12-17 00:07); Q163 A, Claude may edit the design file. Design corrected 2026-12-17 00:09. Plan step 1 built 2026-12-17 00:31 on `claude/2026-12-17-VertexSkeleton-fields`: `fcn_VSkel_fieldBuild`, `fcn_VSkel_fieldAtValue` (both alignments, Contact='overlap' with a touching list), test scripts 39/39 pass. Card #1 is merged as one piece at its end (L007); steps 2-5 run unattended tonight (Q165 A, D069): animateField, Contact 'merge'/'mergeSkeleton'/'stop', the outward cap (Q174 A), shapeAtExpansion with PruneLevels and the depth-pruning results file, a menu demo, Studies/.
-- **Sean's part:** Heavy: research direction and design reviews.
-- **Duration:** Claude 2-3 h for the first build, Sean 20 min
-- **Can start:** now
-- **Waits on:** Sean's merge of the branch, T014, Q176
-- **As of:** 2026-12-17 01:39
-- **ID:** W035
-
-### #2 The weighted skeleton works on shapes with holes
+### #1 The weighted skeleton works on shapes with holes
 *Split from W017 (Q130 A, 2026-12-15 11:14): holes are still refused (`VSkel:weightedHoles`). Design draft queued for tonight (Q139 D).*
 - **Status:** Waiting (design drafted 2026-12-16 05:57)
 - **Result so far:** `Documents/Documentation_VertexSkeleton_weightedLimits.md` section 6: what the literature allows, the new join event (a corner reaching another loop's wall), walls in several pieces, output and zone, tests planned (weights 1 equal the library; a ring worked by hand; random weights; a split face).
@@ -60,7 +41,7 @@ Next IDs: Q177 · S001 · W058 · D071 · T015 · B037 · L009 · R002
 - **As of:** 2026-12-16 06:02
 - **ID:** W042
 
-### #3 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)
+### #2 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)
 *Menu demo 9 (labels, the cut and expansion line, growing outward) is built and released; Sean, 11:29: "Demo 9 is fine and does require a little bit of polish, but Sean doesn't want this to affect deployment."*
 - **Status:** Someday (the release is out: can start when Sean names the polish)
 - **Goal:** G2
@@ -76,7 +57,7 @@ Next IDs: Q177 · S001 · W058 · D071 · T015 · B037 · L009 · R002
 - **As of:** 2026-12-15 11:34
 - **ID:** W034
 
-### #4 The true clearance is an output, and the cut is no longer called the clearance (B034)
+### #3 The true clearance is an output, and the cut is no longer called the clearance (B034)
 *Q145 A (D070, 2026-12-17): after parallel walls meet, the cut keeps growing along the segment left behind.*
 - **Status:** Ready
 - **Goal:** G1
@@ -86,7 +67,7 @@ Next IDs: Q177 · S001 · W058 · D071 · T015 · B037 · L009 · R002
 - **As of:** 2026-12-17 01:06
 - **ID:** W052
 
-### #5 The head-on squeeze warning is quiet in the test DEMO cases
+### #4 The head-on squeeze warning is quiet in the test DEMO cases
 *Q144 C (D070): keep it printing in menu demo 6.*
 - **Status:** Ready (small)
 - **Goal:** G2
@@ -94,7 +75,7 @@ Next IDs: Q177 · S001 · W058 · D071 · T015 · B037 · L009 · R002
 - **As of:** 2026-12-17 01:06
 - **ID:** W053
 
-### #6 The skeleton's speed-up: reflex-corner split and an event queue together
+### #5 The skeleton's speed-up: reflex-corner split and an event queue together
 *Q155 B (D070); details `Documents/Documentation_VertexSkeleton_research_speed.md`; checked by the 165-skeleton snapshot.*
 - **Status:** Ready (needs a short plan agreed with Sean first: it touches the core)
 - **Goal:** G1
@@ -102,7 +83,7 @@ Next IDs: Q177 · S001 · W058 · D071 · T015 · B037 · L009 · R002
 - **As of:** 2026-12-17 01:06
 - **ID:** W054
 
-### #7 Convex pieces clipped by their neighbours' walls (scratch study)
+### #6 Convex pieces clipped by their neighbours' walls (scratch study)
 *Q150 A (D070); `Documents/Documentation_VertexSkeleton_research_convexPieces.md`.*
 - **Status:** Ready
 - **Goal:** G5 (draft)
@@ -110,7 +91,7 @@ Next IDs: Q177 · S001 · W058 · D071 · T015 · B037 · L009 · R002
 - **As of:** 2026-12-17 01:06
 - **ID:** W055
 
-### #8 Local skeleton update prototype (scratch study, larger edits)
+### #7 Local skeleton update prototype (scratch study, larger edits)
 *Q151 A (D070); `Documents/Documentation_VertexSkeleton_research_locality.md`.*
 - **Status:** Ready
 - **Goal:** G5 (draft)
@@ -118,9 +99,9 @@ Next IDs: Q177 · S001 · W058 · D071 · T015 · B037 · L009 · R002
 - **As of:** 2026-12-17 01:06
 - **ID:** W056
 
-### #9 Skeleton and potential fields: the warehouse study, and an attended read of the papers
-*Q154: "A, but B must happen as well" (D070); `Documents/Documentation_VertexSkeleton_research_potentialFields.md`. The study waits on card #4 (B034); the read needs Sean present.*
-- **Status:** Waiting (on card #4 for the study; on Sean for the read)
+### #8 Skeleton and potential fields: the warehouse study, and an attended read of the papers
+*Q154: "A, but B must happen as well" (D070); `Documents/Documentation_VertexSkeleton_research_potentialFields.md`. The study waits on card #3 (B034); the read needs Sean present.*
+- **Status:** Waiting (on card #3 for the study; on Sean for the read)
 - **Goal:** G5 (draft)
 - **Next by:** Claude
 - **As of:** 2026-12-17 01:06
@@ -358,6 +339,7 @@ Next IDs: Q177 · S001 · W058 · D071 · T015 · B037 · L009 · R002
 
 ## Finished cards
 *Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
+- **W035 Fields of shapes: one cut for all, or one expansion for all** (G2, was card #1), 2026-12-17 01:54, merged as 9329c52 (#15, MRG15). Designed and reviewed with Sean (D065-D070), built unattended (Q165 A): `fcn_VSkel_fieldBuild`, `fcn_VSkel_fieldAtValue` (Alignment 'cut'/'expansion'; Contact 'overlap', 'merge', 'mergeSkeleton', 'stop'; growth stops at the first outward event), `fcn_VSkel_animateField`, `fcn_VSkel_shapeAtExpansion` (pruning by depth, D068; B036 found and fixed in it), each with tests; menu demo 10; `Documents/Documentation_VertexSkeleton_research_pruneByDepth.md`; drawn test shapes; `Studies/`. Checks: 857 pass, 0 fail; 10 demos; 450 random shapes. Review still open: T014 (demo 10), Q176 (B036 in the library's outward rule).
 - **W051 The menu demos use Templates' v1.6 navigator and figure menu** (G2, was card #3), 2026-12-16 23:18, merged as cb816e0 (#13, MRG13). `fcn_VSkel_demoPanels`, `fcn_VSkel_demoMenu`, `fcn_VSkel_demoIcon` copied from Templates_2026_12_16 and renamed (D063, D064); the main demo's menu is a figure; B035 (setup skipped on a stale path) found in T013 and fixed. Checks: 780 pass, 0 fail; all 9 demos; T013 passed (Sean, 23:14).
 - **W026 Other IVSG repos are offered the demo navigator** (G2, was card #4), 2026-12-16 13:25. Templates' receipt Done: the navigator is in release Templates_2026_12_16 (template v1.6) as `fcn_Templates_demoPanels` with a figure menu, a Close button, q/Escape and optional Marks; a repo copying it renames it `fcn_<Repo>_demoPanels`. DebugTools' part (its W066) is to be deprecated per Templates' note. Whether this repo takes the Templates version back: Q156.
 - **W050 We know which speed-up methods the literature already has** (G1), 2026-12-16 06:01, commit f1bc6ce. The cube comes from recomputing every corner against every wall at every step (the reflex flags are passed in but unused); fixes: split candidates only from reflex corners, then an event queue. `Documents/Documentation_VertexSkeleton_research_speed.md`; Q155.
