@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q191 · S001 · W061 · D073 · T015 · B037 · L011 · R002
+Next IDs: Q193 · S001 · W061 · D074 · T015 · B038 · L012 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -25,90 +25,95 @@ Next IDs: Q191 · S001 · W061 · D073 · T015 · B037 · L011 · R002
 - **Clearance**: the true distance from a skeleton point to the outline; equal to the cut except after two parallel walls meet (bug B034).
 
 ## Priorities
-*As of: 2026-12-17 02:36. The card number is the priority (L005); Sean kept the order (Q177, D072). Three themes: A core library (G1), B teaching and demos (G2), C research (G5, one card per topic). Tonight's unattended batch: cards #1-#5 (D072); a card blocked on someone else never stops the cards below it. Research cards run one per clean long-think session, overnight or on a Sunday, never in a batch (L010). Merge requests held until the morning (D071); each card is one branch and one merge request (L007).*
+*As of: 2026-12-17 03:15. Tonight's batch: cards #1, #2, #3, #5 built and their tests pass; card #4 part 1 built (the event queue not); all on their own branches, merge requests in the morning (D071). The card number is the priority (L005); Sean kept the order (Q177, D072). Three themes: A core library (G1), B teaching and demos (G2), C research (G5, one card per topic). Tonight's unattended batch: cards #1-#5 (D072); a card blocked on someone else never stops the cards below it. Research cards run one per clean long-think session, overnight or on a Sunday, never in a batch (L010). Merge requests held until the morning (D071); each card is one branch and one merge request (L007).*
 
 **Theme A: the core library is correct and fast (G1)**
 
 ### #1 The skeleton reports the true clearance, and nothing calls the cut "the clearance" (B034)
 *After two exactly parallel walls meet, the library keeps the cut growing along the line segment they leave, so the cut is no longer the distance to the walls (a 4 x 1 rectangle ends at cut 2; its centre is 0.5 from the walls). Sean chose a new output with the true clearance (Q145 A, D070).*
-- **Status:** Now
+- **Status:** Waiting (built 2026-12-17 02:41 on `claude/2026-12-17-VertexSkeleton-clearance`, commit b1112f1; its tests pass)
 - **Goal:** G1
 - **What:** a true-clearance output, min(cut, distance to the outline), from `fcn_VSkel_pruneVertexSkeleton` (its edges' clearances at both ends); its header corrected; a BUG case (the 4 x 1 rectangle: 0.5 at the centre; the drawn dog: no node above its true distance).
 - **Why:** walkway widths, expansions and any field built on clearances read too large wherever parallel walls met (up to 0.15 m on the dog); the potential-field study (card #11) needs true clearances.
 - **How:** the distance-to-outline helper from the W046 study, moved into the function; tests first (BUG case), then the code; full check.
 - **Then:** card #11's study can start; Sean merges in the morning.
-- **Next by:** Claude
-- **Next:** write the BUG case for the 4 x 1 rectangle in `script_test_fcn_VSkel_pruneVertexSkeleton.m`, then the output.
-- **Sean's part:** Unattended: a look at the merge request.
-- **Duration:** Claude 1.5 h, Sean 5 min
-- **Can start:** now (if Q178 allows unattended work tonight)
-- **As of:** 2026-12-17 02:07
+- **Next by:** Sean
+- **Next:** Sean merges the branch (merge request in the morning, D071); then card #11 may use `edgeClearances`.
+- **Sean's part:** Light: one merge.
+- **Duration:** Sean 5 min
+- **Can start:** the morning
+- **Waits on:** Sean's merge
+- **As of:** 2026-12-17 03:15
 - **ID:** W052
 
 ### #2 Growing a shape outward stops before any two parts of its outline meet, in every function (B036)
 *Card #1 (fields) found that the library's stop for outward growth watches only for a wall shrinking away; two corners meeting head-on are missed. Fixed in `fcn_VSkel_shapeAtExpansion` only; `fcn_VSkel_polytopeFirstOutwardCut` (used by the animator, labels and fields) still has the gap, though no original shape tested shows it.*
-- **Status:** Now (Q176 A, D072)
+- **Status:** Waiting (built 2026-12-17 02:47 on `claude/2026-12-17-VertexSkeleton-outwardStop`, commit 41d0cad; its tests and its callers' pass)
 - **Goal:** G1
 - **What:** one shared rule for the first outward event (a wall shrinking away, or a corner reaching a wall of its own loop, ends included), used by `fcn_VSkel_polytopeFirstOutwardCut` and `fcn_VSkel_shapeAtExpansion`; a BUG case; the fields, animator and labels unchanged otherwise.
 - **Why:** an outline grown past this point crosses itself and draws nonsense; one rule in one place keeps every plot honest.
 - **How:** move the check from `fcn_VSkel_shapeAtExpansion` into `fcn_VSkel_polytopeFirstOutwardCut` (which takes the outline of any stretch), call it from both; the 32-case probe of B036 as the check.
 - **Then:** Sean merges.
-- **Next by:** Claude
-- **Next:** move the crossing check into `fcn_VSkel_polytopeFirstOutwardCut` with a BUG case; call it from `fcn_VSkel_shapeAtExpansion`.
-- **Sean's part:** Unattended: a look at the merge request.
-- **Duration:** Claude 1.5 h, Sean 5 min
-- **Can start:** now
-- **As of:** 2026-12-17 02:36
+- **Next by:** Sean
+- **Next:** Sean merges the branch (in the morning).
+- **Sean's part:** Light: one merge.
+- **Duration:** Sean 5 min
+- **Can start:** the morning
+- **Waits on:** Sean's merge
+- **As of:** 2026-12-17 03:15
 - **ID:** W058
 
 ### #3 The weighted skeleton works on shapes with holes
 *Holes are still refused by the weighted skeleton (`VSkel:weightedHoles`). The design is drafted (section 6 of `Documents/Documentation_VertexSkeleton_weightedLimits.md`): the literature allows it, there is one new event (a corner reaching another loop's wall), walls may come in several pieces.*
-- **Status:** Now (Q152 B, Q186: T011 can wait, D072)
+- **Status:** Waiting (built 2026-12-17 02:59 on `claude/2026-12-17-VertexSkeleton-weightedHoles`, commit 1bb5484, stacked on card #5's branch; 46 of 46 tests pass, all 11 holed shapes equal the library with weights 1)
 - **Goal:** G1
 - **What:** holes with positive weights, built from section 6.2 with the tests of 6.3 (weights 1 equal the library; a ring worked by hand; random weights; a split face).
 - **Why:** without holes the weighted skeleton cannot be used on real maps (rooms with pillars, fields with obstacles).
 - **How:** the design's section 6.2, then its tests; the zone rules of sections 3-4 extended.
 - **Then:** Sean reviews the weighted demo with a hole.
-- **Next by:** Claude
-- **Next:** build section 6.2 with weights as one vector over all loops' edges in order (Q152 B); a run with holes and nothing else uncertain is 'works' by default until Q190 is answered (Q153 was unclear to Sean).
-- **Sean's part:** Light: Q190 (one answer, explained plainly); T011 later.
-- **Duration:** Claude 3 h, Sean 5 min
-- **Can start:** now
-- **As of:** 2026-12-17 02:36
+- **Next by:** Sean
+- **Next:** Sean merges the branch in the morning (merge it, not card #5's: it holds both); answers Q190 (one word); T011 later.
+- **Sean's part:** Light: one merge, one answer.
+- **Duration:** Sean 5 min
+- **Can start:** the morning
+- **Waits on:** Sean's merge; Q190
+- **As of:** 2026-12-17 03:15
 - **ID:** W042
 
 ### #4 The skeleton is fast on traced outlines: reflex-corner split and an event queue
 *The skeleton's time grows as corners cubed (5.5 s at 111 corners, 95 s at 344), because every step tests every corner against every wall from scratch. Sean chose both known fixes together (Q155 B, D070); details in `Documents/Documentation_VertexSkeleton_research_speed.md`.*
-- **Status:** Now (Q179 A, D072)
+- **Status:** Waiting (part 1 built 2026-12-17 03:14 on `claude/2026-12-17-VertexSkeleton-fastEvents`, commit 88ea91f: a step limit on the loop, and `MATLABFLAG_VSKEL_FAST_EVENTS='1'`, the same skeleton on 53 shapes, about 1.6-2x faster on large outlines. The convex-corner rule failed (B037) and filled 12 GB before the step limit existed. The event queue is not built.)
 - **Goal:** G1
 - **What:** (1) split candidates only from reflex corners (the flags are already passed and unused); (2) keep candidate events between steps and recompute only those next to an event.
 - **Why:** traced outlines from pictures have hundreds of corners; minutes per skeleton block the fields of real objects and the research studies.
 - **How:** behind a switch, the old path kept; the 165-skeleton snapshot (`claudeRun_snapshotW043.m`) must match exactly; timing on the traced bush and random bushes.
 - **Then:** Sean decides whether the new path becomes the default.
-- **Next by:** Claude
-- **Next:** the reflex-corner split behind a switch (`MATLABFLAG_VSKEL_FAST_EVENTS` or an option), the 165-skeleton snapshot compared; then the event queue, if time allows.
-- **Sean's part:** Unattended tonight; Heavy later only if the snapshot differs.
-- **Duration:** Claude 4-6 h, Sean 10 min
-- **Can start:** now
-- **As of:** 2026-12-17 02:36
+- **Next by:** Sean, then Claude
+- **Next:** Sean merges part 1; then, in a clean session with memory guards (one shape at a time, the step limit), find why the convex rule misses events on the comb (B037) and build the event queue.
+- **Sean's part:** Light: one merge; whether to make '1' the default.
+- **Duration:** Claude 3-4 h left, Sean 5 min
+- **Can start:** after the merge
+- **Waits on:** Sean's merge
+- **As of:** 2026-12-17 03:15
 - **ID:** W054
 
 **Theme B: students can see and learn it (G2)**
 
 ### #5 The test scripts' DEMO cases run without the head-on squeeze warning
 *The weighted skeleton warns when two walls of different weights meet head-on (the run is marked uncertain). Sean chose to quiet it in the test DEMO cases and keep it in menu demo 6 (Q144 C, D070).*
-- **Status:** Now
+- **Status:** Waiting (built 2026-12-17 02:49 on `claude/2026-12-17-VertexSkeleton-quietDemos`, commit a7f6cba; test warnings 3 before, 0 now; card #3's branch holds it too)
 - **Goal:** G2
 - **What:** the three DEMO cases that print it turn it off around the call (the uncertainty stays in `skeletonInfo`), with a comment saying why.
 - **Why:** a student copying a DEMO case should see a clean run; the warning is taught in demo 6.
 - **How:** warning state saved and restored around each call; the full check counts warnings.
 - **Then:** merged with card #1's branch or its own (Sean's choice in the morning).
-- **Next by:** Claude
-- **Next:** find the three DEMO cases (the full check's log names them) and quiet them.
-- **Sean's part:** Unattended
-- **Duration:** Claude 20 min
-- **Can start:** now (if Q178 allows)
-- **As of:** 2026-12-17 02:07
+- **Next by:** Sean
+- **Next:** merged with card #3's branch (which holds it); no merge of its own needed.
+- **Sean's part:** Light: none beyond card #3's merge.
+- **Duration:** none
+- **Can start:** the morning
+- **Waits on:** card #3's merge
+- **As of:** 2026-12-17 03:15
 - **ID:** W053
 
 ### #6 The fields demo reads well (Sean's review of menu demo 10)
@@ -258,7 +263,7 @@ Next IDs: Q191 · S001 · W061 · D073 · T015 · B037 · L011 · R002
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
-- B034 After two exactly parallel walls meet, the cut is no longer the distance to the walls, but `fcn_VSkel_pruneVertexSkeleton` calls the cuts at its edges' ends "the clearances"   (found 2026-12-16 05:40 by Claude, card W046). Repro: `scratch\claudeRun_clearanceW046.m` (log `clearanceW046.txt`): a 4 x 1 rectangle ends at cut 2.0, its centre 0.5 from the walls; the drawn dog has 43 nodes whose cut exceeds their true distance by over 1 mm (up to 0.15 m). Effect: expanding a skeleton by its cuts bulges out past the outline; walkway clearances read from these numbers are too large along line-segment stretches. Fix waits on Q145. (B024's closed record is below Item notes.)
+- B034 After two exactly parallel walls meet, the cut is no longer the distance to the walls, but `fcn_VSkel_pruneVertexSkeleton` calls the cuts at its edges' ends "the clearances"   (found 2026-12-16 05:40 by Claude, card W046). Repro: `scratch\claudeRun_clearanceW046.m` (log `clearanceW046.txt`): a 4 x 1 rectangle ends at cut 2.0, its centre 0.5 from the walls; the drawn dog has 43 nodes whose cut exceeds their true distance by over 1 mm (up to 0.15 m). Effect: expanding a skeleton by its cuts bulges out past the outline; walkway clearances read from these numbers are too large along line-segment stretches. Fixed on branch `claude/2026-12-17-VertexSkeleton-clearance` (card #1, Q145 A: the fourth output edgeClearances; BUG case 90001 of `script_test_fcn_VSkel_pruneVertexSkeleton.m`); closes when that branch is merged. (B024's closed record is below Item notes.)
 
 - B036 Growing an outline outward, the "first outward event" misses two parts of one loop growing into each other   (found 2026-12-17 01:20 by Claude, card #1 step 4, a new test of fcn_VSkel_shapeAtExpansion)
   Symptom: the drawn horse, its skeleton pruned by 2 or 3 depths and grown back to full size, crosses itself: two legs grow into each other at cut -0.051 (N=2) and -0.061 (N=3), before the stop at -0.064 that the wall-length rule finds.
@@ -269,7 +274,14 @@ Next IDs: Q191 · S001 · W061 · D073 · T015 · B037 · L011 · R002
   H1 (stored loops run clockwise, so the normal points the wrong way): ruled out, the horse's loops have positive area (`claudeRun_horseB036.m`).
   H2 (two corners meeting head-on land on a wall's end, which the first version did not count): confirmed, walls 17 and 22 of the horse pruned by 2 cross at their ends, corners 17 and 23 meeting at cut -0.0497, worked by hand (`claudeRun_horseB036b.m`).
   Fix in `fcn_VSkel_shapeAtExpansion` (2026-12-17, between 1:23 and 1:28 AM): the stop also looks for a corner reaching a wall of its own loop, ends included. Guard: BUG case 90001 and TEST 20005 of `script_test_fcn_VSkel_shapeAtExpansion.m`. After the fix, on all 32 cases of the probe the stop comes at or before the first crossing inside a loop.
-  Status: fixed in shapeAtExpansion; still open for `fcn_VSkel_polytopeFirstOutwardCut` (used by the animator, plotLabels and the fields), which has the same gap, though no original shape tested shows it: until Sean decides (a question in the card #1 merge request).
+  Status: fixed in shapeAtExpansion (merged with card #1, MRG15) and, on branch `claude/2026-12-17-VertexSkeleton-outwardStop` (card #2, Q176 A), in `fcn_VSkel_polytopeFirstOutwardCut`, which now holds the one shared rule (BUG cases 90001-90002 of its test script). Closes when that branch is merged.
+
+- B037 An experimental speed-up (convex corners tested only against the walls beyond their neighbours) misses events, and the skeleton loop had no step limit   (found 2026-12-17 about 3:05 AM by Claude, card #4; Sean stopped the run at 12.4 GB)
+  Symptom: with MATLABFLAG_VSKEL_FAST_EVENTS on, the skeletons of 'comb', 'two holes' and 'showcase floor plan with loop' never finished; a check of all shapes filled the computer's memory.
+  Repro: `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\scratch\claudeRun_fastEventsSafe.m` (one shape at a time, stops above 3 GB) with the setting '2'; BUG case 90006 of `script_test_fcn_VSkel_polytopeFindVertexSkeleton.m`.
+  Fix so far (branch `claude/2026-12-17-VertexSkeleton-fastEvents`): a step limit on the loop (VSkel:tooManySteps); the convex rule moved to the setting '2', marked experimental; the setting '1' keeps only the change that cannot alter results. Cause of the missed events not found yet (card #4).
+  Lesson: a check that runs an untried code path on many shapes runs one shape at a time with a memory stop, after a step limit exists (L011).
+  Status: open (the cause).
 
 ## Item notes
 *2026-12-16: this heading moved up so the start-up text stops here and shows every card whole. Below: B024's closed record, the rules learned, the older item notes, then "Closed bugs".*
@@ -303,6 +315,7 @@ Next IDs: Q191 · S001 · W061 · D073 · T015 · B037 · L011 · R002
 - L003 (Sean, 2026-12-15 02:54) "When Claude thinks that Sean's inputs are no longer likely needed for a long unattended run, please let Sean know." → proposed layer: global (before a long unattended run, ask the questions it needs, check that nothing will stop for a permission prompt, then tell the user plainly that they can leave).
 - L005 (Sean, 2026-12-15 11:02) "card number to Sean implies priority, FYI, but not sure if this is rule or not at this point as the card system is new" → proposed layer: global (skill session-handoff, cards.md: cards are numbered in priority order, and renumbered when the order changes).
 - L006 (Sean, 2026-12-15 11:23) "Can the W items instead refer to the cards? And any details in the cards? The purpose of the cards was to avoid Sean having to look up what W items meant... it's just too confusing." → applied now in this repo's chat: work is named by its card, "card #3 (EnclosedSpheres speed)", linked to the card, with what is needed said in the message; a W-ID appears only in brackets after the card, if at all; details go into the card, not only the chat. Proposed layer: global (the rule that W-IDs are links, Kit W077, conflicts: in the chat, cards replace W-IDs where a card exists).
+- L011 (Claude, 2026-12-17 03:15, after Sean stopped a run at 12.4 GB) A check that runs a new code path on many shapes ran them all in one MATLAB with no limit, and the new path looped forever. → applied: a step limit in the skeleton's loop; new paths are checked one shape at a time, each result written at once, the run stopping itself above 3 GB (`claudeRun_fastEventsSafe.m`). Proposed layer: global (skill matlab-from-claude: a memory stop in any batch check of untried code, and loops with step limits).
 - L010 (Sean, 2026-12-17 02:36, Q188) Research topics run "one at a time during overnight sessions", or on a Sunday with unused compute; "target items that would benefit for long think periods, and then essentially let these run in nearly unlimited mode ... these think sessions to have their context history be very clean ... we probably do not want to do these in large batch fixes." → applied: each research card waits for a clean session of its own, with a self-contained brief on the card. Proposed layer: global (a card field or tag marking long-think work, run in a fresh session).
 - L009 (Sean, 2026-12-17 02:36, Q177 and Q187) "don't let card 7 block progress down the list": a card blocked on someone else never stops the cards below it. And "a research topic becomes a goal when the research concludes, namely, where the viability of the idea seems certain ... The goal of the research card is to avoid putting infeasible goals into the mix." → applied in this queue. Proposed layer: global (skill session-handoff, cards.md: research cards before goals; blocked cards are skipped, not waited on).
 - L008 (Claude, 2026-12-17 01:39, a slip reported to Sean) In the unattended run Claude wrote estimated times ahead of the clock (up to 21 minutes: "about 2:00 AM" at 1:39) into the fields design, the demo explanation, the work queue, and two commit-message file names (`..._0135_...` for a commit at about 1:16, `..._0140_...` for one at about 1:30; not renamed: commit files are never renamed by hand). The texts were corrected at 01:39. Proposed layer: kit (the hook that flags placeholder times after an edit could also flag a time later than the clock, in text and in commit-message file names).
