@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q160 · S001 · W052 · D065 · T013 · B035 · L007 · R002
+Next IDs: Q160 · S001 · W052 · D065 · T014 · B035 · L007 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -61,18 +61,19 @@ Next IDs: Q160 · S001 · W052 · D065 · T013 · B035 · L007 · R002
 
 ### #3 The menu demos use Templates' v1.6 navigator and figure menu
 *Templates' navigator grew from this repo's `fcn_VSkel_demoPanels` and came back better (drawn icons in a control strip, a progress bar to click along, Close and q/Escape, Marks, speed kept between demos, a figure menu instead of the Command Window menu). Sean, 2026-12-16 22:02, Q156: "A: Yes, new card".*
-- **Status:** In progress (plan agreed 2026-12-16 22:06, D064: Q157 A, Q158 B, Q159 A; building unattended)
+- **Status:** Waiting (built 2026-12-16 22:23 on branch `claude/2026-12-16-VertexSkeleton-navigator`, MRG13; full fresh-copy check 780 pass, 0 fail, 3 warnings (DEMO cases, as before), all 9 demos ran, the scripted menu ran demo 9 and closed, 450 random shapes correct; plan D064)
 - **Goal:** G2
 - **What:** copy Templates_2026_12_16's `fcn_Templates_demoPanels`, `fcn_Templates_demoMenu`, `fcn_Templates_demoIcon` and their test scripts, renamed `fcn_VSkel_*` (error IDs `VSkel:demo...`, flags `MATLABFLAG_VSKEL_*`); the new `fcn_VSkel_demoPanels` replaces the old one under the same name; `script_demo_VSkel.m`'s menu calls `fcn_VSkel_demoMenu` in place of its `fcn_INTERNAL_demoMenu`.
 - **Why:** one navigator across IVSG repos, and this repo gets the improvements Sean approved in Templates.
 - **How:** survey 2026-12-16 22:03: the navigator's inputs, options and panel fields are the same as this repo's (plus optional Marks), so the 9 DemoScripts need no call changes and the student's demo 9 files stay untouched; the menu takes the same N x 3 `demoList`. The scripted-menu variable becomes `MATLABFLAG_VSKEL_DEMO_MENU_RESPONSES`, as in Templates (Q158 B; CLAUDE.md and the check script updated). Test script: Templates' renamed, plus the old script's cases it lacks (Q157 A). Check: the old navigator's test cases still pass against the new one (or are replaced by Templates' cases), all 9 demos run hidden through the scripted menu, full fresh-copy check.
 - **Then:** T-step for Sean: run the menu and two or three demos on screen (look, controls, Close); then a merge request.
-- **Next by:** Claude
-- **Next:** Claude builds on branch `claude/2026-12-16-VertexSkeleton-navigator`, stacked on `claude/2026-12-16-VertexSkeleton-records3`
+- **Next by:** Sean
+- **Next:** Sean does T013 (the menu and demos on screen) and merges MRG13 (it holds MRG12's records too)
+- **Waits on:** T013, MRG13
 - **Sean's part:** Light: agree the plan; one on-screen look at the end.
 - **Duration:** Claude about 1.5-2 h
 - **Can start:** now (no student branch on GitHub, checked 2026-12-16 1:24 PM)
-- **As of:** 2026-12-16 22:03
+- **As of:** 2026-12-16 22:23
 - **ID:** W051
 
 ### #4 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)
@@ -114,6 +115,7 @@ Next IDs: Q160 · S001 · W052 · D065 · T013 · B035 · L007 · R002
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
+- T013 (2026-12-16 22:23, card W051) The new demo menu and navigator, on screen (code checked the details: 780 tests pass, the scripted menu runs a demo and closes, every demo runs hidden). Setup: in GitHub Desktop switch to branch `claude/2026-12-16-VertexSkeleton-navigator`, then in MATLAB at the repo root run `script_demo_VSkel`. Judge: (1) the menu figure's look and its order of rows; (2) in two demos (for example 3, holes, and 6, weighted), the control strip, the progress bar, the speed buttons and Close; (3) whether anything of the old navigator is missed. Any difference from Templates' own demos is a bug here.
 - T011 (2026-12-15 03:33, W017) Read sections 3-4 of `Documents/Documentation_VertexSkeleton_weightedLimits.md` (no MATLAB): are the zones (known to work, known to fail, uncertain) drawn where Sean wants them; anything missing? (Q092-Q094 answered A, D050; Claude builds the gating before this review, Q095 A.)
 
 

@@ -25,7 +25,7 @@ Goal, in order (Sean, 2026-12-11): first show and complete vertex skeleton opera
 - Using the Claude app instead of Claude Code: paste `Documents/Claude/claude_app_project_instructions.md` into the app project's instructions.
 
 ## Commands
-- Demo: run `script_demo_VSkel.m` from the repo root. Standalone since 2026-12-15 (W041, D053): no IVSG bootstrap, nothing downloaded; it puts `Functions/`, `Data/`, `DemoScripts/` on the path, sets the `MATLABFLAG_VSKEL_*` flags, and ends with its own menu of the demos in `DemoScripts/` (skipped under `matlab -batch` unless `MATLABFLAG_VSKEL_MENU_RESPONSES` scripts the answers, e.g. `'1|q'`).
+- Demo: run `script_demo_VSkel.m` from the repo root. Standalone since 2026-12-15 (W041, D053): no IVSG bootstrap, nothing downloaded; it puts `Functions/`, `Data/`, `DemoScripts/` on the path, sets the `MATLABFLAG_VSKEL_*` flags, and ends with a menu figure of the demos in `DemoScripts/` (`fcn_VSkel_demoMenu`, from the Templates repo, W051; skipped under `matlab -batch` unless `MATLABFLAG_VSKEL_DEMO_MENU_RESPONSES` gives the answers, e.g. `'1|q'`).
 - Full test suite: after the demo has set the path, `runtests` on every `Functions/script_test_fcn_VSkel_*.m` (Claude's full check, with the demos and random shapes: `Project_VertexSkeleton\scratch\claudeRun_finalCheckW008.m`).
 - One test script: `runtests('script_test_fcn_VSkel_<name>')`, after the demo.
 - Claude runs all of these only as described in skill `matlab-from-claude` (a `claudeRun_` script in `Project_VertexSkeleton\scratch`), never in Sean's own MATLAB.

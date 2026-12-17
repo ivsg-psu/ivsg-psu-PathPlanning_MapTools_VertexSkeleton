@@ -6,21 +6,29 @@
 % REVISION HISTORY:
 %
 % 2026_12_14 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
-% - first write of the code (VertexSkeleton W024, Q041 A)
-% - the slower and faster buttons and keys (T005, D027): TEST 20008, and
-%   % the keyboard case 20003
-% - tiles a step makes are cleared before the next step (W025, D039):
-%   % TEST 20009
+% - first write of the code in VertexSkeleton, for its demoPanels function
+%   % (VertexSkeleton W024, W025)
 %
-% 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
-% - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
-%   % 20010 (more wrong panels and options are errors) and 20011 (a hidden
-%   % figure does not wait, with WaitAtEnd left at its default; a key
-%   % pressed after the figure is closed does nothing)
+% 2026_12_16 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - copied into Templates for fcn_Templates_demoPanels (Templates W034)
+% - eight buttons now (Close added); TEST 20010: the Close button, and
+%   % the q and Escape keys, close the figure (Templates Q031)
+% - TEST 20001 checks Play / Pause is framed with a thick border and bold
+%   % (Sean, T003)
+% - the buttons show standard symbols, in Sean's order, with hover text;
+%   % the speed shows between slower and faster (TEST 20001, 20003, 20008;
+%   % Sean, T003)
+% - TEST 20014: marks on the progress bar in a long animation, and a click
+%   % near one lands on it (Templates W041)
+% - copied back into VertexSkeleton from release Templates_2026_12_16,
+%   % renamed for fcn_VSkel_demoPanels; TEST 20015 and 20016 are the
+%   % earlier VertexSkeleton cases 20010 (more wrong inputs) and 20011 (a
+%   % hidden figure does not wait; a key after closing does nothing), which
+%   % Templates' script did not have (VertexSkeleton W051, Q157 A)
 
 % TO-DO:
 %
-% 2026_12_14 by Sean Brennan, sbrennan@psu.edu
+% 2026_12_16 by Sean Brennan, sbrennan@psu.edu
 % - (fill in items here)
 
 
@@ -83,9 +91,9 @@ state = getappdata(demoFigure, 'demoPanelsState');
 assert(2==state.Panel && 10==state.Step && ~state.IsPlaying);
 assert(contains(get(findobj(demoFigure,'Tag','demoPanels_label'),'String'), 'Panel 2 of 2, step 10 of 10'));
 
-% Make sure plot opened up: this case's figure has axes and seven buttons
+% Make sure plot opened up: this case's figure has axes and eight buttons
 assert(~isempty(findobj(demoFigure,'Type','axes')));
-assert(7==numel(findobj(demoFigure,'Style','pushbutton')));
+assert(8==numel(findobj(demoFigure,'Style','pushbutton')));
 
 
 %% Check assertions for basic path operations and function testing
@@ -128,7 +136,62 @@ assert(isempty(get(get(findobj(demoFigure,'Type','axes'),'Title'),'String')));
 
 % The label and the Play button say it is paused
 assert(contains(get(findobj(demoFigure,'Tag','demoPanels_label'),'String'), 'Panel 2 of 3, step 1 of 4'));
-assert(strcmp(get(findobj(demoFigure,'Tag','demoPanels_play'),'String'), 'Play'));
+assert(contains(get(findobj(demoFigure,'Tag','demoPanels_label'),'String'), '(paused)'));
+% (paused: the Play button shows the play icon, and its hover text says
+% "Play")
+assert(strcmp(get(findobj(demoFigure,'Tag','demoPanels_play'),'UserData'), 'play'));
+assert(startsWith(get(findobj(demoFigure,'Tag','demoPanels_play'),'TooltipString'), 'Play'));
+assert(strcmp(get(findobj(demoFigure,'Tag','demoPanels_speed'),'String'), '1.0x'));
+% Layout L3 (D027), checked by position: every control has hover words;
+% the top row, left to right, is back one panel, back one step, Play,
+% forward one step, forward one panel, centered under the plot, with the
+% panel buttons set further apart than the step buttons; the speed row
+% (slower, speed, faster) is under Play and centered on it; Close is at
+% the bottom right; everything is in the strip, below the plot axes
+allControls = {'demoPanels_previousPanel','demoPanels_previousStep','demoPanels_play', ...
+    'demoPanels_nextStep','demoPanels_nextPanel','demoPanels_slower','demoPanels_speed', ...
+    'demoPanels_faster','demoPanels_close'};
+controlBox = struct();
+for ith_control = 1:numel(allControls)
+    thisControl = findobj(demoFigure,'Tag',allControls{ith_control});
+    assert(~isempty(get(thisControl,'TooltipString')), '%s has no hover text', allControls{ith_control});
+    controlBox.(allControls{ith_control}) = getpixelposition(thisControl, true); % [left bottom width height], in the figure
+end
+figurePixels = getpixelposition(demoFigure);
+middleOf = @(box) box(1) + box(3)/2;
+topRow = {'demoPanels_previousPanel','demoPanels_previousStep','demoPanels_play','demoPanels_nextStep','demoPanels_nextPanel'};
+topRowLefts = cellfun(@(name) controlBox.(name)(1), topRow);
+assert(issorted(topRowLefts, 'strictascend'), 'the top row is not in Sean''s order');
+assert(abs(middleOf(controlBox.demoPanels_play) - figurePixels(3)/2) <= 2, 'Play is not centered under the plot');
+stepGap = controlBox.demoPanels_play(1) - (controlBox.demoPanels_previousStep(1) + controlBox.demoPanels_previousStep(3));
+panelGap = controlBox.demoPanels_previousStep(1) - (controlBox.demoPanels_previousPanel(1) + controlBox.demoPanels_previousPanel(3));
+assert(panelGap > 2*stepGap, 'the panel buttons are not set apart from the trio');
+speedRow = {'demoPanels_slower','demoPanels_speed','demoPanels_faster'};
+assert(issorted(cellfun(@(name) controlBox.(name)(1), speedRow), 'strictascend'));
+assert(all(cellfun(@(name) controlBox.(name)(2) + controlBox.(name)(4), speedRow) < controlBox.demoPanels_play(2)), 'the speed row is not under Play');
+assert(abs(middleOf(controlBox.demoPanels_speed) - middleOf(controlBox.demoPanels_play)) <= 2, 'the speed is not centered under Play');
+assert(controlBox.demoPanels_slower(3) < controlBox.demoPanels_previousStep(3), 'minus is not smaller than the other buttons');
+assert(figurePixels(3) - (controlBox.demoPanels_close(1) + controlBox.demoPanels_close(3)) <= 20 && controlBox.demoPanels_close(2) <= 20, 'Close is not at the bottom right');
+% Rows do not touch: the progress bar is at least 8 pixels above Play's
+% frame, and the status line at least 6 pixels above the bar (Sean, T003:
+% the bar sat on Play's frame)
+progressBox = getpixelposition(findall(demoFigure,'Tag','demoPanels_progress'), true);
+playFrameBox = getpixelposition(findall(demoFigure,'Tag','demoPanels_playFrame'), true);
+statusBox = getpixelposition(findobj(demoFigure,'Tag','demoPanels_label'), true);
+assert(progressBox(2) >= playFrameBox(2) + playFrameBox(4) + 8, 'the progress bar is too close to Play');
+assert(statusBox(2) >= progressBox(2) + progressBox(4) + 6, 'the status line is too close to the progress bar');
+mainAxesBox = getpixelposition(findobj(demoFigure,'Type','axes'), true);
+stripBox = getpixelposition(findall(demoFigure,'Tag','demoPanels_strip'));
+assert(mainAxesBox(2) > stripBox(2) + stripBox(4), 'the plot axes reach into the control strip');
+% The step icons are plainly smaller than the panel icons (Sean, T003):
+% fewer dark pixels in a button of the same size
+countDark = @(name) sum(sum(mean(get(findobj(demoFigure,'Tag',name),'CData'),3) < 0.5));
+assert(countDark('demoPanels_nextPanel') >= 2*countDark('demoPanels_nextStep'), 'step icons are not plainly smaller than panel icons');
+assert(countDark('demoPanels_previousPanel') >= 2*countDark('demoPanels_previousStep'));
+% Play / Pause is the main button: in a frame with a thick border
+playButton = findobj(demoFigure,'Tag','demoPanels_play');
+assert(strcmp(get(get(playButton,'Parent'),'Tag'), 'demoPanels_playFrame'));
+assert(get(get(playButton,'Parent'),'BorderWidth') >= 3);
 
 % Drawn once
 assert(1==drawCounter('2'));
@@ -218,7 +281,9 @@ assert(abs(state.PlaySpeed-2/3) < 1E-12);
 keyFcn(demoFigure, struct('Key','space'));
 state = getappdata(demoFigure, 'demoPanelsState');
 assert(state.IsPlaying);
-assert(strcmp(get(findobj(demoFigure,'Tag','demoPanels_play'),'String'), 'Pause'));
+% (playing: the pause icon, and the hover text says "Pause")
+assert(strcmp(get(findobj(demoFigure,'Tag','demoPanels_play'),'UserData'), 'pause'));
+assert(startsWith(get(findobj(demoFigure,'Tag','demoPanels_play'),'TooltipString'), 'Pause'));
 
 % Make sure plot opened up
 assert(~isempty(findobj(demoFigure,'Type','axes')));
@@ -254,8 +319,8 @@ firstFigure = fcn_VSkel_demoPanels(panels, FigureTag='test_demoPanels_tag', Auto
 secondFigure = fcn_VSkel_demoPanels(panels, FigureTag='test_demoPanels_tag', AutoPlay=false, WaitAtEnd=false);
 assert(firstFigure==secondFigure);
 assert(isscalar(findobj(groot,'Type','figure','Tag','test_demoPanels_tag')));
-% Cleared before reuse: still seven buttons, not fourteen
-assert(7==numel(findobj(secondFigure,'Style','pushbutton')));
+% Cleared before reuse: still eight buttons, not sixteen
+assert(8==numel(findobj(secondFigure,'Style','pushbutton')));
 close(secondFigure);
 
 %% TEST case: Seconds may be given per step
@@ -312,8 +377,8 @@ fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 drawCounter = containers.Map('KeyType','char','ValueType','double');
 panels = fcn_INTERNAL_threePanels(drawCounter);
 demoFigure = fcn_VSkel_demoPanels(panels, StartPanel=2, AutoPlay=false, WaitAtEnd=false, FigNum=figNum);
-labelHandle = findobj(demoFigure,'Tag','demoPanels_label');
-assert(contains(get(labelHandle,'String'), 'speed x1'));
+speedHandle = findobj(demoFigure,'Tag','demoPanels_speed');
+assert(strcmp(get(speedHandle,'String'), '1.0x'));
 
 % Faster: up the ladder 1, 1.5, 2, 3, 4, and it stays at 4
 expectedSpeeds = [1.5 2 3 4 4];
@@ -322,14 +387,14 @@ for ith_press = 1:numel(expectedSpeeds)
     state = getappdata(demoFigure, 'demoPanelsState');
     assert(expectedSpeeds(ith_press)==state.PlaySpeed);
 end
-assert(contains(get(labelHandle,'String'), 'speed x4'));
+assert(strcmp(get(speedHandle,'String'), '4.0x'));
 % Slower: down to 0.25, and it stays there
 for ith_press = 1:10
     fcn_INTERNAL_press(demoFigure, 'demoPanels_slower');
 end
 state = getappdata(demoFigure, 'demoPanelsState');
 assert(0.25==state.PlaySpeed);
-assert(contains(get(labelHandle,'String'), 'speed x0.25'));
+assert(strcmp(get(speedHandle,'String'), '0.25x'));
 % The place did not move, nothing was redrawn, and playing was not changed
 assert(isequal(fcn_INTERNAL_where(demoFigure), [2 1]) && ~state.IsPlaying);
 assert(1==drawCounter('2'));
@@ -373,9 +438,181 @@ assert(~isempty(get(mainAxes,'Children')));
 % Make sure plot opened up
 assert(~isempty(findobj(demoFigure,'Type','axes')));
 
-%% TEST case: More wrong panels and options are errors
-% (VertexSkeleton W014: the checks no case reached)
+%% TEST case: Close, q and Escape close the figure
 figNum = 20010;
+titleString = sprintf('TEST case: Close, q and Escape close the figure');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+drawCounter = containers.Map('KeyType','char','ValueType','double');
+panels = fcn_INTERNAL_threePanels(drawCounter);
+% The Close button is the last of the eight, and closes the figure
+demoFigure = fcn_VSkel_demoPanels(panels, AutoPlay=false, WaitAtEnd=false, FigNum=figNum);
+assert(strcmp(get(findobj(demoFigure,'Tag','demoPanels_close'),'UserData'), 'close')); % the cross icon
+assert(startsWith(get(findobj(demoFigure,'Tag','demoPanels_close'),'TooltipString'), 'Close'));
+fcn_INTERNAL_press(demoFigure, 'demoPanels_close');
+assert(~ishghandle(demoFigure));
+% The q key closes it
+demoFigure = fcn_VSkel_demoPanels(panels, AutoPlay=false, WaitAtEnd=false, FigNum=figNum);
+keyFcn = get(demoFigure, 'WindowKeyPressFcn');
+keyFcn(demoFigure, struct('Key','q','Character','q'));
+assert(~ishghandle(demoFigure));
+% The Escape key closes it
+demoFigure = fcn_VSkel_demoPanels(panels, AutoPlay=false, WaitAtEnd=false, FigNum=figNum);
+keyFcn = get(demoFigure, 'WindowKeyPressFcn');
+keyFcn(demoFigure, struct('Key','escape'));
+assert(~ishghandle(demoFigure));
+
+% Make sure plot did NOT stay open
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: The progress bar shows the place, and a click jumps to a step
+figNum = 20011;
+titleString = sprintf('TEST case: The progress bar shows the place, and a click jumps to a step');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+drawCounter = containers.Map('KeyType','char','ValueType','double');
+panels = fcn_INTERNAL_threePanels(drawCounter); % 1, 4 and 2 steps: 7 in all
+demoFigure = fcn_VSkel_demoPanels(panels, StartPanel=2, AutoPlay=false, WaitAtEnd=false, FigNum=figNum);
+progressAxes = findall(demoFigure,'Tag','demoPanels_progress');
+assert(isscalar(progressAxes) && strcmp(get(progressAxes,'HandleVisibility'),'off'));
+assert(isequal(get(progressAxes,'XLim'), [0 7]));
+% Panel 2, step 1 is step 2 of 7: the marker box is centered on its dot
+% (x = 1.5), and two dots (steps 1 and 2) are black, five grey
+markerBox = findall(progressAxes,'Tag','demoPanels_progressMarker');
+markerPosition = get(markerBox,'Position');
+assert(abs(markerPosition(1) + markerPosition(3)/2 - 1.5) < 1E-9, 'the marker box is not on the current step''s dot');
+dotLines = findall(progressAxes,'Type','line','Marker','o');
+blackDots = dotLines(arrayfun(@(dotLine) isequal(get(dotLine,'MarkerFaceColor'), [0 0 0]), dotLines));
+assert(isequal(get(blackDots,'XData'), [0.5 1.5]));
+% A tick between panels: after steps 1 and 5
+tickLines = findall(progressAxes,'Type','line','Marker','none');
+tickXs = sort(arrayfun(@(tickLine) tickLine.XData(1), tickLines));
+assert(isequal(tickXs(:)', [1 5]));
+% A click at x = 5.3 (inside step 6) jumps to panel 3, step 1, paused (a
+% click's event data carries its point as IntersectionPoint)
+clickFcn = get(progressAxes,'ButtonDownFcn');
+clickFcn(progressAxes, struct('IntersectionPoint', [5.3 0.5 0]));
+assert(isequal(fcn_INTERNAL_where(demoFigure), [3 1]));
+state = getappdata(demoFigure, 'demoPanelsState');
+assert(~state.IsPlaying);
+markerPosition = get(findall(progressAxes,'Tag','demoPanels_progressMarker'),'Position');
+assert(abs(markerPosition(1) + markerPosition(3)/2 - 5.5) < 1E-9);
+% A click past either end goes to the first or last step
+clickFcn(progressAxes, struct('IntersectionPoint', [-3 0.5 0]));
+assert(isequal(fcn_INTERNAL_where(demoFigure), [1 1]));
+clickFcn(progressAxes, struct('IntersectionPoint', [99 0.5 0]));
+assert(isequal(fcn_INTERNAL_where(demoFigure), [3 2]));
+
+% Make sure plot opened up
+assert(~isempty(findobj(demoFigure,'Type','axes')));
+
+%% TEST case: A demo menu's session speed carries from demo to demo
+figNum = 20012;
+titleString = sprintf('TEST case: A demo menu''s session speed carries from demo to demo');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+drawCounter = containers.Map('KeyType','char','ValueType','double');
+panels = fcn_INTERNAL_threePanels(drawCounter);
+% For automatic testing only: what fcn_VSkel_demoMenu sets while it is
+% open, here at 2x
+setappdata(groot, 'demoPanelsSessionSpeed', 2);
+demoFigure = fcn_VSkel_demoPanels(panels, AutoPlay=false, WaitAtEnd=false, FigNum=figNum);
+state = getappdata(demoFigure, 'demoPanelsState');
+assert(2==state.PlaySpeed, 'the demo did not start at the session speed');
+assert(strcmp(get(findobj(demoFigure,'Tag','demoPanels_speed'),'String'), '2.0x'));
+% A speed change is written back, for the next demo
+fcn_INTERNAL_press(demoFigure, 'demoPanels_faster');
+assert(3==getappdata(groot, 'demoPanelsSessionSpeed'));
+% A PlaySpeed given to the call wins over the session's
+demoFigure = fcn_VSkel_demoPanels(panels, PlaySpeed=1000, AutoPlay=false, WaitAtEnd=false, FigNum=figNum);
+state = getappdata(demoFigure, 'demoPanelsState');
+assert(1000==state.PlaySpeed);
+% With no menu session, the default 1.0x
+rmappdata(groot, 'demoPanelsSessionSpeed');
+demoFigure = fcn_VSkel_demoPanels(panels, AutoPlay=false, WaitAtEnd=false, FigNum=figNum);
+state = getappdata(demoFigure, 'demoPanelsState');
+assert(1==state.PlaySpeed);
+fcn_INTERNAL_press(demoFigure, 'demoPanels_faster');
+assert(~isappdata(groot, 'demoPanelsSessionSpeed'), 'a speed change made a session speed with no menu open');
+
+% Make sure plot opened up
+assert(~isempty(findobj(demoFigure,'Type','axes')));
+
+%% TEST case: The plot box stays put when a legend appears
+figNum = 20013;
+titleString = sprintf('TEST case: The plot box stays put when a legend appears');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+% Panel 1 draws no legend; panel 2 adds a long legend outside the axes
+panels = struct('Lines', {{'No legend'}, {'A long legend outside the axes'}}, 'Nsteps', {1, 1}, 'Seconds', {0.5, 0.5}, ...
+    'DrawFcn', {@(axesHandle, stepIndex) fcn_INTERNAL_drawWithLegend(axesHandle, false), ...
+    @(axesHandle, stepIndex) fcn_INTERNAL_drawWithLegend(axesHandle, true)});
+demoFigure = fcn_VSkel_demoPanels(panels, AutoPlay=false, WaitAtEnd=false, FigNum=figNum);
+state = getappdata(demoFigure, 'demoPanelsState');
+boxWithoutLegend = get(state.Axes, 'InnerPosition');
+fcn_INTERNAL_press(demoFigure, 'demoPanels_nextPanel');
+assert(~isempty(findobj(demoFigure, 'Type', 'legend')), 'panel 2 drew no legend');
+boxWithLegend = get(state.Axes, 'InnerPosition');
+assert(max(abs(boxWithLegend - boxWithoutLegend)) < 1E-9, 'the plot box moved when the legend appeared');
+% The plot box is centered, and the legend sits below it, centered
+% (Sean, Q057 A)
+assert(abs(boxWithLegend(1) + boxWithLegend(3)/2 - 0.5) < 1E-9, 'the plot box is not centered');
+legendBox = get(findobj(demoFigure, 'Type', 'legend'), 'Position');
+assert(legendBox(2) + legendBox(4) < boxWithLegend(2), 'the legend is not below the plot box');
+assert(abs(legendBox(1) + legendBox(3)/2 - 0.5) < 0.01, 'the legend is not centered');
+assert(strcmp(get(findobj(demoFigure, 'Type', 'legend'), 'Orientation'), 'horizontal'));
+
+% Make sure plot opened up
+assert(~isempty(findobj(demoFigure,'Type','axes')));
+
+%% TEST case: Marks in a long animation show on the bar, and a click near one lands on it
+figNum = 20014;
+titleString = sprintf('TEST case: Marks in a long animation show on the bar, and a click near one lands on it');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+% Panel 1 is one still step; panel 2 a 200-frame animation with marks at
+% frames 40, 100 and 160 (steps 41, 101 and 161 of the whole demo)
+panels = struct('Lines', {{'A still'}, {'A long animation'}}, 'Nsteps', {1, 200}, 'Seconds', {0.5, 0.02}, ...
+    'DrawFcn', {@(axesHandle, stepIndex) fcn_INTERNAL_drawSquare(axesHandle, 0), ...
+    @(axesHandle, stepIndex) fcn_INTERNAL_drawSquare(axesHandle, 0.002*stepIndex)}, ...
+    'Marks', {[], [40 100 160]});
+demoFigure = fcn_VSkel_demoPanels(panels, AutoPlay=false, WaitAtEnd=false, FigNum=figNum);
+progressAxes = findall(demoFigure,'Tag','demoPanels_progress');
+% Three marks, at x = step - 0.5
+markLines = findall(progressAxes,'Tag','demoPanels_progressMark');
+markXs = sort(arrayfun(@(markLine) markLine.XData(1), markLines));
+assert(isequal(markXs(:)', [40.5 100.5 160.5]), 'the marks are not at their steps');
+% 201 steps on a bar a few hundred pixels wide: no dot per step
+assert(isempty(findall(progressAxes,'Type','line','Marker','o')), 'a long animation still shows a dot per step');
+% A click 2 steps (a few pixels) from the middle mark lands exactly on it,
+% paused
+clickFcn = get(progressAxes,'ButtonDownFcn');
+clickFcn(progressAxes, struct('IntersectionPoint', [102.4 0.5 0]));
+assert(isequal(fcn_INTERNAL_where(demoFigure), [2 100]), 'a click near a mark did not land on it');
+state = getappdata(demoFigure, 'demoPanelsState');
+assert(~state.IsPlaying);
+% A click far from every mark goes to the step under it, as before
+clickFcn(progressAxes, struct('IntersectionPoint', [130.2 0.5 0]));
+assert(isequal(fcn_INTERNAL_where(demoFigure), [2 130]), 'a click away from the marks did not go to the step under it');
+% Marks outside a panel's steps are an error
+badPanels = panels;
+badPanels(2).Marks = [0 300];
+errorID = '';
+try
+    fcn_VSkel_demoPanels(badPanels, AutoPlay=false, WaitAtEnd=false, FigNum=figNum);
+catch thisError
+    errorID = thisError.identifier;
+end
+assert(strcmp(errorID, 'VSkel:demoPanels:badPanels'), 'marks outside the steps were not an error');
+
+% Make sure plot opened up
+assert(~isempty(findobj(demoFigure,'Type','axes')));
+
+%% TEST case: More wrong panels and options are errors
+% (kept from this repo's earlier test script, VertexSkeleton W014 and
+% W051: the checks the cases above do not reach)
+figNum = 20015;
 titleString = sprintf('TEST case: More wrong panels and options are errors');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figure(figNum); close(figNum);
@@ -405,8 +642,9 @@ assert(~any(figHandles==figNum));
 %% TEST case: A hidden figure does not wait; a key after closing does nothing
 % WaitAtEnd is true by default, but with no one to press the buttons (a
 % hidden figure) the function returns once paused. A key press that comes
-% after the figure is closed is ignored (VertexSkeleton W014)
-figNum = 20011;
+% after the figure is closed is ignored (kept from this repo's earlier
+% test script, VertexSkeleton W014 and W051)
+figNum = 20016;
 titleString = sprintf('TEST case: A hidden figure does not wait; a key after closing does nothing');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 
@@ -489,15 +727,16 @@ fast_method = toc(fastTimer);
 close(findobj(groot,'Type','figure','Tag','test_demoPanels_speed'));
 
 % Plot results as bar chart
-figure(373737);
-clf;
-hold on;
+speedFigure = figure(373737);
+clf(speedFigure);
+speedAxes = axes(speedFigure);
+hold(speedAxes, 'on');
 barLabels = {'Normal mode','Fast mode (FigNum=-1)'};
 X = categorical(barLabels);
 X = reordercats(X,barLabels); % Forces bars to appear in this exact order, not alphabetized
 Y = [slow_method fast_method]*1000/Niterations;
-bar(X,Y)
-ylabel('Execution time (Milliseconds)')
+bar(speedAxes, X, Y)
+ylabel(speedAxes, 'Execution time (Milliseconds)')
 fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',Y(1),Y(2));
 
 
@@ -583,11 +822,13 @@ end % Ends fcn_INTERNAL_threePanels
 %% fcn_INTERNAL_drawCounted
 function stepLines = fcn_INTERNAL_drawCounted(axesHandle, stepIndex, panelIndex, drawCounter)
 % Counts the draw, draws one line with stepIndex points, says what it drew
+% (A containers.Map is a handle: the caller sees the new count, although
+% Code Analyzer reads these lines as unused assignments)
 panelKey = sprintf('%.0f', panelIndex);
 if isKey(drawCounter, panelKey)
-    drawCounter(panelKey) = drawCounter(panelKey) + 1;
+    drawCounter(panelKey) = drawCounter(panelKey) + 1; %#ok<NASGU>
 else
-    drawCounter(panelKey) = 1;
+    drawCounter(panelKey) = 1; %#ok<NASGU>
 end
 plot(axesHandle, 1:stepIndex+1, panelIndex*ones(1,stepIndex+1), '.-');
 stepLines = {sprintf('drawn: panel %.0f, step %.0f', panelIndex, stepIndex)};
@@ -601,13 +842,24 @@ set(axesHandle, 'Visible', 'off');
 demoFigure = ancestor(axesHandle, 'figure');
 mainPosition = get(axesHandle, 'Position');
 for ith_tile = 1:2
-	tilePosition = [mainPosition(1) + (ith_tile-1)*mainPosition(3)/2, mainPosition(2), 0.45*mainPosition(3), mainPosition(4)];
-	tileAxes = axes(demoFigure, 'Units', 'normalized', 'Position', tilePosition, 'Tag', 'demoPanels_tile');
-	hold(tileAxes, 'on'); % without hold, plot resets the axes and its Tag
-	plot(tileAxes, 1:stepIndex+1, ith_tile*ones(1,stepIndex+1), '.-');
+    tilePosition = [mainPosition(1) + (ith_tile-1)*mainPosition(3)/2, mainPosition(2), 0.45*mainPosition(3), mainPosition(4)];
+    tileAxes = axes(demoFigure, 'Units', 'normalized', 'Position', tilePosition, 'Tag', 'demoPanels_tile');
+    hold(tileAxes, 'on'); % without hold, plot resets the axes and its Tag
+    plot(tileAxes, 1:stepIndex+1, ith_tile*ones(1,stepIndex+1), '.-');
 end
 stepLines = {sprintf('drawn: two tiles, step %.0f', stepIndex)};
 end % Ends fcn_INTERNAL_drawTiles
+
+%% fcn_INTERNAL_drawWithLegend
+function stepLines = fcn_INTERNAL_drawWithLegend(axesHandle, flagLegend)
+% A line, and (if asked) a legend with a long entry
+plot(axesHandle, [0 1], [0 1], 'b-', 'DisplayName', 'A line with a long legend entry, to test the space it takes');
+axis(axesHandle, [0 1 0 1]);
+if flagLegend
+    legend(axesHandle);
+end
+stepLines = {};
+end % Ends fcn_INTERNAL_drawWithLegend
 
 %% fcn_INTERNAL_press
 function fcn_INTERNAL_press(demoFigure, buttonTag)

@@ -278,7 +278,7 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 * `fcn_VSkel_polytopeFindWeightedSkeleton` - the weighted straight skeleton: each wall moves at its own speed (section 5). Options: `Weights`, `ParallelWeightRule`; a third output, `skeletonInfo`, says whether the run stayed in the cases known to work.
 * `fcn_VSkel_pruneVertexSkeleton` - removes dead-end branches of a skeleton, leaving its middle corridors, for example the walkway around the pillars of a warehouse.
 * `fcn_VSkel_loadTestShape` - named test shapes, each made to cause particular events, and random shapes from a seed. `fcn_VSkel_loadTestShape('list')` lists them.
-* `fcn_VSkel_demoPanels` - shows a demo as panels in one figure: it plays by itself, with buttons (and keys) to step back and forward, pause, and play slower or faster, and a "Panel 3 of 9, step 7 of 52" count so a reader can be pointed to an exact place (used by the menu demos).
+* `fcn_VSkel_demoPanels` - shows a demo as panels in one figure: it plays by itself, with buttons (and keys) to step back and forward, pause, play slower or faster, jump along a progress bar and close, and a "Panel 3 of 9, step 7 of 52" count so a reader can be pointed to an exact place (used by the menu demos). It comes from the IVSG Templates repo (release Templates_2026_12_16), as do `fcn_VSkel_demoMenu` (the menu of demos, in its own figure) and `fcn_VSkel_demoIcon` (the buttons' drawn icons).
 
 **The steps of the skeleton** (called by `fcn_VSkel_polytopeFindVertexSkeleton`; useful for understanding or debugging it)
 * `fcn_VSkel_polytopeFindUnitDirectionVectors` - the inward direction of each wall, and how each corner moves per meter of cut.
@@ -351,7 +351,7 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
    script_demo_VSkel
    ```
 
-   Its menu's eight demos are a short course, in order. Each plays by itself, then waits; the buttons along the bottom of its figure step back and forward, pause, and play slower or faster, and the text at the top says where you are ("Panel 3 of 11, step 42 of 51"). Each has an explanation of what to notice, panel by panel:
+   It opens a menu of nine demos, in its own figure: click a demo, or press Enter to run the next one not yet shown. The demos are a short course, in order. Each plays by itself, then waits; the buttons along the bottom of its figure step back and forward, pause, play slower or faster, jump along the progress bar, and close the demo, and the text at the top says where you are ("Panel 3 of 11, step 42 of 51"). Each has an explanation of what to notice, panel by panel:
 
    1. What the skeleton is, on a convex shape: [explanation](Documents/Documentation_VSkel_DemoExplanation_convex.md)
    2. Non-convex shapes: inward corners, splits and lines: [explanation](Documents/Documentation_VSkel_DemoExplanation_nonconvex.md)
@@ -361,6 +361,7 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
    6. The weighted skeleton: [explanation](Documents/Documentation_VSkel_DemoExplanation_weighted.md)
    7. Timing: a robot probing a field of bushes, finding the skeletons again against reusing them: [explanation](Documents/Documentation_VSkel_DemoExplanation_timing.md)
    8. The skeleton, `polybuffer` and an eroded image, on a floor plan and a bush: do they give the same shape, which is faster without and with the skeleton found beforehand, and which finds the cut where a shape splits: [explanation](Documents/Documentation_VSkel_DemoExplanation_methods.md)
+   9. Labels: which corner is which, the cut and expansion line, growing outward: [explanation](Documents/Documentation_VSkel_DemoExplanation_labels.md)
 
    To open a demo at the panel an explanation names, after `script_demo_VSkel` has run once:
 
@@ -385,7 +386,6 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
 * **Weighted walls, the rest:** holes in `fcn_VSkel_polytopeFindWeightedSkeleton`, mindful of the cycles and crossings found by Biedl et al. (Background, item 13).
 * **Fields of shapes:** many shapes cut, or grown, by one distance together.
 * **Menu demo 9, polish.**
-* **The demo panels for every IVSG repo:** `fcn_VSkel_demoPanels` offered to the IVSG templates.
 * **3D and higher dimensions:** in a separate repository; its starting code is set aside in `Archive3D/`. The output form (`Vertices` + `Faces`) is chosen so that the same fields carry over to polyhedra.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>

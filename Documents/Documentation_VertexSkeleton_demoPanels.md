@@ -2,7 +2,7 @@
 
 *How the menu demos become a list of panels a reader can step through, and the order of the T004 fixes. Laid out from `Documentation_VertexSkeleton_template.md`.*
 
-**Status:** DONE, 2026-12-14 11:18 (built in all six demos 10:03; Sean's T005b/T006 11:13: "very well done overall", one change D028, done). Left: offering the navigator to DebugTools/Templates (W026, Q041 A).
+**Status:** DONE, 2026-12-14 11:18 (built in all six demos 10:03; Sean's T005b/T006 11:13: "very well done overall", one change D028, done). Left: offering the navigator to DebugTools/Templates (W026, Q041 A). **Superseded 2026-12-16 (W051, D063):** Templates grew this navigator into its own (release Templates_2026_12_16), and `fcn_VSkel_demoPanels` is now a renamed copy of that one, with a menu figure (`fcn_VSkel_demoMenu`) and drawn icons (`fcn_VSkel_demoIcon`); the controls described below (seven text buttons) are the 2026-12-14 version. The function headers describe the current ones.
 
 ## Review now
 - **(Claude to user)** Nothing open.
@@ -61,6 +61,7 @@ Sean (2026-12-14 06:41): "the ability to go forward and backward between panels 
 - 2026-12-14 09:46, Claude: the four refinements built (section 2 items 3 and 7); T005b posted.
 - 2026-12-14 10:03, Claude: plan step 3 built (demos 1, 2, 4, 5, 6 on the navigator; demo 7 off the menu), explanation files rewritten with panel and step citations; T006 posted.
 - 2026-12-14 11:13, Sean: T005b/T006: "the demos look very well done overall"; demo 5 panel 9 to show no walkway in words (D028). Done 11:18.
+- 2026-12-16 22:11, Claude: superseded by Templates' navigator, copied back renamed (W051, D063, D064); see the status line.
 
 ## Sources
 - Sean's chat messages of 2026-12-14 06:41 and 06:46; D025, D026.
