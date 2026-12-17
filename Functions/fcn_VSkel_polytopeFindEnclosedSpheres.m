@@ -117,6 +117,14 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %    % B014)
 % -- the table comparing the two methods is printed only when debugging;
 %    % it printed on every call, fast mode included (VertexSkeleton W009)
+% 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% -- a faster path behind the environment variable
+%    % MATLABFLAG_VSKEL_FAST_EVENTS (off by default): '1' skips the
+%    % permutation method, which only feeds the debugging table (results
+%    % unchanged, checked on 53 shapes); '2' also tests convex corners only
+%    % against the walls beyond their neighbours: EXPERIMENTAL, it misses
+%    % events on three test shapes (B037), kept only to test the skeleton's
+%    % step limit (VertexSkeleton card #4, Q155 B, Q179 A, Q192 A)
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - takes Name=Value options (FigNum last), as in the IVSG template; the
 %   % older positional form still works (VertexSkeleton W006, D020)
@@ -303,7 +311,7 @@ else
     unit_normal_vectors = {unit_normal_vectors};
     unit_vertex_projection_vectors = {unit_vertex_projection_vectors};
     vector_direction_of_unit_cut = {vector_direction_of_unit_cut};
-    flag_vertexIsNonConvex = {flag_vertexIsNonConvex}; %#ok<NASGU> % not yet used below
+    flag_vertexIsNonConvex = {flag_vertexIsNonConvex};
     max_edge_cuts = {max_edge_cuts};
     flag_useCells = 0;
 end
@@ -368,6 +376,25 @@ for ith_polytope = 1:Npolytopes
 end % Ends loop through polytopes
 %%%%%%%%%%%%%%%%%%%%%
 
+% The faster path (VertexSkeleton card #4, Q155 B, Q179 A), switched on by
+% the environment variable MATLABFLAG_VSKEL_FAST_EVENTS (off by default;
+% Sean decides whether it becomes the default):
+%  '1': the permutation method below gives only the comparison table
+%     printed when debugging (the outputs come from the projection method),
+%     so it is skipped unless debugging. The results cannot change.
+%  '2' (EXPERIMENTAL, known to fail): also test a convex corner only
+%     against the wall just beyond each of its neighbours (where an edge
+%     collapse is found), since only a reflex corner can reach a wall that
+%     is not next to it. On 2026-12-17 this missed events on three test
+%     shapes ('comb', 'two holes', 'showcase floor plan with loop'), whose
+%     skeletons then never finished (one run filled 12 GB before the step
+%     limit of fcn_VSkel_polytopeFindVertexSkeleton was added; bug B037).
+fastEventsSetting = getenv('MATLABFLAG_VSKEL_FAST_EVENTS');
+flag_fastEvents = any(strcmp(fastEventsSetting, {'1','2'}));
+flag_convexNearOnly = strcmp(fastEventsSetting, '2');
+flag_doPermutations = ~flag_fastEvents || flag_do_debug;
+
+if flag_doPermutations
 [edge_permutations, edge_not_in_vertex] = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, length(cell_array_vertices_in_edges), (debug_fig_num));
 
 % For each of the permutations, solve for distances and centers. A
@@ -425,6 +452,7 @@ bad_indicies = find(isOnEdge==0);
 if ~isempty(bad_indicies)
     edge_solutions(bad_indicies,:) = nan;
 end
+end % Ends if flag_doPermutations
 
 
 % Initialize outputs
@@ -475,6 +503,14 @@ for ith_polytope = 1:Npolytopes
         edgesOtherPolytopes = find(all_vertex_polyIDs(1:NedgesTotal)~=ith_polytope);
         edgesToTest = [edgesToTest; edgesOtherPolytopes]; %#ok<AGROW>
 
+        % The experimental path ('2', known to fail, B037): a convex corner
+        % only against the wall just beyond each neighbour (the first and
+        % last of its own loop's edges above)
+        if flag_convexNearOnly && ~flag_vertexIsNonConvex{ith_polytope}(ith_vertex)
+            ownEdges = mod((ith_vertex:(ith_vertex+NumUniqueVerticies-3))',NumUniqueVerticies)+1 + this_vertex_offset;
+            edgesToTest = unique(ownEdges([1 end]));
+        end
+
         % Find which edges are intersecting with the current vertex
         [radiiFromVertexToEdge, sphereEdgeCenterArray, edgesConstrainingRadii] = ...
             fcn_INTERNAL_checkVertexProjectionsOntoEdges(thisPolytopeVertices, ith_vertex, unit_normal_vectors{ith_polytope}, unit_vertex_projection_vectors{ith_polytope}, edgesToTest, all_edges);
@@ -485,7 +521,9 @@ for ith_polytope = 1:Npolytopes
         sorted_radiiFromVertexToEdge = radiiFromVertexToEdge(index_sorted_order,:);
 
         %%%%
-        % Compare to linear matrix solution
+        % Compare to linear matrix solution (not on the faster path: it
+        % only feeds the comparison table printed when debugging)
+        if flag_doPermutations
         % Find edges for this vertex
         edgesThisVertex = cell_array_edges_in_vertices{ith_vertex + this_vertex_offset}; % Which edges are in this vertex?
 
@@ -518,6 +556,7 @@ for ith_polytope = 1:Npolytopes
                 fprintf(1,'%10.0f %10.0f %10.3f %10.3f %10.3f %10.3f %10.3f %10.3f\n',table_data(ith_row,:));
             end
         end
+        end % Ends if flag_doPermutations
 
         % Save matricies to cell arrays for this vertex
         sphereEdgeRadii_thisPoly{ith_vertex}     = radiiFromVertexToEdge;

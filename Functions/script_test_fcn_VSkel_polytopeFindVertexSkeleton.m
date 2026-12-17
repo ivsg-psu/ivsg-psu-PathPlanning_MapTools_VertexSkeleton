@@ -86,6 +86,11 @@
 % - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
 %   % 20025 (an empty cell array is an error) and 20026 (a ring moves
 %   % inward while a separate square shrinks to a point, worked out by hand)
+%
+% 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - BUG case 90006: the main loop's step limit (B037), and the faster
+%   % path MATLABFLAG_VSKEL_FAST_EVENTS = '1' equal to the default
+%   % (VertexSkeleton card #4)
 
 % TO-DO:
 %
@@ -1715,6 +1720,55 @@ for ith_step = 1:400
     stepShape = polybuffer(stepShape, -0.4268*scaleUp/400, 'JointType','miter','MiterLimit',1000);
 end
 assert(stepShape.NumRegions==2);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% BUG case 90006: a skeleton that never finished filled the memory (B037); the faster path
+figNum = 90006;
+titleString = sprintf('BUG case 90006: a skeleton that never finished filled the memory (B037); the faster path');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Found 2026-12-17 (card #4): with an experimental speed-up (convex corners
+% tested only against the walls beyond their neighbours,
+% MATLABFLAG_VSKEL_FAST_EVENTS = '2'), the comb's skeleton missed an event
+% and never finished; a check of many shapes filled 12 GB. The main loop
+% now has a step limit and stops with VSkel:tooManySteps. The experimental
+% path is kept only to test that limit.
+flagSetting = getenv('MATLABFLAG_VSKEL_FAST_EVENTS');
+restoreSetting = onCleanup(@() setenv('MATLABFLAG_VSKEL_FAST_EVENTS', flagSetting));
+loops = fcn_VSkel_loadTestShape('comb');
+setenv('MATLABFLAG_VSKEL_FAST_EVENTS','2');
+flag_errored = false;
+try
+    fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+catch errorInfo
+    flag_errored = true;
+    assert(strcmp(errorInfo.identifier, 'VSkel:tooManySteps'));
+end
+assert(flag_errored);
+
+% The faster path that is kept (MATLABFLAG_VSKEL_FAST_EVENTS = '1': the
+% permutation method, used only for a debugging table, is skipped) gives
+% the same skeleton as the default, on shapes with splits, holes and lines
+for shapeName = {'comb', 'two holes', 'showcase floor plan with loop', 'two rooms', 'drawn horse'}
+    loops = fcn_VSkel_loadTestShape(shapeName{1});
+    setenv('MATLABFLAG_VSKEL_FAST_EVENTS','0');
+    [cutsDefault, skeletonDefault] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+    setenv('MATLABFLAG_VSKEL_FAST_EVENTS','1');
+    [cutsFast, skeletonFast] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+    assert(isequal(size(cutsDefault), size(cutsFast)) && max(abs(cutsDefault - cutsFast)) < 1E-12, '%s: cuts differ', shapeName{1});
+    for ith_depth = 1:numel(skeletonDefault)
+        assert(numel(skeletonDefault(ith_depth).polytope)==numel(skeletonFast(ith_depth).polytope), '%s: pieces differ', shapeName{1});
+        for ith_piece = 1:numel(skeletonDefault(ith_depth).polytope)
+            assert(isequal(skeletonDefault(ith_depth).polytope(ith_piece).Faces, skeletonFast(ith_depth).polytope(ith_piece).Faces));
+            assert(max(abs(skeletonDefault(ith_depth).polytope(ith_piece).Vertices(:) - skeletonFast(ith_depth).polytope(ith_piece).Vertices(:)), [], 'omitnan') < 1E-12);
+        end
+    end
+end
+setenv('MATLABFLAG_VSKEL_FAST_EVENTS', flagSetting);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

@@ -210,6 +210,11 @@ function [cut_distance, vertexSkeleton] = ...
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - the (commented-out) input check names fcn_VSkel_checkInput, not
 %   % DebugTools; the library needs no other repo (VertexSkeleton W041, D053)
+% 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - a step limit on the main loop (20 per input corner, plus 100): a
+%   % skeleton that never finishes now stops with VSkel:tooManySteps
+%   % instead of filling the memory (it filled 12 GB once, with an
+%   % experimental speed-up, B037; VertexSkeleton card #4)
 
 
 % TO DO
@@ -361,8 +366,18 @@ vertexSkeleton(1).polytope(1).Faces = zeros(0,2);
 
 
 % Loop until the stop flag is set, e.g. loop "inward" to calculate the
-% skeleton
+% skeleton. A step limit guards against a loop that never finishes (it
+% once filled 12 GB of memory, VertexSkeleton card #4): a straight
+% skeleton has a number of events in proportion to its corners, so it
+% needs far fewer steps than this
+maxLoopSteps = 20*size(allInputVertices,1) + 100;
+Nloop_steps = 0;
 while 0 == flag_stop_loop
+    Nloop_steps = Nloop_steps + 1;
+    if Nloop_steps > maxLoopSteps
+        error('VSkel:tooManySteps', ['fcn_VSkel_polytopeFindVertexSkeleton did not finish within %.0f steps (it should need far ' ...
+            'fewer). Please report the shape.'], maxLoopSteps);
+    end
     Npolytopes = length(working_polytopes);
 
     % Set flags to zero that are used to indicate if the polytope has been
