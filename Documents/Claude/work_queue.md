@@ -25,47 +25,47 @@ Next IDs: Q194 · S001 · W061 · D075 · T015 · B038 · L012 · R002
 - **Clearance**: the true distance from a skeleton point to the outline; equal to the cut except after two parallel walls meet (bug B034).
 
 ## Priorities
-*As of: 2026-12-17 03:15. Tonight's batch: cards #1, #2, #3, #5 built and their tests pass; card #4 part 1 built (the event queue not); all on their own branches, merge requests in the morning (D071). The card number is the priority (L005); Sean kept the order (Q177, D072). Three themes: A core library (G1), B teaching and demos (G2), C research (G5, one card per topic). Tonight's unattended batch: cards #1-#5 (D072); a card blocked on someone else never stops the cards below it. Research cards run one per clean long-think session, overnight or on a Sunday, never in a batch (L010). Merge requests held until the morning (D071); each card is one branch and one merge request (L007).*
+*As of: 2026-12-17 06:12. The card number is the priority (L005); Sean kept the order (Q177, D072). Three themes: A core library (G1), B teaching and demos (G2), C research (G5, one card per topic). The night's batch (D072): cards #1, #2, #3, #5 built, card #4 part 1 built; the full check passes on each branch (857-863 pass, 0 fail, 10 demos, 450 random shapes). Nothing merged yet: merge requests from the morning (D071), one per card (L007), in the order of the handoff; card #3 first gets its per-topic zones (D074). A card blocked on someone else never stops the cards below it (L009). Research cards run one per clean long-think session, overnight or on a Sunday, never in a batch (L010).*
 
 **Theme A: the core library is correct and fast (G1)**
 
 ### #1 The skeleton reports the true clearance, and nothing calls the cut "the clearance" (B034)
 *After two exactly parallel walls meet, the library keeps the cut growing along the line segment they leave, so the cut is no longer the distance to the walls (a 4 x 1 rectangle ends at cut 2; its centre is 0.5 from the walls). Sean chose a new output with the true clearance (Q145 A, D070).*
-- **Status:** Waiting (built 2026-12-17 02:41 on `claude/2026-12-17-VertexSkeleton-clearance`, commit b1112f1; its tests pass)
+- **Status:** Waiting (built 2026-12-17 02:41 on `claude/2026-12-17-VertexSkeleton-clearance`, commit b1112f1; full check 03:18: 857 pass, 0 fail)
 - **Goal:** G1
 - **What:** a true-clearance output, min(cut, distance to the outline), from `fcn_VSkel_pruneVertexSkeleton` (its edges' clearances at both ends); its header corrected; a BUG case (the 4 x 1 rectangle: 0.5 at the centre; the drawn dog: no node above its true distance).
 - **Why:** walkway widths, expansions and any field built on clearances read too large wherever parallel walls met (up to 0.15 m on the dog); the potential-field study (card #11) needs true clearances.
 - **How:** the distance-to-outline helper from the W046 study, moved into the function; tests first (BUG case), then the code; full check.
-- **Then:** card #11's study can start; Sean merges in the morning.
+- **Then:** card #11's study can use `edgeClearances`.
 - **Next by:** Sean
-- **Next:** Sean merges the branch (merge request in the morning, D071); then card #11 may use `edgeClearances`.
+- **Next:** Sean merges the branch (its merge request is ready when Sean asks).
 - **Sean's part:** Light: one merge.
 - **Duration:** Sean 5 min
-- **Can start:** the morning
+- **Can start:** now
 - **Waits on:** Sean's merge
-- **As of:** 2026-12-17 03:15
+- **As of:** 2026-12-17 06:12
 - **ID:** W052
 
 ### #2 Growing a shape outward stops before any two parts of its outline meet, in every function (B036)
-*Card #1 (fields) found that the library's stop for outward growth watches only for a wall shrinking away; two corners meeting head-on are missed. Fixed in `fcn_VSkel_shapeAtExpansion` only; `fcn_VSkel_polytopeFirstOutwardCut` (used by the animator, labels and fields) still has the gap, though no original shape tested shows it.*
-- **Status:** Waiting (built 2026-12-17 02:47 on `claude/2026-12-17-VertexSkeleton-outwardStop`, commit 41d0cad; its tests and its callers' pass)
+*The fields work found that the library's stop for outward growth watched only for a wall shrinking away, missing two corners meeting head-on (B036). Built: the one rule now lives in `fcn_VSkel_polytopeFirstOutwardCut`, which the fields, labels, animator and `fcn_VSkel_shapeAtExpansion` all use. Left: the merge.*
+- **Status:** Waiting (built 2026-12-17 02:47 on `claude/2026-12-17-VertexSkeleton-outwardStop`, commit 41d0cad; full check 03:31: 859 pass, 0 fail)
 - **Goal:** G1
 - **What:** one shared rule for the first outward event (a wall shrinking away, or a corner reaching a wall of its own loop, ends included), used by `fcn_VSkel_polytopeFirstOutwardCut` and `fcn_VSkel_shapeAtExpansion`; a BUG case; the fields, animator and labels unchanged otherwise.
 - **Why:** an outline grown past this point crosses itself and draws nonsense; one rule in one place keeps every plot honest.
 - **How:** move the check from `fcn_VSkel_shapeAtExpansion` into `fcn_VSkel_polytopeFirstOutwardCut` (which takes the outline of any stretch), call it from both; the 32-case probe of B036 as the check.
-- **Then:** Sean merges.
+- **Then:** B036 closes.
 - **Next by:** Sean
-- **Next:** Sean merges the branch (in the morning).
+- **Next:** Sean merges the branch (its merge request is ready when Sean asks).
 - **Sean's part:** Light: one merge.
 - **Duration:** Sean 5 min
-- **Can start:** the morning
+- **Can start:** now
 - **Waits on:** Sean's merge
-- **As of:** 2026-12-17 03:15
+- **As of:** 2026-12-17 06:12
 - **ID:** W058
 
 ### #3 The weighted skeleton works on shapes with holes
-*Holes are still refused by the weighted skeleton (`VSkel:weightedHoles`). The design is drafted (section 6 of `Documents/Documentation_VertexSkeleton_weightedLimits.md`): the literature allows it, there is one new event (a corner reaching another loop's wall), walls may come in several pieces.*
-- **Status:** Waiting (built 2026-12-17 02:59 on `claude/2026-12-17-VertexSkeleton-weightedHoles`, commit 1bb5484, stacked on card #5's branch; 46 of 46 tests pass, all 11 holed shapes equal the library with weights 1)
+*Built from section 6 of `Documents/Documentation_VertexSkeleton_weightedLimits.md`: holes as clockwise loops, weights one vector over all loops' edges (Q152 B), a join event (a corner reaching another loop's wall); all 11 holed test shapes equal the library with weights 1. Sean's try of a weighted ring showed the one `Zone` hides why a run is uncertain, so a zone per topic comes next (D074). Left: those zones, then the merge.*
+- **Status:** Waiting (built 2026-12-17 02:59 on `claude/2026-12-17-VertexSkeleton-weightedHoles`, commit 1bb5484, stacked on card #5's branch; full check 03:45: 863 pass, 0 fail, 0 test warnings)
 - **Goal:** G1
 - **What:** holes with positive weights, built from section 6.2 with the tests of 6.3 (weights 1 equal the library; a ring worked by hand; random weights; a split face).
 - **Why:** without holes the weighted skeleton cannot be used on real maps (rooms with pillars, fields with obstacles).
@@ -81,7 +81,7 @@ Next IDs: Q194 · S001 · W061 · D075 · T015 · B038 · L012 · R002
 
 ### #4 The skeleton is fast on traced outlines: reflex-corner split and an event queue
 *The skeleton's time grows as corners cubed (5.5 s at 111 corners, 95 s at 344), because every step tests every corner against every wall from scratch. Sean chose both known fixes together (Q155 B, D070); details in `Documents/Documentation_VertexSkeleton_research_speed.md`.*
-- **Status:** Waiting (part 1 built 2026-12-17 03:14 on `claude/2026-12-17-VertexSkeleton-fastEvents`, commit 88ea91f: a step limit on the loop, and `MATLABFLAG_VSKEL_FAST_EVENTS='1'`, the same skeleton on 53 shapes, about 1.6-2x faster on large outlines. The convex-corner rule failed (B037) and filled 12 GB before the step limit existed. The event queue is not built.)
+- **Status:** Waiting (part 1 built 2026-12-17 03:14 on `claude/2026-12-17-VertexSkeleton-fastEvents`, commit 88ea91f, full check 03:58: 858 pass, 0 fail: a step limit on the loop, and `MATLABFLAG_VSKEL_FAST_EVENTS='1'`, the same skeleton on 53 shapes, about 1.6-2x faster on large outlines. The convex-corner rule failed (B037) and filled 12 GB before the step limit existed. The event queue is not built.)
 - **Goal:** G1
 - **What:** (1) split candidates only from reflex corners (the flags are already passed and unused); (2) keep candidate events between steps and recompute only those next to an event.
 - **Why:** traced outlines from pictures have hundreds of corners; minutes per skeleton block the fields of real objects and the research studies.
@@ -93,7 +93,7 @@ Next IDs: Q194 · S001 · W061 · D075 · T015 · B038 · L012 · R002
 - **Duration:** Claude 3-4 h left, Sean 5 min
 - **Can start:** after the merge
 - **Waits on:** Sean's merge
-- **As of:** 2026-12-17 03:15
+- **As of:** 2026-12-17 06:12
 - **ID:** W054
 
 **Theme B: students can see and learn it (G2)**
@@ -105,14 +105,14 @@ Next IDs: Q194 · S001 · W061 · D075 · T015 · B038 · L012 · R002
 - **What:** the three DEMO cases that print it turn it off around the call (the uncertainty stays in `skeletonInfo`), with a comment saying why.
 - **Why:** a student copying a DEMO case should see a clean run; the warning is taught in demo 6.
 - **How:** warning state saved and restored around each call; the full check counts warnings.
-- **Then:** merged with card #1's branch or its own (Sean's choice in the morning).
+- **Then:** reaches `main` with card #3's branch, which holds it (its own pull request is then closed unmerged).
 - **Next by:** Sean
-- **Next:** merged with card #3's branch (which holds it); no merge of its own needed.
+- **Next:** none of its own: merged with card #3's branch.
 - **Sean's part:** Light: none beyond card #3's merge.
 - **Duration:** none
-- **Can start:** the morning
+- **Can start:** with card #3
 - **Waits on:** card #3's merge
-- **As of:** 2026-12-17 03:15
+- **As of:** 2026-12-17 06:12
 - **ID:** W053
 
 ### #6 The fields demo reads well (Sean's review of menu demo 10)
@@ -129,7 +129,7 @@ Next IDs: Q194 · S001 · W061 · D075 · T015 · B038 · L012 · R002
 - **Duration:** Claude 30 min after, Sean 5 min
 - **Can start:** now
 - **Waits on:** T014
-- **As of:** 2026-12-17 02:07
+- **As of:** 2026-12-17 06:12
 - **ID:** T014
 
 ### #7 Menu demo 9 gets its polish (a practice task for Sean's PhD student)
@@ -223,7 +223,7 @@ Next IDs: Q194 · S001 · W061 · D075 · T015 · B038 · L012 · R002
 *Holds for elongated objects (aspect 1.5 or more: within about 9° median; 3 or more: 3.4°), fails for nearly round ones, where the major axis itself is ill-defined (`..._research_lastEdge.md`). Two failure modes: thin parallel parts that outlive the body, and objects of a few similar lobes.*
 - **Status:** Waiting
 - **Goal:** G5
-- **What:** a simple demo for Sean's review (Q180): the smallest rectangle at any angle around each shape (Sean's box, Q183, D072) beside the last skeleton edge's direction, on elongated and round shapes, the two failure modes shown; then, if viable, an orientation function with a confidence from the aspect ratio with a confidence (from the aspect ratio) and handle the two failure modes.
+- **What:** a simple demo for Sean's review (Q180): the smallest rectangle at any angle around each shape (Sean's box, Q183, D072) beside the last skeleton edge's direction, on elongated and round shapes, the two failure modes shown; then, if viable, an orientation function that gives a confidence from the aspect ratio and handles the two failure modes.
 - **Why:** an object's own box (aligned with its axes, not the world's) from the skeleton it already has, for detection and tracking.
 - **How:** from the study's definition B (the longest corner path into the last point).
 - **Then:** a function and tests, if Sean wants it.
@@ -233,7 +233,7 @@ Next IDs: Q194 · S001 · W061 · D075 · T015 · B038 · L012 · R002
 - **Duration:** Claude 2 h, Sean 5 min
 - **Can start:** the next overnight or Sunday long-think session
 - **Waits on:** a clean session of its own (L010)
-- **As of:** 2026-12-17 02:36
+- **As of:** 2026-12-17 06:12
 - **ID:** W060
 
 ## Waiting on other repos
