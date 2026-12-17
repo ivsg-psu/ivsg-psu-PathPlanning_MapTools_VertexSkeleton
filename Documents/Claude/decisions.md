@@ -396,3 +396,21 @@ Older questions asked again with their own options:
 
 ## D071 · 2026-12-17 01:55 ET (message 01:54) · Sean Brennan
 After merging card #1 (MRG15, #15): "Merged. Let's hold merge requests until the morning. Please update work queue cards and confirm when done. Pause until Sean is done reviewing these." So: no merge requests until the morning (records may be committed and pushed on a `claude/` branch, with no request); Claude starts no new work in this repo until Sean says his review of card #1's results is done. Affects: work_queue.md (card #1 finished, the other cards renumbered #1-#8).
+
+## D072 · 2026-12-17 02:36 ET (dictated answers, message 02:36) · Sean Brennan
+Sean, 02:06: "Let's set up to do as many cards possible tonight in unattended mode." This lifts D071's pause for the cards below (merge requests still wait for the morning). Answers to the 02:09 list:
+- Q177: the order stands; "if we get to card 7, very quickly, let's go ahead and jump into theme C ... don't let card 7 block progress down the list. Because it's already blocked by the student."
+- Q178: the default (cards #1, #5, #8, #9, #10, and #2 and #3 once their questions are answered).
+- Q179 A: build the speed-up tonight behind a switch, the old code kept, the 165-skeleton snapshot required to match.
+- Q176 A: the library's outward stop gets the same fix as `fcn_VSkel_shapeAtExpansion` (one shared rule).
+- Q152 B: "I would try to match the styling of the weight entry to the same styling as the points entry that define the edges ... But based on clarity, option B is probably the best. These are edge weights after all." So one vector, the loops' edges in order.
+- Q153: "Sean doesn't understand enough of the context to answer it." Asked again with a plain explanation (Q190); meanwhile the build takes the recommended default (A, 'works'), marked as a default.
+- Q186: "my read can wait on this. Go ahead without T011."
+- Q180 (with Q183): "for the bounding rectangle, it was the smallest rectangle at any angle. That encloses the original shape. Sean hasn't reviewed the results on this yet ... Was hoping that some of these would work, and could be quickly turned into simple demos for Sean to review."
+- Q184: "let's pause work here until Friday, because this is a topic to review with the student."
+- Q187: "a research topic becomes a goal when the research concludes, namely, where the viability of the idea seems certain ... The goal of the research card is to avoid putting infeasible goals into the mix."
+- Q143: G5 reworded: "evaluate the skeleton' supporting novel applications in the areas of robotics, mapping, and visualization."
+- Q185: the student still does demo 9's polish, meeting on Friday; "the item that specifically needs to be polished is the last panel, which is all text and violates the general principles of assertion evidence formats."
+- Q188: research topics "one at a time during overnight sessions", or on a Sunday with unused compute; "target items that would benefit for long think periods, and then essentially let these run in nearly unlimited mode ... these think sessions to have their context history be very clean ... we probably do not want to do these in large batch fixes, such as the one that we're about to start now."
+- Not answered: Q181, Q182, Q189.
+So tonight's batch is cards #1-#5 (themes A and B, card #6 waits on Sean, #7 on the student); the research cards (#8-#10, #12) are each left for their own clean long-think session, with a self-contained brief on the card; card #11 paused until Friday. ← Q143, Q152, Q153, Q176-Q188. Affects: work_queue.md (cards, G5), L009, L010.

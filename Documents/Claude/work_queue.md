@@ -1,111 +1,236 @@
 # Work queue: VertexSkeleton
-Next IDs: Q177 · S001 · W058 · D072 · T015 · B037 · L009 · R002
+Next IDs: Q191 · S001 · W061 · D073 · T015 · B037 · L011 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
 - **G1 The 2D vertex skeleton is complete and very well done: it gives the right skeleton for any 2D shape an IVSG user brings (convex or not, with holes, traced from a picture), and agrees with MATLAB's polybuffer.** Done when: every (primary) open bug of the skeleton is closed with a BUG case, and random and traced test shapes agree with polybuffer's mitered offset.
 - **G2 IVSG students and researchers can see, learn and use the skeleton: menu demos, plots, animations and the README explain it plainly.** Done when: every menu demo and plotting option is reviewed by Sean and documented.
 - **G3 The library installs and runs on any IVSG computer, on the current IVSG template, and ships as GitHub releases.** Done when: a fresh clone on Sean's outside computer runs the demo twice (T007), and every file's template version line matches the Templates README.
-- **G5 (draft) The skeleton's uses beyond offsetting are tested on complex 2D shapes: simpler shapes for distant objects, fast local updates, convex decomposition, path planning, object orientation.** Done when: each idea has a results file with evidence (holds, fails, or holds with limits) and Sean has picked which to build.
+- **G5 Evaluate the skeleton's support for novel applications in robotics, mapping, and visualization** (Sean's words, Q143, D072: "evaluate the skeleton' supporting novel applications in the areas of robotics, mapping, and visualization"). Done when: each research card has a results file with evidence (holds, fails, or holds with limits), and the ideas found viable have become goals of their own (Q187: "a research topic becomes a goal when the research concludes ... The goal of the research card is to avoid putting infeasible goals into the mix").
 *(Sean, 2026-12-15 02:20, D046: no 3D goal for now; about five more 2D goals will follow once G1-G3 are done. G5 drafted by Claude 2026-12-16 for Sean's research items of 05:19, D062; Q143. Not G4: that number belonged to the removed 3D goal, and IDs are never reused.)*
 
 ## Names
 - **Vertex skeleton**: the paths a shape's corners follow as all its walls move inward at the same speed (the library's main output).
 - **Cut**: how far every wall has moved inward, in metres; an **event** is a cut where corners merge or the shape splits.
 - **polybuffer (mitered)**: MATLAB's polygon offset with sharp corners (`JointType miter`), the outside check the skeleton is compared against.
-- **B2 stand-in, B1/B3**: seeded outlines with edges of a few mm, made to imitate a hand tracing of a bush (bug B025).
-- **Bootstrap block**: the `IVSG BOOTSTRAP` code at the top of `script_demo_VSkel.m`, copied word for word from the Templates repo; it installs the libraries.
 - **Templates repo**: `ivsg-psu/Errata_MATLAB_Templates`, the source of every IVSG file layout and of the bootstrap block.
 - **Outside computer**: a computer other than this one, where Sean tests a fresh clone (T007).
 - **Demo navigator**: `fcn_VSkel_demoPanels`, the panel player with back, forward and speed buttons that every menu demo uses.
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
+- **Seed**: what is left of a shape at its last event (a point, or points, or a line); a shape "grown from its seed" by an expansion e is the skeleton read backwards.
+- **First outward event**: how far a shape can be grown outward (a negative cut) by moving its corners backwards before its outline would cross itself.
+- **Reflex corner**: an inward corner (interior angle over 180°); only these can split a shape.
+- **Face**: the strip of the shape a wall sweeps as it moves inward; neighbouring faces share a boundary.
+- **Depth pruning**: removing the vertex paths of the first N stretches of cut (Sean's rule, D068); grown back, the shape is exact to depth N+1, then keeps sharp corners.
+- **Clearance**: the true distance from a skeleton point to the outline; equal to the cut except after two parallel walls meet (bug B034).
 
 ## Priorities
-*As of: 2026-12-17 01:55. The card number is the priority (L005). Card #1 (fields of shapes, W035) is merged (MRG15, #15, 9329c52) and in "Finished cards"; its review items stay open below (T014, Q176). The other cards moved up one number (old #2 is now #1, ... old #9 is now #8). Hold (D071, Sean 01:54): no merge requests until the morning, and Claude is paused until Sean has reviewed card #1's results; none of these cards is started until then.*
+*As of: 2026-12-17 02:36. The card number is the priority (L005); Sean kept the order (Q177, D072). Three themes: A core library (G1), B teaching and demos (G2), C research (G5, one card per topic). Tonight's unattended batch: cards #1-#5 (D072); a card blocked on someone else never stops the cards below it. Research cards run one per clean long-think session, overnight or on a Sunday, never in a batch (L010). Merge requests held until the morning (D071); each card is one branch and one merge request (L007).*
 
-### #1 The weighted skeleton works on shapes with holes
-*Split from W017 (Q130 A, 2026-12-15 11:14): holes are still refused (`VSkel:weightedHoles`). Design draft queued for tonight (Q139 D).*
-- **Status:** Waiting (design drafted 2026-12-16 05:57)
-- **Result so far:** `Documents/Documentation_VertexSkeleton_weightedLimits.md` section 6: what the literature allows, the new join event (a corner reaching another loop's wall), walls in several pieces, output and zone, tests planned (weights 1 equal the library; a ring worked by hand; random weights; a split face).
+**Theme A: the core library is correct and fast (G1)**
+
+### #1 The skeleton reports the true clearance, and nothing calls the cut "the clearance" (B034)
+*After two exactly parallel walls meet, the library keeps the cut growing along the line segment they leave, so the cut is no longer the distance to the walls (a 4 x 1 rectangle ends at cut 2; its centre is 0.5 from the walls). Sean chose a new output with the true clearance (Q145 A, D070).*
+- **Status:** Now
 - **Goal:** G1
-- **What:** holes with positive weights, as their own design first (Q093 A), then built with tests; also an exact check of runs where walls merged.
-- **Why:** without holes the weighted skeleton cannot be used on real maps.
-- **How:** a design section in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, reviewed by Sean before code.
-- **Then:** Sean reviews; building (Claude).
-- **Next by:** Sean
-- **Next:** Sean reviews section 6 of the weighted design (with T011) and answers Q152-Q153; then Claude builds section 6.2 with the tests of 6.3
-- **Sean's part:** Medium: a design review, about 20 min; T011 still stands.
-- **Duration:** Claude 2-3 h build
-- **Can start:** after Sean's review
-- **Waits on:** T011, Q152-Q153
-- **As of:** 2026-12-16 06:02
-- **ID:** W042
-
-### #2 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)
-*Menu demo 9 (labels, the cut and expansion line, growing outward) is built and released; Sean, 11:29: "Demo 9 is fine and does require a little bit of polish, but Sean doesn't want this to affect deployment."*
-- **Status:** Someday (the release is out: can start when Sean names the polish)
-- **Goal:** G2
-- **What:** the polish Sean names, on `DemoScripts/script_demo_VSkel_labels.m` and its explanation `Documents/Documentation_VSkel_DemoExplanation_labels.md`.
-- **Why:** Sean (Q136): "Sean's goal is to have his PhD student work on this, to practice working with an agent. This would be done after release."
-- **How:** the student works with an agent, on a branch of their own made from `main` after the records branch `claude/2026-12-15-VertexSkeleton-records2` is merged (so no branch of Claude's is open). To avoid merge conflicts (Sean, 2026-12-15 12:41, D061), the student's work touches only `DemoScripts/script_demo_VSkel_labels.m`, `Documents/Documentation_VSkel_DemoExplanation_labels.md`, `Images/VSkel_demo_labels_*.png` and this card; Claude starts no work in this repo while the student's branch is open, unless Sean says so. The explanation file's "Tests for the user" is the place for the review.
-- **Then:** a later release.
-- **Next by:** Sean (the list of what to polish; T012, the review of demo 9, is passed)
-- **Next:** none until after the release.
-- **Sean's part:** Light: name the polish items; the student does the work.
-- **Duration:** unknown
-- **Can start:** after the release
-- **As of:** 2026-12-15 11:34
-- **ID:** W034
-
-### #3 The true clearance is an output, and the cut is no longer called the clearance (B034)
-*Q145 A (D070, 2026-12-17): after parallel walls meet, the cut keeps growing along the segment left behind.*
-- **Status:** Ready
-- **Goal:** G1
-- **What:** a new output with the true clearance, min(cut, distance to the outline); `fcn_VSkel_pruneVertexSkeleton`'s header corrected; tests (a 4 x 1 rectangle: clearance 0.5 at its centre).
-- **Next by:** Claude, after card #1
-- **Can start:** after card #1 (not authorized for tonight; Q165 covers card #1 only)
-- **As of:** 2026-12-17 01:06
+- **What:** a true-clearance output, min(cut, distance to the outline), from `fcn_VSkel_pruneVertexSkeleton` (its edges' clearances at both ends); its header corrected; a BUG case (the 4 x 1 rectangle: 0.5 at the centre; the drawn dog: no node above its true distance).
+- **Why:** walkway widths, expansions and any field built on clearances read too large wherever parallel walls met (up to 0.15 m on the dog); the potential-field study (card #11) needs true clearances.
+- **How:** the distance-to-outline helper from the W046 study, moved into the function; tests first (BUG case), then the code; full check.
+- **Then:** card #11's study can start; Sean merges in the morning.
+- **Next by:** Claude
+- **Next:** write the BUG case for the 4 x 1 rectangle in `script_test_fcn_VSkel_pruneVertexSkeleton.m`, then the output.
+- **Sean's part:** Unattended: a look at the merge request.
+- **Duration:** Claude 1.5 h, Sean 5 min
+- **Can start:** now (if Q178 allows unattended work tonight)
+- **As of:** 2026-12-17 02:07
 - **ID:** W052
 
-### #4 The head-on squeeze warning is quiet in the test DEMO cases
-*Q144 C (D070): keep it printing in menu demo 6.*
-- **Status:** Ready (small)
-- **Goal:** G2
-- **Next by:** Claude, after card #1
-- **As of:** 2026-12-17 01:06
-- **ID:** W053
-
-### #5 The skeleton's speed-up: reflex-corner split and an event queue together
-*Q155 B (D070); details `Documents/Documentation_VertexSkeleton_research_speed.md`; checked by the 165-skeleton snapshot.*
-- **Status:** Ready (needs a short plan agreed with Sean first: it touches the core)
+### #2 Growing a shape outward stops before any two parts of its outline meet, in every function (B036)
+*Card #1 (fields) found that the library's stop for outward growth watches only for a wall shrinking away; two corners meeting head-on are missed. Fixed in `fcn_VSkel_shapeAtExpansion` only; `fcn_VSkel_polytopeFirstOutwardCut` (used by the animator, labels and fields) still has the gap, though no original shape tested shows it.*
+- **Status:** Now (Q176 A, D072)
 - **Goal:** G1
-- **Next by:** Claude (plan), then Sean
-- **As of:** 2026-12-17 01:06
+- **What:** one shared rule for the first outward event (a wall shrinking away, or a corner reaching a wall of its own loop, ends included), used by `fcn_VSkel_polytopeFirstOutwardCut` and `fcn_VSkel_shapeAtExpansion`; a BUG case; the fields, animator and labels unchanged otherwise.
+- **Why:** an outline grown past this point crosses itself and draws nonsense; one rule in one place keeps every plot honest.
+- **How:** move the check from `fcn_VSkel_shapeAtExpansion` into `fcn_VSkel_polytopeFirstOutwardCut` (which takes the outline of any stretch), call it from both; the 32-case probe of B036 as the check.
+- **Then:** Sean merges.
+- **Next by:** Claude
+- **Next:** move the crossing check into `fcn_VSkel_polytopeFirstOutwardCut` with a BUG case; call it from `fcn_VSkel_shapeAtExpansion`.
+- **Sean's part:** Unattended: a look at the merge request.
+- **Duration:** Claude 1.5 h, Sean 5 min
+- **Can start:** now
+- **As of:** 2026-12-17 02:36
+- **ID:** W058
+
+### #3 The weighted skeleton works on shapes with holes
+*Holes are still refused by the weighted skeleton (`VSkel:weightedHoles`). The design is drafted (section 6 of `Documents/Documentation_VertexSkeleton_weightedLimits.md`): the literature allows it, there is one new event (a corner reaching another loop's wall), walls may come in several pieces.*
+- **Status:** Now (Q152 B, Q186: T011 can wait, D072)
+- **Goal:** G1
+- **What:** holes with positive weights, built from section 6.2 with the tests of 6.3 (weights 1 equal the library; a ring worked by hand; random weights; a split face).
+- **Why:** without holes the weighted skeleton cannot be used on real maps (rooms with pillars, fields with obstacles).
+- **How:** the design's section 6.2, then its tests; the zone rules of sections 3-4 extended.
+- **Then:** Sean reviews the weighted demo with a hole.
+- **Next by:** Claude
+- **Next:** build section 6.2 with weights as one vector over all loops' edges in order (Q152 B); a run with holes and nothing else uncertain is 'works' by default until Q190 is answered (Q153 was unclear to Sean).
+- **Sean's part:** Light: Q190 (one answer, explained plainly); T011 later.
+- **Duration:** Claude 3 h, Sean 5 min
+- **Can start:** now
+- **As of:** 2026-12-17 02:36
+- **ID:** W042
+
+### #4 The skeleton is fast on traced outlines: reflex-corner split and an event queue
+*The skeleton's time grows as corners cubed (5.5 s at 111 corners, 95 s at 344), because every step tests every corner against every wall from scratch. Sean chose both known fixes together (Q155 B, D070); details in `Documents/Documentation_VertexSkeleton_research_speed.md`.*
+- **Status:** Now (Q179 A, D072)
+- **Goal:** G1
+- **What:** (1) split candidates only from reflex corners (the flags are already passed and unused); (2) keep candidate events between steps and recompute only those next to an event.
+- **Why:** traced outlines from pictures have hundreds of corners; minutes per skeleton block the fields of real objects and the research studies.
+- **How:** behind a switch, the old path kept; the 165-skeleton snapshot (`claudeRun_snapshotW043.m`) must match exactly; timing on the traced bush and random bushes.
+- **Then:** Sean decides whether the new path becomes the default.
+- **Next by:** Claude
+- **Next:** the reflex-corner split behind a switch (`MATLABFLAG_VSKEL_FAST_EVENTS` or an option), the 165-skeleton snapshot compared; then the event queue, if time allows.
+- **Sean's part:** Unattended tonight; Heavy later only if the snapshot differs.
+- **Duration:** Claude 4-6 h, Sean 10 min
+- **Can start:** now
+- **As of:** 2026-12-17 02:36
 - **ID:** W054
 
-### #6 Convex pieces clipped by their neighbours' walls (scratch study)
-*Q150 A (D070); `Documents/Documentation_VertexSkeleton_research_convexPieces.md`.*
-- **Status:** Ready
-- **Goal:** G5 (draft)
+**Theme B: students can see and learn it (G2)**
+
+### #5 The test scripts' DEMO cases run without the head-on squeeze warning
+*The weighted skeleton warns when two walls of different weights meet head-on (the run is marked uncertain). Sean chose to quiet it in the test DEMO cases and keep it in menu demo 6 (Q144 C, D070).*
+- **Status:** Now
+- **Goal:** G2
+- **What:** the three DEMO cases that print it turn it off around the call (the uncertainty stays in `skeletonInfo`), with a comment saying why.
+- **Why:** a student copying a DEMO case should see a clean run; the warning is taught in demo 6.
+- **How:** warning state saved and restored around each call; the full check counts warnings.
+- **Then:** merged with card #1's branch or its own (Sean's choice in the morning).
 - **Next by:** Claude
-- **As of:** 2026-12-17 01:06
+- **Next:** find the three DEMO cases (the full check's log names them) and quiet them.
+- **Sean's part:** Unattended
+- **Duration:** Claude 20 min
+- **Can start:** now (if Q178 allows)
+- **As of:** 2026-12-17 02:07
+- **ID:** W053
+
+### #6 The fields demo reads well (Sean's review of menu demo 10)
+*Menu demo 10 shows a field of six shapes: one cut, one expansion, merge, stop, and one shape pruned by depth. Built unattended; its look is Sean's to judge.*
+- **Status:** Waiting
+- **Goal:** G2
+- **What:** the changes Sean names after running it (T014 lists what to judge: the order of the panels, the growth panels when detailed shapes barely grow, the labels, panel 6's spike, a panel for 'mergeSkeleton').
+- **Why:** the fields functions are new; the demo is how students meet them.
+- **How:** `Documents/Documentation_VSkel_DemoExplanation_fields.md`, Tests for the user.
+- **Then:** Claude makes the changes.
+- **Next by:** Sean
+- **Next:** Sean runs `script_demo_VSkel`, chooses 10, and says what to change (dictation is fine).
+- **Sean's part:** Light: about 5 min.
+- **Duration:** Claude 30 min after, Sean 5 min
+- **Can start:** now
+- **Waits on:** T014
+- **As of:** 2026-12-17 02:07
+- **ID:** T014
+
+### #7 Menu demo 9 gets its polish (a practice task for Sean's PhD student)
+*Menu demo 9 (labels) is released; Sean: "Demo 9 is fine and does require a little bit of polish, but Sean doesn't want this to affect deployment." Sean's goal is for his PhD student to do it with an agent.*
+- **Status:** Someday
+- **Goal:** G2
+- **What:** the last panel (the summary) is all text, against the assertion-evidence format: it becomes a panel whose title states a claim and whose body shows evidence (Sean, Q185, D072). Only `DemoScripts/script_demo_VSkel_labels.m` and its explanation file.
+- **Why:** practice for the student in working with an agent (Q136); every menu demo should follow assertion-evidence.
+- **How:** the student's own branch from `main`, touching only those files and this card (D061); Claude starts no work in those files while that branch is open.
+- **Then:** a later release.
+- **Next by:** the student (meeting with Sean on Friday 2026-12-18)
+- **Next:** the meeting; the student starts after it.
+- **Sean's part:** Light: the meeting.
+- **Duration:** unknown (the student's)
+- **Can start:** 2026-12-18
+- **Waits on:** the student
+- **As of:** 2026-12-17 02:36
+- **ID:** W034
+
+**Theme C: research, one card per topic, each in its own clean session (G5)**
+
+### #8 Research: skeletons give simpler shapes for distant objects (lossy shape compression)
+*Two studies so far. Circles around a pruned skeleton (W046) always stay inside the object but round its corners; depth pruning (card #1, `..._research_pruneByDepth.md`) keeps sharp corners, removes about one corner per depth, but a pruned tip grows into a spike. Significance pruning (Q146) was unclear to Sean.*
+- **Status:** Waiting
+- **Goal:** G5
+- **What:** (1) blunt the spikes: stop a pruned tip's two walls where they pass the original's extent, and measure again; (2) compare depth pruning, circle rebuild and outline simplification (`reducepoly`) at equal corner counts, by pixels at camera distances as in W046; (3) explain significance pruning plainly with one picture, so Q146 can be answered.
+- **Why:** Sean's use (Q103): far-away objects carry facets no viewer can see; a skeleton could give lower-order shapes automatically, "a lossy feature-compression system". Which method wins, and where, decides what to build.
+- **How:** `Studies/` scripts on the eight shapes of the depth study; one results file with figures.
+- **Then:** a simple menu-style demo of what works, for Sean to review (Q180: "could be quickly turned into simple demos for Sean to review"); if viable, a goal of its own (Q187).
+- **Next by:** Claude
+- **Next:** in its own clean long-think session (L010): blunted depth pruning in a study script; rerun the eight shapes; a short demo of the best ladder.
+- **Sean's part:** Unattended; Light after: one demo and one results file.
+- **Duration:** Claude 3 h, Sean 15 min
+- **Can start:** the next overnight or Sunday long-think session
+- **Waits on:** a clean session of its own (L010)
+- **As of:** 2026-12-17 02:36
+- **ID:** W059
+
+### #9 Research: reflex-corner cuts split a shape into convex pieces whose skeletons glue back
+*The insight holds: cuts along reflex corners' bisectors gave only convex pieces on all 18 shapes. Gluing with "only real walls move" is exact on room-and-arm shapes, 0.01-11% off on organic ones (`..._research_convexPieces.md`). Sean chose to try clipping each piece also by its neighbours' moved walls (Q150 A).*
+- **Status:** Waiting
+- **Goal:** G5
+- **What:** a scratch study: each piece clipped by the neighbours' moved walls that can reach it; error against the whole skeleton on the 18 shapes, at several cuts; timing.
+- **Why:** if gluing becomes exact, a shape's offset at one cut could come from convex pieces with no skeleton at all (7-95 ms against 25-280 ms), and large shapes could be handled piece by piece.
+- **How:** extend `Studies/script_study_VSkel_convexW047.m`; add a section to the results file.
+- **Then:** a simple demo for Sean's review (Q180); if viable, a goal of its own (Q187). (Q181, what it is for, is unanswered.)
+- **Next by:** Claude
+- **Next:** in its own clean long-think session (L010): add neighbour clipping to the glue helper and rerun the 18 shapes.
+- **Sean's part:** Unattended; Light after.
+- **Duration:** Claude 2-3 h, Sean 10 min
+- **Can start:** the next overnight or Sunday long-think session
+- **Waits on:** a clean session of its own (L010)
+- **As of:** 2026-12-17 02:36
 - **ID:** W055
 
-### #7 Local skeleton update prototype (scratch study, larger edits)
-*Q151 A (D070); `Documents/Documentation_VertexSkeleton_research_locality.md`.*
-- **Status:** Ready
-- **Goal:** G5 (draft)
+### #10 Research: a skeleton is updated locally after a small edit of its outline
+*Every change after a local edit lay within two rings of faces around the edited walls, known before the edit (`..._research_locality.md`). Sean chose a prototype of the local update (Q151 A).*
+- **Status:** Waiting
+- **Goal:** G5
+- **What:** a prototype: recompute the skeleton only inside rings 0-2 of the edited walls, glue it to the rest, compare with the full skeleton; larger edits (several corners, a removed branch, an added notch); timing.
+- **Why:** maps change in small places (a parked car, a new obstacle, a pruned branch); updating locally instead of from scratch could make skeletons usable as live map data.
+- **How:** faces from the weighted skeleton with weights 1 (they carry `wallIndex`); the gluing rule of card #9 ("only real walls move"); a study script and a results section.
+- **Then:** a simple demo for Sean's review (Q180); if viable, a goal of its own (Q187). (Q182, the use case, is unanswered.)
 - **Next by:** Claude
-- **As of:** 2026-12-17 01:06
+- **Next:** in its own clean long-think session (L010): extract the ring 0-2 region for one edit of the tree and recompute it alone.
+- **Sean's part:** Unattended; Light after.
+- **Duration:** Claude 3-4 h, Sean 10 min
+- **Can start:** the next overnight or Sunday long-think session
+- **Waits on:** a clean session of its own (L010)
+- **As of:** 2026-12-17 02:36
 - **ID:** W056
 
-### #8 Skeleton and potential fields: the warehouse study, and an attended read of the papers
-*Q154: "A, but B must happen as well" (D070); `Documents/Documentation_VertexSkeleton_research_potentialFields.md`. The study waits on card #3 (B034); the read needs Sean present.*
-- **Status:** Waiting (on card #3 for the study; on Sean for the read)
-- **Goal:** G5 (draft)
-- **Next by:** Claude
-- **As of:** 2026-12-17 01:06
+### #11 Research: skeletons with potential fields for path planning
+*Voronoi diagrams and medial axes have long been combined with potential fields; no use of the straight skeleton was found (`..._research_potentialFields.md`, search snippets only). Sean: "A, but B must happen as well" (Q154): a study, and an attended read of the papers.*
+- **Status:** Paused (Sean, Q184, D072: "let's pause work here until Friday, because this is a topic to review with the student")
+- **Goal:** G5
+- **What:** (1) a study on the showcase warehouse: a field that stalls behind a concave obstacle, escaped along the hallway graph (`fcn_VSkel_pruneVertexSkeleton`), weighted and unweighted; (2) with Sean, a read of the listed papers (Latombe's navigation functions first).
+- **Why:** a polygonal field whose level sets are the mitered offsets, with weighted walls and local updates, seems new; if it escapes local minima as Voronoi hybrids do, it is a planning tool.
+- **How:** a study script; the read in an attended session.
+- **Then:** Sean decides whether it becomes a goal of its own.
+- **Next by:** Sean (with the student, Friday 2026-12-18)
+- **Next:** Sean's review with the student; then the study (it also needs card #1's true clearance).
+- **Sean's part:** Heavy for the read (about 1 h, attended); Light for the study.
+- **Duration:** Claude 3 h, Sean 1 h
+- **Can start:** 2026-12-18
+- **Waits on:** Sean's review with the student on Friday; card #1 (B034)
+- **As of:** 2026-12-17 02:36
 - **ID:** W057
+
+### #12 Research: the last skeleton edge gives an object's own orientation
+*Holds for elongated objects (aspect 1.5 or more: within about 9° median; 3 or more: 3.4°), fails for nearly round ones, where the major axis itself is ill-defined (`..._research_lastEdge.md`). Two failure modes: thin parallel parts that outlive the body, and objects of a few similar lobes.*
+- **Status:** Waiting
+- **Goal:** G5
+- **What:** a simple demo for Sean's review (Q180): the smallest rectangle at any angle around each shape (Sean's box, Q183, D072) beside the last skeleton edge's direction, on elongated and round shapes, the two failure modes shown; then, if viable, an orientation function with a confidence from the aspect ratio with a confidence (from the aspect ratio) and handle the two failure modes.
+- **Why:** an object's own box (aligned with its axes, not the world's) from the skeleton it already has, for detection and tracking.
+- **How:** from the study's definition B (the longest corner path into the last point).
+- **Then:** a function and tests, if Sean wants it.
+- **Next by:** Claude
+- **Next:** in its own clean long-think session (L010): the demo (one menu-style panel set), from `Studies/script_study_VSkel_lastEdgeBoxW045.m`.
+- **Sean's part:** Light: review the demo.
+- **Duration:** Claude 2 h, Sean 5 min
+- **Can start:** the next overnight or Sunday long-think session
+- **Waits on:** a clean session of its own (L010)
+- **As of:** 2026-12-17 02:36
+- **ID:** W060
 
 ## Waiting on other repos
 - W037 Waiting on MapGenClassLibrary: REQ_VertexSkeleton_W037 (sent 2026-12-15 05:51; card #10 task 5, Q112 A): a note in MapGen that VertexSkeleton is the maintained version of the shrinking code, and the polybuffer finding.
@@ -117,10 +242,9 @@ Next IDs: Q177 · S001 · W058 · D072 · T015 · B037 · L009 · R002
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
-- Q143 (2026-12-16 05:22; answered B "reword" 2026-12-17 01:05, D070, no wording yet) The words for G5: Sean gives them (open text). Until then G5 stays as drafted.
-- Q176 (2026-12-17 01:35, card #1, B036) `fcn_VSkel_polytopeFirstOutwardCut` (used by the animator, labels and fields to stop growing outward) only watches for a wall shrinking away, not for two parts of the outline meeting; no original shape tested shows the gap. (A) give it the same fix as `fcn_VSkel_shapeAtExpansion` (one shared rule), with a BUG case; (B) leave it, documented; (C) only document the limit in its help. In `Documents/Documentation_VertexSkeleton_research_pruneByDepth.md`, Open questions.
-- Q146 (2026-12-16 05:45; parked 2026-12-17, D070: "significance" unclear) Asked again only after `Documents/Documentation_VertexSkeleton_research_pruning.md` explains significance pruning plainly, with a picture.
-- Q152-Q153 (2026-12-16 05:57, card W042) are in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, Open questions: Q152 how weights are given for a shape with holes (a cell array per loop, recommended); Q153 whether a run with holes and nothing else uncertain is 'works' (recommended) or 'uncertain'.
+- Q190 (2026-12-17 02:36, card #3; Q153 asked again, explained) The weighted skeleton labels each run 'works' (in the cases known to be right), 'uncertain' (outside them: the answer may be right but is not checked), or 'fails'. When holes are added, should a run whose only new feature is a hole be labelled 'works' or 'uncertain'? (A) 'works': the paper proves holes are well defined, and the new tests (a ring worked by hand; weights of 1 giving the library's own skeleton) check the code; (B) 'uncertain', reason "holes", until the code has been used on real maps for a while. Built with A by default tonight; one word changes it.
+- Q181, Q182 (2026-12-17 02:09, unanswered, not blocking) What the convex pieces (card #9) and the local updates (card #10) are for; each research card's demo will show what works, and Sean may answer then.
+- Q146 (2026-12-16 05:45; parked 2026-12-17, D070: "significance" unclear) Asked again only after `Documents/Documentation_VertexSkeleton_research_pruning.md` explains significance pruning plainly, with a picture (card #8).
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
@@ -179,6 +303,8 @@ Next IDs: Q177 · S001 · W058 · D072 · T015 · B037 · L009 · R002
 - L003 (Sean, 2026-12-15 02:54) "When Claude thinks that Sean's inputs are no longer likely needed for a long unattended run, please let Sean know." → proposed layer: global (before a long unattended run, ask the questions it needs, check that nothing will stop for a permission prompt, then tell the user plainly that they can leave).
 - L005 (Sean, 2026-12-15 11:02) "card number to Sean implies priority, FYI, but not sure if this is rule or not at this point as the card system is new" → proposed layer: global (skill session-handoff, cards.md: cards are numbered in priority order, and renumbered when the order changes).
 - L006 (Sean, 2026-12-15 11:23) "Can the W items instead refer to the cards? And any details in the cards? The purpose of the cards was to avoid Sean having to look up what W items meant... it's just too confusing." → applied now in this repo's chat: work is named by its card, "card #3 (EnclosedSpheres speed)", linked to the card, with what is needed said in the message; a W-ID appears only in brackets after the card, if at all; details go into the card, not only the chat. Proposed layer: global (the rule that W-IDs are links, Kit W077, conflicts: in the chat, cards replace W-IDs where a card exists).
+- L010 (Sean, 2026-12-17 02:36, Q188) Research topics run "one at a time during overnight sessions", or on a Sunday with unused compute; "target items that would benefit for long think periods, and then essentially let these run in nearly unlimited mode ... these think sessions to have their context history be very clean ... we probably do not want to do these in large batch fixes." → applied: each research card waits for a clean session of its own, with a self-contained brief on the card. Proposed layer: global (a card field or tag marking long-think work, run in a fresh session).
+- L009 (Sean, 2026-12-17 02:36, Q177 and Q187) "don't let card 7 block progress down the list": a card blocked on someone else never stops the cards below it. And "a research topic becomes a goal when the research concludes, namely, where the viability of the idea seems certain ... The goal of the research card is to avoid putting infeasible goals into the mix." → applied in this queue. Proposed layer: global (skill session-handoff, cards.md: research cards before goals; blocked cards are skipped, not waited on).
 - L008 (Claude, 2026-12-17 01:39, a slip reported to Sean) In the unattended run Claude wrote estimated times ahead of the clock (up to 21 minutes: "about 2:00 AM" at 1:39) into the fields design, the demo explanation, the work queue, and two commit-message file names (`..._0135_...` for a commit at about 1:16, `..._0140_...` for one at about 1:30; not renamed: commit files are never renamed by hand). The texts were corrected at 01:39. Proposed layer: kit (the hook that flags placeholder times after an edit could also flag a time later than the clock, in text and in commit-message file names).
 - L007 (Sean, 2026-12-17 00:43, after MRG15 was asked for card #1's step 1) "Let's merge by card, not by substeps in the card." → applied now in this repo: a merge request is posted when a card is finished; its steps are commits on the card's one branch (MRG15 withdrawn, its branch kept for the rest of card #1). Proposed layer: global (skill git-workflow section 1, "Merge or just commit?": ask for a merge at the end of a card).
 - L004 (Sean, 2026-12-15 05:26, after a survey subagent stopped on a Bash permission prompt) "Please use MATLAB toolsets for text searches to avoid posting permission requests" → proposed layer: global (text searches that Claude's own Grep/Glob/Read cannot do are written as a `claudeRun_` MATLAB script, the pre-approved form; every subagent brief says: no Bash, only Grep, Glob, Read, and `claudeRun_` scripts run by the main session).
