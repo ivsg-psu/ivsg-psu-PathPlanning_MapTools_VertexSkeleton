@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q176 · S001 · W058 · D071 · T014 · B036 · L008 · R002
+Next IDs: Q177 · S001 · W058 · D071 · T014 · B037 · L008 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -136,6 +136,7 @@ Next IDs: Q176 · S001 · W058 · D071 · T014 · B036 · L008 · R002
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
 - Q143 (2026-12-16 05:22; answered B "reword" 2026-12-17 01:05, D070, no wording yet) The words for G5: Sean gives them (open text). Until then G5 stays as drafted.
+- Q176 (2026-12-17 01:35, card #1, B036) `fcn_VSkel_polytopeFirstOutwardCut` (used by the animator, labels and fields to stop growing outward) only watches for a wall shrinking away, not for two parts of the outline meeting; no original shape tested shows the gap. (A) give it the same fix as `fcn_VSkel_shapeAtExpansion` (one shared rule), with a BUG case; (B) leave it, documented; (C) only document the limit in its help. In `Documents/Documentation_VertexSkeleton_research_pruneByDepth.md`, Open questions.
 - Q146 (2026-12-16 05:45; parked 2026-12-17, D070: "significance" unclear) Asked again only after `Documents/Documentation_VertexSkeleton_research_pruning.md` explains significance pruning plainly, with a picture.
 - Q152-Q153 (2026-12-16 05:57, card W042) are in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, Open questions: Q152 how weights are given for a shape with holes (a cell array per loop, recommended); Q153 whether a run with holes and nothing else uncertain is 'works' (recommended) or 'uncertain'.
 
@@ -151,6 +152,17 @@ Next IDs: Q176 · S001 · W058 · D071 · T014 · B036 · L008 · R002
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
 - B034 After two exactly parallel walls meet, the cut is no longer the distance to the walls, but `fcn_VSkel_pruneVertexSkeleton` calls the cuts at its edges' ends "the clearances"   (found 2026-12-16 05:40 by Claude, card W046). Repro: `scratch\claudeRun_clearanceW046.m` (log `clearanceW046.txt`): a 4 x 1 rectangle ends at cut 2.0, its centre 0.5 from the walls; the drawn dog has 43 nodes whose cut exceeds their true distance by over 1 mm (up to 0.15 m). Effect: expanding a skeleton by its cuts bulges out past the outline; walkway clearances read from these numbers are too large along line-segment stretches. Fix waits on Q145. (B024's closed record is below Item notes.)
+
+- B036 Growing an outline outward, the "first outward event" misses two parts of one loop growing into each other   (found 2026-12-17 01:20 by Claude, card #1 step 4, a new test of fcn_VSkel_shapeAtExpansion)
+  Symptom: the drawn horse, its skeleton pruned by 2 or 3 depths and grown back to full size, crosses itself: two legs grow into each other at cut -0.051 (N=2) and -0.061 (N=3), before the stop at -0.064 that the wall-length rule finds.
+  Expected: the shape stops growing (Q174 A) before any part of a loop crosses another part of it.
+  Repro: `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\scratch\claudeRun_crossProbeB036.m` (prints the first crossing inside one loop and the stop cut for 9 shapes, N = 0-3); TEST 20005 of `script_test_fcn_VSkel_shapeAtExpansion.m`.
+  Cause: the rule (in `fcn_VSkel_polytopeFirstOutwardCut` and in shapeAtExpansion's copy) only finds a wall shrinking to zero length (a local event); a corner reaching a wall that is not its neighbour (a non-local "split" event of the outward wavefront) is not looked for.
+  Reach: on the 9 shapes tested, no unpruned original crossed before its stop (originals: the stop is within one 1/200 step of the first crossing, or earlier); only pruned outlines did. Crossings between separate pieces of a pruned skeleton (after a split event) are overlaps of pieces, expected, not this bug.
+  H1 (stored loops run clockwise, so the normal points the wrong way): ruled out, the horse's loops have positive area (`claudeRun_horseB036.m`).
+  H2 (two corners meeting head-on land on a wall's end, which the first version did not count): confirmed, walls 17 and 22 of the horse pruned by 2 cross at their ends, corners 17 and 23 meeting at cut -0.0497, worked by hand (`claudeRun_horseB036b.m`).
+  Fix in `fcn_VSkel_shapeAtExpansion` (2026-12-17 01:35): the stop also looks for a corner reaching a wall of its own loop, ends included. Guard: BUG case 90001 and TEST 20005 of `script_test_fcn_VSkel_shapeAtExpansion.m`. After the fix, on all 32 cases of the probe the stop comes at or before the first crossing inside a loop.
+  Status: fixed in shapeAtExpansion; still open for `fcn_VSkel_polytopeFirstOutwardCut` (used by the animator, plotLabels and the fields), which has the same gap, though no original shape tested shows it: until Sean decides (a question in the card #1 merge request).
 
 ## Item notes
 *2026-12-16: this heading moved up so the start-up text stops here and shows every card whole. Below: B024's closed record, the rules learned, the older item notes, then "Closed bugs".*
