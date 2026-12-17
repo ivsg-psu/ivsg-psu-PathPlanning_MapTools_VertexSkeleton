@@ -1,4 +1,4 @@
-# Handoff — 2026-12-17 03:16 ET
+# Handoff — 2026-12-17 06:35 ET (first written 03:16; checks, D074 and card updates added by 06:13)
 Was doing: tonight's unattended batch (D072): cards #1, #2, #3, #5 built and tested; card #4 part 1 built. Each on its own branch, pushed, no merge request until the morning (D071). Research cards (#8-#10, #12) wait for clean long-think sessions (L010); card #11 paused until Friday 2026-12-18 (with the student); card #7 is the student's.
 Branches to merge in the morning (each from origin/main unless said):
 - `claude/2026-12-17-VertexSkeleton-records5`: records only (cards regrouped into themes, D071-D072, B037, L008-L011, this handoff).
