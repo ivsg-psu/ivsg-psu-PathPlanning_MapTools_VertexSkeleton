@@ -43,11 +43,18 @@
 % - the two DEMO cases switch the expected head-on squeeze warning off
 %   % around their calls (lines marked for automatic testing only); menu
 %   % demo 6 still shows it (Q144 C, VertexSkeleton card #5)
+%
+% 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - holes (VertexSkeleton card #3): TEST case 20011 now compares every
+%   % holed test shape with the library (weights 1); new TEST cases 20019
+%   % (a weighted ring worked by hand), 20020 (random weights on holed
+%   % shapes, checked face by face), 20021 (a wall's front split around a
+%   % heavy hole) and 20022 (wrong holes are errors)
 
 % TO-DO:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - add shapes with holes once the function supports them
+% - (fill in items here)
 
 
 %% Set up the workspace
@@ -535,19 +542,179 @@ assert(strcmp(warningID,'VSkel:weightedParallelMerged'));
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
-%% TEST case: Shapes with holes are not supported yet
+%% TEST case: Shapes with holes: with all weights 1, the same skeleton as the library
 figNum = 20011;
-titleString = sprintf('TEST case: Shapes with holes are not supported yet');
+titleString = sprintf('TEST case: Shapes with holes: with all weights 1, the same skeleton as the library');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figure(figNum); close(figNum);
 
-loops = fcn_VSkel_loadTestShape('ring');
+% Every test shape with holes that is not a clean-up case, through both
+% functions: the same events (cut distances), and the same shape at seven
+% cuts (its area, read from each stored skeleton; vertex order may
+% differ). Holes alone keep the run in the known-to-work zone (Q190's
+% default).
+[shapeNames, shapeInfo] = fcn_VSkel_loadTestShape('list');
+Ncompared = 0;
+for ith_shape = find([shapeInfo.HasHoles] & ~[shapeInfo.IsCleanupCase])
+    loops = fcn_VSkel_loadTestShape(shapeNames{ith_shape});
+    [libraryCuts, librarySkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1));
+    [weightedCuts, weightedSkeleton, skeletonInfo] = fcn_VSkel_polytopeFindWeightedSkeleton(loops, FigNum=-1);
+    finalCut = libraryCuts(end);
+    assert(numel(libraryCuts)==numel(weightedCuts) && max(abs(libraryCuts - weightedCuts)) <= 1E-8*max(1,finalCut), ...
+        'Shape ''%s'': the events differ', shapeNames{ith_shape});
+    libraryStored = fcn_VSkel_storeSkeleton(libraryCuts, librarySkeleton, FigNum=-1);
+    weightedStored = fcn_VSkel_storeSkeleton(weightedCuts, weightedSkeleton, FigNum=-1);
+    for cutShare = [0 0.1 0.25 0.4 0.6 0.8 0.95]
+        libraryArea = fcn_INTERNAL_outlineArea(fcn_VSkel_shapeAtCut(libraryStored, cutShare*finalCut));
+        weightedArea = fcn_INTERNAL_outlineArea(fcn_VSkel_shapeAtCut(weightedStored, cutShare*finalCut));
+        assert(abs(libraryArea - weightedArea) <= 1E-9*max(1,abs(libraryArea)), ...
+            'Shape ''%s'' at %.0f%% of the final cut: areas %.12g and %.12g', shapeNames{ith_shape}, 100*cutShare, libraryArea, weightedArea);
+    end
+    assert(strcmp(skeletonInfo.Zone,'works'));
+    Ncompared = Ncompared + 1;
+end
+assert(Ncompared>=11);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A ring with weighted walls, worked by hand
+figNum = 20019;
+titleString = sprintf('TEST case: A ring with weighted walls, worked by hand');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% A 10 x 10 square with a centred 4 x 4 square hole (clockwise): a gap of
+% 3 all round. With the hole's walls at weight 3 and the outline's at 1,
+% at time t the outline is the square from t to 10 - t and the hole the
+% square from 3 - 3t to 7 + 3t: the gap closes when t + 3t = 3, t = 0.75,
+% and the area is (10 - 2t)^2 - (4 + 6t)^2 until then (at t = 0.5: 81 - 49
+% = 32). With the weights the other way round, the gap closes at the same
+% time, but nearer the hole: area (10 - 6t)^2 - (4 + 2t)^2 (at 0.5: 49 - 25
+% = 24).
+outline = [0 0; 10 0; 10 10; 0 10; 0 0];
+hole = [3 3; 3 7; 7 7; 7 3; 3 3];
+for ith_case = 1:2
+    if 1==ith_case
+        weights = [1 1 1 1 3 3 3 3];
+        expectedArea = 32;
+    else
+        weights = [3 3 3 3 1 1 1 1];
+        expectedArea = 24;
+    end
+    [cut_distance, vertexSkeleton, skeletonInfo] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton({outline, hole}, Weights=weights, FigNum=-1));
+    assert(abs(cut_distance(2) - 0.75) < 1E-10);
+    storedSkeleton = fcn_VSkel_storeSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
+    assert(abs(fcn_INTERNAL_outlineArea(fcn_VSkel_shapeAtCut(storedSkeleton, 0.5)) - expectedArea) < 1E-9);
+    % One piece with a hole in it until the gap closes
+    assert(numel(vertexSkeleton(1).polytope)==1 && size(vertexSkeleton(1).polytope.Faces,1)==8);
+    fcn_INTERNAL_checkHoledSkeleton({outline, hole}, weights, cut_distance, vertexSkeleton, sprintf('ring, case %d', ith_case));
+    assert(any(strcmp(skeletonInfo.Zone, {'works','uncertain'})));
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Random weights on shapes with holes: faces on their walls, the area rate right
+figNum = 20020;
+titleString = sprintf('TEST case: Random weights on shapes with holes: faces on their walls, the area rate right');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Every holed test shape that is not a clean-up case, with random weights
+% from 1 to 3 (two trials each): every face of every piece with area lies
+% on the moved line of the input wall its wallIndex names, and the area
+% changes at minus the sum of weight times face length. Runs that merged
+% parallel walls (their merged wall lies on no input wall's line) are
+% counted, not checked.
+[shapeNames, shapeInfo] = fcn_VSkel_loadTestShape('list');
+randomWeights = RandStream('mt19937ar','Seed',11);
+Nchecked = 0;
+Nmerged = 0;
+for ith_shape = find([shapeInfo.HasHoles] & ~[shapeInfo.IsCleanupCase])
+    loops = fcn_VSkel_loadTestShape(shapeNames{ith_shape});
+    Nedges = sum(cellfun(@(oneLoop) size(oneLoop,1)-1, loops));
+    for ith_trial = 1:2
+        weights = 1 + 2*rand(randomWeights, Nedges, 1);
+        [cut_distance, vertexSkeleton, skeletonInfo] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(loops, Weights=weights, FigNum=-1));
+        if ~isempty(skeletonInfo.Merges)
+            Nmerged = Nmerged + 1;
+            continue
+        end
+        fcn_INTERNAL_checkHoledSkeleton(loops, weights, cut_distance, vertexSkeleton, shapeNames{ith_shape});
+        Nchecked = Nchecked + 1;
+    end
+end
+fprintf(1,'   %.0f weighted skeletons with holes checked, %.0f with merged walls finished\n', Nchecked, Nmerged);
+assert(Nchecked>=15);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A wall's front split around a heavy hole: one wall, two faces
+figNum = 20021;
+titleString = sprintf('TEST case: A wall''s front split around a heavy hole: one wall, two faces');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% A 20 x 6 rectangle with a small square hole near its long bottom wall,
+% the hole's walls 4 times as heavy. The hole grows fast and reaches the
+% bottom wall's front, which then runs on either side of it: one input wall
+% (edge 1) on two faces of one piece at once (Biedl et al. 2015, Lemma 8).
+outline = [0 0; 20 0; 20 6; 0 6; 0 0];
+hole = [9.5 1.5; 9.5 2.5; 10.5 2.5; 10.5 1.5; 9.5 1.5];
+weights = [1 1 1 1 4 4 4 4];
+[cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton({outline, hole}, Weights=weights, FigNum=-1));
+flagSplitFace = false;
+for ith_depth = 1:numel(cut_distance)
+    for ith_piece = 1:numel(vertexSkeleton(ith_depth).polytope)
+        if sum(vertexSkeleton(ith_depth).polytope(ith_piece).wallIndex==1) >= 2
+            flagSplitFace = true;
+        end
+    end
+end
+assert(flagSplitFace);
+fcn_INTERNAL_checkHoledSkeleton({outline, hole}, weights, cut_distance, vertexSkeleton, 'split face');
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Wrong holes are errors
+figNum = 20022;
+titleString = sprintf('TEST case: Wrong holes are errors');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+outline = [0 0; 10 0; 10 10; 0 10; 0 0];
+% A hole running counter-clockwise
 flag_errored = false;
 try
-    fcn_VSkel_polytopeFindWeightedSkeleton(loops);
+    fcn_VSkel_polytopeFindWeightedSkeleton({outline, [3 3; 7 3; 7 7; 3 7; 3 3]});
 catch ME
     flag_errored = true;
-    assert(strcmp(ME.identifier,'VSkel:weightedHoles'));
+    assert(strcmp(ME.identifier,'VSkel:holeWrongDirection'));
+end
+assert(flag_errored);
+% A hole outside the outline
+flag_errored = false;
+try
+    fcn_VSkel_polytopeFindWeightedSkeleton({outline, [12 3; 12 7; 16 7; 16 3; 12 3]});
+catch ME
+    flag_errored = true;
+    assert(strcmp(ME.identifier,'VSkel:weightedHoleOutside'));
+end
+assert(flag_errored);
+% One weight too few (the outline's 4 and the hole's 4 edges are 8)
+flag_errored = false;
+try
+    fcn_VSkel_polytopeFindWeightedSkeleton({outline, [3 3; 3 7; 7 7; 7 3; 3 3]}, Weights=ones(7,1));
+catch ME
+    flag_errored = true;
+    assert(contains(ME.message, 'with holes'));
 end
 assert(flag_errored);
 
@@ -1158,6 +1325,76 @@ for ith_depth = 1:numel(cut_distance)-1
     assert(abs(rateMeasured - rateFormula) <= 1E-8*max(1,abs(rateFormula)), 'Shape ''%s'', depth %.0f: area rate %.10g, but the edges give %.10g.', shapeName, ith_depth, rateMeasured, rateFormula);
 end
 end % Ends fcn_INTERNAL_checkWeightedSkeleton
+
+%% fcn_INTERNAL_checkHoledSkeleton
+function fcn_INTERNAL_checkHoledSkeleton(inputLoops, weights, cut_distance, vertexSkeleton, shapeName)
+% Exact checks for a weighted skeleton with holes, face by face, using
+% wallIndex: in the middle of every depth, each face of each piece with
+% area lies on the moved line of the input wall its wallIndex names (both
+% ends, to 1e-9 of the shape's size) and points the same way; and the
+% pieces' area (summed over faces, so holes count negative) changes at
+% minus the sum of weight times face length. Input walls are numbered
+% over all loops in order, the outline first (as the function numbers them).
+wallStarts = zeros(0,2);
+wallEnds = zeros(0,2);
+for ith_loop = 1:numel(inputLoops)
+    oneLoop = inputLoops{ith_loop};
+    wallStarts = [wallStarts; oneLoop(1:end-1,:)]; %#ok<AGROW>
+    wallEnds = [wallEnds; oneLoop(2:end,:)]; %#ok<AGROW>
+end
+weights = weights(:);
+wallDirections = (wallEnds - wallStarts)./vecnorm(wallEnds - wallStarts, 2, 2);
+wallNormals = [-wallDirections(:,2) wallDirections(:,1)];
+wallOffsets = sum(wallNormals.*wallStarts, 2);
+shapeSize = max(max(inputLoops{1},[],1) - min(inputLoops{1},[],1));
+lineTolerance = 1E-9*max(1,shapeSize);
+for ith_depth = 1:numel(cut_distance)-1
+    depthStart = cut_distance(ith_depth);
+    depthLength = cut_distance(ith_depth+1) - depthStart;
+    if depthLength <= 0
+        continue
+    end
+    middleTime = depthStart + depthLength/2;
+    halfStep = depthLength/4;
+    rateFormula = 0;
+    areaBefore = 0;
+    areaAfter = 0;
+    for onePiece = vertexSkeleton(ith_depth).polytope
+        if size(onePiece.Vertices,1) < 3
+            continue % a line segment or a point
+        end
+        for ith_face = 1:size(onePiece.Faces,1)
+            thisWall = onePiece.wallIndex(ith_face);
+            faceRows = onePiece.Faces(ith_face,:);
+            endsNow = onePiece.Vertices(faceRows,:) + onePiece.vector_direction_of_unit_cut(faceRows,:)*(middleTime - depthStart);
+            distanceToLine = max(abs(endsNow*wallNormals(thisWall,:)' - (wallOffsets(thisWall) + weights(thisWall)*middleTime)));
+            assert(distanceToLine <= lineTolerance, 'Shape ''%s'', depth %.0f: a face is %.3g from its wall''s moved line.', shapeName, ith_depth, distanceToLine);
+            assert((endsNow(2,:) - endsNow(1,:))*wallDirections(thisWall,:)' >= -lineTolerance, 'Shape ''%s'', depth %.0f: a face points against its wall.', shapeName, ith_depth);
+            rateFormula = rateFormula - weights(thisWall)*norm(endsNow(2,:) - endsNow(1,:));
+            endsBefore = onePiece.Vertices(faceRows,:) + onePiece.vector_direction_of_unit_cut(faceRows,:)*(middleTime - halfStep - depthStart);
+            endsAfter  = onePiece.Vertices(faceRows,:) + onePiece.vector_direction_of_unit_cut(faceRows,:)*(middleTime + halfStep - depthStart);
+            areaBefore = areaBefore + 0.5*(endsBefore(1,1)*endsBefore(2,2) - endsBefore(2,1)*endsBefore(1,2));
+            areaAfter  = areaAfter  + 0.5*(endsAfter(1,1)*endsAfter(2,2) - endsAfter(2,1)*endsAfter(1,2));
+        end
+    end
+    rateMeasured = (areaAfter - areaBefore)/(2*halfStep);
+    assert(abs(rateMeasured - rateFormula) <= 1E-8*max(1,abs(rateFormula)), 'Shape ''%s'', depth %.0f: area rate %.10g, but the faces give %.10g.', shapeName, ith_depth, rateMeasured, rateFormula);
+end
+end % Ends fcn_INTERNAL_checkHoledSkeleton
+
+%% fcn_INTERNAL_outlineArea
+function totalArea = fcn_INTERNAL_outlineArea(outlinePoints)
+% The area inside an outline's loops (NaN rows between loops): the signed
+% areas added up (holes, clockwise, count minus)
+totalArea = 0;
+loopBreaks = [0; find(isnan(outlinePoints(:,1))); size(outlinePoints,1)+1];
+for ith_loop = 1:numel(loopBreaks)-1
+    thisLoop = outlinePoints(loopBreaks(ith_loop)+1:loopBreaks(ith_loop+1)-1, :);
+    if size(thisLoop,1) >= 4
+        totalArea = totalArea + 0.5*sum(thisLoop(1:end-1,1).*thisLoop(2:end,2) - thisLoop(2:end,1).*thisLoop(1:end-1,2));
+    end
+end
+end % Ends fcn_INTERNAL_outlineArea
 
 %% fcn_INTERNAL_hasParallelWallsWithDifferentWeights
 function flagHas = fcn_INTERNAL_hasParallelWallsWithDifferentWeights(loopVertices, weights)

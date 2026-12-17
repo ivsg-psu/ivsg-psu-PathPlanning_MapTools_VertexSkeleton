@@ -85,8 +85,11 @@ Two facts that look odd but are not failures:
 5. **Tests** (`script_test_fcn_VSkel_polytopeFindWeightedSkeleton`, 40 pass at 05:37): 20016 inside 4.1 (`Zone` 'works', no warning; a rectangle and a triangle, times by hand); 20015 a weight of 0 and of -1, and a wrong rule (refused); 20010 parallel walls in the input and 20013 made adjacent by an edge event (merged, by each rule; times, the merged wall's place and speed by hand); 20011 a hole (refused); 20017 a near-parallel pair (warned); 20018 a head-on squeeze with unequal weights (marked uncertain). The random-weight checks (20006, 20014) count runs with merges instead of checking them, since a merged wall lies on no input wall's moved line.
 6. **Seen when building:** the library's own DEMO rectangle (bottom weight 3, top 1) is a head-on squeeze of unequal weights, so it, and the weighted menu demo, now print the `VSkel:weightedUnequalSqueeze` warning. Kept, as Q094 A asks (Q117 A: default taken; for Sean at the merge).
 
-## 6. Holes with positive weights (design draft, 2026-12-16; card W042, no code)
-**(Claude to user)** Drafted during the unattended run of 2026-12-16 (Q139 D, D062), from this file, the unweighted holes design (`Documents/Documentation_VertexSkeleton_holes.md`) and the literature of section 3. For Sean's review; nothing is built.
+## 6. Holes with positive weights (designed 2026-12-16, built 2026-12-17; card #3, W042)
+**(Claude to user)** Drafted during the unattended run of 2026-12-16 (Q139 D, D062), from this file, the unweighted holes design (`Documents/Documentation_VertexSkeleton_holes.md`) and the literature of section 3. **Built 2026-12-17** in the unattended run (D072: Q152 B, weights as one vector over all loops' edges; T011 may wait, Q186; the zone for holes alone is 'works' by default until Q190). As built:
+- the join event of 6.2 item 2 is taken only when one of the two loops is a hole (clearly negative area): two outer regions never join, and loops just made by a split touch at the split point (found by the single-loop tests, the plus and the T);
+- all 11 holed test shapes that are not clean-up cases give the library's skeleton with weights 1 (the same events, the same area at seven cuts), the ring included;
+- 6.3's tests are TEST cases 20011, 20019 (the ring by hand), 20020 (random weights, checked face by face), 20021 (a split face), 20022 (wrong holes).
 
 ### 6.1 What the literature allows
 - **Holes with all weights above 0 are well defined:**
@@ -130,6 +133,8 @@ The walkway around weighted pillars: heavier pillar walls ("keep further from th
 
 ## Open questions
 **(Claude to user)**
+
+*(2026-12-17: Q152 answered B, D072, in Sean's words "based on clarity, option B is probably the best. These are edge weights after all"; Q153 was unclear to Sean and is asked again, explained, as Q190 in the work queue.)*
 
 **Q152.** How are the weights given for a shape with holes (section 6.2 item 1)? (A) *Recommended:* a cell array matching the loops, `Weights={outlineWeights, hole1Weights, ...}`, each one per edge of its loop; a plain vector stays allowed for one loop, so no caller changes; (B) one vector, the loops' edges in order; (C) a weight per loop only (every wall of a loop the same).
 
