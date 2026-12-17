@@ -35,6 +35,7 @@ Goal, in order (Sean, 2026-12-11): first show and complete vertex skeleton opera
 - `Documents/*.pptx`: slide decks describing the library.
 - Root folder: the main demo and repo files only (the older `*_OLD.m` files and `vGraphAnimation.gif` were removed for release VSkel_2026_12_14, Sean, D031).
 - `Archive3D/`: 3D code set aside for a future 3D repo (whole copies of the eight functions that held 3D code, with their test scripts, as of 2026-12-15); never on the path, never edited (D060). The library is 2D only: 3-column input stops with `VSkel:only2D` or `VSkel:badInput`.
+- `Studies/`: research studies (`script_study_VSkel_*.m`) and their helpers, kept so results files can be rerun; never on the path (Q172 A, D069). Results go to the temporary folder `VSkel_Studies`, figures to `Images/`.
 - `DemoScripts/`: demo scripts run from the main demo's menu. `LargeData/` (git-ignored) is created when the first large file needs it. (`Installer/` was removed with the IVSG bootstrap, W041.) `dependencies.json` stays at the root as an empty list `[]`, never deleted: another tool on Sean's computer looks for it to decide whether a repo needs a re-scan (Sean, 2026-12-15, D057).
 
 ## Single sources ("one list in one place")

@@ -349,7 +349,7 @@ if flag_do_plots
         end
         thisOutline = outlines{ith_member};
         if fcn_INTERNAL_hasArea(thisOutline)
-            plot(axesHandle, polyshape(thisOutline(:,1), thisOutline(:,2)), 'FaceColor', [0.7 0.82 0.95], 'FaceAlpha', 0.6, ...
+            plot(axesHandle, fcn_INTERNAL_outlineShape(thisOutline), 'FaceColor', [0.7 0.82 0.95], 'FaceAlpha', 0.6, ...
                 'EdgeColor', [0 0.25 0.6], 'LineWidth', 1.5);
         elseif ~isempty(thisOutline)
             plot(axesHandle, thisOutline(:,1), thisOutline(:,2), '.-', 'Color', [0.8 0.1 0.1], 'LineWidth', 2, 'MarkerSize', 16);
@@ -539,9 +539,7 @@ warningState = warning('off','MATLAB:polyshape:repairedBySimplify');
 restoreWarnings = onCleanup(@() warning(warningState));
 unionShape = polyshape();
 for ith_outline = 1:numel(outlineList)
-    if fcn_INTERNAL_hasArea(outlineList{ith_outline})
-        unionShape = union(unionShape, polyshape(outlineList{ith_outline}(:,1), outlineList{ith_outline}(:,2)));
-    end
+    unionShape = union(unionShape, fcn_INTERNAL_outlineShape(outlineList{ith_outline}));
 end
 regionShapes = regions(unionShape);
 regionLoops = cell(numel(regionShapes),1);
@@ -628,9 +626,7 @@ warningState = warning('off','MATLAB:polyshape:repairedBySimplify');
 restoreWarnings = onCleanup(@() warning(warningState));
 memberShapes = repmat(polyshape(), Nmembers, 1);
 for ith_member = 1:Nmembers
-    if fcn_INTERNAL_hasArea(outlines{ith_member})
-        memberShapes(ith_member) = polyshape(outlines{ith_member}(:,1), outlines{ith_member}(:,2));
-    end
+    memberShapes(ith_member) = fcn_INTERNAL_outlineShape(outlines{ith_member});
 end
 
 for ith_member = 1:Nmembers-1
@@ -685,6 +681,34 @@ for ith_row = 1:size(outlineB,1)
     end
 end
 end % Ends fcn_INTERNAL_pointsNear
+
+%% fcn_INTERNAL_outlineShape
+function shape = fcn_INTERNAL_outlineShape(outlinePoints)
+% The area an outline encloses, as a polyshape: its loops with area only
+% (loops of a line segment or a point are left out, so polyshape has
+% nothing to remove), counter-clockwise loops joined, clockwise loops
+% (holes) taken away; an empty polyshape if none has area
+warningState = warning('off','MATLAB:polyshape:repairedBySimplify');
+restoreWarnings = onCleanup(@() warning(warningState));
+shape = polyshape();
+holes = polyshape();
+loopBreaks = [0; find(isnan(outlinePoints(:,1))); size(outlinePoints,1)+1];
+for ith_loop = 1:numel(loopBreaks)-1
+    thisLoop = outlinePoints(loopBreaks(ith_loop)+1:loopBreaks(ith_loop+1)-1, :);
+    if size(thisLoop,1) < 4
+        continue
+    end
+    loopArea = 0.5*sum(thisLoop(1:end-1,1).*thisLoop(2:end,2) - thisLoop(2:end,1).*thisLoop(1:end-1,2));
+    if loopArea > 0
+        shape = union(shape, polyshape(thisLoop(1:end-1,:)));
+    elseif loopArea < 0
+        holes = union(holes, polyshape(flipud(thisLoop(1:end-1,:))));
+    end
+end
+if holes.NumRegions > 0
+    shape = subtract(shape, holes);
+end
+end % Ends fcn_INTERNAL_outlineShape
 
 %% fcn_INTERNAL_hasArea
 function flagHasArea = fcn_INTERNAL_hasArea(outlinePoints)

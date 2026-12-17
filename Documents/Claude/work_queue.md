@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q177 · S001 · W058 · D071 · T014 · B037 · L008 · R002
+Next IDs: Q177 · S001 · W058 · D071 · T015 · B037 · L009 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -23,22 +23,23 @@ Next IDs: Q177 · S001 · W058 · D071 · T014 · B037 · L008 · R002
 ## Priorities
 *As of: 2026-12-16 13:25. The card number is the priority (L005). The unattended queue of 2026-12-16 (D062) is merged (MRG11, #12): its cards are in "Finished cards" (W044-W050), each study's results in `Documents/Documentation_VertexSkeleton_research_<topic>.md`, its follow-up as a question (Q144-Q155) rather than a new card. Card #4 (navigator offered to other repos) finished with Templates' release. Left: the two builds that wait on Sean's design reviews, then demo 9's polish.*
 
-### #1 Fields of shapes have a design: one cut for all, or one expansion for all
+### #1 Fields of shapes: one cut for all, or one expansion for all (built, waiting for Sean's merge and T014)
 *Sean's future scenarios (D041): a field eroded by one cut, where shapes vanish at different times; a field grown from seed skeletons by one expansion. Moved up 2026-12-16 (Q139: "Card 3 design, and if time permits, an implementation").*
-- **Status:** Waiting (design done 2026-12-16 05:47; not built tonight: the run's time went to the research cards)
+- **Status:** Built by 2026-12-17 01:39 (plan steps 1-5, unattended, Q165 A); waiting for Sean: the card's one merge request (L007), T014 (the demo), Q176 (B036 in the library's outward rule)
 - **Result so far:** `Documents/Documentation_VertexSkeleton_fields.md`: the two alignments in numbers, full and pruned members (pruned grows by clearance, from card W046), three functions (fieldBuild, fieldAtValue, animateField), code tests, plan.
 - **Goal:** G2
 - **What:** a design file, `Documents/Documentation_VertexSkeleton_fields.md`: inputs, the two alignments, plotting and animating a field on `fcn_VSkel_plotLabels` and the animator; code if time permits, every default Claude picks marked for Sean's review. (Q103, D048: "(B), but highly functionalized"; includes expanding pruned skeletons, the finished card W046.)
 - **Why:** the plotting tools were shaped for this; a design fixes the interface before code.
 - **How:** design template; Sean's words of D041; numbered questions for Sean.
 - **Then:** Sean reviews; building (Claude).
-- **Next by:** Sean
-- **Next:** Q147 A (D065) and Q149 (D066: all three contact options by a flag, default overlap) answered 2026-12-16 23:37; Q148 and Q162 withdrawn: pruning is not part of the fields (D067, 2026-12-17 00:07); Q163 A, Claude may edit the design file. Design corrected 2026-12-17 00:09. Plan step 1 built 2026-12-17 00:31 on `claude/2026-12-17-VertexSkeleton-fields`: `fcn_VSkel_fieldBuild`, `fcn_VSkel_fieldAtValue` (both alignments, Contact='overlap' with a touching list), test scripts 39/39 pass. Card #1 is merged as one piece at its end (L007); steps 2-5 run unattended tonight (Q165 A, D069): animateField, Contact 'merge'/'mergeSkeleton'/'stop', the outward cap (Q174 A), shapeAtExpansion with PruneLevels and the depth-pruning results file, a menu demo, Studies/.
+- **Next by:** Sean (merge, T014, Q176)
+- **Built:** fcn_VSkel_fieldBuild, fieldAtValue, animateField, shapeAtExpansion with tests; menu demo 10 with its explanation file; the depth-pruning results file; drawn shapes in loadTestShape; Studies/. Commits on `claude/2026-12-17-VertexSkeleton-fields`.
+- **History:** Q147 A (D065) and Q149 (D066: all three contact options by a flag, default overlap) answered 2026-12-16 23:37; Q148 and Q162 withdrawn: pruning is not part of the fields (D067, 2026-12-17 00:07); Q163 A, Claude may edit the design file. Design corrected 2026-12-17 00:09. Plan step 1 built 2026-12-17 00:31 on `claude/2026-12-17-VertexSkeleton-fields`: `fcn_VSkel_fieldBuild`, `fcn_VSkel_fieldAtValue` (both alignments, Contact='overlap' with a touching list), test scripts 39/39 pass. Card #1 is merged as one piece at its end (L007); steps 2-5 run unattended tonight (Q165 A, D069): animateField, Contact 'merge'/'mergeSkeleton'/'stop', the outward cap (Q174 A), shapeAtExpansion with PruneLevels and the depth-pruning results file, a menu demo, Studies/.
 - **Sean's part:** Heavy: research direction and design reviews.
 - **Duration:** Claude 2-3 h for the first build, Sean 20 min
 - **Can start:** now
-- **Waits on:** nothing (Q164 A, D068: pruning by depth stage, for the later test set)
-- **As of:** 2026-12-16 23:37
+- **Waits on:** Sean's merge of the branch, T014, Q176
+- **As of:** 2026-12-17 01:39
 - **ID:** W035
 
 ### #2 The weighted skeleton works on shapes with holes
@@ -142,6 +143,7 @@ Next IDs: Q177 · S001 · W058 · D071 · T014 · B037 · L008 · R002
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
+- T014 (2026-12-17 01:39, card #1) The fields demo, menu item 10: setup and what to judge in `Documents/Documentation_VSkel_DemoExplanation_fields.md`, Tests for the user (order of the panels; panels 3-5 when the detailed shapes barely grow; the e labels; panel 6's spike; a panel for 'mergeSkeleton'?).
 - T011 (2026-12-15 03:33, W017) Read sections 3-4 of `Documents/Documentation_VertexSkeleton_weightedLimits.md` (no MATLAB): are the zones (known to work, known to fail, uncertain) drawn where Sean wants them; anything missing? (Q092-Q094 answered A, D050; Claude builds the gating before this review, Q095 A.)
 
 
@@ -161,7 +163,7 @@ Next IDs: Q177 · S001 · W058 · D071 · T014 · B037 · L008 · R002
   Reach: on the 9 shapes tested, no unpruned original crossed before its stop (originals: the stop is within one 1/200 step of the first crossing, or earlier); only pruned outlines did. Crossings between separate pieces of a pruned skeleton (after a split event) are overlaps of pieces, expected, not this bug.
   H1 (stored loops run clockwise, so the normal points the wrong way): ruled out, the horse's loops have positive area (`claudeRun_horseB036.m`).
   H2 (two corners meeting head-on land on a wall's end, which the first version did not count): confirmed, walls 17 and 22 of the horse pruned by 2 cross at their ends, corners 17 and 23 meeting at cut -0.0497, worked by hand (`claudeRun_horseB036b.m`).
-  Fix in `fcn_VSkel_shapeAtExpansion` (2026-12-17 01:35): the stop also looks for a corner reaching a wall of its own loop, ends included. Guard: BUG case 90001 and TEST 20005 of `script_test_fcn_VSkel_shapeAtExpansion.m`. After the fix, on all 32 cases of the probe the stop comes at or before the first crossing inside a loop.
+  Fix in `fcn_VSkel_shapeAtExpansion` (2026-12-17, between 1:23 and 1:28 AM): the stop also looks for a corner reaching a wall of its own loop, ends included. Guard: BUG case 90001 and TEST 20005 of `script_test_fcn_VSkel_shapeAtExpansion.m`. After the fix, on all 32 cases of the probe the stop comes at or before the first crossing inside a loop.
   Status: fixed in shapeAtExpansion; still open for `fcn_VSkel_polytopeFirstOutwardCut` (used by the animator, plotLabels and the fields), which has the same gap, though no original shape tested shows it: until Sean decides (a question in the card #1 merge request).
 
 ## Item notes
@@ -196,6 +198,7 @@ Next IDs: Q177 · S001 · W058 · D071 · T014 · B037 · L008 · R002
 - L003 (Sean, 2026-12-15 02:54) "When Claude thinks that Sean's inputs are no longer likely needed for a long unattended run, please let Sean know." → proposed layer: global (before a long unattended run, ask the questions it needs, check that nothing will stop for a permission prompt, then tell the user plainly that they can leave).
 - L005 (Sean, 2026-12-15 11:02) "card number to Sean implies priority, FYI, but not sure if this is rule or not at this point as the card system is new" → proposed layer: global (skill session-handoff, cards.md: cards are numbered in priority order, and renumbered when the order changes).
 - L006 (Sean, 2026-12-15 11:23) "Can the W items instead refer to the cards? And any details in the cards? The purpose of the cards was to avoid Sean having to look up what W items meant... it's just too confusing." → applied now in this repo's chat: work is named by its card, "card #3 (EnclosedSpheres speed)", linked to the card, with what is needed said in the message; a W-ID appears only in brackets after the card, if at all; details go into the card, not only the chat. Proposed layer: global (the rule that W-IDs are links, Kit W077, conflicts: in the chat, cards replace W-IDs where a card exists).
+- L008 (Claude, 2026-12-17 01:39, a slip reported to Sean) In the unattended run Claude wrote estimated times ahead of the clock (up to 21 minutes: "about 2:00 AM" at 1:39) into the fields design, the demo explanation, the work queue, and two commit-message file names (`..._0135_...` for a commit at about 1:16, `..._0140_...` for one at about 1:30; not renamed: commit files are never renamed by hand). The texts were corrected at 01:39. Proposed layer: kit (the hook that flags placeholder times after an edit could also flag a time later than the clock, in text and in commit-message file names).
 - L007 (Sean, 2026-12-17 00:43, after MRG15 was asked for card #1's step 1) "Let's merge by card, not by substeps in the card." → applied now in this repo: a merge request is posted when a card is finished; its steps are commits on the card's one branch (MRG15 withdrawn, its branch kept for the rest of card #1). Proposed layer: global (skill git-workflow section 1, "Merge or just commit?": ask for a merge at the end of a card).
 - L004 (Sean, 2026-12-15 05:26, after a survey subagent stopped on a Bash permission prompt) "Please use MATLAB toolsets for text searches to avoid posting permission requests" → proposed layer: global (text searches that Claude's own Grep/Glob/Read cannot do are written as a `claudeRun_` MATLAB script, the pre-approved form; every subagent brief says: no Bash, only Grep, Glob, Read, and `claudeRun_` scripts run by the main session).
 

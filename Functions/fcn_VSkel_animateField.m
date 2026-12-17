@@ -297,7 +297,7 @@ if flag_save_gif || flag_do_plots
                 continue
             end
             if fcn_INTERNAL_hasArea(thisOutline)
-                plot(axesHandle, polyshape(thisOutline(:,1), thisOutline(:,2)), 'FaceColor', [0.7 0.82 0.95], 'FaceAlpha', 0.7, ...
+                plot(axesHandle, fcn_INTERNAL_outlineShape(thisOutline), 'FaceColor', [0.7 0.82 0.95], 'FaceAlpha', 0.7, ...
                     'EdgeColor', [0 0.25 0.6], 'LineWidth', 1.5);
             else
                 plot(axesHandle, thisOutline(:,1), thisOutline(:,2), '.-', 'Color', [0.8 0.1 0.1], 'LineWidth', 2, 'MarkerSize', 14);
@@ -399,6 +399,32 @@ end % Ends main function
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_outlineShape
+function shape = fcn_INTERNAL_outlineShape(outlinePoints)
+% The area an outline encloses, as a polyshape: its loops with area only
+% (loops of a line segment or a point are left out), counter-clockwise
+% loops joined, clockwise loops (holes) taken away. (The same rule as in
+% fcn_VSkel_fieldAtValue.)
+shape = polyshape();
+holes = polyshape();
+loopBreaks = [0; find(isnan(outlinePoints(:,1))); size(outlinePoints,1)+1];
+for ith_loop = 1:numel(loopBreaks)-1
+    thisLoop = outlinePoints(loopBreaks(ith_loop)+1:loopBreaks(ith_loop+1)-1, :);
+    if size(thisLoop,1) < 4
+        continue
+    end
+    loopArea = 0.5*sum(thisLoop(1:end-1,1).*thisLoop(2:end,2) - thisLoop(2:end,1).*thisLoop(1:end-1,2));
+    if loopArea > 0
+        shape = union(shape, polyshape(thisLoop(1:end-1,:)));
+    elseif loopArea < 0
+        holes = union(holes, polyshape(flipud(thisLoop(1:end-1,:))));
+    end
+end
+if holes.NumRegions > 0
+    shape = subtract(shape, holes);
+end
+end % Ends fcn_INTERNAL_outlineShape
 
 %% fcn_INTERNAL_hasArea
 function flagHasArea = fcn_INTERNAL_hasArea(outlinePoints)

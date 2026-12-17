@@ -71,7 +71,7 @@ Source: `pruneByDepth.txt`, 2026-12-17 01:28 (the full list, N up to 6, is in th
 **Q176.** The library's `fcn_VSkel_polytopeFirstOutwardCut` (used by the animator, the labels and the fields to stop growing outward) only watches for a wall shrinking away, not for two parts of the outline meeting (B036). No original shape tested shows the gap. (A) *Recommended:* give it the same fix as `fcn_VSkel_shapeAtExpansion` (one shared rule), with a BUG case; (B) leave it, documented; (C) only document the limit in its help.
 
 ## Change log
-- 2026-12-17 01:35: first version (Claude, card #1 step 4, unattended run, Q165 A).
+- 2026-12-17, about 1:30 AM (just after the study's 01:28 run): first version (Claude, card #1 step 4, unattended run, Q165 A).
 
 ## Sources
 - D067, D068 (Sean's pruning rule), D069 (the run), Q103 / D048 (the purpose), B036 (work queue).
