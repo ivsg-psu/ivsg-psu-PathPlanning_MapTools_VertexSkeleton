@@ -121,6 +121,7 @@ The following are the top level directories within the repository:
 	<li>/Documents folder: An explanation of each menu demo (<code>Documentation_VSkel_DemoExplanation_...md</code>), design documents (<code>Documentation_VertexSkeleton_...md</code>), and slide decks describing the library.</li>
 	<li>/Images folder: The images and animations in this README and in the demo explanations.</li>
 	<li>/Archive3D folder: 3D code set aside for a future 3D repo (not part of the library, never on the path; see its README). The library is 2D only.</li>
+	<li>/Studies folder: research studies of the skeleton, kept so their results can be rerun (not part of the library, never on the path; see its README).</li>
 </ul>
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>
@@ -275,6 +276,9 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 * `fcn_VSkel_plotVertexSkeleton` - plots a skeleton. Options: `VertexLabels`, `EdgeLabels` (labels on the original shape).
 * `fcn_VSkel_plotLabels` - labels a shape drawn at a cut: corners V₁, V₂, ... (`VertexLabels`), edges E₁, E₂, ... (`EdgeLabels`), each `true` or a style structure, and the cut c and expansion e (`CutLabel`, `CutLabelFormat`, `ExpansionZeroCut`); `LabelTracking` keeps the labels on the original shape or lets them ride on the shrinking one, and `LabelShrink` makes riding labels smaller as the shape shrinks. See its help for every option.
 * `fcn_VSkel_storeSkeleton`, `fcn_VSkel_shapeAtCut` - a skeleton found once, stored with each stretch's outlines chained (`storeSkeleton`), then the shape at any cut in one multiply-add (`shapeAtCut`): closed loops with a NaN row between them, ready for `plot` or `fill`. This is the fast reuse of a mapped site's skeleton (menu demos 7 and 8).
+* `fcn_VSkel_fieldBuild`, `fcn_VSkel_fieldAtValue` - a field of separate shapes, each with its own skeleton found once (`fieldBuild`), then the whole field at one value (`fieldAtValue`): every shape cut by the same amount (`Alignment='cut'`, thin shapes vanish first), or every shape grown from its own seed by the same amount (`Alignment='expansion'`). Where shapes meet, `Contact` lets them overlap (the default), merge, merge into one new skeleton, or stop the whole field; outputs list which shapes touch. A shape grown outward stops where its outline would cross itself. Menu demo 10.
+* `fcn_VSkel_animateField` - a field at many values, one frame each, in a figure or saved as a GIF.
+* `fcn_VSkel_shapeAtExpansion` - one shape grown from its seed by an expansion e; with `PruneLevels=N`, from its skeleton pruned by N depths (exact until those depths, then sharp corners grown outward), a lossy simpler shape.
 * `fcn_VSkel_polytopeFindWeightedSkeleton` - the weighted straight skeleton: each wall moves at its own speed (section 5). Options: `Weights`, `ParallelWeightRule`; a third output, `skeletonInfo`, says whether the run stayed in the cases known to work.
 * `fcn_VSkel_pruneVertexSkeleton` - removes dead-end branches of a skeleton, leaving its middle corridors, for example the walkway around the pillars of a warehouse.
 * `fcn_VSkel_loadTestShape` - named test shapes, each made to cause particular events, and random shapes from a seed. `fcn_VSkel_loadTestShape('list')` lists them.

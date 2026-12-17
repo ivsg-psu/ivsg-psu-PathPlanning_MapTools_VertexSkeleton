@@ -96,6 +96,16 @@
 %   % the path set earlier in the session does not reach this copy's
 %   % Functions folder, for example after a branch switch added files
 %   % (B035).
+%
+% 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Release in progress, continued: fields of shapes (VertexSkeleton card
+%   % #1, D065-D069): fcn_VSkel_fieldBuild, fcn_VSkel_fieldAtValue (one cut
+%   % or one expansion for all; Contact 'overlap', 'merge',
+%   % 'mergeSkeleton', 'stop'), fcn_VSkel_animateField, and
+%   % fcn_VSkel_shapeAtExpansion (one shape grown from its seed, optionally
+%   % from a skeleton pruned by depth, B036 fixed in it); menu demo 10
+%   % (fields); five drawn test shapes in fcn_VSkel_loadTestShape; the
+%   % research studies in Studies/ (Q172 A).
 
 % TO-DO:
 %
@@ -208,6 +218,7 @@ demoList = {
 	'script_demo_VSkel_timing',          'Timing: a robot probing bushes; find the skeletons again, or reuse them?', 'plays about 60 s';
 	'script_demo_VSkel_methods',         'Skeleton, polybuffer or an eroded image: same shape? faster? the split?', 'plays about 75 s';
 	'script_demo_VSkel_labels',          'Labels: which corner is which, the cut and expansion line, growing outward', 'plays about 50 s';
+	'script_demo_VSkel_fields',          'A field of shapes: one cut for all, one expansion for all, where shapes meet', 'plays about 50 s';
 	};
 
 if flagShowDemoMenu

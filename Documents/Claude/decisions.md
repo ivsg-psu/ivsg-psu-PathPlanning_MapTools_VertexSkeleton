@@ -355,3 +355,41 @@ Q156 A, "Yes, new card": this repo takes back Templates' v1.6 demo navigator and
 
 ## D064 · 2026-12-16 22:06 ET (clickable answers 22:05) · Sean Brennan
 Card W051's plan: Q157 A, the new navigator's test script is Templates' renamed, plus any case of this repo's old test script that Templates' lacks; Q158 B, the scripted-menu variable is renamed `MATLABFLAG_VSKEL_DEMO_MENU_RESPONSES`, as in Templates' main demo (CLAUDE.md and Claude's check script follow); Q159 A, Claude builds it now, unattended, and the on-screen look of the menu and demos becomes a T-step for Sean. ← Q157, Q158, Q159. Affects: card W051; `script_demo_VSkel.m`; CLAUDE.md's Commands line.
+
+## D065 · 2026-12-16 23:37 ET (clickable answer between 11:27 and 11:37 PM) · Sean Brennan
+Q147 A: the fields' two alignments are named `Alignment='cut'` (one cut for all) and `Alignment='expansion'` (one e for all), default 'cut'. ← Q147. Affects: card #1 (W035), `fcn_VSkel_fieldAtValue`.
+
+## D066 · 2026-12-16 23:37 ET (clickable answer between 11:27 and 11:37 PM) · Sean Brennan
+Q149, in Sean's words: "Allow all options with a flag input, and default is A". So members that grow into each other may overlap (A: the default, with an optional output of which members touch), merge into one shape with its skeleton found anew (B), or stop where they first touch (C), chosen by one Name=Value option. Q148 was not answered: "Not enough context in this question for Sean to answer. He needs more understanding than given. Images would help, especially if given in the chat interface." Claude's picture check (`Project_VertexSkeleton\scratch\claudeRun_cornersQ148.m`) found the question's premise wrong (with nothing pruned, the circle rebuild equals the full member), so Q148 is withdrawn and asked again, with the picture, as Q162. ← Q148, Q149. Affects: card #1 (W035), `fcn_VSkel_fieldAtValue`; the fields design's section 4.
+
+## D067 · 2026-12-17 00:07 ET (message 00:07; Q163 clicked just before) · Sean Brennan
+Pruning is not part of the field functions. Sean: "The comment about pruning was put into the wrong context. It was put within notes about the 'field' function, but was meant for a set of tests to perform (not function specifications), separately, on the individual VSkel polytope function AFTER an expansion function was built, to see how pruning affects similarity between the resulting objects." His meaning of pruning: "allowing expansion of a VSkel diagram, not using the original diagram, but using a diagram whose outermost branches have been trimmed by N levels"; expansion of the pruned tree matches the original up to the pruned levels, then "must predict vertex motion using projections of VST2's vertex unit vectors (in the negative direction)", and "VST2 is still a sharp-edged polytope". Pruning by significance and the circle rebuild (W046) were "not meant for the field level expansion". So Q162 (round corners of circle-rebuilt members) is withdrawn: it no longer applies. Q163 A: Claude may edit the fields design file (DONE EDITING). ← Q162, Q163. Affects: the fields design (section 4 and the `Representation`/`Tau` options to come out); a later test set on single-polytope expansion.
+
+## D068 · 2026-12-17 00:09 ET (clickable answer between 12:07 and 12:09 AM) · Sean Brennan
+Q164 A: pruning by N levels is by depth stage. Level N = every vertex path traced during depth N (between events N-1 and N); pruning N levels removes depths 1..N, so the pruned tree's outermost shape is the shape at `cut_distance(N+1)`, grown outward past it by moving its vertices backwards along their own unit-cut vectors (sharp corners). Not the dead-end graph rule of `fcn_VSkel_pruneVertexSkeleton`'s `Levels`. ← Q164. Affects: the later pruning test set on single-polytope expansion (card #1 follow-up).
+
+## D069 · 2026-12-17 01:06 ET (clickable answers between 12:44 and 1:05 AM, before Sean left) · Sean Brennan
+Card #1 (fields), the rest of its plan, and how it is merged. Sean, 00:43: "Let's merge by card, not by substeps in the card" (L007; MRG15 withdrawn, branch `claude/2026-12-17-VertexSkeleton-fields` stays open for the whole card).
+- Q165 A: Claude finishes card #1 unattended (step 2 animateField, step 3 Contact options, step 4 single-shape expansion and the depth-pruning test set with a results file, step 5 a menu demo), one merge request at the end.
+- Q166 C: both merge kinds, as options: 'merge' = the union of the touching members' outlines at each value (each still on its own skeleton); 'mergeSkeleton' = at first touch the union becomes a new shape with its own skeleton, and growth continues from it.
+- Q167, in Sean's words: "Whole field stops growing" (Contact='stop': at the first touch anywhere, every member freezes at that value).
+- Q168 A: a new function for one shape, `fcn_VSkel_shapeAtExpansion` (with `PruneLevels=N`, D068's rule).
+- Q169 A: animateField's FieldLabels default 'none'.
+- Q170: "A and C. Let's review these before you get started"; after the picture (`Project_VertexSkeleton\scratch\fieldShapesQ170.png`), Q173: all three kinds: test shapes (bush, showcase floor plan, L unequal widths, square), Claude's drawn shapes (pedestrian, horse, tree, cyclist, dog; they move into the repo), and simple shapes for exact checks.
+- Q171 A: a new menu demo for fields; its look becomes a T-step.
+- Q172 A: the study scripts move into a `Studies/` folder in the repo (not on the path).
+- Q174 A: a member grown past its first outward event stops growing there (drawn at the event, one warning), in fieldAtValue and the animation.
+- Q175 B: the demo and animation tests grow past the originals, e up to 1.3 times the largest final cut (with Q174 A, members cap at their own first outward event).
+← Q165-Q175. Affects: card #1 (W035) steps 2-5; `fcn_VSkel_fieldAtValue` (Contact options, the cap); new `fcn_VSkel_animateField`, `fcn_VSkel_shapeAtExpansion`, a menu demo, `Studies/`.
+
+## D070 · 2026-12-17 01:06 ET (clickable answers between 12:50 and 1:05 AM) · Sean Brennan
+Older questions asked again with their own options:
+- Q143: B (reword), with no wording given yet: G5 stays as drafted until Sean gives the words.
+- Q144 C: quiet the head-on squeeze warning in the test scripts' DEMO cases; keep it printing in menu demo 6.
+- Q145 A: a new output with the true clearance, min(cut, distance to the outline), and `fcn_VSkel_pruneVertexSkeleton`'s header corrected (B034).
+- Q146: "Sean doesn't understand the question as the 'significance' in this form is unclear." Parked: the fields do not use it (D067); Claude adds a plain explanation with a picture to `Documents/Documentation_VertexSkeleton_research_pruning.md` before asking again.
+- Q150 A: a scratch study clipping each convex piece also by the neighbours' moved walls.
+- Q151 A: prototype the local update in a scratch study, with larger edits.
+- Q154, in Sean's words: "A, but B must happen as well" (the warehouse potential-field study after B034 is fixed, and an attended read of the listed papers).
+- Q155 B: the reflex-corner split and the event queue together, as one card.
+← Q143-Q146, Q150, Q151, Q154, Q155. Affects: new cards #4-#9; B034; G5.
