@@ -12,6 +12,10 @@
 % - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
 %   % 20008 (a wrong skeleton is an error) and 20009 (a skeleton with
 %   % nothing in it gives an empty graph)
+%
+% 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - BUG case 90001: the true clearance, the new fourth output (B034,
+%   % VertexSkeleton card #1, Q145 A)
 
 % TO-DO:
 %
@@ -508,8 +512,54 @@ fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',Y(1),Y(2))
 
 % close all;
 
-%% BUG
-% (none yet)
+%% BUG case 90001: after parallel walls meet, the cut is not the clearance (B034)
+figNum = 90001;
+titleString = sprintf('BUG case: after parallel walls meet, the cut is not the clearance (B034)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Found 2026-12-16: a 4 x 1 rectangle's long walls meet at cut 0.5, then
+% the line segment they leave shrinks to its middle, and the cut keeps
+% growing to 2. Its centre (2, 0.5) is only 0.5 from the walls, but the
+% edges' cuts said 2, and the header called the cuts "the clearances".
+% The fourth output now gives the true clearance at both ends of each
+% edge: the cut, but never more than the distance to the outline.
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 4 0; 4 1; 0 1; 0 0], FigNum=-1);
+[nodes, edges, ~, edgeClearances] = fcn_VSkel_pruneVertexSkeleton(cut_distance, vertexSkeleton);
+assert(isequal(size(edgeClearances), [size(edges,1) 2]));
+% The centre node: its cut is 2, its clearance 0.5
+centreNode = find(vecnorm(nodes - [2 0.5], 2, 2) < 1E-9);
+assert(numel(centreNode)==1);
+[edgeRow, endColumn] = find(edges(:,1:2)==centreNode, 1);
+assert(abs(edges(edgeRow, 2+endColumn) - 2) < 1E-9);
+assert(abs(edgeClearances(edgeRow, endColumn) - 0.5) < 1E-9);
+% Before the walls meet (the corner paths, cut 0 to 0.5) the clearance is
+% the cut
+cornerEdges = all(edges(:,3:4) <= 0.5 + 1E-12, 2);
+assert(any(cornerEdges));
+assert(max(max(abs(edgeClearances(cornerEdges,:) - edges(cornerEdges,3:4)))) < 1E-12);
+% No clearance is above the cut, and none above the distance to the
+% outline, on a traced shape with many parallel stretches (the drawn dog)
+loops = fcn_VSkel_loadTestShape('drawn dog');
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+[nodes, edges, ~, edgeClearances] = fcn_VSkel_pruneVertexSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
+assert(all(edgeClearances(:) <= reshape(edges(:,3:4),[],1) + 1E-12));
+outlinePoints = loops{1};
+for ith_end = 1:2
+    endPoints = nodes(edges(:,ith_end),:);
+    trueDistance = inf(size(endPoints,1),1);
+    for ith_wall = 1:size(outlinePoints,1)-1
+        wallStart = outlinePoints(ith_wall,:);
+        wallVector = outlinePoints(ith_wall+1,:) - wallStart;
+        along = max(0, min(1, ((endPoints - wallStart)*wallVector')/(wallVector*wallVector')));
+        trueDistance = min(trueDistance, vecnorm(endPoints - (wallStart + along*wallVector), 2, 2));
+    end
+    assert(max(abs(edgeClearances(:,ith_end) - min(edges(:,2+ith_end), trueDistance))) < 1E-9);
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
 
 %% Fail conditions
 if 1==0
