@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q193 · S001 · W061 · D074 · T015 · B038 · L012 · R002
+Next IDs: Q194 · S001 · W061 · D075 · T015 · B038 · L012 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -71,13 +71,12 @@ Next IDs: Q193 · S001 · W061 · D074 · T015 · B038 · L012 · R002
 - **Why:** without holes the weighted skeleton cannot be used on real maps (rooms with pillars, fields with obstacles).
 - **How:** the design's section 6.2, then its tests; the zone rules of sections 3-4 extended.
 - **Then:** Sean reviews the weighted demo with a hole.
-- **Next by:** Sean
-- **Next:** Sean merges the branch in the morning (merge it, not card #5's: it holds both); answers Q190 (one word); T011 later.
-- **Sean's part:** Light: one merge, one answer.
-- **Duration:** Sean 5 min
-- **Can start:** the morning
-- **Waits on:** Sean's merge; Q190
-- **As of:** 2026-12-17 03:15
+- **Next by:** Claude, then Sean
+- **Next:** Claude adds a zone per topic to skeletonInfo on this branch (Q193 A, D074: `Zones.Holes`, `.HeadOnMeetings`, `.ParallelMerges`, `.NearlyParallel`, the overall `Zone` kept), with tests; then Sean merges it (merge it, not card #5's: it holds both) and answers Q190 after using it (the snippet of 2026-12-17 5:00 AM, in `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\scratch\claudeRun_weightedHoleDemo.m`); T011 later.
+- **Sean's part:** Light: one merge; Q190 after trying it.
+- **Duration:** Claude 45 min, Sean 10 min
+- **Can start:** the next session
+- **As of:** 2026-12-17 05:49
 - **ID:** W042
 
 ### #4 The skeleton is fast on traced outlines: reflex-corner split and an event queue
@@ -247,7 +246,7 @@ Next IDs: Q193 · S001 · W061 · D074 · T015 · B038 · L012 · R002
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix moves to Next or Bugs.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
-- Q190 (2026-12-17 02:36, card #3; Q153 asked again, explained) The weighted skeleton labels each run 'works' (in the cases known to be right), 'uncertain' (outside them: the answer may be right but is not checked), or 'fails'. When holes are added, should a run whose only new feature is a hole be labelled 'works' or 'uncertain'? (A) 'works': the paper proves holes are well defined, and the new tests (a ring worked by hand; weights of 1 giving the library's own skeleton) check the code; (B) 'uncertain', reason "holes", until the code has been used on real maps for a while. Built with A by default tonight; one word changes it.
+- Q190 (2026-12-17 02:36, card #3; Q153 asked again, explained; 05:00 Sean: "Sean will need to use it and discuss to answer here", given the snippet `claudeRun_weightedHoleDemo.m`; with D074 the answer becomes what `Zones.Holes` says) The weighted skeleton labels each run 'works' (in the cases known to be right), 'uncertain' (outside them: the answer may be right but is not checked), or 'fails'. When holes are added, should a run whose only new feature is a hole be labelled 'works' or 'uncertain'? (A) 'works': the paper proves holes are well defined, and the new tests (a ring worked by hand; weights of 1 giving the library's own skeleton) check the code; (B) 'uncertain', reason "holes", until the code has been used on real maps for a while. Built with A by default tonight; one word changes it.
 - Q181, Q182 (2026-12-17 02:09, unanswered, not blocking) What the convex pieces (card #9) and the local updates (card #10) are for; each research card's demo will show what works, and Sean may answer then.
 - Q146 (2026-12-16 05:45; parked 2026-12-17, D070: "significance" unclear) Asked again only after `Documents/Documentation_VertexSkeleton_research_pruning.md` explains significance pruning plainly, with a picture (card #8).
 
