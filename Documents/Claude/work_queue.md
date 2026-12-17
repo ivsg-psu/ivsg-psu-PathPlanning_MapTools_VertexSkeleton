@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q157 · S001 · W051 · D063 · T013 · B035 · L007 · R002
+Next IDs: Q160 · S001 · W052 · D065 · T013 · B035 · L007 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -59,7 +59,23 @@ Next IDs: Q157 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - **As of:** 2026-12-16 06:02
 - **ID:** W042
 
-### #3 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)
+### #3 The menu demos use Templates' v1.6 navigator and figure menu
+*Templates' navigator grew from this repo's `fcn_VSkel_demoPanels` and came back better (drawn icons in a control strip, a progress bar to click along, Close and q/Escape, Marks, speed kept between demos, a figure menu instead of the Command Window menu). Sean, 2026-12-16 22:02, Q156: "A: Yes, new card".*
+- **Status:** In progress (plan agreed 2026-12-16 22:06, D064: Q157 A, Q158 B, Q159 A; building unattended)
+- **Goal:** G2
+- **What:** copy Templates_2026_12_16's `fcn_Templates_demoPanels`, `fcn_Templates_demoMenu`, `fcn_Templates_demoIcon` and their test scripts, renamed `fcn_VSkel_*` (error IDs `VSkel:demo...`, flags `MATLABFLAG_VSKEL_*`); the new `fcn_VSkel_demoPanels` replaces the old one under the same name; `script_demo_VSkel.m`'s menu calls `fcn_VSkel_demoMenu` in place of its `fcn_INTERNAL_demoMenu`.
+- **Why:** one navigator across IVSG repos, and this repo gets the improvements Sean approved in Templates.
+- **How:** survey 2026-12-16 22:03: the navigator's inputs, options and panel fields are the same as this repo's (plus optional Marks), so the 9 DemoScripts need no call changes and the student's demo 9 files stay untouched; the menu takes the same N x 3 `demoList`. The scripted-menu variable becomes `MATLABFLAG_VSKEL_DEMO_MENU_RESPONSES`, as in Templates (Q158 B; CLAUDE.md and the check script updated). Test script: Templates' renamed, plus the old script's cases it lacks (Q157 A). Check: the old navigator's test cases still pass against the new one (or are replaced by Templates' cases), all 9 demos run hidden through the scripted menu, full fresh-copy check.
+- **Then:** T-step for Sean: run the menu and two or three demos on screen (look, controls, Close); then a merge request.
+- **Next by:** Claude
+- **Next:** Claude builds on branch `claude/2026-12-16-VertexSkeleton-navigator`, stacked on `claude/2026-12-16-VertexSkeleton-records3`
+- **Sean's part:** Light: agree the plan; one on-screen look at the end.
+- **Duration:** Claude about 1.5-2 h
+- **Can start:** now (no student branch on GitHub, checked 2026-12-16 1:24 PM)
+- **As of:** 2026-12-16 22:03
+- **ID:** W051
+
+### #4 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)
 *Menu demo 9 (labels, the cut and expansion line, growing outward) is built and released; Sean, 11:29: "Demo 9 is fine and does require a little bit of polish, but Sean doesn't want this to affect deployment."*
 - **Status:** Someday (the release is out: can start when Sean names the polish)
 - **Goal:** G2
@@ -95,7 +111,6 @@ Next IDs: Q157 · S001 · W051 · D063 · T013 · B035 · L007 · R002
 - Q152-Q153 (2026-12-16 05:57, card W042) are in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, Open questions: Q152 how weights are given for a shape with holes (a cell array per loop, recommended); Q153 whether a run with holes and nothing else uncertain is 'works' (recommended) or 'uncertain'.
 - Q154 (2026-12-16 05:59, card W049) Voronoi diagrams and medial axes have long been combined with potential fields (hybrids, skeleton-based navigation functions, Voronoi fields); no use of the straight skeleton was found. Next? (A) after B034 is fixed, a scratch study on the showcase warehouse: a field that stalls behind a concave obstacle, escaped by the hallway graph, weighted and unweighted; (B) first an attended read of the listed papers (Latombe's NF2 above all); (C) leave it. Details: `Documents/Documentation_VertexSkeleton_research_potentialFields.md`.
 - Q155 (2026-12-16 06:01, card W050) The skeleton grows as corners cubed because every step tests every corner against every wall from scratch; the reflex-corner flags are passed to `fcn_VSkel_polytopeFindEnclosedSpheres` but unused. Build a speed-up? (A) split candidates only from reflex corners, as one small card, checked by the 165-skeleton snapshot, then decide on an event queue; (B) both together; (C) not now. Details: `Documents/Documentation_VertexSkeleton_research_speed.md`.
-- Q156 (2026-12-16 13:25, card W026 finished) Templates release Templates_2026_12_16 (template v1.6) carries its own demo navigator, grown from this repo's `fcn_VSkel_demoPanels`: drawn icons in a control strip, a progress bar to click along, a Close button and q/Escape, optional Marks, speed kept between demos, and a figure menu in place of the Command Window menu. Take it back into this repo? (A) yes, as a new card on its own branch: copy `fcn_Templates_demoPanels`, `_demoMenu`, `_demoIcon` with their tests, renamed `fcn_VSkel_*`, replace this repo's navigator and menu, and check all 9 menu demos; (B) keep this repo's own navigator; (C) later, after cards #1 and #2.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
