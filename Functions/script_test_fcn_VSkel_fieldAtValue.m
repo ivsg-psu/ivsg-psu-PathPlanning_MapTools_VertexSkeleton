@@ -8,11 +8,15 @@
 % 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write, card #1 (fields of shapes) plan step 1, W035; the code
 %   % tests of section 6 of Documents/Documentation_VertexSkeleton_fields.md
+%
+% 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the outward cap (Q174 A) and Contact 'merge', 'mergeSkeleton', 'stop'
+%   % (cases 20009-20011), card #1 plan step 3
 
 % TO-DO:
 %
 % 2026_12_17 by Sean Brennan, sbrennan@psu.edu
-% - Contact 'merge' and 'stop' cases, when they are built (plan step 3)
+% - (fill in items here)
 
 
 %% Set up the workspace
@@ -263,6 +267,16 @@ assert(numel(strfind(warningText, 'first outward event')) == 2);
 assert(contains(warningText, 'Member 1') && contains(warningText, 'Member 2') && ~contains(warningText, 'Member 3'));
 [~, warningID] = lastwarn;
 assert(strcmp(warningID, 'VSkel:fieldAtValue:pastFirstOutwardEvent'));
+% The notched members stop growing at their event (Q174 A): drawn at cut
+% -0.5, the same as asking for -0.5; the square grows on to -0.7
+warningState = warning('off','VSkel:fieldAtValue:pastFirstOutwardEvent');
+[outlinesPast, cutsPast] = fcn_VSkel_fieldAtValue(field, -0.7);
+warning(warningState);
+outlinesAtEvent = fcn_VSkel_fieldAtValue(field, -0.5);
+assert(max(max(abs(outlinesPast{1} - outlinesAtEvent{1}), [], 'omitnan')) < 1E-12);
+assert(abs(cutsPast(1) - (-0.5)) < 1E-12 && abs(cutsPast(2) - (-0.5)) < 1E-12);
+assert(abs(cutsPast(3) - (-0.7)) < 1E-12);
+assert(abs(fcn_INTERNAL_outlineArea(outlinesPast{3}) - 3.4^2) < 1E-10);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
@@ -310,27 +324,86 @@ assert(max(abs([min(grownPoints) max(grownPoints)] - [-0.5 -0.5 2.5 2.5])) < 1E-
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
-%% TEST case: Contact 'merge' and 'stop' are not built yet
+%% TEST case: Contact 'merge': touching members drawn as one union
 figNum = 20009;
-titleString = sprintf('TEST case: Contact ''merge'' and ''stop'' are not built yet');
+titleString = sprintf('TEST case: Contact ''merge'': touching members drawn as one union');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figure(figNum); close(figNum);
 
-% In normal mode and in fast mode, a clear error naming the plan step
-field = fcn_VSkel_fieldBuild({[0 0; 2 0; 2 2; 0 2; 0 0]}, FigNum=-1);
-for contactOption = {'merge','stop'}
-    for figNumOption = {[], -1}
-        flagErrored = false;
-        try
-            fcn_VSkel_fieldAtValue(field, 0.5, Contact=contactOption{1}, FigNum=figNumOption{1});
-        catch errorInfo
-            flagErrored = true;
-            assert(strcmp(errorInfo.identifier, 'VSkel:fieldContactNotBuilt'));
-            assert(contains(errorInfo.message, 'not built yet'));
-        end
-        assert(flagErrored);
-    end
-end
+% Two 2 x 2 squares 1 apart and a third far away, grown outward by 0.6:
+% the first two overlap, and their union is 6.2 x 3.2
+loopsList = {[0 0; 2 0; 2 2; 0 2; 0 0], [3 0; 5 0; 5 2; 3 2; 3 0], [20 0; 22 0; 22 2; 20 2; 20 0]};
+field = fcn_VSkel_fieldBuild(loopsList, FigNum=-1);
+[outlines, cuts, ~, touching, groups] = fcn_VSkel_fieldAtValue(field, -0.6, Contact='merge');
+assert(isequal(touching, [1 2]));
+assert(isequal(groups, {[1 2]; 3}));
+assert(isequaln(outlines{1}, outlines{2}));
+assert(abs(fcn_INTERNAL_outlineArea(outlines{1}) - 6.2*3.2) < 1E-9);
+assert(abs(fcn_INTERNAL_outlineArea(outlines{3}) - 3.2^2) < 1E-10);
+assert(all(abs(cuts - (-0.6)) < 1E-12));
+% Apart (grown by 0.4), nothing is merged
+[outlines, ~, ~, touching, groups] = fcn_VSkel_fieldAtValue(field, -0.4, Contact='merge');
+assert(isempty(touching));
+assert(isequal(groups, {1; 2; 3}));
+assert(abs(fcn_INTERNAL_outlineArea(outlines{1}) - 2.8^2) < 1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Contact 'stop': the whole field stops at the first touch
+figNum = 20010;
+titleString = sprintf('TEST case: Contact ''stop'': the whole field stops at the first touch');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The same three squares: the first two touch when grown by 0.5, so asked
+% for 0.6 every member, the far one too, stops at 0.5 (Q167)
+loopsList = {[0 0; 2 0; 2 2; 0 2; 0 0], [3 0; 5 0; 5 2; 3 2; 3 0], [20 0; 22 0; 22 2; 20 2; 20 0]};
+field = fcn_VSkel_fieldBuild(loopsList, FigNum=-1);
+% (The first touch is found within the touching tolerance, 1E-9 of the
+% field's size, about 2E-8 here: hence the 1E-7 below)
+[outlines, cuts, expansions, touching] = fcn_VSkel_fieldAtValue(field, -0.6, Contact='stop');
+assert(all(abs(cuts - (-0.5)) < 1E-7));
+assert(all(abs(expansions - ([field.FinalCut]' + 0.5)) < 1E-7));
+assert(isequal(touching, [1 2]));
+assert(abs(fcn_INTERNAL_outlineArea(outlines{3}) - 3^2) < 1E-6);
+% The same in 'expansion': the squares (final cut 1) touch at e = 1.5
+[~, cuts, expansions] = fcn_VSkel_fieldAtValue(field, 2, Alignment='expansion', Contact='stop');
+assert(all(abs(expansions - 1.5) < 1E-7));
+assert(all(abs(cuts - (-0.5)) < 1E-7));
+% Before any touch, 'stop' changes nothing
+[~, cuts] = fcn_VSkel_fieldAtValue(field, -0.3, Contact='stop');
+assert(all(abs(cuts - (-0.3)) < 1E-12));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Contact 'mergeSkeleton': the joined shape grows on its own skeleton
+figNum = 20011;
+titleString = sprintf('TEST case: Contact ''mergeSkeleton'': the joined shape grows on its own skeleton');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The two squares join at a growth of 0.5 into a 6 x 3 rectangle, which
+% then grows by 0.1 more: 6.2 x 3.2, worked by hand
+loopsList = {[0 0; 2 0; 2 2; 0 2; 0 0], [3 0; 5 0; 5 2; 3 2; 3 0], [20 0; 22 0; 22 2; 20 2; 20 0]};
+field = fcn_VSkel_fieldBuild(loopsList, FigNum=-1);
+[outlines, cuts, ~, ~, groups] = fcn_VSkel_fieldAtValue(field, -0.6, Contact='mergeSkeleton');
+assert(isequal(groups, {[1 2]; 3}));
+assert(isequaln(outlines{1}, outlines{2}));
+% One loop (the joined rectangle), not two squares
+assert(sum(isnan(outlines{1}(:,1))) == 1);
+assert(abs(fcn_INTERNAL_outlineArea(outlines{1}) - 6.2*3.2) < 1E-6);
+assert(all(abs(cuts - (-0.6)) < 1E-7));
+% Squares that touch only at a corner: either skeletonized or drawn merged
+% with a warning, but never an error
+field = fcn_VSkel_fieldBuild({[0 0; 2 0; 2 2; 0 2; 0 0], [3 3; 5 3; 5 5; 3 5; 3 3]}, FigNum=-1);
+warningState = warning('off','VSkel:fieldAtValue:mergeSkeletonFailed');
+outlines = fcn_VSkel_fieldAtValue(field, -0.6, Contact='mergeSkeleton');
+warning(warningState);
+assert(fcn_INTERNAL_outlineArea(outlines{1}) > 2*3.2^2 - 1);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
@@ -460,9 +533,9 @@ if 1==0
     field = fcn_VSkel_fieldBuild({[0 0; 2 0; 2 2; 0 2; 0 0]});
     fcn_VSkel_fieldAtValue(field, 0.5, Alignment='grow');
 
-    %% Fails because Contact 'merge' is not built yet
+    %% Fails because the contact option is not a known word
     field = fcn_VSkel_fieldBuild({[0 0; 2 0; 2 2; 0 2; 0 0]});
-    fcn_VSkel_fieldAtValue(field, 0.5, Contact='merge');
+    fcn_VSkel_fieldAtValue(field, 0.5, Contact='bounce');
 
 end
 
