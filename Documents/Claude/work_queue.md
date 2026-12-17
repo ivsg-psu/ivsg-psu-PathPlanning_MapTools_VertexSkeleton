@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q160 · S001 · W052 · D065 · T014 · B035 · L007 · R002
+Next IDs: Q161 · S001 · W052 · D065 · T014 · B036 · L007 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -177,6 +177,8 @@ Next IDs: Q160 · S001 · W052 · D065 · T014 · B035 · L007 · R002
 
 ## Closed bugs
 *Closed B-items, moved here unchanged from "Bugs (open)" on 2026-12-15 02:22 (Sean, Q089), so the start-up text, which stops at Item notes, is not cut for length.*
+- B035 `script_demo_VSkel` stopped with "Unrecognized function or variable 'fcn_VSkel_demoMenu'" on branch `claude/2026-12-16-VertexSkeleton-navigator`   (found 2026-12-16 23:00 by Sean, T013, in his own MATLAB). Seen: "Skipping setup: it was done earlier in this session." then the error at the menu call. Expected: the menu opens.
+  Cause: the demo skipped its path setup whenever `flag_VSkel_Folders_Initialized` was set, so a path set earlier in the session (before the branch switch added the file, or for another copy) was used as it was. Claude's checks missed it because each started a fresh MATLAB. Reproduced 23:01 (`scratch\claudeRun_reproB035.m`: flag set, nothing on the path, same error). Fix (Q160 A): the demo runs `rehash path` and sets up again when `which('fcn_VSkel_demoMenu')` is not this copy's `Functions` file; a run that is set up still skips (repro 23:02: set up again, menu opened; second run skipped). Guard: step 0b of Claude's full check (`scratch\claudeRun_freshTransfer.m`; the main demo has no test script). Status: **closed 2026-12-16 23:03**. Also undone (Q160 A): a stray `%%` in the demo's revision history.
 - B033 `fcn_VSkel_findEdgePermutations` with one edge ID per vertex printed a warning before its error and switched the caller's warning backtrace on for the rest of the MATLAB session   (found 2026-12-16 05:27 by Claude, card W044, in the transfer check's output)
   Expected: the error alone, and the caller's warning settings unchanged.
   Repro: `fcn_VSkel_findEdgePermutations({1; 2}, 2, FigNum=[])` with `warning('off','backtrace')` first; afterwards the backtrace is on and lastwarn holds "Expecting a 2D point set. Dimension found: 1" (measured on the old code, `scratch\testW044.txt`).

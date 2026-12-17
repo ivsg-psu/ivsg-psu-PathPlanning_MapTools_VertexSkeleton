@@ -92,7 +92,10 @@
 %   % and its fcn_INTERNAL_demoMenu) and fcn_VSkel_demoIcon. The demo titles
 %   % lose their "1." numbers (the menu numbers them). Answers given in
 %   % advance for tests are now in MATLABFLAG_VSKEL_DEMO_MENU_RESPONSES (was
-%   % MATLABFLAG_VSKEL_MENU_RESPONSES; Q158 B).
+%   % MATLABFLAG_VSKEL_MENU_RESPONSES; Q158 B). The setup runs again when
+%   % the path set earlier in the session does not reach this copy's
+%   % Functions folder, for example after a branch switch added files
+%   % (B035).
 
 % TO-DO:
 %
@@ -137,7 +140,18 @@ repoSettings.ProjectFolders = {'Functions','Data','DemoScripts'};
 % once per MATLAB session. Nothing is downloaded: the library needs only
 % MATLAB. To set up again in the same session, clear
 % flag_VSkel_Folders_Initialized first.
-if ~exist('flag_VSkel_Folders_Initialized','var') || 0==flag_VSkel_Folders_Initialized
+flagSetupNeeded = ~exist('flag_VSkel_Folders_Initialized','var') || 0==flag_VSkel_Folders_Initialized;
+if ~flagSetupNeeded
+	% The path set earlier in this session may miss files added since (a
+	% branch switch, a new release), or point at another copy of this repo.
+	% If MATLAB does not find this copy's demo menu, set up again (B035).
+	rehash path
+	if ~strcmpi(which('fcn_VSkel_demoMenu'), fullfile(filepath,'Functions','fcn_VSkel_demoMenu.m'))
+		fprintf(1,'Setting up again: the path set earlier in this session does not reach this copy''s Functions folder.\n');
+		flagSetupNeeded = true;
+	end
+end
+if flagSetupNeeded
 	fcn_INTERNAL_setupWorkspace(repoSettings);
 	flag_VSkel_Folders_Initialized = 1;
 else
