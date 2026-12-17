@@ -12,6 +12,10 @@
 % - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
 %   % 20004 (a wall of no length is skipped) and 20005 (the plot of a shape
 %   % with no outward event)
+%
+% 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - BUG case 90001 (two corners meeting head-on, B036) and the Outline
+%   % option against the skeleton form (VertexSkeleton card #2, Q176 A)
 
 % TO-DO:
 %
@@ -303,14 +307,66 @@ fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',Y(1),Y(2))
 
 % close all;
 
-%% BUG
-% (none yet)
+%% BUG case 90001: two corners meeting head-on were missed (B036)
+figNum = 90001;
+titleString = sprintf('BUG case: two corners meeting head-on were missed (B036)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Found 2026-12-17 in the fields work: the drawn horse's skeleton from its
+% third depth on (cut 0.0467), grown outward, has two feet whose corners
+% (17 and 23) meet head-on at a cut of about -0.0497, worked by hand. Only
+% a wall shrinking to zero length was looked for, so the stop came later,
+% at -0.0638, after the outline had crossed itself.
+loops = fcn_VSkel_loadTestShape('drawn horse');
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+storedSkeleton = fcn_VSkel_storeSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
+% The same answer from the skeleton's third depth on (as if it were the
+% first, so counted from 0) and from the stored outline of that stretch
+firstOutwardFromSkeleton = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton(3:end)) + cut_distance(3);
+firstOutwardFromOutline = fcn_VSkel_polytopeFirstOutwardCut([], Outline=storedSkeleton.Base{3}, ...
+    Directions=storedSkeleton.Direction{3}, StartCut=cut_distance(3));
+assert(abs(firstOutwardFromOutline - (-0.0497)) < 5E-4);
+assert(abs(firstOutwardFromSkeleton - firstOutwardFromOutline) < 1E-9);
+% It comes before the wall-only answer
+assert(firstOutwardFromOutline > -0.0638 + 1E-3);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% BUG case 90002: the Outline option gives the skeleton form's answer
+figNum = 90002;
+titleString = sprintf('BUG case: the Outline option gives the skeleton form''s answer');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% For each single-loop shape, the stored first stretch (Outline) and the
+% skeleton's first depth give the same first outward event, and adding the
+% corner check never makes it later than the wall check alone
+for shapeName = {'U', 'L, unequal widths', 'comb', 'drawn tree', 'drawn dog', 'single bush'}
+    loops = fcn_VSkel_loadTestShape(shapeName{1});
+    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+    storedSkeleton = fcn_VSkel_storeSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
+    fromSkeleton = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton);
+    fromOutline = fcn_VSkel_polytopeFirstOutwardCut([], Outline=storedSkeleton.Base{1}, Directions=storedSkeleton.Direction{1});
+    assert(isequal(isinf(fromSkeleton), isinf(fromOutline)) && (isinf(fromSkeleton) || abs(fromSkeleton - fromOutline) < 1E-9), ...
+        '%s: %g from the skeleton, %g from the outline', shapeName{1}, fromSkeleton, fromOutline);
+    assert(fromSkeleton >= fcn_INTERNAL_wallOnlyFirstOutward(vertexSkeleton) - 1E-12);
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
 
 %% Fail conditions
 if 1==0
 
     %% Fails because the skeleton has no Faces or unit-cut vectors
     fcn_VSkel_polytopeFirstOutwardCut(struct('polytope', struct('Vertices', [0 0; 1 0; 0 1])));
+
+    %% Fails because the Directions do not match the Outline
+    fcn_VSkel_polytopeFirstOutwardCut([], Outline=[0 0; 1 0; 0 1; 0 0; nan nan], Directions=[1 1]);
 
 end
 
@@ -334,3 +390,25 @@ function vertexSkeleton = fcn_INTERNAL_uShapeSkeleton()
 vertices = [0 0; 3 0; 3 3; 2 3; 2 1; 1 1; 1 3; 0 3; 0 0];
 [~, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
 end % Ends fcn_INTERNAL_uShapeSkeleton
+
+%% fcn_INTERNAL_wallOnlyFirstOutward
+function firstOutwardCut = fcn_INTERNAL_wallOnlyFirstOutward(vertexSkeleton)
+% The old rule, kept here to compare with: only a wall shrinking to zero
+% length (before B036)
+firstOutwardCut = -Inf;
+for ith_polytope = 1:numel(vertexSkeleton(1).polytope)
+    thisPiece = vertexSkeleton(1).polytope(ith_polytope);
+    for ith_face = 1:size(thisPiece.Faces,1)
+        wallVector = thisPiece.Vertices(thisPiece.Faces(ith_face,2),:) - thisPiece.Vertices(thisPiece.Faces(ith_face,1),:);
+        wallLength = norm(wallVector);
+        if wallLength==0
+            continue
+        end
+        rate = dot(thisPiece.vector_direction_of_unit_cut(thisPiece.Faces(ith_face,2),:) - ...
+            thisPiece.vector_direction_of_unit_cut(thisPiece.Faces(ith_face,1),:), wallVector/wallLength);
+        if rate > 1E-12
+            firstOutwardCut = max(firstOutwardCut, -wallLength/rate);
+        end
+    end
+end
+end % Ends fcn_INTERNAL_wallOnlyFirstOutward

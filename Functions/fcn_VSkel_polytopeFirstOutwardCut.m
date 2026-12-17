@@ -5,18 +5,29 @@ function firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, opt
 % the plotting tools move each original corner by c times its unit-cut
 % vector (vertexSkeleton(1).polytope(k).vector_direction_of_unit_cut),
 % which moves every wall outward by exactly -c (the mitered outward
-% offset). On a shape with inward corners (notches), the walls beside a
-% notch get shorter as the shape grows; where the first of them reaches
-% zero length, the outline would start to cross itself. That cut, the
-% first outward event, is returned. A shape with no inward corners has
-% none (-Inf). Each wall's length changes in a straight line with the
-% cut, so the answer is exact and quick.
+% offset). The outline would start to cross itself at the first of two
+% kinds of event, and that cut, the first outward event, is returned:
+%   1. a wall shrinks to zero length (on a shape with inward corners, the
+%      walls beside a notch get shorter as the shape grows);
+%   2. a corner reaches a wall of its own piece that is not one of its two
+%      walls, the wall's ends included: two parts of the outline growing
+%      into each other, for example the feet of two legs meeting head-on
+%      (B036, found 2026-12-17; before, only event 1 was looked for).
+% A shape with neither (a convex shape) has none (-Inf). Every corner and
+% every wall line moves in a straight line as the cut changes, so both
+% events are exact and quick to find.
+%
+% The same rule serves any stretch of a skeleton, not only the original
+% shape: with the Outline, Directions and StartCut options, it works on
+% an outline as fcn_VSkel_storeSkeleton stores it (fcn_VSkel_shapeAtExpansion
+% uses this for skeletons pruned by depth).
 %
 % FORMAT:
 %
-%       firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, (FigNum=figNum))
+%       firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, ...
+%           (Outline=outline), (Directions=directions), (StartCut=startCut), (FigNum=figNum))
 %
-%      The optional input is given as a Name=Value pair after the required
+%      Optional inputs are given as Name=Value pairs after the required
 %      input.
 %
 % INPUTS:
@@ -24,20 +35,34 @@ function firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, opt
 %      vertexSkeleton: the skeleton structure, as given by
 %      fcn_VSkel_polytopeFindVertexSkeleton. Only its first depth (the
 %      original shape) is used: vertexSkeleton(1).polytope(k) with the
-%      fields Vertices, Faces and vector_direction_of_unit_cut.
+%      fields Vertices, Faces and vector_direction_of_unit_cut. May be []
+%      when Outline is given.
 %
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
+%      Outline: instead of the skeleton's first depth, an outline: a
+%      P-by-2 matrix of closed loops (first point repeated at the end)
+%      with a NaN row after each loop, as fcn_VSkel_storeSkeleton stores
+%      each stretch (its Base). Each loop is checked on its own (separate
+%      loops growing into each other are pieces overlapping, not counted).
+%      Default [] (use the skeleton).
+%
+%      Directions: with Outline, the direction of travel of each of its
+%      points for a cut of 1 (the stored Direction), the same size.
+%
+%      StartCut: with Outline, the cut at which the outline is given; the
+%      answer is then a cut below StartCut. Default 0.
+%
 %      FigNum: a figure number to plot the original shape (black) and its
 %      outline at the first outward event (dashed). If empty (the
-%      default), no plot is made. If set to -1, skips any input checking
-%      or debugging, and makes no plot.
+%      default), no plot is made (nor is one made with Outline). If set to
+%      -1, skips any input checking or debugging, and makes no plot.
 %
 % OUTPUTS:
 %
-%      firstOutwardCut: a negative number, the cut at which the first wall
-%      shrinks to zero length as the shape grows outward; -Inf if no wall
-%      ever does (a convex shape).
+%      firstOutwardCut: the cut (below 0, or below StartCut) at which the
+%      outline grown outward would first start to cross itself; -Inf if it
+%      never does (a convex shape).
 %
 % DEPENDENCIES:
 %
@@ -67,6 +92,12 @@ function firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, opt
 %
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+%
+% 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - also finds a corner reaching a wall of its own piece (B036, Q176 A),
+%   % moved here from fcn_VSkel_shapeAtExpansion so both use one rule;
+%   % options Outline, Directions, StartCut for any stored stretch
+%   % (VertexSkeleton card #2)
 
 % TO-DO:
 %
@@ -82,7 +113,10 @@ function firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, opt
 % the MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS environment variable.
 arguments
     vertexSkeleton
-    options.FigNum = []   % Figure to plot in; [] for no plot, -1 for fast mode
+    options.Outline = []      % An outline as stored (closed loops, NaN rows); [] to use the skeleton
+    options.Directions = []   % With Outline: each point's direction for a cut of 1
+    options.StartCut = 0      % With Outline: the cut at which it is given
+    options.FigNum = []       % Figure to plot in; [] for no plot, -1 for fast mode
 end
 
 %% Debugging and Input checks
@@ -133,19 +167,31 @@ if 0==flag_max_speed
         % The number of inputs and the option names are checked by the
         % arguments block above
 
-        % Check the vertexSkeleton input: a structure whose first depth has
-        % the three fields
-        if ~isstruct(vertexSkeleton) || ~isfield(vertexSkeleton,'polytope') || isempty(vertexSkeleton) ...
-                || ~all(isfield(vertexSkeleton(1).polytope,{'Vertices','Faces','vector_direction_of_unit_cut'}))
-            error('VSkel:firstOutwardCut:badSkeleton', ['vertexSkeleton must be a structure with a polytope field whose first ' ...
-                'depth has the fields Vertices, Faces and vector_direction_of_unit_cut, as given by fcn_VSkel_polytopeFindVertexSkeleton.']);
+        if isempty(options.Outline)
+            % Check the vertexSkeleton input: a structure whose first depth has
+            % the three fields
+            if ~isstruct(vertexSkeleton) || ~isfield(vertexSkeleton,'polytope') || isempty(vertexSkeleton) ...
+                    || ~all(isfield(vertexSkeleton(1).polytope,{'Vertices','Faces','vector_direction_of_unit_cut'}))
+                error('VSkel:firstOutwardCut:badSkeleton', ['vertexSkeleton must be a structure with a polytope field whose first ' ...
+                    'depth has the fields Vertices, Faces and vector_direction_of_unit_cut, as given by fcn_VSkel_polytopeFindVertexSkeleton.']);
+            end
+        else
+            % Check the Outline, Directions and StartCut options
+            if ~isnumeric(options.Outline) || size(options.Outline,2)~=2 || ~isequal(size(options.Directions), size(options.Outline))
+                error('VSkel:firstOutwardCut:badOutline', ['The Outline option must be a P-by-2 matrix of closed loops with NaN rows, ' ...
+                    'and Directions a matrix of the same size, as fcn_VSkel_storeSkeleton stores them.']);
+            end
+            if ~isnumeric(options.StartCut) || ~isscalar(options.StartCut)
+                error('VSkel:firstOutwardCut:badStartCut', 'The StartCut option must be one number.');
+            end
         end
     end
 end
 
-% Does user want to show the plots?
+% Does user want to show the plots? (Not for an Outline: there is no
+% skeleton to draw)
 flag_do_plots = 0; % Default is to NOT show plots
-if (0==flag_max_speed)
+if (0==flag_max_speed) && isempty(options.Outline)
     if ~isempty(options.FigNum) % Did the user NOT give an empty figure number?
         figNum = options.FigNum;
         flag_do_plots = 1;
@@ -163,28 +209,35 @@ end
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% For each wall from corner a to corner b, at a cut c its two ends are at
-% Va + c*Da and Vb + c*Db. Its length along its own direction u is then
-% L + c*rate, with rate = (Db - Da).u. For c below 0 the wall gets
-% shorter only if rate > 0, and reaches zero length at c = -L/rate. The
-% first outward event is the one of these closest to 0.
-firstOutwardCut = -Inf;
-for ith_polytope = 1:numel(vertexSkeleton(1).polytope)
-    thisPiece = vertexSkeleton(1).polytope(ith_polytope);
-    for ith_face = 1:size(thisPiece.Faces,1)
-        startCorner = thisPiece.Faces(ith_face,1);
-        endCorner = thisPiece.Faces(ith_face,2);
-        wallVector = thisPiece.Vertices(endCorner,:) - thisPiece.Vertices(startCorner,:);
-        wallLength = norm(wallVector);
-        if wallLength==0
+% The outline to check, as groups of corners (Vertices), their directions
+% for a cut of 1, and walls (Faces: rows of two corner numbers): one group
+% per piece of the skeleton's first depth, or one per loop of an Outline
+groups = struct('Vertices', {}, 'Directions', {}, 'Faces', {});
+if isempty(options.Outline)
+    startCut = 0;
+    for ith_polytope = 1:numel(vertexSkeleton(1).polytope)
+        thisPiece = vertexSkeleton(1).polytope(ith_polytope);
+        groups(end+1) = struct('Vertices', thisPiece.Vertices, 'Directions', thisPiece.vector_direction_of_unit_cut, ...
+            'Faces', thisPiece.Faces); %#ok<AGROW>
+    end
+else
+    startCut = options.StartCut;
+    loopBreaks = [0; find(isnan(options.Outline(:,1))); size(options.Outline,1)+1];
+    for ith_loop = 1:numel(loopBreaks)-1
+        loopRows = loopBreaks(ith_loop)+1:loopBreaks(ith_loop+1)-1;
+        Ncorners = numel(loopRows) - 1;   % each loop is closed: its first point repeated at its end
+        if Ncorners < 3
             continue
         end
-        unitAlongWall = wallVector/wallLength;
-        rate = dot(thisPiece.vector_direction_of_unit_cut(endCorner,:) - thisPiece.vector_direction_of_unit_cut(startCorner,:), unitAlongWall);
-        if rate > 1E-12
-            firstOutwardCut = max(firstOutwardCut, -wallLength/rate);
-        end
+        loopRows = loopRows(1:Ncorners);
+        groups(end+1) = struct('Vertices', options.Outline(loopRows,:), 'Directions', options.Directions(loopRows,:), ...
+            'Faces', [(1:Ncorners)' [2:Ncorners 1]']); %#ok<AGROW>
     end
+end
+
+firstOutwardCut = -Inf;
+for ith_group = 1:numel(groups)
+    firstOutwardCut = max(firstOutwardCut, fcn_INTERNAL_firstEventOfGroup(groups(ith_group), startCut));
 end
 
 %% Plot the results (for debugging)?
@@ -219,6 +272,72 @@ end % Ends main function
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_firstEventOfGroup
+function firstEventCut = fcn_INTERNAL_firstEventOfGroup(group, startCut)
+% The first outward event of one group of corners and walls, below
+% startCut; -Inf if none. Corners move as V + D*(cut - startCut).
+%  1. A wall from corner a to corner b keeps its direction u, so its
+%     length is L + (cut - startCut)*rate, with rate = (Db - Da).u; going
+%     outward (cut decreasing) it shrinks only if rate > 0, and reaches
+%     zero length at cut = startCut - L/rate.
+%  2. A corner v0 moving with direction dv reaches the line of a wall that
+%     is not one of its own two walls, n.x = n.p0 + (cut - startCut) (n the
+%     wall's inward unit normal: its own corners move along it at speed 1),
+%     at cut = startCut - n.(v0 - p0)/(n.dv - 1); counted if the corner then
+%     lies on the wall, its ends included (two corners meeting head-on).
+firstEventCut = -Inf;
+startTolerance = 1E-12*max(1, max(abs(group.Vertices(:))));
+Ncorners = size(group.Vertices,1);
+for ith_face = 1:size(group.Faces,1)
+    cornerA = group.Faces(ith_face,1);
+    cornerB = group.Faces(ith_face,2);
+    wallStart = group.Vertices(cornerA,:);
+    wallVector = group.Vertices(cornerB,:) - wallStart;
+    wallLengthSquared = wallVector*wallVector';
+    if wallLengthSquared == 0
+        continue
+    end
+    wallLength = sqrt(wallLengthSquared);
+
+    % 1. The wall shrinking to zero length
+    rate = (group.Directions(cornerB,:) - group.Directions(cornerA,:))*wallVector'/wallLength;
+    if rate > 1E-12
+        firstEventCut = max(firstEventCut, startCut - wallLength/rate);
+    end
+
+    % 2. Another corner reaching this wall
+    inwardNormal = [-wallVector(2) wallVector(1)]/wallLength;
+    if inwardNormal*group.Directions(cornerA,:)' < 0
+        inwardNormal = -inwardNormal;
+    end
+    for ith_corner = setdiff(1:Ncorners, [cornerA cornerB])
+        cornerStart = group.Vertices(ith_corner,:);
+        cornerDirection = group.Directions(ith_corner,:);
+        approachRate = inwardNormal*cornerDirection' - 1;
+        if abs(approachRate) < 1E-12
+            continue
+        end
+        hitCut = startCut - (inwardNormal*(cornerStart - wallStart)')/approachRate;
+        if hitCut >= startCut - startTolerance || hitCut <= firstEventCut
+            continue
+        end
+        % Is the corner on the wall at that cut (the wall not yet shrunk away)?
+        moveBy = hitCut - startCut;
+        endA = wallStart + group.Directions(cornerA,:)*moveBy;
+        endB = group.Vertices(cornerB,:) + group.Directions(cornerB,:)*moveBy;
+        wallThen = endB - endA;
+        wallThenSquared = wallThen*wallThen';
+        if wallThenSquared == 0 || wallThen*wallVector' <= 0
+            continue
+        end
+        alongWall = ((cornerStart + cornerDirection*moveBy - endA)*wallThen')/wallThenSquared;
+        if alongWall > -1E-9 && alongWall < 1 + 1E-9
+            firstEventCut = hitCut;
+        end
+    end
+end
+end % Ends fcn_INTERNAL_firstEventOfGroup
 
 %% fcn_INTERNAL_plotOutward
 function fcn_INTERNAL_plotOutward(figNum, vertexSkeleton, firstOutwardCut)

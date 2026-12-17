@@ -69,6 +69,7 @@ function [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(stor
 %
 %      fcn_VSkel_checkInput
 %      fcn_VSkel_shapeAtCut
+%      fcn_VSkel_polytopeFirstOutwardCut
 %
 % EXAMPLES:
 %
@@ -85,6 +86,11 @@ function [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(stor
 % 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write, card #1 (fields of shapes) plan step 4, W035; Q168 A,
 %   % pruning by depth (D067, D068)
+%
+% 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the first outward event now comes from fcn_VSkel_polytopeFirstOutwardCut
+%   % (its Outline option), which took over this function's check: one
+%   % rule in one place (B036, Q176 A, VertexSkeleton card #2)
 
 % TO-DO:
 %
@@ -223,7 +229,8 @@ else
     % past the first outward event of that outline
     baseOutline = storedSkeleton.Base{firstKeptDepth};
     directionOutline = storedSkeleton.Direction{firstKeptDepth};
-    firstOutwardCut = fcn_INTERNAL_firstOutwardCut(baseOutline, directionOutline, firstKeptCut);
+    firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut([], Outline=baseOutline, Directions=directionOutline, ...
+        StartCut=firstKeptCut, FigNum=-1);
     if thisCut < firstOutwardCut
         warning('VSkel:shapeAtExpansion:pastFirstOutwardEvent', ...
             ['The shape (pruned by %d levels) was to be grown to a cut of %.4g, past its first outward event (%.4g), ' ...
@@ -285,92 +292,4 @@ end % Ends main function
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-%% fcn_INTERNAL_firstOutwardCut
-function firstOutwardCut = fcn_INTERNAL_firstOutwardCut(baseOutline, directionOutline, startCut)
-% The cut, below startCut, at which the outline first starts to cross
-% itself as its vertices move outward (cut decreasing); -Inf if it never
-% does. Two kinds of event, both exact, since every corner and every wall
-% line moves in a straight line as the cut changes:
-%  1. A wall shrinks to zero length (a local event). Each wall keeps its
-%     direction as the walls move (a mitered offset), so its vector is its
-%     starting vector times (1 + k*(cut - startCut)), with k the rate its
-%     ends close in; it reaches zero length at cut = startCut - 1/k, below
-%     startCut only for k > 0. (The rule of
-%     fcn_VSkel_polytopeFirstOutwardCut, applied to any stretch's outline.)
-%  2. A corner reaches a wall of its own loop that is not one of its two
-%     walls (two parts of the loop growing into each other, B036). With
-%     the wall's inward unit normal n (its sign taken from the wall's own
-%     corners, which move along it at speed 1), the wall's line at a cut
-%     is n.x = n.p0 + (cut - startCut), so a corner v0 moving with
-%     direction dv reaches it at
-%        cut = startCut - n.(v0 - p0) / (n.dv - 1),
-%     counted if the corner then lies on the wall, its ends included (two
-%     corners meeting head-on).
-% Separate loops (pieces) growing into each other are not counted: the
-% pieces overlap, and their union is the shape.
-firstOutwardCut = -Inf;
-loopBreaks = [0; find(isnan(baseOutline(:,1))); size(baseOutline,1)+1];
-startTolerance = 1E-12*max(1, max(abs(baseOutline(~isnan(baseOutline)))));
-for ith_loop = 1:numel(loopBreaks)-1
-    loopRows = loopBreaks(ith_loop)+1:loopBreaks(ith_loop+1)-1;
-    loopPoints = baseOutline(loopRows,:);
-    loopDirections = directionOutline(loopRows,:);
-    Nwalls = size(loopPoints,1) - 1;   % the loop is closed: its first point repeated at its end
-    if Nwalls < 3
-        continue
-    end
-    for ith_wall = 1:Nwalls
-        wallStart = loopPoints(ith_wall,:);
-        wallVector = loopPoints(ith_wall+1,:) - wallStart;
-        wallLengthSquared = wallVector*wallVector';
-        if wallLengthSquared == 0
-            continue
-        end
-
-        % 1. The wall shrinking to zero length
-        directionChange = loopDirections(ith_wall+1,:) - loopDirections(ith_wall,:);
-        closingRate = (directionChange*wallVector')/wallLengthSquared;
-        if closingRate > 1E-12
-            firstOutwardCut = max(firstOutwardCut, startCut - 1/closingRate);
-        end
-
-        % 2. Another corner of the loop reaching this wall
-        inwardNormal = [-wallVector(2) wallVector(1)]/sqrt(wallLengthSquared);
-        % The wall's own corners move inward at speed 1 along its inward
-        % normal (n.d = 1): this fixes the normal's sign whichever way the
-        % loop runs
-        if inwardNormal*loopDirections(ith_wall,:)' < 0
-            inwardNormal = -inwardNormal;
-        end
-        otherCorners = setdiff(1:Nwalls, [ith_wall, mod(ith_wall, Nwalls)+1]);
-        for jth_corner = otherCorners
-            cornerStart = loopPoints(jth_corner,:);
-            cornerDirection = loopDirections(jth_corner,:);
-            approachRate = inwardNormal*cornerDirection' - 1;
-            if abs(approachRate) < 1E-12
-                continue
-            end
-            hitCut = startCut - (inwardNormal*(cornerStart - wallStart)')/approachRate;
-            if hitCut >= startCut - startTolerance || hitCut <= firstOutwardCut
-                continue
-            end
-            % Is the corner between the wall's two ends at that cut?
-            moveBy = hitCut - startCut;
-            endA = wallStart + loopDirections(ith_wall,:)*moveBy;
-            endB = loopPoints(ith_wall+1,:) + loopDirections(ith_wall+1,:)*moveBy;
-            cornerThen = cornerStart + cornerDirection*moveBy;
-            wallThen = endB - endA;
-            wallThenSquared = wallThen*wallThen';
-            if wallThenSquared == 0 || wallThen*wallVector' <= 0
-                continue   % the wall has already shrunk away (event 1 comes first)
-            end
-            % (The wall's ends count too: two corners meeting head-on is
-            % the same event, B036's first case: two legs' feet meeting)
-            alongWall = ((cornerThen - endA)*wallThen')/wallThenSquared;
-            if alongWall > -1E-9 && alongWall < 1 + 1E-9
-                firstOutwardCut = hitCut;
-            end
-        end
-    end
-end
-end % Ends fcn_INTERNAL_firstOutwardCut
+% (none: the first outward event is found by fcn_VSkel_polytopeFirstOutwardCut)
