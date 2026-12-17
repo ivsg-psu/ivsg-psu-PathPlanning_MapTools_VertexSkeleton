@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q161 · S001 · W052 · D065 · T014 · B036 · L007 · R002
+Next IDs: Q162 · S001 · W052 · D065 · T014 · B036 · L007 · R002
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -68,8 +68,8 @@ Next IDs: Q161 · S001 · W052 · D065 · T014 · B036 · L007 · R002
 - **How:** survey 2026-12-16 22:03: the navigator's inputs, options and panel fields are the same as this repo's (plus optional Marks), so the 9 DemoScripts need no call changes and the student's demo 9 files stay untouched; the menu takes the same N x 3 `demoList`. The scripted-menu variable becomes `MATLABFLAG_VSKEL_DEMO_MENU_RESPONSES`, as in Templates (Q158 B; CLAUDE.md and the check script updated). Test script: Templates' renamed, plus the old script's cases it lacks (Q157 A). Check: the old navigator's test cases still pass against the new one (or are replaced by Templates' cases), all 9 demos run hidden through the scripted menu, full fresh-copy check.
 - **Then:** T-step for Sean: run the menu and two or three demos on screen (look, controls, Close); then a merge request.
 - **Next by:** Sean
-- **Next:** Sean does T013 (the menu and demos on screen) and merges MRG13 (it holds MRG12's records too)
-- **Waits on:** T013, MRG13
+- **Next:** Sean merges MRG13 (it holds MRG12's records too). T013 passed 2026-12-16 23:14 (Sean: "The demo rerun with new format looks good."), after the B035 fix.
+- **Waits on:** MRG13
 - **Sean's part:** Light: agree the plan; one on-screen look at the end.
 - **Duration:** Claude about 1.5-2 h
 - **Can start:** now (no student branch on GitHub, checked 2026-12-16 1:24 PM)
@@ -115,7 +115,6 @@ Next IDs: Q161 · S001 · W052 · D065 · T014 · B036 · L007 · R002
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- T013 (2026-12-16 22:23, card W051) The new demo menu and navigator, on screen (code checked the details: 780 tests pass, the scripted menu runs a demo and closes, every demo runs hidden). Setup: in GitHub Desktop switch to branch `claude/2026-12-16-VertexSkeleton-navigator`, then in MATLAB at the repo root run `script_demo_VSkel`. Judge: (1) the menu figure's look and its order of rows; (2) in two demos (for example 3, holes, and 6, weighted), the control strip, the progress bar, the speed buttons and Close; (3) whether anything of the old navigator is missed. Any difference from Templates' own demos is a bug here.
 - T011 (2026-12-15 03:33, W017) Read sections 3-4 of `Documents/Documentation_VertexSkeleton_weightedLimits.md` (no MATLAB): are the zones (known to work, known to fail, uncertain) drawn where Sean wants them; anything missing? (Q092-Q094 answered A, D050; Claude builds the gating before this review, Q095 A.)
 
 
@@ -178,7 +177,7 @@ Next IDs: Q161 · S001 · W052 · D065 · T014 · B036 · L007 · R002
 ## Closed bugs
 *Closed B-items, moved here unchanged from "Bugs (open)" on 2026-12-15 02:22 (Sean, Q089), so the start-up text, which stops at Item notes, is not cut for length.*
 - B035 `script_demo_VSkel` stopped with "Unrecognized function or variable 'fcn_VSkel_demoMenu'" on branch `claude/2026-12-16-VertexSkeleton-navigator`   (found 2026-12-16 23:00 by Sean, T013, in his own MATLAB). Seen: "Skipping setup: it was done earlier in this session." then the error at the menu call. Expected: the menu opens.
-  Cause: the demo skipped its path setup whenever `flag_VSkel_Folders_Initialized` was set, so a path set earlier in the session (before the branch switch added the file, or for another copy) was used as it was. Claude's checks missed it because each started a fresh MATLAB. Reproduced 23:01 (`scratch\claudeRun_reproB035.m`: flag set, nothing on the path, same error). Fix (Q160 A): the demo runs `rehash path` and sets up again when `which('fcn_VSkel_demoMenu')` is not this copy's `Functions` file; a run that is set up still skips (repro 23:02: set up again, menu opened; second run skipped). Guard: step 0b of Claude's full check (`scratch\claudeRun_freshTransfer.m`; the main demo has no test script). Status: **closed 2026-12-16 23:03**. Also undone (Q160 A): a stray `%%` in the demo's revision history.
+  Cause: the demo skipped its path setup whenever `flag_VSkel_Folders_Initialized` was set, so a path set earlier in the session (before the branch switch added the file, or for another copy) was used as it was. Claude's checks missed it because each started a fresh MATLAB. Reproduced 23:01 (`scratch\claudeRun_reproB035.m`: flag set, nothing on the path, same error). Fix (Q160 A): the demo runs `rehash path` and sets up again when `which('fcn_VSkel_demoMenu')` is not this copy's `Functions` file; a run that is set up still skips (repro 23:02: set up again, menu opened; second run skipped). Guard: step 0b of Claude's full check (`scratch\claudeRun_freshTransfer.m`; the main demo has no test script). Status: **closed 2026-12-16 23:03**. Also undone (Q160 A): a stray `%%` in the demo's revision history. Other repos: not shared (Q161 A, 2026-12-16 23:08): Templates' main demo clears its setup flag on every run (`script_demo_Templates.m` lines 126-128), so it cannot hit this; the bug came from this repo's standalone rewrite (W041), which kept the skip but not the clear.
 - B033 `fcn_VSkel_findEdgePermutations` with one edge ID per vertex printed a warning before its error and switched the caller's warning backtrace on for the rest of the MATLAB session   (found 2026-12-16 05:27 by Claude, card W044, in the transfer check's output)
   Expected: the error alone, and the caller's warning settings unchanged.
   Repro: `fcn_VSkel_findEdgePermutations({1; 2}, 2, FigNum=[])` with `warning('off','backtrace')` first; afterwards the backtrace is on and lastwarn holds "Expecting a 2D point set. Dimension found: 1" (measured on the old code, `scratch\testW044.txt`).
