@@ -31,6 +31,10 @@
 %
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write: menu demo 9, labels, the cut and expansion line, growing outward (VertexSkeleton W034, Q104 A)
+%
+% 2026_12_18 by Md Arifur Rahman Khandoker (drafted with Claude)
+% - panel 6 (summary) rebuilt as assertion-evidence: a claim, and four tiles each drawn by one
+%   fcn_VSkel_plotLabels call with its options as the tile's title (card #7, Q185)
 
 % TO-DO:
 %
@@ -124,10 +128,13 @@ panels(end+1) = fcn_INTERNAL_panel( ...
 	sprintf('Below %.2f m, the U''s first outward event (fcn_VSkel_polytopeFirstOutwardCut), the gap closes and the grown outline would cross itself, so the demo stops there', firstOutwardCut)}, ...
 	numel(cutsOutward), secondsPerStep+0.2, @(demoAxes, stepIndex) fcn_INTERNAL_drawStep(demoAxes, shapeU, cutsOutward(stepIndex), originalGray, ...
 	{'VertexLabels', true, 'LabelTracking', 'original', 'CutLabel', 'both', 'CutLabelRange', cutsOutward([1 end])}));
-panels(end+1) = fcn_INTERNAL_panel( ...
-	{'Summary: the label options of fcn_VSkel_plotLabels, with the call that makes each panel''s picture, for copying';
-	'Draw the shape first, then call fcn_VSkel_plotLabels on the same axes (Axes=...)'}, ...
-	1, secondsPerPanel+3, @(demoAxes, stepIndex) fcn_INTERNAL_drawSummary(demoAxes));
+summaryCut = 1.0; % after the split at 0.5 m, so the three ways of placing labels differ plainly
+summaryLines = {'Panel 6, summary: fcn_VSkel_plotLabels draws every label here; its options pick what is labelled and where';
+	sprintf('Under each title, the options that drew the tile, to copy. Tiles 2-4: the same rooms at c = %.1f m', summaryCut)};
+summaryStepLines = {'Also: CutLabel ''cut'' or ''expansion'' alone, CutLabelFormat=''worded'', CutLabelRange; see help fcn_VSkel_plotLabels'};
+panels(end+1) = fcn_INTERNAL_panel(summaryLines, ...
+	1, secondsPerPanel+5, @(demoAxes, stepIndex) fcn_INTERNAL_drawSummary(demoAxes, twoRooms, summaryCut, originalGray, ...
+	[summaryLines; summaryStepLines], summaryStepLines));
 
 %% Show the panels
 fcn_VSkel_demoPanels(panels, Goal=goalText, FigureTag='script_demo_VSkel_labels', StartPanel=startPanel);
@@ -159,6 +166,7 @@ function stepLines = fcn_INTERNAL_drawStep(demoAxes, thisShape, thisCut, origina
 % One step: the original area light gray, its walls black, the skeleton
 % thin orange, the shape at this cut pale blue, then the labels.
 % labelOptions is a cell array of Name, Value pairs for fcn_VSkel_plotLabels.
+demoAxes.Toolbar.Visible = 'on'; % panel 6 (the summary's tiles) turns it off
 fcn_INTERNAL_fillLoops(demoAxes, thisShape.Loops, originalGray, 'Original shape');
 for ith_loop = 1:numel(thisShape.Loops)
 	plot(demoAxes, thisShape.Loops{ith_loop}(:,1), thisShape.Loops{ith_loop}(:,2), '-', 'Color', [0 0 0], 'LineWidth', 1, 'HandleVisibility', 'off');
@@ -177,30 +185,89 @@ stepLines = {sprintf('Now at a cut of %.2f m', thisCut)};
 end % Ends fcn_INTERNAL_drawStep
 
 %% fcn_INTERNAL_drawSummary
-function stepLines = fcn_INTERNAL_drawSummary(demoAxes)
-% The options, and the one-line call that makes each panel, as text
-% (Lines kept to about 68 characters, so they fit the axes' width)
-summaryText = {
-	'\bfThe options of fcn\_VSkel\_plotLabels\rm';
-	'VertexLabels    true: corner labels V_1, V_2, ...';
-	'EdgeLabels      true: wall labels E_1, E_2, ...';
-	'LabelTracking   ''original'': labels stay on the original shape';
-	'                ''inherit'': labels ride on the shrinking shape';
-	'LabelShrink     true: with ''inherit'', labels shrink with a piece';
-	'CutLabel        ''none'', ''cut'', ''expansion'' or ''both'': c and e';
-	'CutLabelFormat  ''plain'' (c, e) or ''worded'' (cut, expansion)';
-	'CutLabelRange   [first last]: the c and e line keeps one width';
-	'';
-	'\bfEach panel\rm: draw the shape in axes ax at cut c, then';
-	'1  plotLabels(cuts, skel, c, VertexLabels=true, EdgeLabels=true, Axes=ax)';
-	'2  ... LabelTracking=''original'', CutLabel=''both''';
-	'3  ... LabelTracking=''inherit'', CutLabel=''both''';
-	'4  ... LabelTracking=''inherit'', LabelShrink=true';
-	'5  ... with c below 0, down to the first outward cut'};
-text(demoAxes, 0, 0.5, summaryText, 'Units', 'normalized', 'FontName', 'FixedWidth', 'FontSize', 8, ...
-	'VerticalAlignment', 'middle', 'Interpreter', 'tex');
-axis(demoAxes, 'off');
-stepLines = {};
+function stepLines = fcn_INTERNAL_drawSummary(demoAxes, thisShape, summaryCut, originalGray, narrationLines, stepLines)
+% The evidence for the summary's claim: four tiles of the same shape, each
+% drawn by one fcn_VSkel_plotLabels call, with that call as its title.
+% Tile 1 at cut 0 (what the labels are); tiles 2-4 at summaryCut, after the
+% split, where labels held on the original shape, labels riding on it, and
+% riding labels that shrink look plainly different. The tiles are axes with
+% the Tag 'demoPanels_tile' (fcn_VSkel_demoPanels deletes them before the
+% next step and shows demoAxes again).
+tileSpecs = {
+	0, {'VertexLabels', true, 'EdgeLabels', true}, ...
+		{'1  What is labelled:', 'VertexLabels=true, EdgeLabels=true'};
+	summaryCut, {'VertexLabels', true, 'EdgeLabels', true, 'LabelTracking', 'original', 'CutLabel', 'both'}, ...
+		{'2  Labels held on the original shape:', 'LabelTracking=''original'', CutLabel=''both'''};
+	summaryCut, {'VertexLabels', true, 'EdgeLabels', true, 'LabelTracking', 'inherit'}, ...
+		{'3  Labels riding on the shape:', 'LabelTracking=''inherit'''};
+	summaryCut, {'VertexLabels', true, 'EdgeLabels', true, 'LabelTracking', 'inherit', 'LabelShrink', true}, ...
+		{'4  ... and shrinking with each piece:', 'LabelTracking=''inherit'', LabelShrink=true'}};
+
+% The tiles fill the space from just under the narration's text down to
+% the button strip (this panel has no legend, so the legend band is free),
+% two by two, in pixels: room above each tile for its two title lines,
+% and below it for the c and e line. narrationLines is the text the
+% narration box will hold (the panel's Lines and stepLines); its height is
+% measured with a copy of that box, so the tiles start right under it.
+demoFigure = ancestor(demoAxes, 'figure');
+plotBox = getpixelposition(demoAxes);
+set(demoAxes, 'Visible', 'off');
+demoAxes.Toolbar.Visible = 'off'; % its button would sit on tile 2's title (fcn_INTERNAL_drawStep turns it back on)
+figureBox = getpixelposition(demoFigure);
+buttonStrip = findobj(demoFigure, 'Tag', 'demoPanels_strip');
+if isempty(buttonStrip)
+	areaBottom = plotBox(2);
+else
+	stripBox = getpixelposition(buttonStrip(1));
+	areaBottom = stripBox(2) + stripBox(4) + 10;
+end
+areaTop = plotBox(2) + plotBox(4);
+narrationBox = findall(demoFigure, 'Tag', 'demoPanels_narration');
+if ~isempty(narrationBox)
+	boxPosition = get(narrationBox(1), 'Position'); % normalized
+	measureBox = annotation(demoFigure, 'textbox', boxPosition, 'String', narrationLines, ...
+		'FontSize', get(narrationBox(1), 'FontSize'), 'EdgeColor', 'none', 'Interpreter', 'none', ...
+		'Visible', 'off', 'FitBoxToText', 'on');
+	drawnow;
+	measuredBox = get(measureBox, 'Position');
+	delete(measureBox);
+	narrationBottom = (boxPosition(2) + boxPosition(4))*figureBox(4) - measuredBox(4)*figureBox(4);
+	areaTop = max(areaTop, narrationBottom - 6);
+end
+titleRoom = 38;    % two title lines
+cutLineRoom = 24;  % the c and e line under a tile
+sideMargin = 20;
+columnGap = 30;
+tileWidth = (figureBox(3) - 2*sideMargin - columnGap)/2;
+tileHeight = (areaTop - areaBottom - 2*(titleRoom + cutLineRoom))/2;
+allPoints = vertcat(thisShape.Loops{:});
+margin = 1.2;
+for ith_tile = 1:size(tileSpecs,1)
+	tileRow = ceil(ith_tile/2);
+	tileColumn = ith_tile - 2*(tileRow-1);
+	tileBottom = areaTop - tileRow*(titleRoom + tileHeight) - (tileRow-1)*cutLineRoom;
+	tilePosition = [sideMargin + (tileColumn-1)*(tileWidth + columnGap), tileBottom, tileWidth, tileHeight];
+	tileAxes = axes(demoFigure, 'Units', 'pixels', 'InnerPosition', tilePosition, 'Tag', 'demoPanels_tile');
+	set(tileAxes, 'Units', 'normalized'); % so the tiles follow the figure if it is resized
+	tileAxes.Toolbar.Visible = 'off';
+	hold(tileAxes, 'on');
+	tileCut = tileSpecs{ith_tile,1};
+	fcn_INTERNAL_fillLoops(tileAxes, thisShape.Loops, originalGray, '');
+	for ith_loop = 1:numel(thisShape.Loops)
+		plot(tileAxes, thisShape.Loops{ith_loop}(:,1), thisShape.Loops{ith_loop}(:,2), '-', 'Color', [0 0 0], 'LineWidth', 1, 'HandleVisibility', 'off');
+	end
+	fcn_INTERNAL_drawSkeleton(tileAxes, thisShape.Cuts, thisShape.Skeleton, tileCut, [0.9 0.4 0.1]);
+	fcn_INTERNAL_drawShapeAtCut(tileAxes, thisShape.Cuts, thisShape.Skeleton, tileCut);
+	axis(tileAxes, 'equal');
+	axis(tileAxes, [min(allPoints(:,1))-margin max(allPoints(:,1))+margin min(allPoints(:,2))-margin max(allPoints(:,2))+margin]);
+	set(tileAxes, 'XTick', [], 'YTick', [], 'Box', 'on');
+	fcn_VSkel_plotLabels(thisShape.Cuts, thisShape.Skeleton, tileCut, tileSpecs{ith_tile,2}{:}, Axes=tileAxes, FigNum=-1);
+	% Two title lines: what the tile shows, then its options in a
+	% fixed-width font (the code to copy) as the subtitle
+	[titleHandle, subtitleHandle] = title(tileAxes, tileSpecs{ith_tile,3}{1}, tileSpecs{ith_tile,3}{2}, 'Interpreter', 'none');
+	set(titleHandle, 'FontWeight', 'bold', 'FontSize', 10);
+	set(subtitleHandle, 'FontName', get(groot, 'FixedWidthFontName'), 'FontSize', 9, 'Color', [0.2 0.2 0.2]);
+end
 end % Ends fcn_INTERNAL_drawSummary
 
 %% fcn_INTERNAL_setLimits

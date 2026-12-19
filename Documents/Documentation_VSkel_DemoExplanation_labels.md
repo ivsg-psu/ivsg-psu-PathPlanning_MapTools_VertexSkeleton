@@ -36,9 +36,9 @@
 
 ![Panel 5, step 10: the U shrunk by 0.3 m, pale blue inside its gray original, short orange skeleton stubs at each corner, labels V1 to V8 on the original corners; below, c = 0.30 m, e = 2.70 m.](../Images/VSkel_demo_labels_panel5_step10.png)
 
-- **Panel 6, summary.** The options of `fcn_VSkel_plotLabels`, and the call that makes each panel, for copying.
+- **Panel 6, summary (assertion-evidence, card #7).** The claim, as the panel's first line: `fcn_VSkel_plotLabels` draws every label in this demo, and its options pick what is labelled and where the labels sit. The evidence: four tiles of the two rooms, each drawn by one call, with the options of that call under its title in a fixed-width font, ready to copy. Tile 1 is at cut 0 (`VertexLabels=true, EdgeLabels=true`: what is labelled). Tiles 2-4 are all at c = 1.0 m, after the split, so the only difference between them is where the labels sit: held on the original shape (`LabelTracking='original'`, with the c and e line), riding on the shrinking shape (`'inherit'`), and riding and shrinking with each piece (`LabelShrink=true`). The step line names the options not shown (`CutLabel` 'cut' or 'expansion' alone, `CutLabelFormat='worded'`, `CutLabelRange`) and points to `help fcn_VSkel_plotLabels`.
 
-![Panel 6: a list of the label options with a short meaning each, then the call for each panel.](../Images/VSkel_demo_labels_panel6_step1.png)
+![Panel 6: four tiles of the two rooms. Tile 1, at cut 0, corner labels V1 to V12 and wall labels E1 to E12. Tiles 2 to 4, at a cut of 1 m, the two rooms shrunk to small pale blue squares joined by a dark blue line: in tile 2 the labels stay on the original outline and the line c = 1.00 m, e = 2.00 m sits below; in tile 3 the labels sit on the shrunk rooms; in tile 4 they are also smaller. Each tile's title names what it shows, with its options under it.](../Images/VSkel_demo_labels_panel6_step1.png)
 
 **What to take away:** labels say which corner and wall is which; held on the original shape they never move, and riding on the shape they follow it through merges and splits, each wall keeping its own number. The c and e line says how far the shape has been cut, also below zero.
 
@@ -58,7 +58,7 @@ Built like demos 6-8: `fcn_VSkel_demoPanels` with its buttons, each panel drawn 
 3. **Panel 3, labels riding on the shape (about 12 steps).** The random convex shape with `LabelTracking='inherit'`: labels move with their corners and walls; when two corners merge, the one left takes the smaller number, and a vanished wall's label goes.
 4. **Panel 4, a split (about 12 steps).** The two rooms with `'inherit'`: at 0.5 m the neck closes; both new corners keep the number of the corner that split; each room then shrinks to its own point. `LabelShrink=true` from step 1, so each room's labels get smaller with it, down to 7 points.
 5. **Panel 5, growing outward (about 10 steps).** The U from a cut of -0.5 m (its first outward event: the gap of the U closes there) to +0.3 m: the c line shows negative cuts, e is larger than the last event. The narration: a negative cut grows the shape; the skeleton's paths run backward; past the first outward event (`fcn_VSkel_polytopeFirstOutwardCut`) the outward shape is no longer given by the skeleton, so the demo stops there.
-6. **Panel 6, summary (1 step).** The options in a short list on the figure: `VertexLabels`, `EdgeLabels`, `LabelTracking` ('original' or 'inherit'), `LabelShrink`, `CutLabel` ('none', 'cut', 'expansion', 'both'), `CutLabelFormat` ('plain' or 'worded'), with the one-line call that makes each panel's picture, for copying.
+6. **Panel 6, summary (1 step).** The options in a short list on the figure: `VertexLabels`, `EdgeLabels`, `LabelTracking` ('original' or 'inherit'), `LabelShrink`, `CutLabel` ('none', 'cut', 'expansion', 'both'), `CutLabelFormat` ('plain' or 'worded'), with the one-line call that makes each panel's picture, for copying. *(Replaced 2026-12-18 by four tiles under a claim, card #7, section 2: a text-only panel goes against the assertion-evidence format, Q185, D072.)*
 
 **Before the figure opens:** the demo finds three skeletons (well under a second).
 
@@ -75,6 +75,7 @@ Built like demos 6-8: `fcn_VSkel_demoPanels` with its buttons, each panel drawn 
 
 ## Tests for the user
 - **T012** (2026-12-15, W034) Setup: in MATLAB, from the repo's folder, run `script_demo_VSkel` and choose 9. Judge: can you follow which corner is which in panels 3 and 4 (panel 4: does each wall keeping its own number read well, section 2); is the c and e line clear; is panel 5's outward growth understandable; the orange corner labels sit on the orange skeleton lines in panel 3: readable enough? Anything to add to panel 6?
+- **T015 (proposed; its line in the work queue's ID ledger is left for the records branch)** (2026-12-18, card #7) Setup: in MATLAB, from the repo's folder, run `script_demo_VSkel` once, then `demoStartPanel = 6; script_demo_VSkel_labels`. Judge: does the first line read as a claim, and do the four tiles show it without the text; are the options under each title easy to copy; are tiles 3 and 4 different enough to be worth two tiles; is anything missing that the old text list had (the step line now names `CutLabel` 'cut'/'expansion', `CutLabelFormat` and `CutLabelRange` only in words)?
 
 ## Open questions
 (none open)
@@ -83,3 +84,5 @@ Built like demos 6-8: `fcn_VSkel_demoPanels` with its buttons, each panel drawn 
 - 2026-12-15 about 5:52 AM, Claude: first write, the panels planned (W034, Q104 A, D048).
 - 2026-12-15 about 6:03 AM, Claude: built; section 2 written from the run with seven snapshots; the plan kept as section 2a. The U's first outward event is at -1.00 m, not the -0.5 the plan guessed.
 - 2026-12-15 about 8:37 AM, Claude: B032 fixed (Q124 B, D052); panel 4's note and picture replaced from a new hidden run (54 s, no warnings); the other six pictures had the same pixels and were kept.
+- 2026-12-18 18:43, Claude (with Sean's PhD student, card #7): panel 6 rebuilt as assertion-evidence: a claim line and four tiles of the two rooms, each titled with the options that drew it (section 2, T015). Checked in R2026a with the figure hidden: panel 6 alone, all six panels (46 s, no errors), and `<< panel` from panel 6 (the tiles go, panel 5 draws). Panel 6's picture replaced; the other pictures were kept.
+- 2026-12-18 20:48, Claude (with the student): panel 6's tiles start right under the narration (its height measured from the text), so the empty band above them is gone; the plot axes' toolbar button, which then sat on tile 2's title, is hidden on panel 6 and shown again on panels 1-5. Rechecked: panel 6, `<< panel` (toolbar back on), all six panels (44 s, no errors); picture replaced.
