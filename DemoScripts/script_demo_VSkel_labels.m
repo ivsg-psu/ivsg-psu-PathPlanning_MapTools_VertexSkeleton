@@ -128,12 +128,30 @@ panels(end+1) = fcn_INTERNAL_panel( ...
 	sprintf('Below %.2f m, the U''s first outward event (fcn_VSkel_polytopeFirstOutwardCut), the gap closes and the grown outline would cross itself, so the demo stops there', firstOutwardCut)}, ...
 	numel(cutsOutward), secondsPerStep+0.2, @(demoAxes, stepIndex) fcn_INTERNAL_drawStep(demoAxes, shapeU, cutsOutward(stepIndex), originalGray, ...
 	{'VertexLabels', true, 'LabelTracking', 'original', 'CutLabel', 'both', 'CutLabelRange', cutsOutward([1 end])}));
-summaryCut = 1.0; % after the split at 0.5 m, so the three ways of placing labels differ plainly
-summaryLines = {'Panel 6, summary: fcn_VSkel_plotLabels draws every label here; its options pick what is labelled and where';
-	sprintf('Under each title, the options that drew the tile, to copy. Tiles 2-4: the same rooms at c = %.1f m', summaryCut)};
-summaryStepLines = {'Also: CutLabel ''cut'' or ''expansion'' alone, CutLabelFormat=''worded'', CutLabelRange; see help fcn_VSkel_plotLabels'};
+% Panel 6, the summary: one tile per behaviour of panels 2-5, each on the
+% shape that panel used, at one telling cut. Each row: the shape, the cut,
+% the options for fcn_VSkel_plotLabels (besides VertexLabels and
+% EdgeLabels, which every tile has), the tile's title, and those options
+% as text (shown under the title, to copy).
+summaryTiles = {
+	twoRooms, 1.0, {'LabelTracking', 'original', 'CutLabel', 'both'}, ...
+		'Panel 2: labels stay on the original shape', 'LabelTracking=''original'', CutLabel=''both''';
+	randomConvex, cutsConvex(6), {'LabelTracking', 'inherit'}, ...
+		'Panel 3: labels move with the shape as corners merge', 'LabelTracking=''inherit''';
+	twoRooms, 1.0, {'LabelTracking', 'inherit', 'LabelShrink', true}, ...
+		'Panel 4: after a split, labels move and shrink', 'LabelTracking=''inherit'', LabelShrink=true';
+	shapeU, firstOutwardCut, {'LabelTracking', 'original', 'CutLabel', 'both'}, ...
+		'Panel 5: a negative cut grows the shape outward', 'LabelTracking=''original'', CutLabel=''both'''};
+% (the U at its first outward event, -1.00 m, where panel 5 starts: the
+% outward paths are long enough to see; the gap has closed to a slit)
+% Each line is kept under about 105 characters, so it fits on one line of
+% the narration (the tiles are placed under the narration's measured height)
+summaryLines = {'Summary: V (corner) and E (wall) labels keep track of each corner and wall as the shape changes';
+	'Each tile repeats one earlier panel: shrinking (2), corners merging (3), a split (4), growing outward (5)';
+	'Under each title: the plotting options for that tile (every tile also uses VertexLabels=true, EdgeLabels=true)'};
+summaryStepLines = {'Under two tiles: c = how far the walls have moved in (negative: out); e = how much further until the shape vanishes'};
 panels(end+1) = fcn_INTERNAL_panel(summaryLines, ...
-	1, secondsPerPanel+5, @(demoAxes, stepIndex) fcn_INTERNAL_drawSummary(demoAxes, twoRooms, summaryCut, originalGray, ...
+	1, secondsPerPanel+5, @(demoAxes, stepIndex) fcn_INTERNAL_drawSummary(demoAxes, summaryTiles, originalGray, ...
 	[summaryLines; summaryStepLines], summaryStepLines));
 
 %% Show the panels
@@ -185,23 +203,14 @@ stepLines = {sprintf('Now at a cut of %.2f m', thisCut)};
 end % Ends fcn_INTERNAL_drawStep
 
 %% fcn_INTERNAL_drawSummary
-function stepLines = fcn_INTERNAL_drawSummary(demoAxes, thisShape, summaryCut, originalGray, narrationLines, stepLines)
-% The evidence for the summary's claim: four tiles of the same shape, each
-% drawn by one fcn_VSkel_plotLabels call, with that call as its title.
-% Tile 1 at cut 0 (what the labels are); tiles 2-4 at summaryCut, after the
-% split, where labels held on the original shape, labels riding on it, and
-% riding labels that shrink look plainly different. The tiles are axes with
-% the Tag 'demoPanels_tile' (fcn_VSkel_demoPanels deletes them before the
-% next step and shows demoAxes again).
-tileSpecs = {
-	0, {'VertexLabels', true, 'EdgeLabels', true}, ...
-		{'1  What is labelled:', 'VertexLabels=true, EdgeLabels=true'};
-	summaryCut, {'VertexLabels', true, 'EdgeLabels', true, 'LabelTracking', 'original', 'CutLabel', 'both'}, ...
-		{'2  Labels held on the original shape:', 'LabelTracking=''original'', CutLabel=''both'''};
-	summaryCut, {'VertexLabels', true, 'EdgeLabels', true, 'LabelTracking', 'inherit'}, ...
-		{'3  Labels riding on the shape:', 'LabelTracking=''inherit'''};
-	summaryCut, {'VertexLabels', true, 'EdgeLabels', true, 'LabelTracking', 'inherit', 'LabelShrink', true}, ...
-		{'4  ... and shrinking with each piece:', 'LabelTracking=''inherit'', LabelShrink=true'}};
+function stepLines = fcn_INTERNAL_drawSummary(demoAxes, summaryTiles, originalGray, narrationLines, stepLines)
+% The evidence for the summary's claim: four tiles, one per behaviour of
+% panels 2-5, each on that panel's shape at one cut, drawn by one
+% fcn_VSkel_plotLabels call. summaryTiles has one row per tile: the shape,
+% the cut, the options (besides VertexLabels and EdgeLabels), the title,
+% and the options as text for the line under the title. The tiles are
+% axes with the Tag 'demoPanels_tile' (fcn_VSkel_demoPanels deletes them
+% before the next step and shows demoAxes again).
 
 % The tiles fill the space from just under the narration's text down to
 % the button strip (this panel has no legend, so the legend band is free),
@@ -236,39 +245,129 @@ if ~isempty(narrationBox)
 end
 titleRoom = 38;    % two title lines
 cutLineRoom = 24;  % the c and e line under a tile
+legendRoom = 34;   % the shared legend, one row, at the bottom
 sideMargin = 20;
 columnGap = 30;
+areaBottom = areaBottom + legendRoom;
 tileWidth = (figureBox(3) - 2*sideMargin - columnGap)/2;
 tileHeight = (areaTop - areaBottom - 2*(titleRoom + cutLineRoom))/2;
-allPoints = vertcat(thisShape.Loops{:});
-margin = 1.2;
-for ith_tile = 1:size(tileSpecs,1)
+colors = fcn_INTERNAL_summaryColors(originalGray);
+for ith_tile = 1:size(summaryTiles,1)
+	[thisShape, tileCut, tileOptions, tileTitle, tileOptionsText] = summaryTiles{ith_tile,:};
+	allPoints = vertcat(thisShape.Loops{:});
+	margin = 1.2 + max(-tileCut, 0); % more room when the shape is grown outward
 	tileRow = ceil(ith_tile/2);
 	tileColumn = ith_tile - 2*(tileRow-1);
 	tileBottom = areaTop - tileRow*(titleRoom + tileHeight) - (tileRow-1)*cutLineRoom;
 	tilePosition = [sideMargin + (tileColumn-1)*(tileWidth + columnGap), tileBottom, tileWidth, tileHeight];
-	tileAxes = axes(demoFigure, 'Units', 'pixels', 'InnerPosition', tilePosition, 'Tag', 'demoPanels_tile');
-	set(tileAxes, 'Units', 'normalized'); % so the tiles follow the figure if it is resized
-	tileAxes.Toolbar.Visible = 'off';
-	hold(tileAxes, 'on');
-	tileCut = tileSpecs{ith_tile,1};
-	fcn_INTERNAL_fillLoops(tileAxes, thisShape.Loops, originalGray, '');
-	for ith_loop = 1:numel(thisShape.Loops)
-		plot(tileAxes, thisShape.Loops{ith_loop}(:,1), thisShape.Loops{ith_loop}(:,2), '-', 'Color', [0 0 0], 'LineWidth', 1, 'HandleVisibility', 'off');
+	flagGrown = tileCut < 0;
+	titleAxes = [];
+	if flagGrown
+		% A grown shape's outward paths are short: the left 58% of the slot
+		% shows the whole shape, the right part a zoom on one corner. The
+		% titles go on an empty axes the size of the whole slot, so they
+		% stay centered over both
+		titleAxes = fcn_INTERNAL_tileAxes(demoFigure, tilePosition);
+		set(titleAxes, 'Visible', 'off');
+		zoomPosition = [tilePosition(1) + 0.62*tileWidth, tilePosition(2), 0.38*tileWidth, tilePosition(4)];
+		tilePosition(3) = 0.58*tileWidth;
 	end
-	fcn_INTERNAL_drawSkeleton(tileAxes, thisShape.Cuts, thisShape.Skeleton, tileCut, [0.9 0.4 0.1]);
-	fcn_INTERNAL_drawShapeAtCut(tileAxes, thisShape.Cuts, thisShape.Skeleton, tileCut);
+	tileAxes = fcn_INTERNAL_tileAxes(demoFigure, tilePosition);
+	if isempty(titleAxes)
+		titleAxes = tileAxes;
+	end
+	fcn_INTERNAL_drawSummaryLayers(tileAxes, thisShape, tileCut, colors, 1.5);
 	axis(tileAxes, 'equal');
 	axis(tileAxes, [min(allPoints(:,1))-margin max(allPoints(:,1))+margin min(allPoints(:,2))-margin max(allPoints(:,2))+margin]);
-	set(tileAxes, 'XTick', [], 'YTick', [], 'Box', 'on');
-	fcn_VSkel_plotLabels(thisShape.Cuts, thisShape.Skeleton, tileCut, tileSpecs{ith_tile,2}{:}, Axes=tileAxes, FigNum=-1);
+	fcn_VSkel_plotLabels(thisShape.Cuts, thisShape.Skeleton, tileCut, 'VertexLabels', true, 'EdgeLabels', true, ...
+		tileOptions{:}, Axes=tileAxes, FigNum=-1);
 	% Two title lines: what the tile shows, then its options in a
 	% fixed-width font (the code to copy) as the subtitle
-	[titleHandle, subtitleHandle] = title(tileAxes, tileSpecs{ith_tile,3}{1}, tileSpecs{ith_tile,3}{2}, 'Interpreter', 'none');
-	set(titleHandle, 'FontWeight', 'bold', 'FontSize', 10);
-	set(subtitleHandle, 'FontName', get(groot, 'FixedWidthFontName'), 'FontSize', 9, 'Color', [0.2 0.2 0.2]);
+	[titleHandle, subtitleHandle] = title(titleAxes, tileTitle, tileOptionsText, 'Interpreter', 'none');
+	set(titleHandle, 'FontWeight', 'bold', 'FontSize', 10, 'Visible', 'on');
+	set(subtitleHandle, 'FontName', get(groot, 'FixedWidthFontName'), 'FontSize', 9, 'Color', [0.2 0.2 0.2], 'Visible', 'on');
+	if flagGrown
+		% The zoom: corner 2 of the original shape (V_2), from the original
+		% corner out to the grown one, with some room around both
+		firstPiece = thisShape.Skeleton(1).polytope(1);
+		zoomCorner = 2;
+		cornerStart = firstPiece.Vertices(zoomCorner,:);
+		cornerEnd = cornerStart + firstPiece.vector_direction_of_unit_cut(zoomCorner,:)*tileCut;
+		zoomCenter = (cornerStart + cornerEnd)/2;
+		zoomHalf = 0.75*max(abs(cornerEnd - cornerStart)) + 0.35;
+		zoomBox = [zoomCenter(1)-zoomHalf zoomCenter(1)+zoomHalf zoomCenter(2)-zoomHalf zoomCenter(2)+zoomHalf];
+		% Where the zoom is, marked on the whole shape
+		plot(tileAxes, zoomBox([1 2 2 1 1]), zoomBox([3 3 4 4 3]), '-', 'Color', [0 0 0], 'LineWidth', 1, 'HandleVisibility', 'off');
+		zoomAxes = fcn_INTERNAL_tileAxes(demoFigure, zoomPosition);
+		fcn_INTERNAL_drawSummaryLayers(zoomAxes, thisShape, tileCut, colors, 2.5);
+		axis(zoomAxes, 'equal');
+		axis(zoomAxes, zoomBox);
+		set(zoomAxes, 'XColor', [0 0 0], 'YColor', [0 0 0], 'LineWidth', 1);
+		text(zoomAxes, cornerStart(1), cornerStart(2), sprintf('  V_%d', zoomCorner), 'Color', colors.Path, ...
+			'FontWeight', 'bold', 'VerticalAlignment', 'bottom', 'HorizontalAlignment', 'right', 'Clipping', 'on');
+		% Its caption inside, at the bottom (beyond the grown shape, so on white)
+		text(zoomAxes, 0.5, 0.04, {sprintf('Zoom on corner V%d', zoomCorner), '(the black box)'}, 'Units', 'normalized', ...
+			'FontSize', 9, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'Interpreter', 'none');
+	end
 end
+
+% One legend for every tile, centered in the band at the bottom; made of
+% stand-in lines (NaN data) in the last tile, so it shows each kind of mark
+% once
+legendHandles = [ ...
+	fill(tileAxes, NaN, NaN, colors.OriginalArea, 'EdgeColor', 'none', 'DisplayName', 'Original area'), ...
+	plot(tileAxes, NaN, NaN, '-', 'Color', colors.Boundary, 'LineWidth', 1.5, 'DisplayName', 'Original boundary'), ...
+	fill(tileAxes, NaN, NaN, colors.ShapeFill, 'EdgeColor', colors.ShapeEdge, 'LineWidth', 2, 'DisplayName', 'Shape at this cut'), ...
+	plot(tileAxes, NaN, NaN, '-', 'Color', colors.Path, 'LineWidth', 1.5, 'DisplayName', 'Skeleton (shrinking)'), ...
+	plot(tileAxes, NaN, NaN, ':', 'Color', colors.Path, 'LineWidth', 2, 'DisplayName', 'Paths when growing outward')];
+legendHandle = legend(tileAxes, legendHandles, 'Orientation', 'horizontal', 'NumColumns', numel(legendHandles), 'FontSize', 8.5, ...
+	'AutoUpdate', 'off', 'Location', 'none');
+set(legendHandle, 'Units', 'pixels');
+legendBox = get(legendHandle, 'Position');
+set(legendHandle, 'Position', [(figureBox(3) - legendBox(3))/2, areaBottom - legendRoom + (legendRoom - legendBox(4))/2, legendBox(3), legendBox(4)]);
 end % Ends fcn_INTERNAL_drawSummary
+
+%% fcn_INTERNAL_summaryColors
+function colors = fcn_INTERNAL_summaryColors(originalGray)
+% The colours of panel 6, one place, so the tiles, the zoom and the legend agree
+colors.OriginalArea = originalGray;
+colors.Boundary = [0.13 0.55 0.13];   % green: apart from the orange paths and the dark blue shape
+colors.ShapeFill = [0.88 0.93 0.99];  % as fcn_INTERNAL_drawShapeAtCut
+colors.ShapeEdge = [0.03 0.19 0.42];  % as fcn_INTERNAL_drawShapeAtCut
+colors.Path = [0.9 0.4 0.1];          % the skeleton's orange
+end % Ends fcn_INTERNAL_summaryColors
+
+%% fcn_INTERNAL_tileAxes
+function tileAxes = fcn_INTERNAL_tileAxes(demoFigure, pixelPosition)
+% One tile of panel 6: an axes at pixelPosition (then normalized, so it
+% follows the figure if it is resized), Tag 'demoPanels_tile' (so
+% fcn_VSkel_demoPanels deletes it before the next step), no toolbar, no
+% ticks, hold on
+tileAxes = axes(demoFigure, 'Units', 'pixels', 'InnerPosition', pixelPosition, 'Tag', 'demoPanels_tile');
+set(tileAxes, 'Units', 'normalized');
+tileAxes.Toolbar.Visible = 'off';
+hold(tileAxes, 'on');
+set(tileAxes, 'XTick', [], 'YTick', [], 'Box', 'on');
+end % Ends fcn_INTERNAL_tileAxes
+
+%% fcn_INTERNAL_drawSummaryLayers
+function fcn_INTERNAL_drawSummaryLayers(tileAxes, thisShape, tileCut, colors, outwardWidth)
+% Panel 6's picture of one shape at one cut, without labels: the original
+% area gray; the skeleton of shrinking solid orange (up to the cut); the
+% shape at the cut pale blue with dark blue edges; for a negative cut, the
+% corners' outward paths dotted orange (outwardWidth points); last, the
+% original boundary solid green, so a grown shape does not hide it
+fcn_INTERNAL_fillLoops(tileAxes, thisShape.Loops, colors.OriginalArea, '');
+fcn_INTERNAL_drawSkeleton(tileAxes, thisShape.Cuts, thisShape.Skeleton, max(tileCut, 0), colors.Path);
+fcn_INTERNAL_drawShapeAtCut(tileAxes, thisShape.Cuts, thisShape.Skeleton, tileCut);
+if tileCut < 0
+	outwardHandles = fcn_INTERNAL_drawOutwardPaths(tileAxes, thisShape.Skeleton, tileCut, colors.Path);
+	set(outwardHandles, 'LineWidth', outwardWidth);
+end
+for ith_loop = 1:numel(thisShape.Loops)
+	plot(tileAxes, thisShape.Loops{ith_loop}(:,1), thisShape.Loops{ith_loop}(:,2), '-', 'Color', colors.Boundary, 'LineWidth', 1.5, 'HandleVisibility', 'off');
+end
+end % Ends fcn_INTERNAL_drawSummaryLayers
 
 %% fcn_INTERNAL_setLimits
 function fcn_INTERNAL_setLimits(demoAxes, shapeLoops, thisCut)
@@ -310,6 +409,28 @@ xValues = [pathStarts(:,1) pathEnds(:,1) nan(size(pathStarts,1),1)]';
 yValues = [pathStarts(:,2) pathEnds(:,2) nan(size(pathStarts,1),1)]';
 lineHandles = plot(demoAxes, xValues(:), yValues(:), '-', 'Color', pathColor, 'LineWidth', 1.5, 'HandleVisibility', 'off');
 end % Ends fcn_INTERNAL_drawSkeleton
+
+%% fcn_INTERNAL_drawOutwardPaths
+function lineHandles = fcn_INTERNAL_drawOutwardPaths(demoAxes, vertexSkeleton, negativeCut, pathColor)
+% For a negative cut (the shape grown outward): draws the path of every
+% original corner out to where it is at negativeCut, in pathColor, dotted
+% (1.5 points), as one line with NaN gaps. The paths are those of the
+% skeleton's first depth, run backward. Out of the legend.
+pathStarts = zeros(0,2);
+pathEnds = zeros(0,2);
+for ith_piece = 1:numel(vertexSkeleton(1).polytope)
+	thisPiece = vertexSkeleton(1).polytope(ith_piece);
+	pathStarts = [pathStarts; thisPiece.Vertices]; %#ok<AGROW>
+	pathEnds = [pathEnds; thisPiece.Vertices + thisPiece.vector_direction_of_unit_cut*negativeCut]; %#ok<AGROW>
+end
+lineHandles = gobjects(1,0);
+if isempty(pathStarts)
+	return
+end
+xValues = [pathStarts(:,1) pathEnds(:,1) nan(size(pathStarts,1),1)]';
+yValues = [pathStarts(:,2) pathEnds(:,2) nan(size(pathStarts,1),1)]';
+lineHandles = plot(demoAxes, xValues(:), yValues(:), ':', 'Color', pathColor, 'LineWidth', 1.5, 'HandleVisibility', 'off');
+end % Ends fcn_INTERNAL_drawOutwardPaths
 
 %% fcn_INTERNAL_drawShapeAtCut
 function fcn_INTERNAL_drawShapeAtCut(demoAxes, cut_distance, vertexSkeleton, thisCut)
