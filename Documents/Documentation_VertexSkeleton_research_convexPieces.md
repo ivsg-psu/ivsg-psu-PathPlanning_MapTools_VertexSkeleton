@@ -3,7 +3,7 @@
 Card W047 (G5, draft), 2026-12-16. Written by Claude for Sean Brennan during the unattended run of 2026-12-16 (D062).
 
 ## Review now
-**(Claude to user)** New on 2026-12-26: section 6.2, the verdict on clipping pieces by their neighbours' walls (**holds, with limits**), and Q197 at the end. Sections 1 to 5 are the first study, of 2026-12-16.
+**(Claude to user)** New on 2026-12-26: section 6.2, the verdict on clipping pieces by their neighbours' walls (**holds, with limits**), and section 6.8, what was built from it. Sections 1 to 5 are the first study, of 2026-12-16.
 
 **Sean's insight (2026-12-16 05:19):** the inward (reflex) corners of a non-convex shape draw a cut-like line in the skeleton, and that line seems to be where one would break the shape into convex pieces. Sean asked:
 - Does this hold on complex shapes?
@@ -157,7 +157,7 @@ The 271 are the 210 above, 50 of the turned shapes, and 11 near misses (section 
 - **Size of the comparison:** 343 shapes; 155,458 corner positions; 4,712 events, found from R6 without the library and matched one to one on 341 shapes; 343,000 random points.
 - **On those 341 shapes** the worst differences are 6.4e-10 (corner heights), 8.5e-10 (event places) and 6.6e-10 (event times). Outside the near misses, corner heights agree to 1.7e-10 or better, most of them to 1e-15.
 - **Where R5 fails:** on ordinary shapes, not special cases: 26 of 40 random stars, 38 of 40 random bushes, and the horse, pedestrian, dog and single bush. By area it is up to 1.1% wrong at half the final cut, against 14.5% for R1.
-- **The shape at one cut, built with no skeleton** (`fcn_INTERNAL_shapeAtCut` in the study), matches the library's at 1/4, 1/2 and 3/4 of the final cut on all 343 shapes, to 2.4e-13 of the size squared.
+- **The shape at one cut, built with no skeleton,** matches the library's at 1/4, 1/2 and 3/4 of the final cut on all 343 shapes, to 2.4e-13 of the size squared. (This was a first version, which used `polyshape`; section 6.8 has the one that replaced it, and why.)
 - **All pieces are convex** on all 343 shapes, and their areas add up to the whole.
 
 ![Convex pieces, cuts stopped in order of time](../Images/VSkel_research_convex_neighbourPieces.png)
@@ -182,7 +182,7 @@ The 271 are the 210 above, 50 of the turned shapes, and 11 near misses (section 
 4. **R6 gives events, not a stored skeleton.** Joining them into the library's depths and pieces is not built.
 
 ### 6.5 Rough times
-One run, medians of 5, with other MATLAB runs on the computer: compare orders of size only.
+One run, medians of 5, with other MATLAB runs on the computer: compare orders of size only. **These are against the skeleton before its speed-up;** section 6.8 has the newer times.
 
 | Shape | Walls | Library skeleton | Cuts and reach | Then: shape at one cut | Then: all events |
 |---|---|---|---|---|---|
@@ -210,15 +210,31 @@ The events come from trying every triple of walls, so that part grows with at le
 2. **A shape at one cut with no skeleton,** now exact on the shapes tried, unlike the offset proposed in section 4. How useful it is depends on how fast the skeleton is after card #2.
 3. **Not the glued pieces themselves.** They add work and no accuracy.
 
-## Open questions
-**(Claude to user)**
+### 6.8 Built after the study (Q197, A and B, 2026-12-26)
 
-**Q197.** What should be built from the clipping study of section 6, in which each wall's strip, clipped by its reach, gives the library's skeleton exactly? Claude goes on with A.
-- (A) *Recommended:* nothing in the library now. Use the study's event finder as an independent check of the skeleton's speed-up (card #2), then decide on B once the new speed is known. No library code changes.
-- (B) Build "the shape at one cut, with no skeleton" as a library function now. It would be useful at once for single offsets, but the speed-up may make it unnecessary.
-- (C) Leave it here, as a finished study.
+**A. The event finder as a check of the speed-up: it passes.** The sped-up skeleton (branch `claude/2026-12-26-VertexSkeleton-afterRelease`, commit cd6ff36) was compared with rule R6 on the same 343 shapes. It gives the same counts and the same worst differences as the old skeleton: events match one to one on 341 shapes, and the same three near misses are left. The speed-up neither added an error nor removed the drift of section 6.4.
+- To repeat it on any version of the skeleton: set the environment variable `VSKEL_STUDY_FUNCTIONS` to that version's `Functions` folder, then run the study. The log is `neighbourClipW055_check.txt`; no figure is redrawn.
+
+**B. `fcn_VSkel_shapeAtCutDirect(loops, thisCut)`: the shape at one cut, with no skeleton.** Its outline has the form `fcn_VSkel_shapeAtCut` gives, without the lines that have no area.
+- **Checked** on all 343 shapes at 5,149 cuts, the cut of every event included: the area agrees with the skeleton's to 7.3e-10 of the size squared. Its test script also compares corner by corner, at 312 cuts. All 23 test sections pass, with the old skeleton and with the sped-up one.
+- **A fault found on the way.** The study's version subtracted the strips with `polyshape`. At the one cut where a hole's corner exactly touches a wall (test shape `hole with a sharp corner`, cut 0.309), `polyshape` lost the whole hole, 12.5 square units, with only a warning about a "tiny boundary". The study had missed it, since it only tried 1/4, 1/2 and 3/4. The function now finds the outline wall by wall, without `polyshape`, and stops with an error if the outline does not close.
+- **Speed: the advantage is now smaller.** The skeleton itself became 10 to 20 times faster on the large shapes.
+
+   | Shape | Walls | Sped-up skeleton | One cut, direct |
+   |---|---|---|---|
+   | showcase floor plan | 23 | 7.4 ms | 1.8 ms |
+   | horse | 49 | 27 ms | 4.0 ms |
+   | single bush | 56 | 24 ms | 4.0 ms |
+
+   (Medians of 5 in one run, rough.) So it pays for a few cuts of a shape, about 4 to 6 by these times; beyond that, storing the skeleton once is faster. Its other use is as a second method to test the skeleton against.
+- **Not tried:** more than 56 walls. Weighted walls are not handled.
+
+## Open questions
+- (none)
 
 ## Change log
+- 2026-12-26 05:33: section 6.8 added: the check of the speed-up, and the new function.
+- 2026-12-26 05:20: Q197 answered by Sean: "A and B". It asked: "What should be built from the clipping study of section 6, in which each wall's strip, clipped by its reach, gives the library's skeleton exactly? (A) *Recommended:* nothing in the library now. Use the study's event finder as an independent check of the skeleton's speed-up (card #2), then decide on B once the new speed is known. (B) Build 'the shape at one cut, with no skeleton' as a library function now. It would be useful at once for single offsets, but the speed-up may make it unnecessary. (C) Leave it here, as a finished study."
 - 2026-12-26 04:38: section 6 added (Claude, card #3, W055): plan at 4:30 AM, results at 4:38 AM. Q197 asked.
 - 2026-12-17 01:06: Q150 answered A by Sean (D070). It asked: "Follow up the real-walls gluing? (A) *Recommended:* try the neighbour-clip idea of section 3 (a piece also clipped by neighbours' moved walls that can reach it) on the drawn shapes, as a scratch study, to see if the errors vanish; (B) build the single-cut offset as a library function now, documented as exact only for rooms and arms; (C) leave it here."
 - 2026-12-16 05:52: first version (Claude, card W047, unattended run).

@@ -28,8 +28,15 @@ repoRoot = fileparts(fileparts(mfilename('fullpath'))); % this file is in <repo>
 outputFolder = fullfile(tempdir,'VSkel_Studies');
 if ~isfolder(outputFolder), mkdir(outputFolder); end
 imageFolder = fullfile(repoRoot,'Images');
-addpath(fullfile(repoRoot,'Functions'));
-fid = fopen(fullfile(outputFolder,'neighbourClipW055.txt'),'w','n','UTF-8');
+% As an outside check of another version of the skeleton code (Sean, Q197 A):
+% set the environment variable VSKEL_STUDY_FUNCTIONS to that version's
+% Functions folder. The log then gets its own name, and no figure is drawn
+functionsFolder = getenv('VSKEL_STUDY_FUNCTIONS'); logName = 'neighbourClipW055_check';
+flagIsCheck = ~isempty(functionsFolder);
+if ~flagIsCheck, functionsFolder = fullfile(repoRoot,'Functions'); logName = 'neighbourClipW055'; end
+addpath(fullfile(repoRoot,'Functions')); addpath(functionsFolder); % the version checked goes in front
+fid = fopen(fullfile(outputFolder,[logName '.txt']),'w','n','UTF-8');
+fprintf(fid,'Skeleton code: %s\n',which('fcn_VSkel_polytopeFindVertexSkeleton'));
 closeFile = onCleanup(@() fclose(fid)); %#ok<NASGU>
 warningState = warning('off','all');
 restoreWarnings = onCleanup(@() warning(warningState)); %#ok<NASGU>
@@ -118,8 +125,8 @@ notExact = find(~exact(:,6) | ~eventsMatch);
 fprintf(fid,'Shapes where R6 or its events miss: %s\n', strjoin([{results(notExact).name} {'(end)'}],'; '));
 fprintf(fid,'R6 over the exact shapes: worst corner error %.1e, worst random-point error %.1e, worst event place %.1e, worst event time %.1e\n', ...
     max(corner(exact(:,6),6)), max(point(exact(:,6),6)), max([results(eventsMatch).eventPlace]), max([results(eventsMatch).eventTime]));
-fprintf(fid,'Shape at one cut (1/4, 1/2, 3/4), area of the difference / size^2: worst %.1e, shapes over 1e-9: %d\n', ...
-    max(vertcat(results.shapeError),[],'all'), sum(max(vertcat(results.shapeError),[],2)>1e-9));
+fprintf(fid,'Shape at one cut, no skeleton (%d cuts, events included), difference in area / size^2: worst %.1e, shapes over 1e-9: %d\n', ...
+    sum([results.NcutsTried]), max([results.shapeError]), sum([results.shapeError]>1e-9));
 fprintf(fid,'Pieces all convex: %d of %d shapes; areas add up: %d; random points not covered: %d\n', sum([results.allConvex]), numel(results), sum([results.areaOk]), sum([results.Nuncovered]));
 for k = notExact'
     fprintf(fid,'   %-28s R6 error %.1e, event time %.1e; the library''s own corners are off their walls by %.1e\n', ...
@@ -139,16 +146,18 @@ for name = {'L, unequal widths','showcase floor plan','showcase warehouse','draw
     for k = 1:5
         tic; [cuts, ~] = fcn_VSkel_polytopeFindVertexSkeleton(r.loops, FigNum=-1); t(k,1) = 1e3*toc;
         tic; walls = fcn_INTERNAL_walls(r.loops); tracks = fcn_INTERNAL_cuts(walls,'time',true); reach = fcn_INTERNAL_reach(walls,tracks); t(k,2) = 1e3*toc;
-        tic; fcn_INTERNAL_shapeAtCut(r.loops, walls, reach, cuts(end)/4); t(k,3) = 1e3*toc;
+        tic; fcn_VSkel_shapeAtCutDirect(r.loops, cuts(end)/4, FigNum=-1); t(k,3) = 1e3*toc;
         tic; fcn_INTERNAL_events(walls, reach, r.loops, r.size); t(k,4) = 1e3*toc;
     end
     t = median(t,1);
     fprintf(fid,'%-22s walls %2d | library skeleton %6.1f | cuts and reach %6.2f | shape at one cut %6.2f | all events, every triple of walls %6.1f\n', name{1}, r.Nwalls, t);
 end
-save(fullfile(outputFolder,'neighbourClipW055.mat'),'results','ruleNames');
+save(fullfile(outputFolder,[logName '.mat']),'results','ruleNames');
 
-fcn_INTERNAL_figurePieces(results, fullfile(imageFolder,'VSkel_research_convex_neighbourPieces.png'));
-fcn_INTERNAL_figureErrors(results, fullfile(imageFolder,'VSkel_research_convex_neighbourErrors.png'));
+if ~flagIsCheck
+    fcn_INTERNAL_figurePieces(results, fullfile(imageFolder,'VSkel_research_convex_neighbourPieces.png'));
+    fcn_INTERNAL_figureErrors(results, fullfile(imageFolder,'VSkel_research_convex_neighbourErrors.png'));
+end
 fprintf(fid,'%s done\n',char(datetime('now','Format','yyyy-MM-dd HH:mm')));
 end
 
@@ -181,11 +190,13 @@ reachIndex   = fcn_INTERNAL_reach(walls, tracksIndex);
 reachTime    = fcn_INTERNAL_reach(walls, tracksTime);
 r.Nrelaunch  = sum([tracksTime.parent]>0);
 % The shape at one cut, built without a skeleton, against the library's
-stored = fcn_VSkel_storeSkeleton(cuts, skeleton, FigNum=-1); r.shapeError = zeros(1,3);
-for k = 1:3
-    outline = fcn_VSkel_shapeAtCut(stored, lastArea*k/4, FigNum=-1);
-    difference = xor(polyshape(outline(:,1),outline(:,2)), fcn_INTERNAL_shapeAtCut(loops,walls,reachTime,lastArea*k/4));
-    r.shapeError(k) = area(difference)/shapeSize^2;
+% (fcn_VSkel_shapeAtCutDirect, which grew out of this study), by area: at
+% 1/4, 1/2 and 3/4 of the last cut with area, and at the cut of every event
+stored = fcn_VSkel_storeSkeleton(cuts, skeleton, FigNum=-1);
+cutsToTry = [lastArea*[0.25; 0.5; 0.75]; cuts(cuts>0 & cuts<=lastArea)]; r.shapeError = 0; r.NcutsTried = numel(cutsToTry);
+for t = cutsToTry'
+    areaDifference = fcn_INTERNAL_outlineArea(fcn_VSkel_shapeAtCut(stored,t,FigNum=-1)) - fcn_INTERNAL_outlineArea(fcn_VSkel_shapeAtCutDirect(loops,t,FigNum=-1));
+    r.shapeError = max(r.shapeError, abs(areaDifference)/shapeSize^2);
 end
 r.Npieces    = numel(piecesTime);
 r.allConvex  = all([piecesTime.isConvex]) && all([piecesIndex.isConvex]);
@@ -615,23 +626,15 @@ end
 isAlone = place>tolPlace | time>tolPlace;
 end % Ends fcn_INTERNAL_match
 
-%% fcn_INTERNAL_shapeAtCut
-function shape = fcn_INTERNAL_shapeAtCut(loops, walls, reach, t)
-% The shape at one cut with no skeleton: the shape at the start, less what
-% each wall sweeps within its reach
-swept = repmat(polyshape(),size(walls.A,1),1);
-for w = 1:size(walls.A,1)
-    left = toCut(reach(w).left); right = toCut(reach(w).right);
-    outline = [left; flipud(right)];
-    swept(w) = polyshape(walls.A(w,:) + outline(:,2).*walls.E(w,:) + outline(:,1).*walls.N(w,:));
+%% fcn_INTERNAL_outlineArea
+function total = fcn_INTERNAL_outlineArea(outline)
+% The area inside an outline: its loops' signed areas (a NaN row ends each)
+total = 0; ends = [0; find(isnan(outline(:,1)))];
+for k = 1:numel(ends)-1
+    p = outline(ends(k)+1:ends(k+1)-1,:); p = p - p(1,:);
+    total = total + 0.5*sum(p(1:end-1,1).*p(2:end,2) - p(2:end,1).*p(1:end-1,2));
 end
-joined = fcn_INTERNAL_join(loops);
-shape = subtract(polyshape(joined(:,1),joined(:,2)), union(swept));
-    function chain = toCut(chain)
-        if size(chain,1)==1 || t>=chain(end,1), chain = [chain; t chain(end,2)]; return, end
-        s = interp1(chain(:,1),chain(:,2),t); chain = [chain(chain(:,1)<t,:); t s];
-    end
-end % Ends fcn_INTERNAL_shapeAtCut
+end % Ends fcn_INTERNAL_outlineArea
 
 %% fcn_INTERNAL_lines
 function L = fcn_INTERNAL_lines(cuts, skeleton)
