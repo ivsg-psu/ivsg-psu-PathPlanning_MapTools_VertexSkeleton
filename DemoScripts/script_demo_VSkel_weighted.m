@@ -48,6 +48,10 @@
 % - the "not supported" panel's narration: parallel walls of different
 %   % weights are now merged (ParallelWeightRule), no longer an error
 %   % (VertexSkeleton W017, W036 task 4)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - panel 12 shows a weighted shape with a hole, which the function now
+%   % takes, in place of the error it used to give (VertexSkeleton W042)
 
 % TO-DO:
 %
@@ -129,14 +133,14 @@ end
 rectangleLineHeight = fcn_INTERNAL_heightOfFirstLine(shapeData(1).Cuts, shapeData(1).Skeleton);
 twoRoomsLineHeight = fcn_INTERNAL_heightOfFirstLine(shapeData(2).Cuts, shapeData(2).Skeleton);
 
-% Not supported yet: holes, with a clear error rather than a wrong answer
-ringLoops = fcn_VSkel_loadTestShape('ring');
-try
-	fcn_VSkel_polytopeFindWeightedSkeleton(ringLoops);
-	errorText = 'no error (not expected)';
-catch weightedError
-	errorText = weightedError.identifier;
-end
+% A shape with a hole (a pillar): one list of weights per loop, in the same
+% order. The pillar's four walls get weight 3, the outline's keep weight 1
+ringShape = struct();
+ringShape.Loops = fcn_VSkel_loadTestShape('ring');
+ringWeights = {ones(4,1), 3*ones(4,1)};
+ringShape.WallColors = fcn_INTERNAL_wallColors(vertcat(ringWeights{:}), weightRange);
+[ringShape.Cuts, ringShape.Skeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(ringShape.Loops, Weights=ringWeights, FigNum=-1);
+[ringShape.EqualCuts, ringShape.EqualSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(ringShape.Loops, FigNum=-1);
 
 %% The panels
 % Each panel: its narration (Lines), its number of steps, how long each
@@ -175,9 +179,9 @@ for ith_shape = 1:numel(shapeData)
 		@(demoAxes, stepIndex) fcn_INTERNAL_drawFrame(demoAxes, thisShape, numel(thisShape.FrameCuts), originalGray, weightRange)); %#ok<SAGROW>
 end
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{sprintf('Step 4: not supported yet, with a clear error: holes (%s). Two walls of different weights on one straight line,', errorText);
-	'where the weighted skeleton is not uniquely defined, are merged into one wall (option ParallelWeightRule)'}, ...
-	1, secondsPerPanel+1, @(demoAxes, stepIndex) fcn_INTERNAL_drawRing(demoAxes, ringLoops, originalGray));
+	{'Step 4: a hole works too: this pillar''s walls have weight 3, so the lines beside it keep further away';
+	'(Two walls of different weights on one straight line are merged into one wall: option ParallelWeightRule)'}, ...
+	1, secondsPerPanel+1, @(demoAxes, stepIndex) fcn_INTERNAL_drawRing(demoAxes, ringShape, originalGray, weightRange));
 panels(end+1) = fcn_INTERNAL_panel( ...
 	{'Summary: a wall''s weight is its inward speed; heavier walls push the shrunk shape and its middle line away.';
 	'The same output form as the ordinary skeleton, so plotting, animation and pruning work unchanged. That is all six demos.'}, ...
@@ -256,14 +260,26 @@ stepLines = {sprintf('Now at time t = %.2f.   %s', thisTime, latestEvent)};
 end % Ends fcn_INTERNAL_drawFrame
 
 %% fcn_INTERNAL_drawRing
-function stepLines = fcn_INTERNAL_drawRing(demoAxes, ringLoops, originalGray)
-% A shape with a hole, which the weighted skeleton does not take yet
-fcn_INTERNAL_fillLoops(demoAxes, ringLoops, originalGray, 'A shape with a hole (not supported yet)');
-for ith_loop = 1:numel(ringLoops)
-	plot(demoAxes, ringLoops{ith_loop}(:,1), ringLoops{ith_loop}(:,2), '-', 'Color', [0 0 0], 'LineWidth', 2, 'HandleVisibility', 'off');
+function stepLines = fcn_INTERNAL_drawRing(demoAxes, ringShape, originalGray, weightRange)
+% A shape with a hole: its walls and its whole weighted skeleton in the
+% colours of the weights, over the skeleton with every weight 1. The walls
+% are counted on from loop to loop, as wallIndex counts them
+fcn_INTERNAL_fillLoops(demoAxes, ringShape.Loops, originalGray, 'A shape with a hole');
+equalHandles = fcn_INTERNAL_drawSkeleton(demoAxes, ringShape.EqualCuts, ringShape.EqualSkeleton, ringShape.EqualCuts(end), [0.72 0.72 0.72], []);
+set(equalHandles, 'LineStyle', '--');
+set(equalHandles(1), 'HandleVisibility', 'on', 'DisplayName', 'Skeleton, all weights 1');
+NwallsBefore = 0;
+for ith_loop = 1:numel(ringShape.Loops)
+	NwallsHere = size(ringShape.Loops{ith_loop},1) - 1;
+	fcn_INTERNAL_drawWeightedWalls(demoAxes, ringShape.Loops{ith_loop}, ringShape.WallColors(NwallsBefore+(1:NwallsHere),:));
+	NwallsBefore = NwallsBefore + NwallsHere;
 end
-fcn_INTERNAL_setLimits(demoAxes, ringLoops);
+fcn_INTERNAL_drawSkeleton(demoAxes, ringShape.Cuts, ringShape.Skeleton, ringShape.Cuts(end), [], ringShape.WallColors);
+plot(demoAxes, NaN, NaN, '-', 'Color', [0.26 0.57 0.78], 'LineWidth', 1.5, 'DisplayName', 'Weighted skeleton (by weight)');
+fcn_INTERNAL_setLimits(demoAxes, ringShape.Loops);
+fcn_INTERNAL_addColorBar(demoAxes, weightRange);
 legend(demoAxes, 'Location', 'southoutside', 'Orientation', 'horizontal');
+fcn_INTERNAL_noteBelow(demoAxes, ringShape.Loops, 'Dashed light gray: the skeleton with every weight 1, for comparison');
 stepLines = {};
 end % Ends fcn_INTERNAL_drawRing
 
