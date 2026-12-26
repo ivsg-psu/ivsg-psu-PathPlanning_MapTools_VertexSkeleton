@@ -120,16 +120,17 @@
 %   % fcn_VSkel_shapeFromPrunedSkeleton prunes whole branches (Q190 A).
 %   % Demo 10 after Sean's reviews (T014, T014b). Release VSkel_2026_12_26 (details in README.md, "Release
 %   % notes").
+% - After VSkel_2026_12_26: the skeleton is much faster on detailed shapes
+%   % (200 corners in 0.2 s instead of 16 s): fcn_VSkel_findCornerWallHits
+%   % tests every corner against every wall at once, and each corner's next
+%   % landing is kept between events (VertexSkeleton W054, Q206 B)
 
 % TO-DO:
 %
 % 2025_10_02 by Sean Brennan, sbrennan@psu.edu
 % - (Done 2026-12-15, VertexSkeleton W033: fcn_VSkel_polytopeFindMaxEdgeCut
 %   % now solves every edge at once, with the same results, and no
-%   % longer calls the path library.) The slowest step is now
-%   % fcn_VSkel_polytopeFindEnclosedSpheres (about 78% of the time on a
-%   % 56-edge bush, profiled 2026-12-15), where MATLAB's rank is called
-%   % tens of thousands of times (Q122, card W038)
+%   % longer calls the path library. W038 and W054 then made the rest fast.)
 % - There's a warning in fcn_VSkel_polytopeFindVertexSkeleton (look for
 %   % error) that discourages the use of unit vector calculations, or that
 %   % this needs to be fixed. Suspect this is for the 3D case. Need to

@@ -175,6 +175,10 @@ function vertexSkeletonStartingPolytopes = ...
 %   % vertex; new options ShapeSize and CutVectors (VertexSkeleton B037)
 % - a hole very close to a wall is matched to its outer loop (it stopped with
 %   % VSkel:holeWithoutOuter) (VertexSkeleton B037)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - faster on large shapes, with the same results: only the vertices near an
+%   % edge are measured against it, and the walk around the boundary no longer
+%   % searches or grows a list at every point (VertexSkeleton W054, Q206 B)
 
 % To-DO
 % 2025-05-05
@@ -568,26 +572,56 @@ function [touchingVertices, touchedEdges] = fcn_INTERNAL_findTouchingVertices(po
 % parallel walls meet it can miss one; the zero-width strip between the walls
 % then stayed joined to its piece and spoiled the next depths (VertexSkeleton
 % B037). If nothing lies on an edge, the flagged vertices are used as given.
-touchingVertices = zeros(0,1);
-touchedEdges = zeros(0,1);
+%
+% Only the pairs that can touch are measured: a vertex must lie within the box
+% around the edge, made larger by the tolerance. The vertices in the box's
+% x range are found in a sorted list, so most pairs are never looked at
+% (VertexSkeleton W054).
 Nvertices = length(points(:,1));
-for ith_edge = 1:Nvertices
-    edgeStart  = points(ith_edge,:);
-    edgeVector = points(nextVertex(ith_edge),:) - edgeStart;
-    lengthSquared = sum(edgeVector.^2,2);
-    % How far along the edge (0 to 1) the nearest point to each vertex is
-    if 0==lengthSquared
-        fractionAlong = zeros(Nvertices,1);
-    else
-        fractionAlong = min(max((points - edgeStart)*edgeVector'/lengthSquared, 0), 1);
-    end
-    distancesToEdge = sum((points - edgeStart - fractionAlong*edgeVector).^2,2).^0.5;
-    flag_onThisEdge = distancesToEdge <= placeTolerances;
-    flag_onThisEdge([ith_edge nextVertex(ith_edge)]) = false; % its own two ends
-    verticesHere = find(flag_onThisEdge);
-    touchingVertices = [touchingVertices; verticesHere]; %#ok<AGROW>
-    touchedEdges = [touchedEdges; ith_edge*ones(length(verticesHere),1)]; %#ok<AGROW>
-end
+edgeEnds = points(nextVertex,:);
+boxMargin = max(placeTolerances)*(1+1E-6);
+boxLow  = min(points, edgeEnds) - boxMargin;
+boxHigh = max(points, edgeEnds) + boxMargin;
+[sortedX, sortOrder] = sort(points(:,1));
+
+% For each edge, the first and last place in the sorted list within its x
+% range. Counting: how many sorted values are below its low side, and how
+% many are at or below its high side
+[~, mixedOrder] = sort([boxLow(:,1); sortedX]);   % a tie puts the low side first
+countBelow = cumsum(mixedOrder>Nvertices);
+placeInMixed(mixedOrder,1) = (1:2*Nvertices)';
+firstPlace = countBelow(placeInMixed(1:Nvertices)) + 1;
+[~, mixedOrder] = sort([sortedX; boxHigh(:,1)]);  % a tie puts the vertex first
+countBelow = cumsum(mixedOrder<=Nvertices);
+placeInMixed(mixedOrder,1) = (1:2*Nvertices)';
+lastPlace = countBelow(placeInMixed(Nvertices+(1:Nvertices)'));
+
+% Every (vertex, edge) pair in those ranges, then only those in the box
+NinRange = max(lastPlace - firstPlace + 1, 0);
+pairEdges = repelem((1:Nvertices)', NinRange);
+firstPairOfEdge = cumsum([1; NinRange(1:end-1)]);
+placeInRange = (1:numel(pairEdges))' - firstPairOfEdge(pairEdges);
+pairVertices = sortOrder(firstPlace(pairEdges) + placeInRange);
+pairVertices = pairVertices(:);
+flagInBox = points(pairVertices,2)>=boxLow(pairEdges,2) & points(pairVertices,2)<=boxHigh(pairEdges,2) & ...
+    pairVertices~=pairEdges & pairVertices~=nextVertex(pairEdges); % not the edge's own two ends
+pairEdges = pairEdges(flagInBox);
+pairVertices = pairVertices(flagInBox);
+
+% How far along the edge (0 to 1) the nearest point to each vertex is, and how
+% far the vertex is from it
+edgeStarts  = points(pairEdges,:);
+edgeVectors = edgeEnds(pairEdges,:) - edgeStarts;
+lengthsSquared = sum(edgeVectors.^2,2);
+fractionsAlong = min(max(sum((points(pairVertices,:) - edgeStarts).*edgeVectors,2)./lengthsSquared, 0), 1);
+fractionsAlong(0==lengthsSquared) = 0;
+distancesToEdge = sum((points(pairVertices,:) - edgeStarts - fractionsAlong.*edgeVectors).^2,2).^0.5;
+flagTouches = distancesToEdge <= placeTolerances(pairVertices);
+
+% In order: edge by edge, and the vertices of each edge by number
+touchingPairs = sortrows([pairEdges(flagTouches) pairVertices(flagTouches)]);
+touchedEdges = touchingPairs(:,1);
+touchingVertices = touchingPairs(:,2);
 if isempty(touchingVertices)
     touchingVertices = flaggedVertices;
     touchedEdges = flaggedEdges;
@@ -664,22 +698,22 @@ function pointSequence = fcn_INTERNAL_findPointSequence(intersection_points, ind
 
 NumUniqueVerticies = length(intersection_points(:,1))-1;
 
-pointSequence = [];
-for ith_edge = 1:NumUniqueVerticies
-    % The walk first meets the vertex at the start of this edge
-    pointSequence = [pointSequence; mergedVertexIDList(ith_edge)]; %#ok<AGROW>
-
-    % Then the vertices that land on this edge, nearest to its start first.
-    % Those that land at one of its ends have that end's point ID, so they
-    % only repeat it; STEP 3 removes such repeats.
+% The walk meets the vertex at the start of each edge, then the vertices that
+% land on this edge, nearest to its start first. Those that land at one of its
+% ends have that end's point ID, so they only repeat it; STEP 3 removes such
+% repeats. (Edges with no such vertices are copied as they are; VertexSkeleton
+% W054.)
+pointSequence = zeros(0,1);
+lastEdgeCopied = 0;
+for ith_edge = reshape(unique(boundaryEngagedAtMinCut(boundaryEngagedAtMinCut>0)),1,[])
     verticesOnThisEdge = indices_repeated(boundaryEngagedAtMinCut==ith_edge);
-    if ~isempty(verticesOnThisEdge)
-        edgeVector = intersection_points(ith_edge+1,:) - intersection_points(ith_edge,:);
-        distancesAlongEdge = (intersection_points(verticesOnThisEdge,:) - intersection_points(ith_edge,:))*edgeVector';
-        [~,walkingOrder] = sort(distancesAlongEdge);
-        pointSequence = [pointSequence; mergedVertexIDList(verticesOnThisEdge(walkingOrder))]; %#ok<AGROW>
-    end
+    edgeVector = intersection_points(ith_edge+1,:) - intersection_points(ith_edge,:);
+    distancesAlongEdge = (intersection_points(verticesOnThisEdge,:) - intersection_points(ith_edge,:))*edgeVector';
+    [~,walkingOrder] = sort(distancesAlongEdge);
+    pointSequence = [pointSequence; mergedVertexIDList(lastEdgeCopied+1:ith_edge); mergedVertexIDList(verticesOnThisEdge(walkingOrder))]; %#ok<AGROW>
+    lastEdgeCopied = ith_edge;
 end
+pointSequence = [pointSequence; mergedVertexIDList(lastEdgeCopied+1:NumUniqueVerticies)];
 
 end % Ends fcn_INTERNAL_findPointSequence
 
@@ -699,20 +733,26 @@ else
     pointSequence = pointSequence(pointSequence~=previousPoints);
 end
 
-% Walk along the points, taking out a loop each time a point comes back
+% Walk along the points, taking out a loop each time a point comes back.
+% placeOfPoint says where in the walk so far each point ID is (0: not in it)
 loops = {};
-pointsSoFar = [];
+pointsSoFar = zeros(length(pointSequence),1);
+NpointsSoFar = 0;
+placeOfPoint = zeros(max(pointSequence),1);
 for ith_point = 1:length(pointSequence)
     thisPoint = pointSequence(ith_point);
-    firstVisit = find(pointsSoFar==thisPoint,1);
-    if isempty(firstVisit)
-        pointsSoFar = [pointsSoFar; thisPoint]; %#ok<AGROW>
+    firstVisit = placeOfPoint(thisPoint);
+    if 0==firstVisit
+        NpointsSoFar = NpointsSoFar + 1;
+        pointsSoFar(NpointsSoFar) = thisPoint;
+        placeOfPoint(thisPoint) = NpointsSoFar;
     else
-        loops{end+1,1} = pointsSoFar(firstVisit:end); %#ok<AGROW>
-        pointsSoFar = pointsSoFar(1:firstVisit);
+        loops{end+1,1} = pointsSoFar(firstVisit:NpointsSoFar); %#ok<AGROW>
+        placeOfPoint(pointsSoFar(firstVisit+1:NpointsSoFar)) = 0;
+        NpointsSoFar = firstVisit;
     end
 end
-loops{end+1,1} = pointsSoFar; % What is left is the last loop
+loops{end+1,1} = pointsSoFar(1:NpointsSoFar); % What is left is the last loop
 
 % Let each loop start at its lowest point ID, and close it
 Nloops = length(loops);
@@ -771,24 +811,21 @@ rowOfPointID = (1:NpointsTotal)';
 % STEP 2) find the point IDs along each loop
 pointSequences = cell(Nloops,1);
 for ith_loop = 1:Nloops
-    thisSequence = [];
-    for ith_vertex = 1:NverticesEachLoop(ith_loop)
-        % The number of this edge's start and end vertex among all vertices
-        thisEdge = firstVertexEachLoop(ith_loop) + ith_vertex - 1;
-        endVertex = firstVertexEachLoop(ith_loop) + mod(ith_vertex, NverticesEachLoop(ith_loop));
-
-        % The walk first meets the vertex at the start of this edge, then
-        % the vertices (of any loop) that land on this edge, nearest to its
-        % start first
-        thisSequence = [thisSequence; mergedVertexIDList(thisEdge)]; %#ok<AGROW>
+    % The walk meets the vertex at the start of each edge, then the vertices
+    % (of any loop) that land on this edge, nearest to its start first
+    lastEdgeCopied = firstVertexEachLoop(ith_loop) - 1;
+    lastEdge = lastEdgeCopied + NverticesEachLoop(ith_loop);
+    thisSequence = zeros(0,1);
+    touchedHere = unique(boundaryEngagedAtMinCut(boundaryEngagedAtMinCut>lastEdgeCopied & boundaryEngagedAtMinCut<=lastEdge));
+    for thisEdge = reshape(touchedHere,1,[])
         verticesOnThisEdge = indices_repeated(boundaryEngagedAtMinCut==thisEdge);
-        if ~isempty(verticesOnThisEdge)
-            edgeVector = allPoints(endVertex,:) - allPoints(thisEdge,:);
-            distancesAlongEdge = (allPoints(verticesOnThisEdge,:) - allPoints(thisEdge,:))*edgeVector';
-            [~,walkingOrder] = sort(distancesAlongEdge);
-            thisSequence = [thisSequence; mergedVertexIDList(verticesOnThisEdge(walkingOrder))]; %#ok<AGROW>
-        end
+        edgeVector = allPoints(nextVertex(thisEdge),:) - allPoints(thisEdge,:);
+        distancesAlongEdge = (allPoints(verticesOnThisEdge,:) - allPoints(thisEdge,:))*edgeVector';
+        [~,walkingOrder] = sort(distancesAlongEdge);
+        thisSequence = [thisSequence; mergedVertexIDList(lastEdgeCopied+1:thisEdge); mergedVertexIDList(verticesOnThisEdge(walkingOrder))]; %#ok<AGROW>
+        lastEdgeCopied = thisEdge;
     end
+    thisSequence = [thisSequence; mergedVertexIDList(lastEdgeCopied+1:lastEdge)]; %#ok<AGROW>
     pointSequences{ith_loop} = fcn_INTERNAL_removeRepeatsInClosedWalk(thisSequence);
 end
 

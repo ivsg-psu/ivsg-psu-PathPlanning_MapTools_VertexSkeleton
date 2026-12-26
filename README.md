@@ -269,7 +269,7 @@ The vertex skeleton in this library is what the literature calls the **straight 
 Every function takes its optional inputs as Name=Value pairs, with `FigNum` last: a figure number plots the result, `FigNum=-1` runs in fast mode (no input checks, no plot). The older positional form (`..., fig_num)`) still works for existing code. Each function's header explains its inputs and outputs, and its test script (`script_test_fcn_VSkel_<name>.m`) shows worked examples.
 
 **The main functions**
-* `fcn_VSkel_polytopeFindVertexSkeleton` - finds the vertex skeleton: the cut distance of every event, and the pieces at every depth; a third output, `flatCut`, is the cut at which no area is left.
+* `fcn_VSkel_polytopeFindVertexSkeleton` - finds the vertex skeleton: the cut distance of every event, and the pieces at every depth; a third output, `flatCut`, is the cut at which no area is left. A detailed outline of 1000 corners takes about 2 s.
 * `fcn_VSkel_polytopeShrinkFromEdges` (and `_fast`) - the shape after a given cut, one polytope per piece; reuses a skeleton found earlier.
 * `fcn_VSkel_polytopeCleanLoops` - cleans up the input (section 4).
 * `fcn_VSkel_animateVertexSkeleton` - an animated GIF of the shrinking (the animations above). Options: `FrameCuts` (any list of cuts; a negative cut grows the shape outward), `ShowLeftovers`, and the label options below.
@@ -289,8 +289,9 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 **The steps of the skeleton** (called by `fcn_VSkel_polytopeFindVertexSkeleton`; useful for understanding or debugging it)
 * `fcn_VSkel_polytopeFindUnitDirectionVectors` - the inward direction of each wall, and how each corner moves per meter of cut.
 * `fcn_VSkel_polytopeFindMaxEdgeCut` - the cut at which each edge vanishes.
-* `fcn_VSkel_polytopeFindEnclosedSpheres`, `fcn_VSkel_findEdgePermutations` - the cut at which each corner would touch each other wall.
-* `fcn_VSkel_polytopeFindMinimumEnclosedSphere` - the next event: the smallest of those cuts.
+* `fcn_VSkel_findCornerWallHits` - the cut at which each corner lands on each wall, all at once.
+* `fcn_VSkel_polytopeFindEnclosedSpheres`, `fcn_VSkel_findEdgePermutations` - the same as a list for each corner, and a second method to compare with (used in debug mode).
+* `fcn_VSkel_polytopeFindMinimumEnclosedSphere` - the next event: the smallest of those cuts (used in debug mode; the skeleton itself keeps each corner's next landing from one event to the next).
 * `fcn_VSkel_polytopeMergeIntersectingVertices` - rebuilds the shape at an event (merges, splits and joins).
 
 **Support functions**
@@ -423,6 +424,12 @@ This code is still in development (alpha testing).
 ***
 
 ## Release notes
+
+### Next release (in progress)
+
+**2026_12_26, by Sean Brennan (drafted with Claude)**
+* Much faster on detailed shapes: an outline of 200 corners takes about 0.2 s instead of 16 s, and one of 1000 corners about 2 s. Every corner is tested against every wall at once (`fcn_VSkel_findCornerWallHits`), and each corner's next landing is kept between events. New option `ReuseHitsFrom` (section 3b of `Documents/Documentation_VertexSkeleton_research_speed.md`)
+* Fixed (B040): a corner far from a wall that has just shrunk to nothing no longer counts as landing on it
 
 ### VSkel_2026_12_26
 

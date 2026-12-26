@@ -425,3 +425,7 @@ Demo 10's last panel, in Sean's words (03:38): "a visual summary of the main poi
 In answer to Q192 (build weighted holes with each hole as its own growing loop, joined at first contact; Sean's idea of 04:01), in Sean's words: "Update section 6 and build it. Run both in the background as a separate process. In the foreground, please do Card #2, starting with a short plan. Do unattended parts of Cards #3, 4, and 5 in background processes."
 - Q152 and Q153 go ahead on their recommended answers (A and A), which Claude had named in the message Sean answered; he did not click them.
 ← Q192. Affects: W042, W054, W055, W056, W057.
+
+## D077 · 2026-12-26 04:35 ET · Sean Brennan
+Q206 B: "All three steps" of the skeleton's speed-up (section 3a of `Documents/Documentation_VertexSkeleton_research_speed.md`): Claude had recommended steps 1 and 2 only.
+← Q206. Affects: W054; `fcn_VSkel_findCornerWallHits`, `fcn_VSkel_polytopeFindEnclosedSpheres`, `fcn_VSkel_polytopeFindVertexSkeleton`, `fcn_VSkel_polytopeMergeIntersectingVertices`.

@@ -63,12 +63,41 @@ A scratch copy that checks all walls of a corner at once and skips the second ca
 
 (One run each, with other MATLAB runs on the computer, so the times are rough. Time now grows about as corners squared at these sizes.)
 
+*(Sections 3a's steps were all built, Q206 B; section 3b has the result.)*
+
 **The steps:**
 1. **Step 1, no change of logic:** put that change into `fcn_VSkel_polytopeFindEnclosedSpheres`. Must pass: identical skeletons before and after, every test script, every demo.
 2. **Step 2, no change of logic:** check all corners against all walls at once, instead of one call per corner. What is left after step 1 is mostly those calls (about 80,000 at 400 corners). Same checks. Gain not measured.
 3. **Step 3, the reflex-corner split and the event queue (Q155 B):** only if steps 1 and 2 are too slow for a use Sean has. It changes the logic: a queue has to know which stored events each event makes invalid, and that is where published codes have had errors. The gain left is also much smaller than when Q155 was asked.
 
 **Weakest point:** if maps with thousands of corners are coming, steps 1 and 2 will not be enough. Scaled from 400 corners by the square, step 1 alone gives about 25 s at 1000 corners and 10 min at 5000 (E).
+
+## 3b. What was built (2026-12-26 05:04, Q206 B)
+1. **Steps 1 and 2:** the new `fcn_VSkel_findCornerWallHits` finds the cut at which every corner lands on every wall, all at once. `fcn_VSkel_polytopeFindEnclosedSpheres` uses it. The second method runs in debug mode only.
+2. **Step 3, the stored events:** `fcn_VSkel_polytopeFindVertexSkeleton` keeps, for each corner, its next landing (the cut and the wall). After an event it finds which corners and walls are the same as before: at exactly the same place, moving the same way. A corner is worked out against all walls only if it changed, or if the wall it was to land on did; the others are tested against the changed walls only. In doubt, it works things out again.
+3. **Not a sorted queue, and not only reflex corners.** Finding the smallest of n stored cuts is one fast MATLAB call, so sorting them would gain nothing. Leaving out convex corners was not tried: with stored landings few corners are worked out again, so little is left to gain, and convex corners do matter where several things meet at once.
+4. **The merge:** once the search was fast, `fcn_VSkel_polytopeMergeIntersectingVertices` took about 64% of the time at 800 corners. It now measures only the corners near each wall, and walks the outline without searching a list at every point.
+5. **Size limit:** pieces under 100 corners are worked out in full, which is as fast or faster there (option `ReuseHitsFrom`).
+
+| Corners | Before | Now |
+|---|---|---|
+| 200 | 16 s | 0.21 s |
+| 400 | not measured | 0.47 s |
+| 1000 | not measured | 1.7 s |
+| 2000 | not measured | 6.2 s |
+| 4000 | not measured | 23 s |
+
+(One computer, other MATLAB runs at the same time: rough times. Time grows about as corners squared.)
+
+**Checked:**
+- **Against the code before, 483 shapes** (test shapes, random, almost symmetric, holed, outlines of 60 to 200 corners): steps 1 and 2 are the same bit for bit. With step 3 (size limit then 60), 481 are the same bit for bit and 2 agree to 5e-12 of the size.
+- **With stored events forced on for every shape:** 478 agree to 1e-9 of the size. The other 5 differ only in the direction of pieces smaller than 1e-8 of the shape, where rounding decides it.
+- **Large outlines** of 600, 700 (with two holes) and 1000 corners: with and without stored events they agree to 1e-11 of the size.
+- **Kept tests:** 20028 and 20029 of `script_test_fcn_VSkel_polytopeFindVertexSkeleton.m`, and `script_test_fcn_VSkel_findCornerWallHits.m`.
+
+**Not checked:** more than 4000 corners, and memory. The output keeps every depth, so its size grows as corners squared.
+
+**Found on the way:** B040 (fixed), a corner far from a wall that had just shrunk to nothing counted as landing on it; no skeleton tested changed. B039 (open): some almost symmetric stars stop with `VSkel:noNextEvent`, before and after this work.
 
 ## 4. How this was checked
 - The code facts (the loop, the unused flags, the V·(NE−2) systems) come from reading `fcn_VSkel_polytopeFindVertexSkeleton.m` (lines 365, 456-457) and `fcn_VSkel_polytopeFindEnclosedSpheres.m` (lines 172, 306, 371) on 2026-12-16.
@@ -78,13 +107,14 @@ A scratch copy that checks all walls of a corner at once and skips the second ca
 ## Open questions
 **(Claude to user)**
 
-**Q206.** How far should the speed-up go now (section 3a)? (A) *Recommended:* steps 1 and 2, then stop and measure; the event queue waits until a use needs it; (B) all three steps, as Q155 B said; (C) step 1 only.
+**Q206** (answered B, all three steps, 2026-12-26 04:35). How far should the speed-up go now (section 3a)? (A) *Recommended:* steps 1 and 2, then stop and measure; the event queue waits until a use needs it; (B) all three steps, as Q155 B said; (C) step 1 only.
 
 **Q155** (answered B, 2026-12-17, D070; Q206 asks again with measurements). Build a speed-up? (A) *Recommended:* method 1 (split candidates only from reflex corners) as one small card, checked by the 165-skeleton snapshot and timed on the traced bushes; then decide on method 2; (B) methods 1 and 2 together as one card; (C) not now, since speed is not an issue (Sean, 05:19).
 
 ## Change log
 - 2026-12-16 06:01: first version (Claude, card W050, unattended run).
 - 2026-12-26 04:30, Claude (card W054): section 3a, the plan after measuring; Q206.
+- 2026-12-26 05:04, Claude (card W054): all three steps built (Q206 B); section 3b.
 
 ## Sources
 - README "Background and Literature", items 6, 8, 9, 12-14 (checked 2026-12-13).

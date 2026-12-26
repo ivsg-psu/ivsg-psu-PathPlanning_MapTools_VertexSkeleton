@@ -96,6 +96,9 @@
 % - new local functions fcn_INTERNAL_turnAndRound and
 %   % fcn_INTERNAL_checkAgainstExact
 % - new TEST case 20027: the flatCut output (VertexSkeleton Q178 A)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TEST 20028 and 20029: the skeleton that keeps each vertex's next landing
+%   % between events is the same as the one that does not (VertexSkeleton W054)
 
 % TO-DO:
 %
@@ -1402,6 +1405,64 @@ figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
 
+%% TEST case: Keeping each vertex's next landing gives the same skeleton (W054)
+figNum = 20028;
+titleString = sprintf('TEST case: Keeping each vertex''s next landing gives the same skeleton (W054)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% ReuseHitsFrom=0: every piece keeps, from event to event, where each vertex
+% lands next, and works out only what changed. ReuseHitsFrom=inf: everything
+% is worked out at every event. Every test shape, holes included, must give
+% the same events, pieces and places both ways
+warningState = warning('off','all'); % shapes that need cleaning up warn; tested elsewhere
+shapeNames = cellstr(fcn_VSkel_loadTestShape('list'));
+Nchecked = 0;
+for ith_shape = 1:numel(shapeNames)
+    loops = fcn_VSkel_loadTestShape(shapeNames{ith_shape});
+    [cutsKept, skeletonKept] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1, ReuseHitsFrom=0);
+    [cutsAll, skeletonAll] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1, ReuseHitsFrom=inf);
+    fcn_INTERNAL_checkSameSkeleton(cutsKept, skeletonKept, cutsAll, skeletonAll);
+    Nchecked = Nchecked + 1;
+end
+warning(warningState);
+fprintf(1,'   %.0f shapes checked\n',Nchecked);
+assert(Nchecked>=60);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A detailed outline, with and without holes, both ways (W054)
+figNum = 20029;
+titleString = sprintf('TEST case: A detailed outline, with and without holes, both ways (W054)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Larger than the default limit, so this is what a user gets
+rng(20029);
+Ncorners = 160;
+angles = (0:Ncorners-1)'*2*pi/Ncorners;
+radii = 10*(1 + 0.2*sin(3*angles) + 0.1*(rand(Ncorners,1)-0.5));
+outline = radii.*[cos(angles) sin(angles)];
+outline = [outline; outline(1,:)];
+hole = flipud([1 1; 3 1.2; 2.8 3; 0.9 2.7; 1 1]);
+for flagHole = [false true]
+    if flagHole
+        loops = {outline; hole; hole - [4 4]};
+    else
+        loops = outline;
+    end
+    [cutsDefault, skeletonDefault] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+    [cutsAll, skeletonAll] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1, ReuseHitsFrom=inf);
+    fcn_INTERNAL_checkSameSkeleton(cutsDefault, skeletonDefault, cutsAll, skeletonAll);
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
@@ -1850,6 +1911,26 @@ end
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_checkSameSkeleton
+function fcn_INTERNAL_checkSameSkeleton(cutsA, skeletonA, cutsB, skeletonB)
+% Two skeletons of one shape are the same: the same events, pieces and faces,
+% and every cut and place within 1e-9 of the shape's size
+startCorners = vertcat(skeletonB(1).polytope.Vertices);
+tolerance = 1E-9*max(max(startCorners,[],1) - min(startCorners,[],1));
+assert(isequal(size(cutsA), size(cutsB)));
+assert(max(abs(cutsA - cutsB)) <= tolerance);
+for ith_depth = 1:numel(cutsB)
+    piecesA = skeletonA(ith_depth).polytope;
+    piecesB = skeletonB(ith_depth).polytope;
+    assert(numel(piecesA)==numel(piecesB));
+    for ith_piece = 1:numel(piecesB)
+        assert(isequal(piecesA(ith_piece).Faces, piecesB(ith_piece).Faces));
+        assert(isequal(size(piecesA(ith_piece).Vertices), size(piecesB(ith_piece).Vertices)));
+        assert(max(max(abs(piecesA(ith_piece).Vertices - piecesB(ith_piece).Vertices))) <= tolerance);
+    end
+end
+end % Ends fcn_INTERNAL_checkSameSkeleton
 
 %% fcn_INTERNAL_turnAndRound
 function turnedLoops = fcn_INTERNAL_turnAndRound(loops, turnAngle, decimals)
