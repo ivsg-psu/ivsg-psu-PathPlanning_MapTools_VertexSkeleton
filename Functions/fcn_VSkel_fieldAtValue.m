@@ -18,14 +18,11 @@ function [outlines, cuts, expansions, touching, groups] = fcn_VSkel_fieldAtValue
 %   c >= final cut: gone (an empty outline), unless ShowLeftovers is true,
 %       which gives its seed (the points and segments left at its final
 %       cut). With 'expansion', the seed is always given at e = 0.
-%   c < 0: grown outward past the original: each original corner moves by
-%       c times its unit-cut vector, which moves every wall outward by -c.
-%       This is exact until the member's first outward event
-%       (fcn_VSkel_polytopeFirstOutwardCut), where the outline would start
-%       to cross itself; so a member stops growing there: it is drawn at
-%       that event, its cut and expansion say so, and one warning is given
-%       for each such member (identifier
-%       'VSkel:fieldAtValue:pastFirstOutwardEvent').
+%   c < 0: grown outward past the original: every wall moves out by -c. The
+%       member grows exactly as the open space around it shrinks, so its
+%       outline is read from the skeleton of that space
+%       (fcn_VSkel_openSpaceSkeleton). Walls vanish, gaps close and pockets
+%       fill as they do in that skeleton, for any growth (Q189 A).
 %
 % "Growing" below means a larger expansion ('expansion') or a smaller cut
 % ('cut'): the direction in which members get bigger and may meet.
@@ -91,8 +88,7 @@ function [outlines, cuts, expansions, touching, groups] = fcn_VSkel_fieldAtValue
 %      group gets the group's one outline.
 %
 %      cuts: an N-by-1 array, the cut c each member is drawn at (for a
-%      member stopped at its first outward event, or a field stopped by
-%      'stop', the cut where it stopped).
+%      field stopped by 'stop', the cut where it stopped).
 %
 %      expansions: an N-by-1 array, each member's expansion e = Z - c.
 %
@@ -110,8 +106,7 @@ function [outlines, cuts, expansions, touching, groups] = fcn_VSkel_fieldAtValue
 %
 %      fcn_VSkel_checkInput
 %      fcn_VSkel_shapeAtCut
-%      fcn_VSkel_polytopeFindVertexSkeleton, fcn_VSkel_storeSkeleton,
-%      fcn_VSkel_polytopeFirstOutwardCut (for 'mergeSkeleton')
+%      fcn_VSkel_openSpaceSkeleton
 %
 % EXAMPLES:
 %
@@ -133,6 +128,10 @@ function [outlines, cuts, expansions, touching, groups] = fcn_VSkel_fieldAtValue
 % - a member grown past its first outward event stops there (Q174 A);
 %   % Contact 'merge', 'mergeSkeleton' and 'stop' (Q166 C, Q167); the
 %   % groups output (card #1 plan step 3, D069)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - members grow through the open space around them; they no longer stop at a
+%   % first outward event, and that warning is gone (Q189 A)
 
 % TO-DO:
 %
@@ -206,7 +205,7 @@ if 0==flag_max_speed
         % arguments block above
 
         % Check the field input: the fields fcn_VSkel_fieldBuild gives
-        if ~isstruct(field) || isempty(field) || ~all(isfield(field, {'Stored','FinalCut','FirstOutwardCut','Seed'}))
+        if ~isstruct(field) || isempty(field) || ~all(isfield(field, {'Stored','FinalCut','Outward','Seed'}))
             error('VSkel:fieldAtValueBadField', 'The field input must be a field of shapes, as given by fcn_VSkel_fieldBuild.');
         end
 
@@ -256,8 +255,22 @@ settings.Alignment = options.Alignment;
 settings.ZeroCuts = zeroCuts;
 settings.ShowLeftovers = options.ShowLeftovers;
 
+% Members to be grown further than their open-space skeleton reaches get one
+% that reaches
+for ith_member = 1:Nmembers
+    if strcmp(options.Alignment,'cut')
+        neededGrowth = -value;
+    else
+        neededGrowth = value - zeroCuts(ith_member);
+    end
+    if neededGrowth > field(ith_member).Outward.GrowthLimit
+        field(ith_member).Outward = fcn_VSkel_openSpaceSkeleton(fcn_INTERNAL_loopsOfOutline(field(ith_member).Stored.Base{1}), ...
+            MaxGrowth=neededGrowth, FigNum=-1);
+    end
+end
+
 % Every member at this value, each on its own skeleton
-[outlines, cuts, expansions, flagCapped] = fcn_INTERNAL_outlinesAt(field, 1:Nmembers, value, settings);
+[outlines, cuts, expansions] = fcn_INTERNAL_outlinesAt(field, 1:Nmembers, value, settings);
 
 % Where members meet
 touching = [];
@@ -271,7 +284,7 @@ switch options.Contact
         touching = fcn_INTERNAL_findTouching(outlines);
         if ~isempty(touching)
             stopValue = fcn_INTERNAL_firstTouchValue(field, 1:Nmembers, value, settings, finalCuts);
-            [outlines, cuts, expansions, flagCapped] = fcn_INTERNAL_outlinesAt(field, 1:Nmembers, stopValue, settings);
+            [outlines, cuts, expansions] = fcn_INTERNAL_outlinesAt(field, 1:Nmembers, stopValue, settings);
             touching = [];
         end
 
@@ -295,17 +308,10 @@ switch options.Contact
         for ith_group = 1:numel(groups)
             theseMembers = groups{ith_group};
             if numel(theseMembers) > 1
-                [outlines, cuts, expansions, flagCapped] = fcn_INTERNAL_mergeGroupSkeleton(field, theseMembers, value, settings, ...
-                    finalCuts, outlines, cuts, expansions, flagCapped);
+                [outlines, cuts, expansions] = fcn_INTERNAL_mergeGroupSkeleton(field, theseMembers, value, settings, ...
+                    finalCuts, outlines, cuts, expansions);
             end
         end
-end
-
-% One warning for each member that stopped at its first outward event
-for ith_member = find(flagCapped(:))'
-    warning('VSkel:fieldAtValue:pastFirstOutwardEvent', ...
-        ['Member %d (%s) was to be grown past its first outward event (%.4g), where its outline would start to ' ...
-        'cross itself: it stops growing at the event.'], ith_member, field(ith_member).Name, field(ith_member).FirstOutwardCut);
 end
 
 % Which members touch, for the output (for 'overlap' and 'stop', only
@@ -383,14 +389,22 @@ end % Ends main function
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+%% fcn_INTERNAL_loopsOfOutline
+function loops = fcn_INTERNAL_loopsOfOutline(outlinePoints)
+% The closed loops of an outline that has a NaN row after each loop
+loopBreaks = [0; find(isnan(outlinePoints(:,1)))];
+loops = cell(numel(loopBreaks)-1,1);
+for ith_loop = 1:numel(loops)
+    loops{ith_loop} = outlinePoints(loopBreaks(ith_loop)+1:loopBreaks(ith_loop+1)-1,:);
+end
+end % Ends fcn_INTERNAL_loopsOfOutline
+
 %% fcn_INTERNAL_outlinesAt
-function [outlines, cuts, expansions, flagCapped] = fcn_INTERNAL_outlinesAt(field, memberList, value, settings)
-% Each listed member at the value, on its own skeleton (no warnings here:
-% flagCapped says which members stopped at their first outward event)
+function [outlines, cuts, expansions] = fcn_INTERNAL_outlinesAt(field, memberList, value, settings)
+% Each listed member at the value, on its own skeleton
 Nlisted = numel(memberList);
 outlines = cell(Nlisted,1);
 cuts = zeros(Nlisted,1);
-flagCapped = false(Nlisted,1);
 zeroCuts = settings.ZeroCuts(memberList);
 
 % The cut each member is drawn at
@@ -408,16 +422,9 @@ for ith_listed = 1:Nlisted
     finalTolerance = 1E-9*max(1, thisMember.FinalCut);
 
     if thisCut < 0
-        % Grown outward past the original: the first stretch, extended
-        % backwards (its corners moved by the cut times their unit-cut
-        % vectors). Past the member's first outward event its outline
-        % would cross itself, so it stops growing there (Q174 A, D069).
-        if thisCut < thisMember.FirstOutwardCut
-            thisCut = thisMember.FirstOutwardCut;
-            cuts(ith_listed) = thisCut;
-            flagCapped(ith_listed) = true;
-        end
-        outlines{ith_listed} = thisMember.Stored.Base{1} + thisMember.Stored.Direction{1}*(thisCut - thisMember.Stored.Cuts(1));
+        % Grown outward past the original: the open space around it has
+        % shrunk by as much
+        outlines{ith_listed} = fcn_VSkel_shapeAtCut(thisMember.Outward, -thisCut, FigNum=-1);
     elseif thisCut < thisMember.FinalCut - finalTolerance
         % Inside the skeleton: read exactly from the stored skeleton
         outlines{ith_listed} = fcn_VSkel_shapeAtCut(thisMember.Stored, thisCut, FigNum=-1);
@@ -470,14 +477,13 @@ end
 end % Ends fcn_INTERNAL_firstTouchValue
 
 %% fcn_INTERNAL_mergeGroupSkeleton
-function [outlines, cuts, expansions, flagCapped] = fcn_INTERNAL_mergeGroupSkeleton(field, theseMembers, value, settings, ...
-    finalCuts, outlines, cuts, expansions, flagCapped)
+function [outlines, cuts, expansions] = fcn_INTERNAL_mergeGroupSkeleton(field, theseMembers, value, settings, ...
+    finalCuts, outlines, cuts, expansions)
 % One group of touching members becomes one new shape at its first touch:
-% the union of the members' outlines there gets its own skeleton, and the
-% new shape grows by the rest of the growth (as a negative cut of its own
-% skeleton, stopped at its own first outward event). If the union cannot
-% be skeletonized, the group falls back to 'merge' (the union at this
-% value), with a warning.
+% the union of the members' outlines there gets an open-space skeleton of
+% its own, and the new shape grows by the rest of the growth. If the union
+% cannot be skeletonized, the group falls back to 'merge' (the union at
+% this value), with a warning.
 touchValue = fcn_INTERNAL_firstTouchValue(field, theseMembers, value, settings, finalCuts);
 % At the first touch the members may still be a hair apart (touching is
 % judged within a tiny tolerance), so they are joined a tiny step of
@@ -503,15 +509,8 @@ remainingGrowth = abs(value - touchValue);
 try
     mergedOutline = zeros(0,2);
     for ith_region = 1:numel(mergedLoops)
-        [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(mergedLoops{ith_region}, FigNum=-1);
-        storedSkeleton = fcn_VSkel_storeSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
-        thisCut = -remainingGrowth;
-        firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, FigNum=-1);
-        if thisCut < firstOutwardCut
-            thisCut = firstOutwardCut;
-            flagCapped(theseMembers(1)) = true;
-        end
-        mergedOutline = [mergedOutline; storedSkeleton.Base{1} + storedSkeleton.Direction{1}*(thisCut - storedSkeleton.Cuts(1))]; %#ok<AGROW>
+        storedGrowth = fcn_VSkel_openSpaceSkeleton(mergedLoops{ith_region}, MaxGrowth=max(remainingGrowth, 1E-6*max(1,max(abs(finalCuts)))), FigNum=-1);
+        mergedOutline = [mergedOutline; fcn_VSkel_shapeAtCut(storedGrowth, remainingGrowth, FigNum=-1)]; %#ok<AGROW>
     end
 catch errorInfo
     warning('VSkel:fieldAtValue:mergeSkeletonFailed', ...

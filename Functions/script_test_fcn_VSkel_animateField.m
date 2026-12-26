@@ -167,19 +167,22 @@ assert(abs(frameExpansions(end,1) - 2.6) < 1E-12);
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
-%% TEST case: One warning per member stopped at its first outward event
+%% TEST case: Members grow past a closed gap, with no warning (Q189 A)
 figNum = 20003;
-titleString = sprintf('TEST case: One warning per member stopped at its first outward event');
+titleString = sprintf('TEST case: Members grow past a closed gap, with no warning (Q189 A)');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figure(figNum); close(figNum);
 
-% A notched shape (first outward event at -0.5) and a square: growing to
-% -1 in many frames gives one warning, for the notched shape only
+% The notch of this shape closes at a growth of 0.5
 notchShape = [0 0; 5 0; 5 3; 3 3; 3 1; 2 1; 2 3; 0 3; 0 0];
-field = fcn_VSkel_fieldBuild({notchShape, [10 0; 12 0; 12 2; 10 2; 10 0]}, FigNum=-1);
-warningText = evalc('fcn_VSkel_animateField(field, linspace(0,-1,11));');
-assert(numel(strfind(warningText, 'first outward event')) == 1);
-assert(contains(warningText, 'Member 1') && ~contains(warningText, 'Member 2'));
+field = fcn_VSkel_fieldBuild({notchShape}, FigNum=-1);
+lastwarn('');
+[frameOutlines, frameCuts] = fcn_VSkel_animateField(field, [0 -0.4 -0.8]);
+assert(isempty(lastwarn));
+assert(max(abs(frameCuts - [0; -0.4; -0.8])) < 1E-12);
+% After the notch has closed, only the four outer corners are left
+lastPoints = frameOutlines{3}(~isnan(frameOutlines{3}(:,1)),:);
+assert(max(abs([min(lastPoints) max(lastPoints)] - [-0.8 -0.8 5.8 3.8])) < 1E-10);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

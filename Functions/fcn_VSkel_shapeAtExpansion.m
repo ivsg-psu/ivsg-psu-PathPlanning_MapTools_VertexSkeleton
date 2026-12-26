@@ -5,7 +5,11 @@ function [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(stor
 % the cut c = Z - e, where Z is the cut at which e = 0 (the skeleton's
 % final cut, unless ExpansionZeroCut is given).
 %
-% With PruneLevels = N, the skeleton is first pruned by depth (Sean's
+% (To prune whole branches of the skeleton instead, use
+% fcn_VSkel_shapeFromPrunedSkeleton; to grow a shape outward without a stop,
+% use fcn_VSkel_openSpaceSkeleton.)
+%
+% With PruneDepths = N, the skeleton is first pruned by depth (Sean's
 % rule, D067-D068): every vertex path of depths 1..N (the first N stretches
 % of cut, between the events) is removed. The pruned skeleton is the same
 % as the full one from its seed out to the start of depth N+1, so there it
@@ -25,7 +29,7 @@ function [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(stor
 % FORMAT:
 %
 %       [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(storedSkeleton, thisExpansion, ...
-%           (PruneLevels=pruneLevels), (ExpansionZeroCut=expansionZeroCut), (FigNum=figNum))
+%           (PruneDepths=pruneDepths), (ExpansionZeroCut=expansionZeroCut), (FigNum=figNum))
 %
 %      Optional inputs are given as Name=Value pairs after the required
 %      inputs.
@@ -40,7 +44,7 @@ function [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(stor
 %
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%      PruneLevels: how many depths to prune, a whole number 0 or more
+%      PruneDepths: how many depths to prune, a whole number 0 or more
 %      (default 0). At most the number of depths that still have area
 %      minus 1 (the last stretch with area cannot be removed).
 %
@@ -51,7 +55,7 @@ function [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(stor
 %      cut 0 (thin grey). If empty (the default), no plot is made. If set
 %      to -1, skips the input checks below and debugging, makes no plot,
 %      and runs as fast as it can. The checks in the arguments block
-%      (thisExpansion is one number; PruneLevels is a whole number 0 or
+%      (thisExpansion is one number; PruneDepths is a whole number 0 or
 %      more) always run.
 %
 % OUTPUTS:
@@ -69,6 +73,7 @@ function [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(stor
 %
 %      fcn_VSkel_checkInput
 %      fcn_VSkel_shapeAtCut
+%      fcn_VSkel_polytopeFirstOutwardCut
 %
 % EXAMPLES:
 %
@@ -85,6 +90,14 @@ function [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(stor
 % 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write, card #1 (fields of shapes) plan step 4, W035; Q168 A,
 %   % pruning by depth (D067, D068)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - its rule for the first outward event moved to
+%   % fcn_VSkel_polytopeFirstOutwardCut, which it now calls (Q176 A)
+% - the option PruneLevels is now called PruneDepths: it removes stretches of
+%   % cut, not whole branches. Pruning whole branches ("levels", as in
+%   % fcn_VSkel_pruneVertexSkeleton) is fcn_VSkel_shapeFromPrunedSkeleton
+%   % (Q190)
 
 % TO-DO:
 %
@@ -92,14 +105,14 @@ function [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(stor
 % - 2D only, as the rest of the library
 
 
-% Declare the inputs. thisExpansion and PruneLevels are checked here,
+% Declare the inputs. thisExpansion and PruneDepths are checked here,
 % every call. The other inputs are only named, with the option defaults:
 % the rest of the checks are in the gated section below, which can be
 % skipped with FigNum=-1 or the MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS variable.
 arguments
     storedSkeleton
     thisExpansion {fcn_VSkel_checkInput(thisExpansion,'1column_of_numbers',[1 1])}
-    options.PruneLevels {fcn_VSkel_checkInput(options.PruneLevels,'positive_1column_of_integers',[1 1])} = 0
+    options.PruneDepths {fcn_VSkel_checkInput(options.PruneDepths,'positive_1column_of_integers',[1 1])} = 0
     options.ExpansionZeroCut = []   % The cut at which e = 0; [] for the final cut
     options.FigNum = []             % Figure to plot in; [] for none, -1 for fast mode
 end
@@ -169,11 +182,11 @@ end
 depthsWithArea = find(~cellfun(@isempty, storedSkeleton.Base));
 lastDepthWithArea = max([depthsWithArea(:); 1]);
 
-% PruneLevels may not remove the last stretch with area (a cheap check,
+% PruneDepths may not remove the last stretch with area (a cheap check,
 % kept in fast mode too: without it the stretch would not exist)
-if options.PruneLevels > lastDepthWithArea - 1
-    error('VSkel:shapeAtExpansionTooManyLevels', ['PruneLevels is %d, but this skeleton has only %d stretches with area, ' ...
-        'so at most %d levels can be pruned.'], options.PruneLevels, lastDepthWithArea, lastDepthWithArea - 1);
+if options.PruneDepths > lastDepthWithArea - 1
+    error('VSkel:shapeAtExpansionTooManyLevels', ['PruneDepths is %d, but this skeleton has only %d stretches with area, ' ...
+        'so at most %d levels can be pruned.'], options.PruneDepths, lastDepthWithArea, lastDepthWithArea - 1);
 end
 
 % Does user want to show the plots?
@@ -208,7 +221,7 @@ thisCut = zeroCut - thisExpansion;
 flagStopped = false;
 
 % The stretch the pruned skeleton starts with: depth N+1
-firstKeptDepth = options.PruneLevels + 1;
+firstKeptDepth = options.PruneDepths + 1;
 firstKeptCut = storedSkeleton.Cuts(firstKeptDepth);
 
 if thisCut >= finalCut - 1E-9*max(1,finalCut)
@@ -228,7 +241,7 @@ else
         warning('VSkel:shapeAtExpansion:pastFirstOutwardEvent', ...
             ['The shape (pruned by %d levels) was to be grown to a cut of %.4g, past its first outward event (%.4g), ' ...
             'where its outline would start to cross itself: it stops growing at the event.'], ...
-            options.PruneLevels, thisCut, firstOutwardCut);
+            options.PruneDepths, thisCut, firstOutwardCut);
         thisCut = firstOutwardCut;
         flagStopped = true;
     end
@@ -262,7 +275,7 @@ if flag_do_plots
     if ~isempty(outlinePoints)
         plot(axesHandle, outlinePoints(:,1), outlinePoints(:,2), '.-', 'Color', [0 0.25 0.6], 'LineWidth', 2, 'MarkerSize', 12);
     end
-    title(axesHandle, sprintf('Grown from its seed by e = %g, pruned by %d levels', thisExpansion, options.PruneLevels), 'FontWeight','normal');
+    title(axesHandle, sprintf('Grown from its seed by e = %g, pruned by %d levels', thisExpansion, options.PruneDepths), 'FontWeight','normal');
     xlabel(axesHandle, 'x');
     ylabel(axesHandle, 'y');
 end
@@ -289,88 +302,26 @@ end % Ends main function
 function firstOutwardCut = fcn_INTERNAL_firstOutwardCut(baseOutline, directionOutline, startCut)
 % The cut, below startCut, at which the outline first starts to cross
 % itself as its vertices move outward (cut decreasing); -Inf if it never
-% does. Two kinds of event, both exact, since every corner and every wall
-% line moves in a straight line as the cut changes:
-%  1. A wall shrinks to zero length (a local event). Each wall keeps its
-%     direction as the walls move (a mitered offset), so its vector is its
-%     starting vector times (1 + k*(cut - startCut)), with k the rate its
-%     ends close in; it reaches zero length at cut = startCut - 1/k, below
-%     startCut only for k > 0. (The rule of
-%     fcn_VSkel_polytopeFirstOutwardCut, applied to any stretch's outline.)
-%  2. A corner reaches a wall of its own loop that is not one of its two
-%     walls (two parts of the loop growing into each other, B036). With
-%     the wall's inward unit normal n (its sign taken from the wall's own
-%     corners, which move along it at speed 1), the wall's line at a cut
-%     is n.x = n.p0 + (cut - startCut), so a corner v0 moving with
-%     direction dv reaches it at
-%        cut = startCut - n.(v0 - p0) / (n.dv - 1),
-%     counted if the corner then lies on the wall, its ends included (two
-%     corners meeting head-on).
-% Separate loops (pieces) growing into each other are not counted: the
-% pieces overlap, and their union is the shape.
-firstOutwardCut = -Inf;
+% does. The rule is fcn_VSkel_polytopeFirstOutwardCut's (one shared rule,
+% Q176 A): each loop of the outline is given to it as one piece whose cut
+% starts at 0 where this outline is at startCut. Separate loops (pieces)
+% growing into each other are not counted: the pieces overlap, and their
+% union is the shape.
 loopBreaks = [0; find(isnan(baseOutline(:,1))); size(baseOutline,1)+1];
-startTolerance = 1E-12*max(1, max(abs(baseOutline(~isnan(baseOutline)))));
+pieces = struct('Vertices',{},'Faces',{},'vector_direction_of_unit_cut',{});
 for ith_loop = 1:numel(loopBreaks)-1
     loopRows = loopBreaks(ith_loop)+1:loopBreaks(ith_loop+1)-1;
-    loopPoints = baseOutline(loopRows,:);
-    loopDirections = directionOutline(loopRows,:);
-    Nwalls = size(loopPoints,1) - 1;   % the loop is closed: its first point repeated at its end
+    Nwalls = numel(loopRows) - 1;   % the loop is closed: its first point repeated at its end
     if Nwalls < 3
         continue
     end
-    for ith_wall = 1:Nwalls
-        wallStart = loopPoints(ith_wall,:);
-        wallVector = loopPoints(ith_wall+1,:) - wallStart;
-        wallLengthSquared = wallVector*wallVector';
-        if wallLengthSquared == 0
-            continue
-        end
-
-        % 1. The wall shrinking to zero length
-        directionChange = loopDirections(ith_wall+1,:) - loopDirections(ith_wall,:);
-        closingRate = (directionChange*wallVector')/wallLengthSquared;
-        if closingRate > 1E-12
-            firstOutwardCut = max(firstOutwardCut, startCut - 1/closingRate);
-        end
-
-        % 2. Another corner of the loop reaching this wall
-        inwardNormal = [-wallVector(2) wallVector(1)]/sqrt(wallLengthSquared);
-        % The wall's own corners move inward at speed 1 along its inward
-        % normal (n.d = 1): this fixes the normal's sign whichever way the
-        % loop runs
-        if inwardNormal*loopDirections(ith_wall,:)' < 0
-            inwardNormal = -inwardNormal;
-        end
-        otherCorners = setdiff(1:Nwalls, [ith_wall, mod(ith_wall, Nwalls)+1]);
-        for jth_corner = otherCorners
-            cornerStart = loopPoints(jth_corner,:);
-            cornerDirection = loopDirections(jth_corner,:);
-            approachRate = inwardNormal*cornerDirection' - 1;
-            if abs(approachRate) < 1E-12
-                continue
-            end
-            hitCut = startCut - (inwardNormal*(cornerStart - wallStart)')/approachRate;
-            if hitCut >= startCut - startTolerance || hitCut <= firstOutwardCut
-                continue
-            end
-            % Is the corner between the wall's two ends at that cut?
-            moveBy = hitCut - startCut;
-            endA = wallStart + loopDirections(ith_wall,:)*moveBy;
-            endB = loopPoints(ith_wall+1,:) + loopDirections(ith_wall+1,:)*moveBy;
-            cornerThen = cornerStart + cornerDirection*moveBy;
-            wallThen = endB - endA;
-            wallThenSquared = wallThen*wallThen';
-            if wallThenSquared == 0 || wallThen*wallVector' <= 0
-                continue   % the wall has already shrunk away (event 1 comes first)
-            end
-            % (The wall's ends count too: two corners meeting head-on is
-            % the same event, B036's first case: two legs' feet meeting)
-            alongWall = ((cornerThen - endA)*wallThen')/wallThenSquared;
-            if alongWall > -1E-9 && alongWall < 1 + 1E-9
-                firstOutwardCut = hitCut;
-            end
-        end
-    end
+    pieces(end+1).Vertices = baseOutline(loopRows(1:Nwalls),:); %#ok<AGROW>
+    pieces(end).Faces = [(1:Nwalls)' [2:Nwalls 1]'];
+    pieces(end).vector_direction_of_unit_cut = directionOutline(loopRows(1:Nwalls),:);
+end
+if isempty(pieces)
+    firstOutwardCut = -Inf;
+else
+    firstOutwardCut = startCut + fcn_VSkel_polytopeFirstOutwardCut(struct('polytope',pieces), FigNum=-1);
 end
 end % Ends fcn_INTERNAL_firstOutwardCut

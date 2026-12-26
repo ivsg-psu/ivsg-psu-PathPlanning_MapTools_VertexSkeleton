@@ -86,6 +86,16 @@
 % - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
 %   % 20025 (an empty cell array is an error) and 20026 (a ring moves
 %   % inward while a separate square shrinks to a point, worked out by hand)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new BUG cases 90006 (almost symmetric shapes looped forever or gave
+%   % points outside the shape) and 90007 (the same with holes)
+%   % (VertexSkeleton B037, found by MapGenClassLibrary)
+% - TEST case 20024 keeps the pixels exactly on the cut line, which rounding
+%   % decided before
+% - new local functions fcn_INTERNAL_turnAndRound and
+%   % fcn_INTERNAL_checkAgainstExact
+% - new TEST case 20027: the flatCut output (VertexSkeleton Q178 A)
 
 % TO-DO:
 %
@@ -1286,7 +1296,9 @@ for shapeName = {'L shape', 'square'}
         wallVector = thisLoop(ith_wall+1,:) - wallStart;
         along = max(0, min(1, ((xGrid - wallStart(1))*wallVector(1) + (yGrid - wallStart(2))*wallVector(2))/sum(wallVector.^2)));
         distanceToWall = hypot(xGrid - wallStart(1) - along*wallVector(1), yGrid - wallStart(2) - along*wallVector(2));
-        flagKept = flagKept & distanceToWall >= thisCut;
+        % (some pixel centers are exactly on the cut line; 1e-12 keeps them,
+        % whichever way rounding goes)
+        flagKept = flagKept & distanceToWall >= thisCut - 1E-12;
     end
     areaImage = sum(flagKept(:))*pixelSize^2;
     roundShape = polybuffer(polyshape(thisLoop(1:end-1,:)), -thisCut, 'JointType','round');
@@ -1316,6 +1328,32 @@ catch ME
     assert(contains(ME.message, 'empty cell array'));
 end
 assert(flagErrored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: The cut at which the shape is flat (Q178 A)
+figNum = 20027;
+titleString = sprintf('TEST case: The cut at which the shape is flat (Q178 A)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% By hand: a 2 x 1 box is a line at 0.5 and a point at 1; a square is a point
+% at once; the ring's rooms are lines at 2 and points at 2.5; the 4 x 4 rooms
+% are points at 2, while the neck's line goes on to 3; a line segment is flat
+% from the start
+flatCases = {
+    [0 0; 2 0; 2 1; 0 1; 0 0], 0.5, 1;
+    [0 0; 2 0; 2 2; 0 2; 0 0], 1, 1;
+    {[0 0; 10 0; 10 5; 0 5; 0 0], [4 1; 4 4; 6 4; 6 1; 4 1]}, 2, 2.5;
+    [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0], 2, 3;
+    [0 0; 1 0; 0 0], 0, 0.5};
+for ith_case = 1:size(flatCases,1)
+    [cut_distance, ~, flatCut] = fcn_VSkel_polytopeFindVertexSkeleton(flatCases{ith_case,1}, FigNum=-1);
+    assert(abs(flatCut - flatCases{ith_case,2})<1E-10, 'Case %.0f: flat at %.6f', ith_case, flatCut);
+    assert(abs(cut_distance(end) - flatCases{ith_case,3})<1E-10);
+end
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
@@ -1720,6 +1758,72 @@ assert(stepShape.NumRegions==2);
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
+%% BUG case 90006: almost symmetric shapes looped forever or left the shape (VertexSkeleton B037)
+% A symmetric shape, turned and with its corners rounded to a few decimals,
+% has events that are almost, but not quite, at the same cut, and leaves
+% slivers about as wide as the rounding. Their numbers were lost, and the
+% main loop never ended, or points came out far outside the shape. Each
+% result is checked against the exact shape: no point outside the shape, the
+% same area left at each cut, and no later end.
+figNum = 90006;
+titleString = sprintf('BUG case: almost symmetric shapes looped forever or left the shape (VertexSkeleton B037)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% The shape MapGenClassLibrary reported: an L turned by 0.2 radians. Both
+% arms are 1 wide, so their walls meet at a cut of 0.5
+vertices = [0 0;1.960133 0.397339;1.761464 1.377405;0.781397 1.178736;0.582728 2.158802;-0.397339 1.960133;0 0];
+cut_distance = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+assert(abs(cut_distance(2)-0.5)<1E-5);
+assert(all(isfinite(cut_distance)) && all(diff(cut_distance)>0));
+assert(cut_distance(end)<=1+1E-5); % the exact L ends at 1: 0.5, then half of a line of length 1
+
+shapesToTest = {
+    'L, equal widths', [0 0; 2 0; 2 1; 1 1; 1 2; 0 2; 0 0];
+    'plus',            [1 0; 2 0; 2 1; 3 1; 3 2; 2 2; 2 3; 1 3; 1 2; 0 2; 0 1; 1 1; 1 0];
+    'T',               [0 0; 6 0; 6 1; 3.5 1; 3.5 5; 2.5 5; 2.5 1; 0 1; 0 0];
+    'two rooms',       [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0];
+    'U',               [0 0; 6 0; 6 5; 4 5; 4 2; 2 2; 2 5; 0 5; 0 0]};
+for ith_shape = 1:size(shapesToTest,1)
+    for decimals = [6 7 8 9]
+        for turnAngle = 0.0123 + (0:2:8)*pi/18
+            turnedLoops = fcn_INTERNAL_turnAndRound(shapesToTest(ith_shape,2), turnAngle, decimals);
+            fcn_INTERNAL_checkAgainstExact(shapesToTest(ith_shape,2), turnedLoops, decimals, ...
+                sprintf('%s, %.0f decimals, turned by %.4f',shapesToTest{ith_shape,1},decimals,turnAngle));
+        end
+    end
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% BUG case 90007: almost symmetric shapes with holes (VertexSkeleton B037)
+% As BUG case 90006, for the 10 x 5 rectangle with a hole, and a rectangle
+% with two holes. The second also stopped with VSkel:holeWithoutOuter, when a
+% hole came within the rounding of the wall beside it.
+figNum = 90007;
+titleString = sprintf('BUG case: almost symmetric shapes with holes (VertexSkeleton B037)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+shapesToTest = {
+    'one hole',  {[0 0; 10 0; 10 5; 0 5; 0 0], [4 1; 4 4; 6 4; 6 1; 4 1]};
+    'two holes', {[0 0; 12 0; 12 6; 0 6; 0 0], [2 2; 2 4; 4 4; 4 2; 2 2], [8 2; 8 4; 10 4; 10 2; 8 2]}};
+for ith_shape = 1:size(shapesToTest,1)
+    for decimals = [5 6 7 8 9]
+        for turnAngle = 0.0123 + (0:3)*pi/18
+            turnedLoops = fcn_INTERNAL_turnAndRound(shapesToTest{ith_shape,2}, turnAngle, decimals);
+            fcn_INTERNAL_checkAgainstExact(shapesToTest{ith_shape,2}, turnedLoops, decimals, ...
+                sprintf('%s, %.0f decimals, turned by %.4f',shapesToTest{ith_shape,1},decimals,turnAngle));
+        end
+    end
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 %% Fail conditions
 if 1==0
 
@@ -1746,6 +1850,49 @@ end
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_turnAndRound
+function turnedLoops = fcn_INTERNAL_turnAndRound(loops, turnAngle, decimals)
+% Turns closed loops about the origin and rounds their corners, so that a
+% symmetric shape is only almost symmetric
+turnMatrix = [cos(turnAngle) sin(turnAngle); -sin(turnAngle) cos(turnAngle)];
+turnedLoops = cellfun(@(thisLoop) round(thisLoop*turnMatrix, decimals), loops, 'UniformOutput', false);
+end % Ends fcn_INTERNAL_turnAndRound
+
+%% fcn_INTERNAL_checkAgainstExact
+function fcn_INTERNAL_checkAgainstExact(exactLoops, turnedLoops, decimals, caseName)
+% Checks the skeleton of a turned, rounded shape against the exact shape:
+% every point inside the starting shape's box, the same area left at six cuts
+% (within what the rounding of the corners can change), and no later end
+[exactCuts, exactSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(exactLoops, FigNum=-1);
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(turnedLoops, FigNum=-1);
+allPieces = [vertexSkeleton.polytope];
+allSkeletonPoints = vertcat(allPieces.Vertices);
+allCorners = vertcat(turnedLoops{:});
+assert(all(isfinite(allSkeletonPoints),'all'), '%s: a skeleton point is not finite', caseName);
+assert(all(allSkeletonPoints<=max(allCorners)+1E-6 & allSkeletonPoints>=min(allCorners)-1E-6,'all'), ...
+    '%s: a skeleton point is outside the shape', caseName);
+assert(cut_distance(end)<=exactCuts(end)+1E-3, '%s: ends at %.6f, the exact shape at %.6f', caseName, cut_distance(end), exactCuts(end));
+for thisCut = [0.07 0.22 0.38 0.43 0.61 0.83]*exactCuts(end)
+    exactArea = fcn_INTERNAL_areaAtCut(exactCuts, exactSkeleton, thisCut);
+    turnedArea = fcn_INTERNAL_areaAtCut(cut_distance, vertexSkeleton, thisCut);
+    assert(abs(turnedArea-exactArea)<=100*max(10^(-decimals),1E-8), ...
+        '%s: area %.8f at cut %.4f, the exact shape has %.8f', caseName, turnedArea, thisCut, exactArea);
+end
+end % Ends fcn_INTERNAL_checkAgainstExact
+
+%% fcn_INTERNAL_areaAtCut
+function areaLeft = fcn_INTERNAL_areaAtCut(cut_distance, vertexSkeleton, thisCut)
+% The area of all pieces of a skeleton at one cut (0 after its last cut)
+areaLeft = 0;
+if thisCut>=cut_distance(end)
+    return
+end
+thisDepth = find(cut_distance<=thisCut,1,'last');
+for ith_piece = 1:numel(vertexSkeleton(thisDepth).polytope)
+    areaLeft = areaLeft + fcn_INTERNAL_signedArea(vertexSkeleton(thisDepth).polytope(ith_piece), thisCut - cut_distance(thisDepth));
+end
+end % Ends fcn_INTERNAL_areaAtCut
 
 %% fcn_INTERNAL_signedArea
 function pieceArea = fcn_INTERNAL_signedArea(piece, cutSinceDepth)

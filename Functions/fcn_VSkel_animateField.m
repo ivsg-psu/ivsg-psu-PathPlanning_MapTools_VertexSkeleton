@@ -79,6 +79,10 @@ function [frameOutlines, frameCuts, frameExpansions] = fcn_VSkel_animateField(fi
 %
 % 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write, card #1 (fields of shapes) plan step 2, W035; D069
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - members no longer stop at a first outward event, so that warning is gone
+%   % (Q189 A)
 
 % TO-DO:
 %
@@ -155,7 +159,7 @@ if 0==flag_max_speed
         % arguments block above
 
         % Check the field input: the fields fcn_VSkel_fieldBuild gives
-        if ~isstruct(field) || isempty(field) || ~all(isfield(field, {'Stored','FinalCut','FirstOutwardCut','Seed'}))
+        if ~isstruct(field) || isempty(field) || ~all(isfield(field, {'Stored','FinalCut','Outward','Seed'}))
             error('VSkel:animateFieldBadField', 'The field input must be a field of shapes, as given by fcn_VSkel_fieldBuild.');
         end
 
@@ -214,14 +218,10 @@ end
 values = values(:);
 Nframes = numel(values);
 
-% Every member at every value. The warning for growing past a first
-% outward event would come once per frame; it is given once per member
-% at the end instead.
+% Every member at every value
 frameOutlines = cell(Nframes, Nmembers);
 frameCuts = zeros(Nframes, Nmembers);
 frameExpansions = zeros(Nframes, Nmembers);
-warningState = warning('off','VSkel:fieldAtValue:pastFirstOutwardEvent');
-restoreWarnings = onCleanup(@() warning(warningState));
 for ith_frame = 1:Nframes
     [theseOutlines, theseCuts, theseExpansions] = fcn_VSkel_fieldAtValue(field, values(ith_frame), ...
         Alignment=options.Alignment, Contact=options.Contact, ExpansionZeroCut=options.ExpansionZeroCut, ...
@@ -229,18 +229,6 @@ for ith_frame = 1:Nframes
     frameOutlines(ith_frame,:) = theseOutlines(:)';
     frameCuts(ith_frame,:) = theseCuts(:)';
     frameExpansions(ith_frame,:) = theseExpansions(:)';
-end
-warning(warningState);
-
-% One warning for each member that stopped at its first outward event in
-% some frame
-for ith_member = 1:Nmembers
-    flagStopped = any(abs(frameCuts(:,ith_member) - field(ith_member).FirstOutwardCut) < 1E-12) && isfinite(field(ith_member).FirstOutwardCut);
-    if flagStopped
-        warning('VSkel:animateField:pastFirstOutwardEvent', ...
-            'Member %d (%s) stops growing at its first outward event (cut %.4g) in some frames: past it, its outline would cross itself.', ...
-            ith_member, field(ith_member).Name, field(ith_member).FirstOutwardCut);
-    end
 end
 
 %% Draw the frames and save the GIF

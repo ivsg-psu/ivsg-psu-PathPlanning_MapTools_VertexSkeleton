@@ -101,6 +101,10 @@ function max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_
 % - 2D only: the 3D code is cut out (whole copies of the file as it was are
 %   % in Archive3D/Functions/); 3-column input is refused (VertexSkeleton
 %   % W043, D060)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the cut distance is measured along whichever of the two vertex rays is
+%   % less parallel to the edge; along a needle tip's ray it was mostly
+%   % rounding error (VertexSkeleton B037)
 
 % TO DO
 % - Not run by any test (coverage 2026-12-15, W014): lines 156-158, 207-209, 344 (debug printing and debug figure); left as they are
@@ -293,9 +297,16 @@ for ith_polytope = 1:Npolytopes
         & uValues >= -crossTolerance & uValues <= 1 + crossTolerance;
 
     % The cut distance of each hit: how far the crossing point is from
-    % the edge, along the edge's inward normal (the dot product)
+    % the edge, along the edge's inward normal (the dot product). Both rays
+    % end at the crossing point; the one less parallel to the edge is used,
+    % since the dot product with an almost parallel ray (from a needle's tip)
+    % is mostly rounding error (VertexSkeleton B037)
     edgeUnitNormals = unit_normal_vectors{ith_polytope}(edgesToCheck,:);
-    cutDistances = sum(edgeUnitNormals.*(tValues.*r),2);
+    startRayAlongNormal = sum(edgeUnitNormals.*r,2);
+    endRayAlongNormal   = sum(edgeUnitNormals.*s,2);
+    cutDistances = tValues.*startRayAlongNormal;
+    flag_useEnd = endRayAlongNormal > startRayAlongNormal;
+    cutDistances(flag_useEnd) = uValues(flag_useEnd).*endRayAlongNormal(flag_useEnd);
     max_edge_cuts_allPolys{ith_polytope}(edgesToCheck(flag_hit)) = cutDistances(flag_hit);
 end % Ends loop through polytopes
 

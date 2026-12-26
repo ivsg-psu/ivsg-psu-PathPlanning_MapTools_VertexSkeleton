@@ -27,6 +27,10 @@
 %   % DEMO call and FAST cases 80001 and 80002 use the new form; new TEST
 %   % cases 20003 (old and new forms give the same results) and 20004 (the
 %   % figure number given both ways is an error)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new BUG case 90001: right angles of a turned box give real angles
+%   % (VertexSkeleton B038, found by MapGenClassLibrary)
 
 % TO-DO:
 %
@@ -264,8 +268,29 @@ assert(~any(figHandles==figNum));
 
 % close all;
 
-%% BUG
-% (none yet)
+%% BUG case 90001: right angles of a turned box give real angles (VertexSkeleton B038)
+% The angles came from asin and acos. Rounding can make a product of two unit
+% vectors just larger than 1, and the angle then came out complex: at 37 of
+% these 101 turns of a 2 x 1 box. Every outside angle of a box is pi/2.
+figNum = 90001;
+titleString = sprintf('BUG case: right angles of a turned box give real angles (VertexSkeleton B038)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+box = [0 0; 2 0; 2 1; 0 1; 0 0];
+for turnAngle = linspace(0,2*pi,101)
+    turnedBox = box*[cos(turnAngle) sin(turnAngle); -sin(turnAngle) cos(turnAngle)];
+    angles = fcn_VSkel_polytopeFindVertexAngles(turnedBox, FigNum=-1);
+    assert(isreal(angles));
+    assert(max(abs(angles - pi/2))<1E-10);
+end
+
+% The ends of a line segment turn straight back: the angle is 0, as before
+assert(isequal(fcn_VSkel_polytopeFindVertexAngles([0 0; 3 1; 0 0], FigNum=-1), [0; 0]));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
 
 %% Fail conditions
 if 1==0

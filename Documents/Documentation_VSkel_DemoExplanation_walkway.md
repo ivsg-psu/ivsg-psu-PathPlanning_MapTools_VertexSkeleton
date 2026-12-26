@@ -11,7 +11,7 @@
 
 **The question the demo answers:** where is the centermost path through a building, the one a robot should follow to stay as far as it can from walls and pillars?
 
-Sean (D023): in a building with pillars, the walkway is the centermost path around the pillars. The skeleton already holds it: every point of the skeleton is as far from the nearest wall as the cut at which a corner passed it. What hides it is the many dead-end branches that run from the skeleton into the corners. Pruning them, level by level, uncovers the walkway (at `Levels=Inf`) or the hallways (at a small `Levels`).
+Sean (D023): in a building with pillars, the walkway is the centermost path around the pillars. The skeleton already holds it: every point of the skeleton is half way between the walls nearest to it. What hides it is the many dead-end branches that run from the skeleton into the corners. Pruning them, level by level, uncovers the walkway (at `Levels=Inf`) or the hallways (at a small `Levels`).
 
 ## 2. What to notice, panel by panel
 
@@ -26,7 +26,7 @@ Three buildings show the three things pruning can leave (Sean, 2026-12-14 06:41)
   - Panel 3: the full skeleton as a graph (`Levels=0` prunes nothing): 616 straight paths between 610 points. Many are dead-end branches, starting at a corner of a wall or a pillar, where only one path ends.
   - Panel 4: `Levels=1` cuts every branch that is a dead end in the full skeleton back to the first point where three or more paths meet: 416 of 616 kept.
   - Panel 5: `Levels=Inf` (the default) prunes until no dead end is left. Here it removes nothing more: `Levels=1` had already left only loops. The walkway is **a loop round each pillar, all joined into one network**, half way between each pillar and the walls round it. (Claude expected one loop round the warehouse; with pillars this close to the walls, the skeleton gives a loop per pillar instead.)
-  - Panel 6: how wide a robot fits. Along a path the clearance changes linearly, so the narrowest place on the walkway is at one of its points: 1.05 m from the walls, under the pillar 2.1 m from the bottom wall (the test shape's first event). A round robot of radius under 1.05 m can follow the whole walkway.
+  - Panel 6: how wide a robot fits. The clearance of a point is its distance to the nearest wall (the fourth output of the pruning). Along a path it changes linearly or stays the same, so the narrowest place on the walkway is at one of its points: 1.05 m from the walls, under the pillar 2.1 m from the bottom wall (the test shape's first event). A round robot of radius under 1.05 m can follow the whole walkway.
 - **Case B, branches only (panels 7 to 9, test shape `'showcase floor plan'`).** A floor plan with no holes: rooms, a corridor, a hall, a wing. With no hole there is no loop: the skeleton is a tree, 178 paths. `Levels=1` keeps 73, the hallways down the middle of the rooms, the corridor and the wing (panel 8). `Levels=Inf` keeps none, because pruning until no dead end is left removes a whole tree: panel 9 draws only the full skeleton, with a large red message across it, "No Levels=Inf walkway: no loop, so pruning removes every path" (picture below). For a building without holes, choose a small `Levels` (`Levels=2` keeps 15, named in the narration, not drawn).
 - **Case C, a loop and branches (panels 10 to 12, test shape `'showcase floor plan with loop'`).** The same floor plan with a corridor through its unused top-left space, from the top of the left room up and across to the wing. The corridors now close a loop round the space they enclose. Full skeleton: 265 paths. `Levels=1` keeps 135: the **loop** through the corridors and the hall, and the **branches** into the rooms and the wing (panel 11). `Levels=Inf` keeps 124: only the loop (panel 12). Choose `Levels` by the question: a small `Levels` keeps the hallways into each room, `Levels=Inf` keeps only the ways round.
 - **Panel 13:** the three cases side by side.
@@ -37,7 +37,7 @@ Three buildings show the three things pruning can leave (Sean, 2026-12-14 06:41)
 
 ![Panel 12: case C, the floor plan with a corridor loop: the walkway at Levels=Inf (thick dark orange) runs round the loop of corridors; the light orange branches into the rooms and the wing are the extra paths Levels=1 keeps.](../Images/VSkel_demo_walkway_panel12_step1.png)
 
-**What to take away:** pruning the skeleton's dead ends leaves its centermost paths, and the cut along them is the clearance: how much room there is on each side.
+**What to take away:** pruning the skeleton's dead ends leaves its centermost paths, and the pruning gives their clearance: how much room there is on each side. (The clearance is not the cut: after two parallel walls meet, the cut keeps growing along the line they leave, B034.)
 
 ## 3. Design questions and choices
 
@@ -71,6 +71,8 @@ Three buildings show the three things pruning can leave (Sean, 2026-12-14 06:41)
 - 2026-12-14, Claude: first write (W019), from the demo's logged titles and its last frame.
 - 2026-12-14 06:41, Sean (chat, T004): three labelled cases (loop only, branch only, loop and branch). Done: the warehouse with seven pillars, the floor plan, and the floor plan with a corridor loop; rewritten for the panels (W024) and the new colours (D026).
 - 2026-12-14 11:13, Sean (chat, T006): panel 9's `Levels=2` paths next to the empty walkway were confusing; "put a big red text message on top of the entire figure that simply says there are no levels equal infinity walkways" (D028). Done: full skeleton only, red message; picture of panel 9 added.
+
+- 2026-12-26, Claude (card #5, Q145 A): the cut was called the clearance here and in panels 6 and 13; corrected, and the demo reads the new `clearances` output (the narrowest place is the same, 1.05 m). Picture of panel 6 replaced.
 
 ## Sources
 - `DemoScripts/script_demo_VSkel_walkway.m` and its logged titles (hidden run, 2026-12-14).

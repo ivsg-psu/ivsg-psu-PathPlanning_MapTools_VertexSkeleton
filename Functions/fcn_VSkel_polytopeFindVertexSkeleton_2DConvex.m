@@ -1,11 +1,11 @@
-function [new_vertices, new_projection_vectors, cut_distance] = ...
+function [new_vertices, new_projection_vectors, cut_distance, flatCut] = ...
     fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, figNumPositional, options)
 % Calculates the VertexSkeleton for a polytope, i.e. where the vertices
 % would land if the polytope were shrunk.
 %
 % FORMAT:
 %
-% [new_vertices, new_projection_vectors, cut_distance] = ...
+% [new_vertices, new_projection_vectors, cut_distance, flatCut] = ...
 % fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(vertices, (FigNum=figNum))
 %
 % The older positional form (vertices, fig_num) still works, for existing
@@ -41,6 +41,11 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 %
 %     cut_distance: an array of 1 x M, starting from 0 for M(1) to the
 %     maximum cut distance that can be used, at M(end)
+%
+%     flatCut: the cut at which the shape has no area left. It is smaller
+%     than the last cut distance when the shape ends as a line segment, which
+%     goes on shrinking to its middle: a 2 x 1 rectangle is flat at 0.5, and
+%     its last cut is 1 (VertexSkeleton Q178 A).
 %
 % DEPENDENCIES:
 %
@@ -91,6 +96,9 @@ function [new_vertices, new_projection_vectors, cut_distance] = ...
 % - inputs checked by fcn_VSkel_checkInput (in the arguments block where the
 %   % input is required), not DebugTools; the library needs no other repo
 %   % (VertexSkeleton W041, D053)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new fourth output flatCut, the cut at which no area is left
+%   % (VertexSkeleton Q178 A)
 
 
 % TO DO
@@ -393,6 +401,11 @@ while 0 == flag_stop_loop
     iteration = iteration+1;
 
 end % Ends while loop
+
+% The cut at which no area is left: the one after the last shape with three
+% or more corners (four rows, the first corner being repeated)
+flagHasArea = cellfun(@(theseVertices) size(theseVertices,1)>3, new_vertices(:)');
+flatCut = cut_distance(min(max([0 find(flagHasArea)])+1, length(cut_distance)));
 
 %% Plot results?
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

@@ -87,6 +87,9 @@ function [angles, unit_in_vectors, unit_out_vectors] = ...
 % - inputs checked by fcn_VSkel_checkInput (in the arguments block where the
 %   % input is required), not DebugTools; the library needs no other repo
 %   % (VertexSkeleton W041, D053)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the angles come from atan2, not asin and acos, which gave complex angles
+%   % at right angles of turned shapes (VertexSkeleton B038)
 
 % TO DO
 % - Not run by any test (coverage 2026-12-15, W014): lines 140-142, 179-181, 271 (debug printing and debug figure); left as they are
@@ -217,15 +220,17 @@ unit_out_vectors   = out_vectors./(sum(out_vectors.^2,2).^0.5);
 cross_result = crossProduct(unit_in_vectors,unit_out_vectors);
 
 
-% Grab the angle via cross product
-angles_cross = asin(cross_result);
-
-% Do the dot product, and grab angle via dot product
+% Do the dot product
 dot_products = dot(unit_in_vectors,unit_out_vectors,2);
-angles_dot = acos(dot_products);
 
-% Calculate the angles
-angles(1:Nangles,1)  = angles_dot.*sign(angles_cross);
+% Calculate the angles. atan2 takes any size of input, while asin and acos
+% give complex angles when rounding pushes a product just above 1, as it
+% did at right angles of turned shapes (VertexSkeleton B038)
+angles(1:Nangles,1)  = atan2(cross_result,dot_products);
+
+% Where the path turns straight back (the ends of a line segment), the cross
+% product is 0 and the direction of the turn is not defined: the angle is 0
+angles(cross_result==0) = 0;
 
 %% Plot results?
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

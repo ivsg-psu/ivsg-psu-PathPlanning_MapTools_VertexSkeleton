@@ -2,7 +2,7 @@
 % A research study (drafted with Claude, 2026-12-17; card #1 plan step 4,
 % D067, D068): how close a shape grown back from a skeleton pruned by
 % depth comes to the original. For each shape, the skeleton is pruned by
-% N = 0, 1, 2, ... depths (fcn_VSkel_shapeAtExpansion's PruneLevels) and
+% N = 0, 1, 2, ... depths (fcn_VSkel_shapeAtExpansion's PruneDepths) and
 % grown from its seed by its final cut, the size of the original. The
 % pruned shape (the union of its pieces) is compared with the original:
 % area missing, area extra, and the number of corners.
@@ -38,13 +38,13 @@ for ith_shape = 1:numel(shapeNames)
     original = fcn_INTERNAL_union(storedSkeleton.Base{1});
     depthsWithArea = find(~cellfun(@isempty, storedSkeleton.Base));
     maxN = min(maxLevels, max(depthsWithArea) - 1);
-    for pruneLevels = 0:maxN
-        [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(storedSkeleton, finalCut, PruneLevels=pruneLevels, FigNum=-1);
+    for pruneDepths = 0:maxN
+        [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(storedSkeleton, finalCut, PruneDepths=pruneDepths, FigNum=-1);
         pruned = fcn_INTERNAL_union(outlinePoints);
         r = struct();
         r.shape = shapeNames{ith_shape};
-        r.level = pruneLevels;
-        r.depthStartCut = cut_distance(pruneLevels+1);
+        r.level = pruneDepths;
+        r.depthStartCut = cut_distance(pruneDepths+1);
         r.finalCut = finalCut;
         r.missing = area(subtract(original, pruned))/area(original);
         r.extra = area(subtract(pruned, original))/area(original);
@@ -67,17 +67,17 @@ galleryShapes = {'drawn horse','drawn tree','drawn cyclist','showcase floor plan
 fh = figure('Visible','off','Units','inches','Position',[1 1 6 5.2],'Name','Claude: prune by depth gallery');
 tl = tiledlayout(fh, numel(galleryShapes), 4, 'TileSpacing','tight','Padding','compact');
 for ith_shape = 1:numel(galleryShapes)
-    for pruneLevels = 0:3
+    for pruneDepths = 0:3
         ah = nexttile(tl); hold(ah,'on'); axis(ah,'equal'); axis(ah,'off');
-        k = find(strcmp({results.shape}, galleryShapes{ith_shape}) & [results.level]==pruneLevels);
+        k = find(strcmp({results.shape}, galleryShapes{ith_shape}) & [results.level]==pruneDepths);
         if isempty(k)
-            title(ah, sprintf('%s, N=%d: none', galleryShapes{ith_shape}, pruneLevels), 'FontSize',6, 'Interpreter','none');
+            title(ah, sprintf('%s, N=%d: none', galleryShapes{ith_shape}, pruneDepths), 'FontSize',6, 'Interpreter','none');
             continue
         end
         plot(ah, results(k).pruned, 'FaceColor',[0 0.45 0.74], 'FaceAlpha',0.4, 'EdgeColor',[0 0.25 0.6], 'LineWidth',0.5);
         plot(ah, results(k).original, 'FaceColor','none', 'EdgeColor','k', 'LineWidth',0.5);
         shortName = strrep(strrep(galleryShapes{ith_shape},'drawn ',''),'showcase ','');
-        title(ah, sprintf('%s, N=%d: %d corners, %.1f%% off', shortName, pruneLevels, ...
+        title(ah, sprintf('%s, N=%d: %d corners, %.1f%% off', shortName, pruneDepths, ...
             results(k).corners, 100*(results(k).missing + results(k).extra)), 'FontSize',6, 'Interpreter','none');
     end
 end

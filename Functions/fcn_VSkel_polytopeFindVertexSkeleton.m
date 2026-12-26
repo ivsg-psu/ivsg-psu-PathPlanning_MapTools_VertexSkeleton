@@ -1,11 +1,11 @@
-function [cut_distance, vertexSkeleton] = ...
+function [cut_distance, vertexSkeleton, flatCut] = ...
     fcn_VSkel_polytopeFindVertexSkeleton(vertices, figNumPositional, options)
 % Calculates the VertexSkeleton for a polytope, i.e. where the vertices
 % would land if the polytope were shrunk.
 %
 % FORMAT:
 %
-% [cut_distance, vertexSkeleton] = ...
+% [cut_distance, vertexSkeleton, flatCut] = ...
 % fcn_VSkel_polytopeFindVertexSkeleton(vertices, (FigNum=figNum))
 %
 % The older positional form (vertices, fig_num) still works, for existing
@@ -53,6 +53,11 @@ function [cut_distance, vertexSkeleton] = ...
 %      FigNum: a figure number to plot results. If set to -1, skips any
 %      input checking or debugging, no figures will be generated, and sets
 %      up code to maximize speed. Default is [] (no plot).
+%
+%    ERRORS: if rounding leaves a piece with no next event, the function stops
+%    with the identifier 'VSkel:noNextEvent', and if there are far more events
+%    than the shape can have, with 'VSkel:tooManyEvents'; it does not loop
+%    forever (VertexSkeleton B037).
 %
 % OUTPUTS:
 %
@@ -132,6 +137,11 @@ function [cut_distance, vertexSkeleton] = ...
 %           the other, as in fcn_VSkel_polytopeFindMinimumEnclosedSphere)
 %        min_cut: how much further this piece can be cut before it changes
 %
+%     flatCut: the cut at which the shape has no area left: every piece is
+%     then a line segment or a point. It is one of the cut distances. It is
+%     smaller than the last one when the shape ends as a line segment, which
+%     goes on shrinking to its middle: a 2 x 1 rectangle is flat at 0.5, and
+%     its last cut is 1 (VertexSkeleton Q178 A).
 %
 % DEPENDENCIES:
 %
@@ -210,6 +220,14 @@ function [cut_distance, vertexSkeleton] = ...
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - the (commented-out) input check names fcn_VSkel_checkInput, not
 %   % DebugTools; the library needs no other repo (VertexSkeleton W041, D053)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - almost symmetric shapes (such as a turned L with rounded corners) no
+%   % longer loop forever or give points outside the shape: the step
+%   % functions get the size of the whole shape for their tolerances. A piece
+%   % with no next event, or far too many events, is now an error
+%   % (VSkel:noNextEvent, VSkel:tooManyEvents) (VertexSkeleton B037)
+% - new third output flatCut, the cut at which no area is left
+%   % (VertexSkeleton Q178 A)
 
 
 % TO DO
@@ -360,9 +378,19 @@ vertexSkeleton(1).polytope(1).Vertices = zeros(0,2);
 vertexSkeleton(1).polytope(1).Faces = zeros(0,2);
 
 
+% Every event takes away at least one wall or splits a piece, so a shape has
+% a few events per vertex. Many more means the loop is not getting anywhere
+% (VertexSkeleton B037)
+maxStages = 100 + 10*size(allInputVertices,1);
+stageCount = 0;
+
 % Loop until the stop flag is set, e.g. loop "inward" to calculate the
 % skeleton
 while 0 == flag_stop_loop
+    stageCount = stageCount + 1;
+    if stageCount>maxStages
+        error('VSkel:tooManyEvents','The skeleton was stopped after %.0f events, far more than a shape with %.0f vertices has. Please report the shape.',maxStages,size(allInputVertices,1));
+    end
     Npolytopes = length(working_polytopes);
 
     % Set flags to zero that are used to indicate if the polytope has been
@@ -394,7 +422,7 @@ while 0 == flag_stop_loop
         % together, so that a hole's corner can land on the wall around
         % it (VertexSkeleton W010)
         if iscell(thisPolytope)
-            pieceResults = fcn_INTERNAL_findPieceWithHoles(thisPolytope, debug_fig_num);
+            pieceResults = fcn_INTERNAL_findPieceWithHoles(thisPolytope, shapeSize, debug_fig_num);
             loopCutVectors{polytope_index}     = pieceResults.loopCutVectors;
             loopFlagsNonConvex{polytope_index} = pieceResults.loopFlagsNonConvex;
             loopIntersections{polytope_index}  = pieceResults.loopIntersections;
@@ -454,9 +482,9 @@ while 0 == flag_stop_loop
         else % More then 3 vertices
             % Calculate intersection points
             max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (debug_fig_num));
-            [sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (debug_fig_num));
+            [sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (debug_fig_num), ShapeSize=shapeSize);
             [min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points] = ...
-                fcn_VSkel_polytopeFindMinimumEnclosedSphere(vertices, sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, (debug_fig_num)); 
+                fcn_VSkel_polytopeFindMinimumEnclosedSphere(vertices, sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, (debug_fig_num), ShapeSize=shapeSize);
             maxCutDistancesEachPolytope(polytope_index,1) = min_cut;
         end
 
@@ -470,6 +498,14 @@ while 0 == flag_stop_loop
         vertexSkeleton(depth_index).polytope(polytope_index).min_cut                        = min_cut;   % For each boundary, the unit normal vectors
     end
     
+    % Every piece still shrinking must have a next event. If one has none, its
+    % numbers are lost in rounding: stop with an error, since going on would
+    % loop forever (VertexSkeleton B037)
+    pieceWithoutEvent = find(flagsPolytopeIsDone==0 & ~isfinite(maxCutDistancesEachPolytope),1);
+    if ~isempty(pieceWithoutEvent)
+        error('VSkel:noNextEvent','No next event was found for piece %.0f at cut %.10g, so the skeleton cannot be finished. Please report the shape.',pieceWithoutEvent,total_cut);
+    end
+
     % Did all the polytopes disappear?
     if all(flagsPolytopeIsDone==1)
         flag_stop_loop = 1;
@@ -523,7 +559,7 @@ while 0 == flag_stop_loop
                         vertexSkeleton(depth_index).polytope(polytope_index).boundaryEngagedAtMinCut, ...
                         vertexSkeleton(depth_index).polytope(polytope_index).indices_repeated, ...
                         loopIntersections{polytope_index}, ...
-                        (debug_fig_num));
+                        (debug_fig_num), ShapeSize=shapeSize, CutVectors=loopCutVectors{polytope_index});
                     for ith_addedPolytope = 1:length(vertexSkeletonStartingPolytopes.polytope)
                         loopsOfNewPiece = vertexSkeletonStartingPolytopes.polytope(ith_addedPolytope).vertices;
                         NpolytpoesRemaining = NpolytpoesRemaining + 1;
@@ -575,7 +611,7 @@ while 0 == flag_stop_loop
                             boundaryEngagedAtMinCut, ...
                             indices_repeated, ...
                             intersection_points, ...
-                            (debug_fig_num));
+                            (debug_fig_num), ShapeSize=shapeSize, CutVectors=vector_direction_of_unit_cut);
                     end
 
                     for ith_addedPolytope = 1:length(vertexSkeletonStartingPolytopes.polytope)
@@ -607,6 +643,11 @@ while 0 == flag_stop_loop
     end % Ends check to see if all flags are zero
 
 end % Ends while loop
+
+% The cut at which no area is left: the event that ends the last depth with
+% a piece of three or more vertices
+flagHasArea = arrayfun(@(thisDepth) any(arrayfun(@(thisPiece) size(thisPiece.Vertices,1)>2, thisDepth.polytope)), vertexSkeleton);
+flatCut = cut_distance(min(max([0 find(flagHasArea)])+1, length(cut_distance)));
 
 %% Plot results?
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -644,12 +685,13 @@ end % ends fucntion fcn_VSkel_polytopeFindVertexSkeleton
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
 
 %% fcn_INTERNAL_findPieceWithHoles
-function pieceResults = fcn_INTERNAL_findPieceWithHoles(loopsOfPiece, debug_fig_num)
+function pieceResults = fcn_INTERNAL_findPieceWithHoles(loopsOfPiece, shapeSize, debug_fig_num)
 % One stage of the skeleton for a piece with holes: its loops (outer loop
 % first, then holes; a cell array of closed loops) go through the step
 % functions together, in their cell array form, so that a vertex of one
 % loop can land on an edge of another. Returns the piece's fields for the
-% skeleton, and the cell arrays the merge needs.
+% skeleton, and the cell arrays the merge needs. shapeSize, the size of the
+% whole starting shape, sets the tolerances.
 
 % The directions each edge and vertex move, loop by loop
 [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex] = ...
@@ -658,9 +700,9 @@ function pieceResults = fcn_INTERNAL_findPieceWithHoles(loopsOfPiece, debug_fig_
 % The largest cut each edge allows, the spheres that fit at each vertex
 % (against the edges of all loops), and the smallest cut over all loops
 max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(loopsOfPiece, unit_normal_vectors, unit_vertex_projection_vectors, (debug_fig_num));
-[sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(loopsOfPiece, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (debug_fig_num));
+[sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(loopsOfPiece, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (debug_fig_num), ShapeSize=shapeSize);
 [min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points] = ...
-    fcn_VSkel_polytopeFindMinimumEnclosedSphere(loopsOfPiece, sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, (debug_fig_num));
+    fcn_VSkel_polytopeFindMinimumEnclosedSphere(loopsOfPiece, sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, (debug_fig_num), ShapeSize=shapeSize);
 
 % The piece as vertices and faces (Q025 A): the loops one after the other,
 % each vertex once (no repeated last row), and one cut vector per vertex

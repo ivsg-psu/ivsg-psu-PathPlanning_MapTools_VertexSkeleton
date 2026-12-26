@@ -39,6 +39,11 @@
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - B029 fixed: TEST case 20010 now expects no warning; new BUG case
 %   % 90001 (four shapes, none warns; the wide rectangle's last cut by hand)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new BUG case 90002: a box turned to 101 angles no longer stops with
+%   % complex angles (VertexSkeleton B038, found by MapGenClassLibrary);
+%   % it also checks the new flatCut output (Q178 A)
 
 % TO-DO:
 %
@@ -628,6 +633,31 @@ warning(oldWarningState);
 % a further cut of 2
 [~, ~, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(testShapes{2}, FigNum=[]);
 assert(abs(cut_distance(end) - 3)<1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% BUG case 90002: a turned box does not stop (VertexSkeleton B038)
+% At 37 of these 101 turns of a 2 x 1 box, the angles came out complex and
+% the function stopped at its input check. By hand: the long walls meet at a
+% cut of 0.5, leaving a line of length 1, whose middle is reached at 1.
+figNum = 90002;
+titleString = sprintf('BUG case 90002: a turned box does not stop (VertexSkeleton B038)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+box = [0 0; 2 0; 2 1; 0 1; 0 0];
+for turnAngle = linspace(0,2*pi,101)
+    turnedBox = box*[cos(turnAngle) sin(turnAngle); -sin(turnAngle) cos(turnAngle)];
+    [~, ~, cut_distance, flatCut] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(turnedBox, FigNum=-1);
+    assert(max(abs(cut_distance(:) - [0; 0.5; 1]))<1E-10);
+    assert(abs(flatCut - 0.5)<1E-10); % the box is flat at 0.5
+end
+
+% A square ends as a point: flat at its last cut
+[~, ~, cut_distance, flatCut] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex([0 0; 2 0; 2 2; 0 2; 0 0], FigNum=-1);
+assert(abs(flatCut - 1)<1E-10 && abs(cut_distance(end) - 1)<1E-10);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

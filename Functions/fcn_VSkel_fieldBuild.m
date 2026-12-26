@@ -46,9 +46,10 @@ function field = fcn_VSkel_fieldBuild(loopsList, options)
 %            (fcn_VSkel_storeSkeleton)
 %         FinalCut: its last event, Cuts(end): past this cut the member
 %            is gone
-%         FirstOutwardCut: how far it can be grown outward (a negative
-%            cut) before the simple outward rule stops being exact
-%            (fcn_VSkel_polytopeFirstOutwardCut); -Inf if never
+%         Outward: how it grows past its original outline, from the skeleton
+%            of the open space around it (fcn_VSkel_openSpaceSkeleton), for a
+%            growth of up to its own size; fcn_VSkel_fieldAtValue extends it
+%            when more is asked for
 %         Seed: what is left of it at its final cut, the points and line
 %            segments the expansion grows from: a P-by-2 matrix of xy
 %            points, each point or closed loop followed by a NaN row, as
@@ -58,7 +59,7 @@ function field = fcn_VSkel_fieldBuild(loopsList, options)
 %
 %      fcn_VSkel_polytopeFindVertexSkeleton
 %      fcn_VSkel_storeSkeleton
-%      fcn_VSkel_polytopeFirstOutwardCut
+%      fcn_VSkel_openSpaceSkeleton
 %      fcn_VSkel_polytopeLoopsFromFaces
 %
 % EXAMPLES:
@@ -76,6 +77,10 @@ function field = fcn_VSkel_fieldBuild(loopsList, options)
 % 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write, card #1 (fields of shapes) plan step 1, W035; design
 %   % Documents/Documentation_VertexSkeleton_fields.md, D065-D068
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the field Outward replaces FirstOutwardCut: members grow through the open
+%   % space around them and no longer stop (Q189 A)
 
 % TO-DO:
 %
@@ -198,7 +203,7 @@ end
 
 % One entry per member, filled in the loop below
 field = repmat(struct('Name','', 'Loops',[], 'Cuts',[], 'Skeleton',[], 'Stored',[], ...
-    'FinalCut',[], 'FirstOutwardCut',[], 'Seed',[]), Nmembers, 1);
+    'FinalCut',[], 'Outward',[], 'Seed',[]), Nmembers, 1);
 
 for ith_member = 1:Nmembers
     % The member's skeleton, found once, and stored for fast reading
@@ -210,7 +215,7 @@ for ith_member = 1:Nmembers
     field(ith_member).Skeleton        = vertexSkeleton;
     field(ith_member).Stored          = fcn_VSkel_storeSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
     field(ith_member).FinalCut        = cut_distance(end);
-    field(ith_member).FirstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, FigNum=-1);
+    field(ith_member).Outward         = fcn_VSkel_openSpaceSkeleton(fcn_INTERNAL_loopsOfOutline(field(ith_member).Stored.Base{1}), FigNum=-1);
     field(ith_member).Seed            = fcn_INTERNAL_seedPoints(vertexSkeleton(end).polytope);
 end
 
@@ -272,6 +277,16 @@ end % Ends main function
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_loopsOfOutline
+function loops = fcn_INTERNAL_loopsOfOutline(outlinePoints)
+% The closed loops of an outline that has a NaN row after each loop
+loopBreaks = [0; find(isnan(outlinePoints(:,1)))];
+loops = cell(numel(loopBreaks)-1,1);
+for ith_loop = 1:numel(loops)
+    loops{ith_loop} = outlinePoints(loopBreaks(ith_loop)+1:loopBreaks(ith_loop+1)-1,:);
+end
+end % Ends fcn_INTERNAL_loopsOfOutline
 
 %% fcn_INTERNAL_seedPoints
 function seedPoints = fcn_INTERNAL_seedPoints(lastPieces)

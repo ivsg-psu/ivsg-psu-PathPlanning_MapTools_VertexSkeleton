@@ -1,4 +1,4 @@
-function [nodes, edges, keptEdges] = fcn_VSkel_pruneVertexSkeleton(cut_distance, vertexSkeleton, options)
+function [nodes, edges, keptEdges, clearances] = fcn_VSkel_pruneVertexSkeleton(cut_distance, vertexSkeleton, options)
 % fcn_VSkel_pruneVertexSkeleton
 % Turns a vertex skeleton into a graph (points joined by straight paths)
 % and prunes its dead-end branches. A dead-end branch starts at a point
@@ -12,7 +12,7 @@ function [nodes, edges, keptEdges] = fcn_VSkel_pruneVertexSkeleton(cut_distance,
 %
 % FORMAT:
 %
-%       [nodes, edges, keptEdges] = fcn_VSkel_pruneVertexSkeleton(cut_distance, vertexSkeleton, ...
+%       [nodes, edges, keptEdges, clearances] = fcn_VSkel_pruneVertexSkeleton(cut_distance, vertexSkeleton, ...
 %           (Levels=levels), (FigNum=figNum))
 %
 %      Optional inputs are given as Name=Value pairs after the required
@@ -68,13 +68,23 @@ function [nodes, edges, keptEdges] = fcn_VSkel_pruneVertexSkeleton(cut_distance,
 %      edges: an E x 4 array, one row per edge (a straight piece of one
 %      vertex's path): [startNode endNode startCut endCut]. startNode and
 %      endNode are rows of nodes; the vertex moves from startNode to
-%      endNode. startCut and endCut are the cut distances at the two ends,
-%      which are also the clearances: how far each end is from the nearest
-%      wall. Paths of length 0 (a vertex that does not move) are left out,
-%      and if two vertices travel the same piece, it is one edge.
+%      endNode. startCut and endCut are the cut distances at the two ends.
+%      They are NOT always how far the ends are from the nearest wall: after
+%      two parallel walls meet, the cut keeps growing along the line they
+%      leave, while the distance to the walls stays the same (B034). For
+%      that distance, use clearances. Paths of length 0 (a vertex that does
+%      not move) are left out, and if two vertices travel the same piece, it
+%      is one edge.
 %
 %      keptEdges: an E x 1 logical array, true for the edges kept after
 %      the pruning.
+%
+%      clearances: an E x 2 array, one row per edge: [startClearance
+%      endClearance], how far each end is from the nearest wall of the
+%      original shape: the smaller of the cut there and the distance to the
+%      outline. This is the radius of the disk that fits there. For example,
+%      a 4 x 1 rectangle ends at a cut of 2, but its middle is 0.5 from its
+%      walls. Found only when asked for.
 %
 % DEPENDENCIES:
 %
@@ -114,6 +124,10 @@ function [nodes, edges, keptEdges] = fcn_VSkel_pruneVertexSkeleton(cut_distance,
 % - cut_distance is checked in the arguments block by fcn_VSkel_checkInput
 %   % (always), not by DebugTools; the library needs no other repo
 %   % (VertexSkeleton W041, D053)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new fourth output, clearances: the true distance to the nearest wall.
+%   % The header no longer calls the cuts the clearances (B034, Q145 A)
 
 % TO-DO:
 %
@@ -245,6 +259,12 @@ nodeTolerance = 1E-10*shapeSize;
 
 % Step 3: prune the dead-end branches, Levels times (or until none is left)
 keptEdges = fcn_INTERNAL_pruneBranches(size(nodes,1), edges(:,1:2), options.Levels);
+
+% Step 4: how far each end of each edge is from the nearest original wall
+if nargout >= 4
+    nodeDistances = fcn_INTERNAL_distanceToOutline(nodes, vertexSkeleton);
+    clearances = min(edges(:,3:4), reshape(nodeDistances(edges(:,1:2)), [], 2));
+end
 
 %% Plot the results (for debugging)?
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -425,6 +445,23 @@ while ith_level < Nlevels
     ith_level = ith_level + 1;
 end
 end % Ends fcn_INTERNAL_pruneBranches
+
+%% fcn_INTERNAL_distanceToOutline
+function distances = fcn_INTERNAL_distanceToOutline(points, vertexSkeleton)
+% The distance from each point to the nearest wall of the original shape
+% (the edges of every piece at the first depth, holes included)
+distances = inf(size(points,1),1);
+for ith_polytope = 1:length(vertexSkeleton(1).polytope)
+    thisPolytope = vertexSkeleton(1).polytope(ith_polytope);
+    for ith_wall = 1:size(thisPolytope.Faces,1)
+        wallStart  = thisPolytope.Vertices(thisPolytope.Faces(ith_wall,1),:);
+        wallVector = thisPolytope.Vertices(thisPolytope.Faces(ith_wall,2),:) - wallStart;
+        % How far along the wall (0 to 1) its nearest point is
+        shareAlong = max(0, min(1, ((points - wallStart)*wallVector')/max(sum(wallVector.^2), realmin)));
+        distances = min(distances, sum((points - wallStart - shareAlong*wallVector).^2,2).^0.5);
+    end
+end
+end % Ends fcn_INTERNAL_distanceToOutline
 
 %% fcn_INTERNAL_edgeLines
 function [lineX, lineY] = fcn_INTERNAL_edgeLines(nodes, edgeNodes)

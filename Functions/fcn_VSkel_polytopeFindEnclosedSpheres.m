@@ -8,7 +8,7 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 % [sphereEdgeRadii, definingBoundaries] = ...
 %     fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, ...
 %     unit_vertex_projection_vectors, vector_direction_of_unit_cut, ...
-%     flag_vertexIsNonConvex, max_edge_cuts, (FigNum=figNum))
+%     flag_vertexIsNonConvex, max_edge_cuts, (ShapeSize=shapeSize), (FigNum=figNum))
 %
 % The older positional form (..., max_edge_cuts, fig_num) still works, for
 % existing callers; it will be removed once no caller uses it. Giving the
@@ -54,6 +54,11 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %     any intersection, the distance is infinite.
 %
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
+%
+%     ShapeSize: the size of the whole starting shape (the largest extent of
+%     its vertices), which sets the tolerances. Give it when the vertices are
+%     a small piece left from a larger shape: rounding goes with the size of
+%     the whole shape. Default is [] (the size of the vertices given).
 %
 %     FigNum: a figure number to plot results. If set to -1, skips any
 %     input checking or debugging, no figures will be generated, and sets
@@ -148,6 +153,11 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %   % (new fcn_INTERNAL_det3), instead of a loop calling rank and A\y per
 %   % permutation; same skeletons on 165 shapes, all skeletons of the test
 %   % shapes about 32% faster (VertexSkeleton W038, Q122 A)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - almost symmetric shapes no longer give wrong or endless skeletons: the
+%   % cut at which a vertex meets an edge comes from its cut vector, and
+%   % "on the edge" is 1e-10 of the shape's size (more for a very fast
+%   % vertex), not a fixed 1E-5; new option ShapeSize (VertexSkeleton B037)
 
 
 
@@ -172,6 +182,7 @@ arguments
     flag_vertexIsNonConvex
     max_edge_cuts
     figNumPositional = []  % old positional form, kept for existing callers
+    options.ShapeSize = [] % size of the whole starting shape, for the tolerances; [] for the size of the vertices given
     options.FigNum = []    % new Name=Value form: figure to plot into; [] for no plot, -1 for fast mode
 end
 
@@ -315,6 +326,13 @@ if 2~=dimension_of_points
 end
 
 
+% The size that sets the tolerances: the whole starting shape's, if given
+shapeSize = options.ShapeSize;
+if isempty(shapeSize)
+    allGivenVertices = vertcat(vertices{:});
+    shapeSize = max(max(allGivenVertices,[],1) - min(allGivenVertices,[],1));
+end
+
 % Make a list of all vertices, all vertices in edges, and all edges in
 % vertices
 all_vertex_positions = []; % The XY(Z) positions of all vertices
@@ -420,7 +438,7 @@ edge_vector_direction_of_unit_cut_end   = all_vector_direction_of_unit_cut(index
 
 new_edgePointStart = edgePointStart + edge_solutions(:,3).*edge_vector_direction_of_unit_cut_start;
 new_edgePointEnd   = edgePointEnd   + edge_solutions(:,3).*edge_vector_direction_of_unit_cut_end;
-isOnEdge = fcn_INTERNAL_isPointOnEdge(new_edgePointStart,new_edgePointEnd,edge_solutions(:,1:2), flag_do_debug, debug_fig_num);
+isOnEdge = fcn_INTERNAL_isPointOnEdge(new_edgePointStart,new_edgePointEnd,edge_solutions(:,1:2), 1E-10*shapeSize, flag_do_debug, debug_fig_num);
 bad_indicies = find(isOnEdge==0);
 if ~isempty(bad_indicies)
     edge_solutions(bad_indicies,:) = nan;
@@ -477,7 +495,8 @@ for ith_polytope = 1:Npolytopes
 
         % Find which edges are intersecting with the current vertex
         [radiiFromVertexToEdge, sphereEdgeCenterArray, edgesConstrainingRadii] = ...
-            fcn_INTERNAL_checkVertexProjectionsOntoEdges(thisPolytopeVertices, ith_vertex, unit_normal_vectors{ith_polytope}, unit_vertex_projection_vectors{ith_polytope}, edgesToTest, all_edges);
+            fcn_INTERNAL_checkVertexProjectionsOntoEdges(thisPolytopeVertices, ith_vertex, unit_normal_vectors{ith_polytope}, unit_vertex_projection_vectors{ith_polytope}, ...
+            all_vector_direction_of_unit_cut(ith_vertex + this_vertex_offset,:), edgesToTest, all_edges, shapeSize);
 
         % sort results so we can compare them next
         [sorted_edgesConstrainingRadii, index_sorted_order] = sort(edgesConstrainingRadii);
@@ -662,19 +681,20 @@ end % Ends INTERNAL_fcn_findUnitDirectionVectors
 
 %% fcn_INTERNAL_checkVertexProjectionsOntoEdges
 function [radiiFromVertexToEdge, sphereCenterArray, edgesConstrainingRadii] = ...
-            fcn_INTERNAL_checkVertexProjectionsOntoEdges(vertices, ith_vertex, unit_normal_vectors, unit_vertex_projection_vectors, edgesToTest, all_edges)
+            fcn_INTERNAL_checkVertexProjectionsOntoEdges(vertices, ith_vertex, unit_normal_vectors, unit_vertex_projection_vectors, vertexCutVector, edgesToTest, all_edges, shapeSize)
 
 % This function loops through edges and checks to see if the test vertex,
 % given by vertexPoint, would ever be tangent to each edge. The vertices and
 % vectors are those of the vertex's own polytope; edgesToTest are row
 % numbers in all_edges, which lists the edges of all polytopes.
+% vertexCutVector is how far the vertex moves for a cut of 1; shapeSize, the
+% size of the whole starting shape, sets the tolerances.
 
 flag_do_debug = 0;
 debug_fig_num = 67676;
 
 vertexPoint = vertices(ith_vertex,:);
-vertexNormal = unit_normal_vectors(ith_vertex,:);
-vertexProjection = unit_vertex_projection_vectors(ith_vertex,:);
+vertexSpeed = sum(vertexCutVector.^2,2).^0.5; % how far the vertex moves for a cut of 1
 NedgesToTest = length(edgesToTest);
 
 % Initialize arrays for outputs
@@ -737,26 +757,30 @@ for ith_edge = 1:length(edgesToTest)
     end
 
 
-    % See derivation in PPT documentation for the equations below.
-    % Requires diagrams to explain where they come from
-    denominator = sum(((vertexNormal - edgeNormal).*vertexProjection),2);
-    if abs(denominator)<1E-10
-        d = nan;
+    % At a cut r the vertex is at p + r*v (v its cut vector) and the edge
+    % has moved inward by r, so they meet when the vertex is a distance r
+    % from where the edge started:
+    %     (p - a).n + r*(v.n) = r,  so  r = (p - a).n/(1 - v.n)
+    % with a a point on the edge and n its normal. (This is the equation
+    % derived in the PPT documentation, written with the cut vector: the
+    % older form multiplied by the dot product of the vertex's own normal
+    % and direction, which is mostly rounding error at a needle's tip;
+    % VertexSkeleton B037.) If the vertex and the edge move alike, they
+    % never meet.
+    denominator = 1 - sum(vertexCutVector.*edgeNormal,2);
+    if abs(denominator)<1E-14*vertexSpeed
+        r = nan;
     else
-        d = sum((vertexPoint - edgePointStart).*(edgeNormal),2) / denominator;
+        r = sum((vertexPoint - edgePointStart).*(edgeNormal),2) / denominator;
     end
 
-    r = d*sum(vertexProjection.*vertexNormal,2);
-
     % If cut size (radius) is greater than max, set to NaN
-    if r>(maxAllowableDistance+eps*1E4) || r<=(0+eps*1E4)
-        d = nan;
+    if r>(maxAllowableDistance+1E-12*shapeSize) || r<=1E-12*shapeSize
         r = nan;
     end
 
-    % The sphere's center will be the projection from the vertex
-    % point by distance d
-    sphereCenter = vertexPoint + vertexProjection*d;
+    % The sphere's center is where the vertex is at this cut
+    sphereCenter = vertexPoint + vertexCutVector*r;
 
     % Do we need to check if the radius (e.g. the cut distance) is valid?
     if ~isnan(r)
@@ -785,7 +809,14 @@ for ith_edge = 1:length(edgesToTest)
         new_edgePointStart = edgePointStart + r*edge_vector_direction_of_unit_cut_start;
         new_edgePointEnd   = edgePointEnd   + r*edge_vector_direction_of_unit_cut_end;
 
-        isOnEdge = fcn_INTERNAL_isPointOnEdge(new_edgePointStart,new_edgePointEnd,sphereCenter, flag_do_debug, debug_fig_num);
+        % A point is on the edge within 1e-10 of the shape's size (a fixed
+        % 1E-5 let a vertex hit an edge it misses, when the piece itself is
+        % smaller than that; VertexSkeleton B037). A vertex between two
+        % almost opposite walls moves very fast, and its place is known only
+        % to rounding times its speed, so the tolerance grows with the speed
+        fastestSpeed = max([vertexSpeed, norm(edge_vector_direction_of_unit_cut_start), norm(edge_vector_direction_of_unit_cut_end)]);
+        onEdgeTolerance = shapeSize*max(1E-10, 8*eps*fastestSpeed);
+        isOnEdge = fcn_INTERNAL_isPointOnEdge(new_edgePointStart,new_edgePointEnd,sphereCenter, onEdgeTolerance, flag_do_debug, debug_fig_num);
         if 1==flag_do_debug
             debugAxesHandle = fcn_INTERNAL_figureAxes(figure(debug_fig_num));
             axis(debugAxesHandle,goodAxis);
@@ -814,12 +845,11 @@ end
 end % Ends fcn_INTERNAL_checkVertexProjectionsOntoEdges
 
 %% fcn_INTERNAL_isPointOnEdge
-function isOnEdge = fcn_INTERNAL_isPointOnEdge(edgeStart,edgeEnd,testPoint, flag_do_debug, debug_fig_num)
+function isOnEdge = fcn_INTERNAL_isPointOnEdge(edgeStart,edgeEnd,testPoint, tolerance, flag_do_debug, debug_fig_num)
 NtestPoints = length(testPoint(:,1));
 isOnEdge = ones(NtestPoints,1);
 
 methodToCheck = 1;
-tolerance = 1E-5;
 
 edgeLength     = real(sum((edgeEnd - edgeStart).^2,2).^0.5);
 

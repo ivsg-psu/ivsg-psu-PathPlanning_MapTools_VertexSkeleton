@@ -11,8 +11,7 @@
 
 ## Review now
 **(Claude to user)**
-- The menu demo, T014 in `Documentation_VSkel_DemoExplanation_fields.md`.
-- The depth-pruning results, `Documentation_VertexSkeleton_research_pruneByDepth.md` (section 4 here), and its question Q176 (B036).
+- The menu demo, T014c in `Documentation_VSkel_DemoExplanation_fields.md`.
 - Choices Claude made, for review: the option name `Contact`; 'mergeSkeleton' merges each group once (section 3).
 
 ## 1. What it is for
@@ -30,8 +29,8 @@ For member i:
 - Drawn at `0 <= c_i < C_i`: its outline from the stored skeleton (`fcn_VSkel_shapeAtCut`), exact.
 - `c_i >= C_i`: gone. With `ShowLeftovers` true, its final points and segments are drawn, as in the animator.
 - **Exception, the seed:** with `Alignment='expansion'` at e = 0 (so `c_i = C_i`), each member's seed (its final points and segments) is drawn whatever `ShowLeftovers` says, since the seed is what that alignment grows from.
-- `c_i < 0`: grown outward past the original by the generic rule: each original corner moves by c times its unit-cut vector. This is exact until the first outward event (`fcn_VSkel_polytopeFirstOutwardCut`); past it the member **stops growing** at that event (Q174 A, D069), its cut and expansion say so, and one warning is given per member. (B036: that function watches only for a wall shrinking away, not for two parts of the outline meeting; no original shape tested shows the gap, Q176.)
-- **B034 matters here:** after two parallel walls meet, the library's cut keeps growing along the segment they leave, so `C_i` can be larger than the member's true clearance (an L with arms 1.5 wide ends at cut 2.0, not 0.75; `Project_VertexSkeleton\scratch\claudeRun_cornersQ148.m`, 2026-12-16). In the 'cut' alignment such a member stays "alive" as a zero-area segment well after its area is gone. Q145 decides whether that changes.
+- `c_i < 0`: grown outward past the original through the open space around it, by `-c_i`, for any amount (`fcn_VSkel_openSpaceSkeleton`; Q189 A, `Documentation_VertexSkeleton_research_openSpace.md`). It no longer stops at its first closed gap (the rule of Q174 A until 2026-12-26).
+- **B034 matters here:** after two parallel walls meet, the library's cut keeps growing along the segment they leave, so `C_i` can be larger than the member's true clearance (an L with arms 1.5 wide ends at cut 2.0, not 0.75; `Project_VertexSkeleton\scratch\claudeRun_cornersQ148.m`, 2026-12-16). In the 'cut' alignment such a member stays "alive" as a zero-area segment well after its area is gone. `fcn_VSkel_polytopeFindVertexSkeleton`'s `flatCut` output gives the cut at which the area is gone (Q178 A).
 
 ## 3. The two alignments
 1. **One cut for all** (`Alignment='cut'`, the default, Q147 A): every member is drawn at `c_i = c`. As c grows, the thinnest members vanish first. Their e, counted from the common `Z`, turns negative once c passes their final cut.
@@ -50,17 +49,19 @@ For member i:
 
 ## 4. Pruned skeletons: a later test set on one polytope, not a field option
 *(D067, D068; Sean, 2026-12-17 00:07.)*
+
+**Superseded 2026-12-26:** Sean's "levels" are whole branches, from a corner to the first junction, not stretches of cut (T014b). That pruning is `fcn_VSkel_shapeFromPrunedSkeleton` (`Documentation_VertexSkeleton_research_openSpace.md`). The rest of this section describes the older rule, kept for its study.
 - **Pruning N levels** (by depth, Q164 A): remove every vertex path of depths 1..N. The pruned tree's outermost shape is the shape at `cut_distance(N+1)`.
 - **Expanding the pruned tree:** from its seed out to that shape, it matches the full tree exactly (they are the same tree there). Past it, the pruned tree has no more branches, so its vertices keep moving outward along their own unit-cut vectors, backwards. It stays a sharp-edged polytope with fewer vertices than the original.
 - **Sean's example:** a skeleton with 7, 5, 3 vertices in depths 0-1, 1-3.5, 3.5-5 (C = 5). Pruned by 1 level, it equals the original for e from 0 to 4; for e between 4 and 5 it moves 5 vertices outward where the original has 7.
 - **Purpose:** to see how pruning affects the similarity of the expanded object to the original (Q103's "lossy feature-compression" question).
 - **Not to be confused with** the W046 study's significance pruning and circle rebuild, or with `fcn_VSkel_pruneVertexSkeleton`'s `Levels` (dead-end graph branches): neither is this rule.
 - **Weakest point, tested:** moving the vertices outward is exact only until the outline starts to cross itself. On the drawn horse pruned by 2 and 3 depths it did, two feet meeting head-on, before the wall-length rule noticed (B036); `fcn_VSkel_shapeAtExpansion` now also watches for a corner reaching a wall of its own loop, and stops there.
-- **Built:** `fcn_VSkel_shapeAtExpansion(storedSkeleton, e, PruneLevels=N)` (Q168 A); results in `Documentation_VertexSkeleton_research_pruneByDepth.md`: one corner fewer per depth, area off 0-7% for N up to 2, larger and erratic beyond, mostly from pruned tips growing into spikes.
+- **Built:** `fcn_VSkel_shapeAtExpansion(storedSkeleton, e, PruneDepths=N)` (Q168 A); results in `Documentation_VertexSkeleton_research_pruneByDepth.md`: one corner fewer per depth, area off 0-7% for N up to 2, larger and erratic beyond, mostly from pruned tips growing into spikes.
 
 ## 5. Proposed functions
 1. `field = fcn_VSkel_fieldBuild(loopsList, (Names=...), (FigNum=...))`
-   - Finds each member's skeleton once and keeps everything later calls need: `Loops`, `Cuts`, `Skeleton`, `Stored` (`fcn_VSkel_storeSkeleton`), `FinalCut`, `FirstOutwardCut`.
+   - Finds each member's skeleton once and keeps everything later calls need: `Loops`, `Cuts`, `Skeleton`, `Stored` (`fcn_VSkel_storeSkeleton`), `FinalCut`, `Outward` (how it grows past its original).
    - `loopsList` is a cell array, one entry per member, each a cell of loops as `fcn_VSkel_polytopeFindVertexSkeleton` takes them (holes allowed).
 2. `[outlines, cuts, expansions, touching, groups] = fcn_VSkel_fieldAtValue(field, value, (Alignment='cut'), (Contact='overlap'), (ExpansionZeroCut=[]), (ShowLeftovers=false), (FigNum=...))`
    - Gives one entry per member: its outline (closed loops with NaN rows, as `fcn_VSkel_shapeAtCut` gives), and its c and e; `touching` lists the pairs of members that touch, `groups` the members that touch directly or through others.
@@ -69,7 +70,7 @@ For member i:
    - One frame per value, every member filled; default values: 41 from 0 to the largest final cut ('cut') or to 1.3 times it ('expansion', Q175 B).
    - With `FieldLabels` (default 'none', Q169 A), each member's c or e is written at its centre. `fcn_VSkel_plotLabels` labels one shape below the axes, so a field needs labels at the members.
    - A GIF if `GifFile` is given (the animator's option name), built the way `fcn_VSkel_animateVertexSkeleton` builds its frames.
-4. `[outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(storedSkeleton, e, (PruneLevels=0), (ExpansionZeroCut=[]), (FigNum=...))`: one shape at expansion e, optionally pruned by depth (section 4).
+4. `[outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(storedSkeleton, e, (PruneDepths=0), (ExpansionZeroCut=[]), (FigNum=...))`: one shape at expansion e, optionally pruned by depth (section 4).
 
 All four follow the template (Name=Value options, FigNum last, fast mode with -1). Each has its own test script.
 
@@ -78,7 +79,7 @@ All four follow the template (Name=Value options, FigNum last, fast mode with -1
 - 'expansion' at `e = C_i`: each member equals its original. At e = 0: its seed (zero area), drawn even with `ShowLeftovers` false.
 - Two members of different thickness, 'cut': the thin one is empty past its final cut, the thick one is not.
 - Two members that grow into each other: `touching` lists the pair; 'overlap' draws both whole.
-- Negative cut past the first outward event: one warning per member.
+- Negative cut past a closed gap: the member goes on growing, its area as worked by hand.
 - Old/new calling forms, wrong inputs, fast mode: the template's usual cases.
 - Pruning tests (section 4) are planned with the expansion function, not here.
 
@@ -90,7 +91,7 @@ All four follow the template (Name=Value options, FigNum last, fast mode with -1
 5. ~~A menu demo (Q171 A).~~ by 1:39 AM: menu item 10, `DemoScripts/script_demo_VSkel_fields.m`.
 
 ## Tests for the user
-- **T014** is in the demo's explanation file, `Documentation_VSkel_DemoExplanation_fields.md` (the look and order of the fields demo).
+- **T014c** is in the demo's explanation file, `Documentation_VSkel_DemoExplanation_fields.md` (the look and order of the fields demo).
 
 ## Open questions
 *None open.*
@@ -105,6 +106,8 @@ All four follow the template (Name=Value options, FigNum last, fast mode with -1
   - **Q164** (pruning rule): A, by depth stage (D068); section 4.
   - Section 4 rewritten (circle rebuild and significance pruning removed; `Representation` and `Tau` options removed); the seed rule and B034 note added to section 2.
 - 2026-12-17 01:39: plan steps 1-5 built unattended (Q165 A). Answers recorded in D069: Q166 C (both merge kinds), Q167 ("Whole field stops growing"), Q168 A (a new single-shape function), Q169 A, Q171 A, Q173 (all three kinds of shape), Q174 A (stop at the first outward event), Q175 B (grow past the originals). Sections 2, 3, 4, 5 and 7 updated to what was built; B036 found and fixed in `fcn_VSkel_shapeAtExpansion`.
+
+- 2026-12-26 03:30, Claude: members grow through the open space (Q189 A), section 2; section 4 marked superseded (Q190 A).
 
 ## Sources
 - D041 (Sean's field scenarios, the cut and expansion label), D048 (Q103 "(B), but highly functionalized"), D062 (the 2026-12-16 queue), D065-D068 (this review).

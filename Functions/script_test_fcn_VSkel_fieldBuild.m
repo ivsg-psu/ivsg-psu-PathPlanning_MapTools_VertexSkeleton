@@ -7,6 +7,9 @@
 %
 % 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write, card #1 (fields of shapes) plan step 1, W035
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - checks the field Outward in place of FirstOutwardCut (Q189 A)
 
 % TO-DO:
 %
@@ -61,7 +64,7 @@ field = fcn_VSkel_fieldBuild(loopsList, Names={'small square','large square','L'
 % Check variable types and sizes
 assert(isstruct(field));
 assert(isequal(size(field), [3 1]));
-assert(all(isfield(field, {'Name','Loops','Cuts','Skeleton','Stored','FinalCut','FirstOutwardCut','Seed'})));
+assert(all(isfield(field, {'Name','Loops','Cuts','Skeleton','Stored','FinalCut','Outward','Seed'})));
 
 % Check variable values: the names, and the final cuts (half the side of
 % each square)
@@ -163,8 +166,8 @@ figure(figNum); close(figNum);
 % from both ends as the shape grows outward: it is gone at a cut of -0.5
 notchShape = [0 0; 5 0; 5 3; 3 3; 3 1; 2 1; 2 3; 0 3; 0 0];
 field = fcn_VSkel_fieldBuild({[0 0; 2 0; 2 2; 0 2; 0 0], notchShape});
-assert(isinf(field(1).FirstOutwardCut) && field(1).FirstOutwardCut < 0);
-assert(abs(field(2).FirstOutwardCut - (-0.5)) < 1E-10);
+assert(isequal(field(1).Outward.Cuts, 0)); % a convex shape has no event as it grows
+assert(abs(field(2).Outward.Cuts(2) - 0.5) < 1E-10); % its notch closes at a growth of 0.5
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
