@@ -102,6 +102,7 @@
 % - BUG case 90008: rooms with pillars that meet each other first (VertexSkeleton B043)
 % - BUG case 90009: almost symmetric stars (VertexSkeleton B039)
 % - BUG case 90010: almost symmetric plus shapes (VertexSkeleton B045)
+% - BUG case 90011: rooms found again with corners moved (VertexSkeleton B046)
 
 % TO-DO:
 %
@@ -2058,6 +2059,55 @@ for thisSeed = [4000370 4000453 4000545 4000813 4000903 4000940 4001008]
         assert(abs(areaBefore - areaAfter) < 1E-4, 'Room of seed %.0f: the area jumps from %.6f to %.6f at event %.0f.', thisSeed, areaBefore, areaAfter, ith_event);
     end
 end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% BUG case 90011: rooms that rounding spoils are found again (VertexSkeleton B046)
+figNum = 90011;
+titleString = sprintf('BUG case 90011: rooms that rounding spoils are found again (VertexSkeleton B046)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Rooms with thin diamonds whose tips all but meet at one point. The first three
+% stopped with VSkel:holeWithoutOuter; the last lost area at one event, with no
+% message. Each must now come out with its area kept, a warning, the same result
+% every time, and the user's own random numbers left as they were
+roomAngles = (0:7)'*2*pi/8;
+oldWarnings = warning('off','VSkel:cornersMoved'); % (lastwarn still tells that it came)
+for thisSeed = [5000145 5000337 8000045 8001580]
+    rng(thisSeed,'twister');
+    errorSize = 40*10^(-10+2*rand);
+    Ndiamonds = randi([3 6]);
+    halfWidth = 0.2 + rand;
+    almostLoops = {20*[cos(roomAngles) sin(roomAngles)]};
+    for ith_diamond = 1:Ndiamonds
+        turnAngle = ith_diamond*2*pi/Ndiamonds;
+        almostLoops{ith_diamond+1,1} = [4 0; 8 halfWidth; 12 0; 8 -halfWidth]*[cos(turnAngle) sin(turnAngle); -sin(turnAngle) cos(turnAngle)];
+    end
+    for ith_loop = 1:Ndiamonds+1
+        almostLoops{ith_loop} = almostLoops{ith_loop} + errorSize*(rand(size(almostLoops{ith_loop})) - 0.5);
+        almostLoops{ith_loop} = almostLoops{ith_loop}([1:end 1],:);
+    end
+    randomNumbersBefore = rng;
+    lastwarn('','');
+    [roomCuts, roomSkeleton, roomFlatCut] = fcn_VSkel_polytopeFindVertexSkeleton(almostLoops, FigNum=-1);
+    [~, warningIdentifier] = lastwarn;
+    assert(strcmp(warningIdentifier,'VSkel:cornersMoved'));
+    assert(isequal(rng, randomNumbersBefore));
+    [cutsAgain, skeletonAgain, flatCutAgain] = fcn_VSkel_polytopeFindVertexSkeleton(almostLoops, FigNum=-1);
+    assert(isequaln({roomCuts, roomSkeleton, roomFlatCut}, {cutsAgain, skeletonAgain, flatCutAgain}));
+    givenPoints = cell2mat(cellfun(@(thisLoop) thisLoop(1:end-1,:), almostLoops, 'UniformOutput', false));
+    assert(max(abs(roomSkeleton(1).polytope(1).Vertices - givenPoints),[],'all') <= 1.0001E-9*40); % the room is 40 wide
+    for ith_event = 1:length(roomCuts)-1
+        cutUntilEvent = roomCuts(ith_event+1) - roomCuts(ith_event);
+        areaBefore = sum(arrayfun(@(thisPiece) fcn_INTERNAL_signedArea(thisPiece, cutUntilEvent), roomSkeleton(ith_event).polytope));
+        areaAfter  = sum(arrayfun(@(thisPiece) fcn_INTERNAL_signedArea(thisPiece, 0), roomSkeleton(ith_event+1).polytope));
+        assert(abs(areaBefore - areaAfter) < 1E-4, 'Room of seed %.0f: the area jumps from %.6f to %.6f at event %.0f.', thisSeed, areaBefore, areaAfter, ith_event);
+    end
+end
+warning(oldWarnings);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

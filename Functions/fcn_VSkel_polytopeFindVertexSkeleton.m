@@ -60,10 +60,16 @@ function [cut_distance, vertexSkeleton, flatCut] = ...
 %      input checking or debugging, no figures will be generated, and sets
 %      up code to maximize speed. Default is [] (no plot).
 %
-%    ERRORS: if rounding leaves a piece with no next event, the function stops
-%    with the identifier 'VSkel:noNextEvent', and if there are far more events
-%    than the shape can have, with 'VSkel:tooManyEvents'; it does not loop
-%    forever (VertexSkeleton B037).
+%    WHERE ROUNDING SPOILS THE SKELETON (VertexSkeleton B037, B046): it is
+%    checked that the area just before and just after every event is the same.
+%    If not, or if a piece has no next event ('VSkel:noNextEvent'), there are
+%    far too many events ('VSkel:tooManyEvents'), or a hole lies in no piece
+%    ('VSkel:holeWithoutOuter'), the skeleton is found again with every corner
+%    moved by up to 1e-9 of the shape's size (then 1e-8 and 1e-7, if needed),
+%    with a WARNING (identifier 'VSkel:cornersMoved'). The moves are the same
+%    each time, so the same shape gives the same result. If that does not help
+%    either, the function stops with the first error, or, if only the area was
+%    wrong, gives the first result with the warning 'VSkel:areaJump'.
 %
 % OUTPUTS:
 %
@@ -244,6 +250,11 @@ function [cut_distance, vertexSkeleton, flatCut] = ...
 % - some almost symmetric stars no longer stop with VSkel:noNextEvent: a
 %   % piece under 1e-8 of the shape's size with no next event is finished as
 %   % a point (VertexSkeleton B039)
+% - the skeleton is checked (the area just before and after every event), and
+%   % where rounding has spoiled it, found again with the corners moved by about
+%   % 1e-9 of the size, with a warning (new fcn_INTERNAL_findAndCheckSkeleton
+%   % and fcn_INTERNAL_moveCorners; the loop itself is now
+%   % fcn_INTERNAL_findSkeleton) (VertexSkeleton B046, Sean's idea)
 
 
 % TO DO
@@ -385,6 +396,151 @@ allInputVertices = vertcat(cleanLoops{:});
 shapeSize = max(max(allInputVertices,[],1) - min(allInputVertices,[],1));
 sameCutTolerance = 1E-10*shapeSize;
 
+% Find the skeleton, and check it: the area just before and just after every
+% event must be the same. Where rounding has spoiled it (an error that should
+% not happen, or an area that jumps), it is found again with every corner moved
+% a little, at first by up to 1e-9 of the shape's size. That breaks near-ties,
+% such as many needle tips that almost meet at one point; making the shape
+% larger does not, since rounding grows with it. The moves are the same every
+% time, so the same shape always gives the same skeleton (VertexSkeleton B046)
+NretriesAllowed = 3;
+[cut_distance, vertexSkeleton, flatCut, firstProblem] = fcn_INTERNAL_findAndCheckSkeleton(working_polytopes, shapeSize, sameCutTolerance, options.ReuseHitsFrom, flag_do_debug, debug_fig_num);
+if ~isempty(firstProblem)
+    thisProblem = firstProblem;
+    ith_retry = 0;
+    while ~isempty(thisProblem) && ith_retry<NretriesAllowed
+        ith_retry = ith_retry + 1;
+        largestMove = 1E-9*10^(ith_retry-1)*shapeSize;
+        movedPolytopes = fcn_INTERNAL_moveCorners(working_polytopes, largestMove, ith_retry);
+        [movedCuts, movedSkeleton, movedFlatCut, thisProblem] = fcn_INTERNAL_findAndCheckSkeleton(movedPolytopes, shapeSize, sameCutTolerance, options.ReuseHitsFrom, flag_do_debug, debug_fig_num);
+    end
+    if isempty(thisProblem)
+        cut_distance = movedCuts;
+        vertexSkeleton = movedSkeleton;
+        flatCut = movedFlatCut;
+        warning('VSkel:cornersMoved', 'Rounding spoiled the skeleton of this shape (%s), so it was found with every corner moved by up to %.3g. The result is that of a shape this close to the one given; where many corners almost meet at one point, it can differ from that of other shapes as close.', firstProblem.identifier, largestMove);
+    elseif isempty(vertexSkeleton)
+        rethrow(firstProblem);
+    else
+        warning('VSkel:areaJump', 'The skeleton of this shape is not right: %s Please report the shape.', firstProblem.message);
+    end
+end
+
+%% Plot results?
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   _____       _
+%  |  __ \     | |
+%  | |  | | ___| |__  _   _  __ _
+%  | |  | |/ _ \ '_ \| | | |/ _` |
+%  | |__| |  __/ |_) | |_| | (_| |
+%  |_____/ \___|_.__/ \__,_|\__, |
+%                            __/ |
+%                           |___/
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+if flag_do_plot
+    fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, figNum);
+end % Ends flag_do_plot if statement
+
+if flag_do_debug
+    fprintf(1,'ENDING function: %s, in file: %s\n\n',st(1).name,st(1).file);
+end
+
+end % ends fucntion fcn_VSkel_polytopeFindVertexSkeleton
+
+
+%% Functions follow
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   ______                _   _
+%  |  ____|              | | (_)
+%  | |__ _   _ _ __   ___| |_ _  ___  _ __  ___
+%  |  __| | | | '_ \ / __| __| |/ _ \| '_ \/ __|
+%  | |  | |_| | | | | (__| |_| | (_) | | | \__ \
+%  |_|   \__,_|_| |_|\___|\__|_|\___/|_| |_|___/
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
+
+%% fcn_INTERNAL_findAndCheckSkeleton
+function [cut_distance, vertexSkeleton, flatCut, problem] = fcn_INTERNAL_findAndCheckSkeleton(working_polytopes, shapeSize, sameCutTolerance, reuseHitsFrom, flag_do_debug, debug_fig_num)
+% Finds the skeleton and checks its area. problem is empty when all is well;
+% else it is the error (then vertexSkeleton is empty) or says where the area
+% jumps. Errors that rounding cannot cause are not caught (VertexSkeleton B046).
+cut_distance = [];
+vertexSkeleton = [];
+flatCut = [];
+problem = [];
+try
+    [cut_distance, vertexSkeleton, flatCut] = fcn_INTERNAL_findSkeleton(working_polytopes, shapeSize, sameCutTolerance, reuseHitsFrom, flag_do_debug, debug_fig_num);
+catch thisError
+    if ~any(strcmp(thisError.identifier, {'VSkel:noNextEvent','VSkel:tooManyEvents','VSkel:holeWithoutOuter'}))
+        rethrow(thisError);
+    end
+    problem = thisError;
+    return
+end
+
+% The area at the start and at the end of each depth. Merging moves a corner by
+% up to about 1e-8 of the size, which changes the area by that times the length
+% of its walls; a change ten times larger is an error
+Ndepths = length(cut_distance);
+areaAtStart = zeros(Ndepths,1);
+areaAtEnd   = zeros(Ndepths,1);
+perimeter   = 0;
+cutsToNext  = [diff(cut_distance); 0];
+for ith_depth = 1:Ndepths
+    for ith_piece = 1:length(vertexSkeleton(ith_depth).polytope)
+        thisPiece = vertexSkeleton(ith_depth).polytope(ith_piece);
+        if size(thisPiece.Faces,1)<3
+            continue % a line segment or a point
+        end
+        starts = thisPiece.Faces(:,1);
+        ends   = thisPiece.Faces(:,2);
+        places = thisPiece.Vertices;
+        areaAtStart(ith_depth) = areaAtStart(ith_depth) + 0.5*sum(places(starts,1).*places(ends,2) - places(ends,1).*places(starts,2));
+        if 1==ith_depth
+            perimeter = perimeter + sum(sum((places(ends,:) - places(starts,:)).^2,2).^0.5);
+        end
+        places = places + thisPiece.vector_direction_of_unit_cut*cutsToNext(ith_depth);
+        areaAtEnd(ith_depth) = areaAtEnd(ith_depth) + 0.5*sum(places(starts,1).*places(ends,2) - places(ends,1).*places(starts,2));
+    end
+end
+areaTolerance = 1E-7*shapeSize*perimeter;
+areaJumps = abs(areaAtEnd(1:end-1) - areaAtStart(2:end));
+[largestJump, worstEvent] = max(areaJumps);
+if ~isempty(largestJump) && largestJump>areaTolerance
+    problem = MException('VSkel:areaJump', 'its area jumps from %.6g to %.6g at cut %.6g.', areaAtEnd(worstEvent), areaAtStart(worstEvent+1), cut_distance(worstEvent+1));
+end
+end % Ends fcn_INTERNAL_findAndCheckSkeleton
+
+%% fcn_INTERNAL_moveCorners
+function pieces = fcn_INTERNAL_moveCorners(pieces, largestMove, seedNumber)
+% Moves every corner by up to largestMove in x and in y. The random numbers have
+% their own fixed seed: the same moves each time, and the user's own random
+% numbers are left alone (VertexSkeleton B046)
+randomNumbers = RandStream('twister', 'Seed', seedNumber);
+for ith_piece = 1:length(pieces)
+    flagOneLoop = ~iscell(pieces{ith_piece});
+    if flagOneLoop
+        pieces{ith_piece} = pieces(ith_piece);
+    end
+    for ith_loop = 1:length(pieces{ith_piece})
+        thisLoop = pieces{ith_piece}{ith_loop};
+        thisLoop(1:end-1,:) = thisLoop(1:end-1,:) + largestMove*(2*rand(randomNumbers, size(thisLoop,1)-1, 2) - 1);
+        thisLoop(end,:) = thisLoop(1,:);
+        pieces{ith_piece}{ith_loop} = thisLoop;
+    end
+    if flagOneLoop
+        pieces{ith_piece} = pieces{ith_piece}{1};
+    end
+end
+end % Ends fcn_INTERNAL_moveCorners
+
+%% fcn_INTERNAL_findSkeleton
+function [cut_distance, vertexSkeleton, flatCut] = fcn_INTERNAL_findSkeleton(working_polytopes, shapeSize, sameCutTolerance, reuseHitsFrom, flag_do_debug, debug_fig_num)
+% The skeleton itself: from one event to the next, until every piece is a
+% point. working_polytopes is a cell array of pieces, each a closed loop, or a
+% cell array of loops (the outer one, then its holes).
 % Initialize results
 depth_index = 1; % Initialize iterations to 1
 flag_stop_loop = 0;  % Set stop flag to 0 (e.g. "keep going!")
@@ -398,7 +554,15 @@ vertexSkeleton(1).polytope(1).Faces = zeros(0,2);
 % Every event takes away at least one wall or splits a piece, so a shape has
 % a few events per vertex. Many more means the loop is not getting anywhere
 % (VertexSkeleton B037)
-maxStages = 100 + 10*size(allInputVertices,1);
+NverticesAtStart = 0;
+for ith_piece = 1:length(working_polytopes)
+    if iscell(working_polytopes{ith_piece})
+        NverticesAtStart = NverticesAtStart + sum(cellfun(@(thisLoop) size(thisLoop,1), working_polytopes{ith_piece}));
+    else
+        NverticesAtStart = NverticesAtStart + size(working_polytopes{ith_piece},1);
+    end
+end
+maxStages = 100 + 10*NverticesAtStart;
 stageCount = 0;
 
 % What is known about each piece from before: where each of its vertices
@@ -411,7 +575,7 @@ knownHits = cell(1,length(working_polytopes));
 while 0 == flag_stop_loop
     stageCount = stageCount + 1;
     if stageCount>maxStages
-        error('VSkel:tooManyEvents','The skeleton was stopped after %.0f events, far more than a shape with %.0f vertices has. Please report the shape.',maxStages,size(allInputVertices,1));
+        error('VSkel:tooManyEvents','The skeleton was stopped after %.0f events, far more than a shape with %.0f vertices has. Please report the shape.',maxStages,NverticesAtStart);
     end
     Npolytopes = length(working_polytopes);
 
@@ -696,7 +860,7 @@ while 0 == flag_stop_loop
         % Hand on where each vertex lands next, with the vertices moved to
         % this event, so that the next stage can tell which have not changed
         knownHits = cell(1,NpolytpoesRemaining);
-        if isfinite(options.ReuseHitsFrom)
+        if isfinite(reuseHitsFrom)
             for polytope_index = 1:Npolytopes
                 if ~isempty(hitsThisStage{polytope_index})
                     % (by the same cut as the piece itself was moved above)
@@ -716,7 +880,7 @@ while 0 == flag_stop_loop
                 else
                     NrowsThisPolytope = size(thisPolytope,1)-1;
                 end
-                if NrowsThisPolytope<options.ReuseHitsFrom
+                if NrowsThisPolytope<reuseHitsFrom
                     knownHits{polytope_index} = [];
                 end
             end
@@ -730,41 +894,7 @@ end % Ends while loop
 % a piece of three or more vertices
 flagHasArea = arrayfun(@(thisDepth) any(arrayfun(@(thisPiece) size(thisPiece.Vertices,1)>2, thisDepth.polytope)), vertexSkeleton);
 flatCut = cut_distance(min(max([0 find(flagHasArea)])+1, length(cut_distance)));
-
-%% Plot results?
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%   _____       _
-%  |  __ \     | |
-%  | |  | | ___| |__  _   _  __ _
-%  | |  | |/ _ \ '_ \| | | |/ _` |
-%  | |__| |  __/ |_) | |_| | (_| |
-%  |_____/ \___|_.__/ \__,_|\__, |
-%                            __/ |
-%                           |___/
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-if flag_do_plot
-    fcn_VSkel_plotVertexSkeleton(cut_distance, vertexSkeleton, figNum);
-end % Ends flag_do_plot if statement
-
-if flag_do_debug
-    fprintf(1,'ENDING function: %s, in file: %s\n\n',st(1).name,st(1).file);
-end
-
-end % ends fucntion fcn_VSkel_polytopeFindVertexSkeleton
-
-
-%% Functions follow
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%   ______                _   _
-%  |  ____|              | | (_)
-%  | |__ _   _ _ __   ___| |_ _  ___  _ __  ___
-%  |  __| | | | '_ \ / __| __| |/ _ \| '_ \/ __|
-%  | |  | |_| | | | | (__| |_| | (_) | | | \__ \
-%  |_|   \__,_|_| |_|\___|\__|_|\___/|_| |_|___/
-%
-% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
+end % Ends fcn_INTERNAL_findSkeleton
 
 %% fcn_INTERNAL_findPieceWithHoles
 function pieceResults = fcn_INTERNAL_findPieceWithHoles(loopsOfPiece, shapeSize, total_cut, knownHits, debug_fig_num)
