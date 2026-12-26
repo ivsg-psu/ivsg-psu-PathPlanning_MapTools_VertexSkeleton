@@ -49,6 +49,9 @@
 % - panel 9 (case B, no holes) draws the full skeleton only, with a large
 %   % red message that there is no Levels=Inf walkway, instead of the
 %   % Levels=2 paths, whose colour read as a walkway (Sean, D028)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - a comment corrected: where the narrowest place is (VertexSkeleton B041)
 
 % TO-DO:
 %
@@ -116,8 +119,9 @@ caseC = caseData(3);
 % Case A: how wide a robot can follow the walkway. The clearance of a point
 % is its distance to the nearest wall (the fourth output of the pruning; not
 % the cut, which keeps growing along the line two parallel walls leave,
-% B034). Along a path the clearance changes linearly or stays the same, so
-% the narrowest place on the walkway is at one of its points.
+% B034). A path that passes a corner can be a little closer to it between
+% its ends; on this building's walkway that never happens (checked along
+% every path, B041), so its narrowest place is at one of its points.
 walkwayEdges = caseA.Edges(caseA.KeptAll,:);
 walkwayClearances = caseA.Clearances(caseA.KeptAll,:);
 [smallestClearance, whichEnd] = min(walkwayClearances(:));

@@ -16,6 +16,7 @@
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - new TEST case 20010: the clearances output, worked by hand on a 4 x 1
 %   % rectangle and a ring (B034, Q145 A)
+% - BUG case 90001: the clearances near inward corners (VertexSkeleton B041)
 
 % TO-DO:
 %
@@ -551,8 +552,62 @@ fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',Y(1),Y(2))
 
 % close all;
 
-%% BUG
-% (none yet)
+%% BUG case 90001: the clearances near inward corners (VertexSkeleton B041)
+figNum = 90001;
+titleString = sprintf('BUG case 90001: the clearances near inward corners (VertexSkeleton B041)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Worked by hand: four square pillars around the point (11,11), whose nearest
+% corners are 3 to the side and 3 up or down from it. The walls that grow
+% from the pillars meet there at a cut of 3, but the nearest wall is a corner,
+% 3*sqrt(2) = 4.24 away. The clearance was given as 3, the smaller of the two
+pillar = flipud([6 6; 8 6; 8 8; 6 8; 6 6]); % clockwise: a hole
+loops = {[0 0; 22 0; 22 22; 0 22; 0 0]; pillar; pillar + [8 0]; pillar + [0 8]; pillar + [8 8]};
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+[nodes, edges, ~, clearances] = fcn_VSkel_pruneVertexSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
+middleNode = find(max(abs(nodes - [11 11]),[],2)<1E-9);
+assert(isscalar(middleNode));
+flagEndsThere = edges(:,1:2)==middleNode;
+edgeCuts = edges(:,3:4);
+assert(any(flagEndsThere,'all'));
+assert(any(abs(edgeCuts(flagEndsThere) - 3)<1E-9));
+assert(max(abs(clearances(flagEndsThere) - 3*sqrt(2)))<1E-9);
+
+% Every end of every path of every test shape, against the distance to the
+% nearest of many points placed along the walls. Those points are at most
+% pointSpacing apart, so that distance is never too small, and too large by
+% at most half of pointSpacing
+warningState = warning('off','all'); % shapes that need cleaning up warn; tested elsewhere
+shapeNames = cellstr(fcn_VSkel_loadTestShape('list'));
+for ith_shape = 1:numel(shapeNames)
+    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(fcn_VSkel_loadTestShape(shapeNames{ith_shape}), FigNum=-1);
+    [nodes, edges, ~, clearances] = fcn_VSkel_pruneVertexSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
+    startCorners = vertcat(vertexSkeleton(1).polytope.Vertices);
+    pointSpacing = 0.005*max(max(startCorners,[],1) - min(startCorners,[],1));
+    wallPoints = zeros(0,2);
+    for ith_piece = 1:numel(vertexSkeleton(1).polytope)
+        thisPiece = vertexSkeleton(1).polytope(ith_piece);
+        for ith_wall = 1:size(thisPiece.Faces,1)
+            wallEnds = thisPiece.Vertices(thisPiece.Faces(ith_wall,:),:);
+            Npoints = 2 + ceil(norm(diff(wallEnds))/pointSpacing);
+            shares = linspace(0,1,Npoints)';
+            wallPoints = [wallPoints; wallEnds(1,:) + shares.*diff(wallEnds)]; %#ok<AGROW>
+        end
+    end
+    measured = zeros(size(nodes,1),1);
+    for ith_node = 1:size(nodes,1)
+        measured(ith_node) = min(sum((wallPoints - nodes(ith_node,:)).^2,2))^0.5;
+    end
+    differences = reshape(measured(edges(:,1:2)),[],2) - clearances;
+    assert(all(differences(:) >= -1E-9*pointSpacing));
+    assert(all(differences(:) <= 0.5*pointSpacing*(1+1E-9)));
+end
+warning(warningState);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
 
 %% Fail conditions
 if 1==0

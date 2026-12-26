@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W059 · D078 · T016 · B043 · L009 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
+Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W059 · D078 · T016 · B044 · L009 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -104,12 +104,13 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
   Expected: a skeleton.
   Repro: `Project_VertexSkeleton\scratch\claudeRun_w054errs.m` (the shapes are in `w054_before2.mat`, for example "star 1").
   Status: open. The same before and after W054. The error is the safety stop of B037, so no wrong skeleton comes out. The weighted-holes session met the same error on a shape of three thin diamonds round a centre.
-- B041 `clearances` (fourth output of `fcn_VSkel_pruneVertexSkeleton`, in release VSkel_2026_12_26) is too small near inward corners   (found 2026-12-26 by card W057's session; confirmed 05:04)
-  Symptom: on `warehouse with perimeter pillars` at (16.5, 7.2) it gives 3.5 m; the nearest wall is 4.95 m away. 424 of 1232 path ends there are too small. Never too large, so a planner would turn down paths that are wide enough, not take ones that are too narrow.
-  Cause: line 266 takes the smaller of the cut and the distance to the outline. Past an inward corner the cut is the smaller one. The distance to the outline alone is right.
-  Repro: `Project_VertexSkeleton\scratch\claudeRun_checkClearances.m`. Status: open; not fixed yet.
 - B042 The weighted skeleton can be wrong with no message very far from the origin   (reported 2026-12-26 by card W042's session, not checked by the main session)
   Symptom: 6 of 204 runs wrong at 100,000 shape sizes from the origin, 120 of 204 at 1,000,000; none up to 10,000. Its branch warns for several loops, not for one. Workaround: move the shape near the origin first. Status: open.
+- B043 Rooms with three or more pillars that meet each other before the outer walls stop with an error   (found 2026-12-26 05:14 by Claude, writing B041's test)
+  Symptom: `VSkel:holeWithoutOuter` or `VSkel:noNextEvent` on 6 of 9 simple rooms: 2 x 2 m pillars 6 m apart, outer walls 7 m or more from them. Two pillars work, and so do four with the outer walls 6 m or less away.
+  Expected: a skeleton. This is an ordinary warehouse, so it matters more than B039.
+  Repro: `Project_VertexSkeleton\scratch\claudeRun_pillarsNew.m`; `claudeRun_pillarsOld.m` runs the library from before W054, with the same errors.
+  Status: open. It stops with an error; no wrong skeleton was seen. Card #1's weighted function, with all weights 1, may handle these rooms (not tried).
 
 ## Item notes
 *2026-12-16: this heading moved up so the start-up text stops here and shows every card whole. Below: B024's closed record, the rules learned, the older item notes, then "Closed bugs".*
@@ -324,6 +325,7 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 
 ## Finished cards
 *Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
+- **B041 `clearances` too small near inward corners** (in release VSkel_2026_12_26), fixed 2026-12-26 05:17. Cause: the smaller of the cut and the distance to the walls was taken; past an inward corner the cut is the smaller one. Fix: the distance alone (`fcn_VSkel_pruneVertexSkeleton`). Guard: BUG case 90001 of its test script (four pillars by hand; every test shape against points along the walls). Found by card W057's session.
 - **W054 The skeleton's speed-up** (G1, was card #2), 2026-12-26 05:04. All three steps (Q206 B, D077): every corner against every wall at once, each corner's next landing kept between events, and a merge that looks only near each wall. 200 corners in 0.21 s instead of 16 s, 1000 in 1.7 s; 483 skeletons the same. Found and fixed B040; found B039 (open). `Documents/Documentation_VertexSkeleton_research_speed.md`, section 3b.
 - **W058 Release VSkel_2026_12_26** (G3, was card #1), 2026-12-26 03:51. MRG17 (#17, 450b8c1); released and marked Latest; MapGenClassLibrary's receipt W024 marked Done.
 - **W035 Fields of shapes: one cut for all, or one expansion for all** (G2, was card #2), 2026-12-26 03:42. Built and merged (#15); menu demo 10 rebuilt on Sean's three reviews (growth through open space, whole-branch pruning, a visual summary; D073-D075). T014c passed: "Approve."
