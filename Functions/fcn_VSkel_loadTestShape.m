@@ -10,7 +10,7 @@ function [vertices, shapeInfo] = fcn_VSkel_loadTestShape(shapeName, options)
 %
 % FORMAT:
 %
-%       [vertices, shapeInfo] = fcn_VSkel_loadTestShape(shapeName, (Seed=seed), (FigNum=figNum))
+%       [vertices, shapeInfo] = fcn_VSkel_loadTestShape(shapeName, (Seed=seed), (NumRooms=numRooms), (FigNum=figNum))
 %
 %       [shapeNames, shapeInfo] = fcn_VSkel_loadTestShape('list')
 %
@@ -26,11 +26,16 @@ function [vertices, shapeInfo] = fcn_VSkel_loadTestShape(shapeName, options)
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
 %      Seed: for the random shapes ('random convex', 'random right-angled',
-%      'random star', 'random with holes', 'random bush'), the seed of the
+%      'random star', 'random with holes', 'random bush', 'rooms and
+%      hallways'), the seed of the
 %      random numbers.
 %      The same seed always gives the same shape. Default is 1. The other
 %      shapes ignore it. The random numbers come from a separate random
 %      stream, so MATLAB's own random numbers (rng) are not changed.
+%
+%      NumRooms: for 'rooms and hallways' only, how many main rooms the map
+%      has: a whole number, 1 or more. Default is 6. The first rooms of a
+%      long map are the same as those of a short one with the same seed.
 %
 %      FigNum: a figure number to plot the shape in: outer loops in blue,
 %      holes in red, with the name as the title. If empty (the default),
@@ -155,6 +160,11 @@ function [vertices, shapeInfo] = fcn_VSkel_loadTestShape(shapeName, options)
 % - five shapes drawn by Claude (pedestrian, horse, tree, cyclist, dog),
 %   % moved here from the research studies for the fields tests and demo
 %   % (VertexSkeleton card #1, Q173, D069)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 'rooms and hallways': a long generated map of rooms and hallways, like
+%   % a Dungeons and Dragons map, with the new option NumRooms
+%   % (VertexSkeleton W062, Q209 A)
 
 % TO-DO:
 %
@@ -173,6 +183,7 @@ function [vertices, shapeInfo] = fcn_VSkel_loadTestShape(shapeName, options)
 arguments
     shapeName
     options.Seed = 1      % Seed of the random numbers, for random shapes
+    options.NumRooms = 6  % Main rooms of the 'rooms and hallways' map
     options.FigNum = []   % Figure to plot in; [] for none, -1 for fast mode
 end
 
@@ -234,6 +245,11 @@ if 0==flag_max_speed
             error('VSkel:loadTestShape:badSeed','The Seed option must be one whole number, 0 or more.');
         end
 
+        % Check the NumRooms option: one whole number, 1 or more
+        if ~isnumeric(options.NumRooms) || ~isscalar(options.NumRooms) || ~isfinite(options.NumRooms) || options.NumRooms<1 || options.NumRooms~=round(options.NumRooms)
+            error('VSkel:loadTestShape:badNumRooms','The NumRooms option must be one whole number, 1 or more.');
+        end
+
         % Check the FigNum option: empty, or one positive whole number
         if ~isempty(options.FigNum) && (~isnumeric(options.FigNum) || ~isscalar(options.FigNum) || options.FigNum<1 || options.FigNum~=round(options.FigNum))
             error('VSkel:loadTestShape:badFigNum','The FigNum option must be empty, -1, or a positive whole number.');
@@ -288,7 +304,7 @@ else
     % taken from the list and each loop closed (the list writes them open)
     if ~isempty(thisShape.RandomKind)
         randomStream = RandStream('mt19937ar','Seed',options.Seed);
-        vertices = fcn_INTERNAL_makeRandomShape(thisShape.RandomKind, randomStream);
+        vertices = fcn_INTERNAL_makeRandomShape(thisShape.RandomKind, randomStream, options.NumRooms);
     else
         vertices = cell(1,length(thisShape.Loops));
         for ith_loop = 1:length(thisShape.Loops)
@@ -848,6 +864,12 @@ s(end+1) = fcn_INTERNAL_entry(Name='random bush', ...
     Description=['A random bush as seen from above: 48 corners round a center, with 6 to 9 rounded lobes of random size and deep notches between them; ' ...
     '0.6 to 1.44 m from the center (about 1.2 to 2.9 m across). The timing demo''s field of bushes (W025, Q057 A3). Made from the Seed option.'], ...
     CodeReached='Many edge collapses and inward corners, as in a real outline, for volume.');
+
+s(end+1) = fcn_INTERNAL_entry(Name='rooms and hallways', ...
+    RandomKind='rooms', Event=[1 2 3 6 8], ...
+    Description=['A long map like that of a Dungeons and Dragons game: a row of rooms (rectangles, rooms with cut corners, round rooms, six-sided rooms, and some with a side room up or down a short hallway), ' ...
+    'joined by hallways, some with a bend. Much longer in x than in y, one loop, no holes. The NumRooms option sets its length, about 14 m a room. Made from the Seed option (Sean, 2026-12-26, Q209 A).'], ...
+    CodeReached='A shape whose skeleton is found at one end without the other: the locality and convex-pieces demos, and times against size.');
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % END of EDIT HERE
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -889,7 +911,7 @@ entry.RandomKind = options.RandomKind;
 end % Ends fcn_INTERNAL_entry
 
 %% fcn_INTERNAL_makeRandomShape
-function loops = fcn_INTERNAL_makeRandomShape(randomKind, randomStream)
+function loops = fcn_INTERNAL_makeRandomShape(randomKind, randomStream, NumRooms)
 % Makes a random shape of the given kind. Every random number comes from
 % randomStream, so the same seed gives the same shape and MATLAB's own
 % random numbers are not touched. The loops come out closed.
@@ -978,6 +1000,83 @@ switch randomKind
         lobeIndex = mod(floor(lobePhase), Nlobes) + 1;
         radii = 0.6*(1 + 0.9*lobeSizes(lobeIndex).*sin(pi*(lobePhase - floor(lobePhase))).^2 + 0.05*rand(randomStream,Npoints,1));
         points = [radii.*cos(angles) radii.*sin(angles)];
+        loops = {[points; points(1,:)]};
+
+    case 'rooms'
+        % A row of rooms from left to right, joined by hallways. The outline
+        % is built as two chains of points, both from left to right: the
+        % lower one and the upper one
+        hallHalf = 0.75;               % half the width of every hallway
+        lowerChain = zeros(0,2);
+        upperChain = zeros(0,2);
+        xNow = 0;                      % left wall of the next room
+        yNow = 0;                      % middle of its door
+        for ith_room = 1:NumRooms
+            % The same count of random numbers for every room, so that a
+            % longer map starts like a shorter one
+            u = rand(randomStream,1,12);
+            roomKind = 1 + floor(6*u(1));
+            width  = 6 + 5*u(2);
+            top    = yNow + 2 + 2.5*u(3);
+            bottom = yNow - 2 - 2.5*u(4);
+            xEnd   = xNow + width;
+            switch roomKind
+                case 1 % a rectangle
+                    lowerRoom = [xNow bottom; xEnd bottom];
+                    upperRoom = [xNow top; xEnd top];
+                case 2 % cut corners
+                    cornerCut = 0.6 + 0.4*u(5); % leaves at least 0.25 beside a door
+                    lowerRoom = [xNow bottom+cornerCut; xNow+cornerCut bottom; xEnd-cornerCut bottom; xEnd bottom+cornerCut];
+                    upperRoom = [xNow top-cornerCut; xNow+cornerCut top; xEnd-cornerCut top; xEnd top-cornerCut];
+                case 3 % round: a 14-sided room, flat at its doors
+                    radius = 3 + 1.2*u(5);
+                    doorAngle = asin(hallHalf/radius);
+                    angles = linspace(pi-doorAngle, doorAngle, 7)';
+                    angles = angles(2:end-1); % the first and last are the doors' own corners
+                    xEnd = xNow + 2*radius*cos(doorAngle);
+                    upperRoom = [(xNow+xEnd)/2 + radius*cos(angles), yNow + radius*sin(angles)];
+                    lowerRoom = [upperRoom(:,1), 2*yNow - upperRoom(:,2)];
+                case 4 % six sides, pointed at the top and the bottom
+                    xPeak = xNow + width*(0.35 + 0.3*u(5));
+                    lowerRoom = [xNow yNow-1.5; xPeak bottom-0.5; xEnd yNow-1.2];
+                    upperRoom = [xNow yNow+1.3; xPeak top+0.5; xEnd yNow+1.6];
+                otherwise % a rectangle with a side room, up or down
+                    xSide    = xNow + width*(0.4 + 0.2*u(5));
+                    hallLong = 1.5 + 1.5*u(6);
+                    halfWide = 1.3 + 0.8*u(7);
+                    deep     = 2.2 + 1.3*u(8);
+                    side = [xSide-hallHalf 0; xSide-hallHalf hallLong; xSide-halfWide hallLong; xSide-halfWide hallLong+deep; ...
+                        xSide+halfWide hallLong+deep; xSide+halfWide hallLong; xSide+hallHalf hallLong; xSide+hallHalf 0];
+                    lowerRoom = [xNow bottom; xEnd bottom];
+                    upperRoom = [xNow top; xEnd top];
+                    if roomKind==5
+                        upperRoom = [xNow top; side + [0 top]; xEnd top];
+                    else
+                        lowerRoom = [xNow bottom; side.*[1 -1] + [0 bottom]; xEnd bottom];
+                    end
+            end
+            lowerChain = [lowerChain; xNow yNow-hallHalf; lowerRoom; xEnd yNow-hallHalf]; %#ok<AGROW>
+            upperChain = [upperChain; xNow yNow+hallHalf; upperRoom; xEnd yNow+hallHalf]; %#ok<AGROW>
+            if ith_room==NumRooms
+                break
+            end
+
+            % The hallway to the next room: straight, or with a bend up or
+            % down that brings the map back toward y = 0
+            hallLong = 4 + 3*u(9);
+            if u(10) < 0.5
+                yNext = 5*(u(11) - 0.5);
+                if abs(yNext - yNow) > 1.2
+                    xBend = xEnd + hallLong*(0.4 + 0.2*u(12));
+                    side = hallHalf*sign(yNext - yNow);
+                    lowerChain = [lowerChain; xBend+side yNow-hallHalf; xBend+side yNext-hallHalf]; %#ok<AGROW>
+                    upperChain = [upperChain; xBend-side yNow+hallHalf; xBend-side yNext+hallHalf]; %#ok<AGROW>
+                    yNow = yNext;
+                end
+            end
+            xNow = xEnd + hallLong;
+        end
+        points = fcn_INTERNAL_removeRepeatsAndStraights([lowerChain; flipud(upperChain)]);
         loops = {[points; points(1,:)]};
 
     otherwise

@@ -74,6 +74,8 @@ function outlinePoints = fcn_VSkel_shapeAtCutDirect(loops, thisCut, options)
 %
 %      fcn_VSkel_checkInput
 %      fcn_VSkel_polytopeCleanLoops
+%      fcn_VSkel_findFirstStep
+%      fcn_VSkel_findInwardPaths
 %
 % EXAMPLES:
 %
@@ -94,6 +96,9 @@ function outlinePoints = fcn_VSkel_shapeAtCutDirect(loops, thisCut, options)
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write, from the study script_study_VSkel_neighbourClipW055
 %   % (VertexSkeleton W055, Q197 B)
+% - the walls and the paths of the inward corners now come from
+%   % fcn_VSkel_findFirstStep and fcn_VSkel_findInwardPaths, which other
+%   % functions use too; same results (VertexSkeleton W062)
 
 % TO-DO:
 %
@@ -218,12 +223,12 @@ for ith_piece =1:max([loopInfo.PieceOfLoop; 0])
     pieceSize   = max(max(piecePoints,[],1) - pieceOrigin);
     unitLoops   = cellfun(@(oneLoop) (oneLoop - pieceOrigin)/pieceSize, pieceLoops, 'UniformOutput', false);
 
-    walls = fcn_INTERNAL_findWalls(unitLoops);
+    walls = fcn_VSkel_findFirstStep(unitLoops, Clean=false, FigNum=-1);
     if thisCut/pieceSize < 1E-11
         % Nothing has moved: the front is the walls themselves
         front = struct('Start',walls.Start,'End',walls.End,'Direction',walls.Direction);
     else
-        reach = fcn_INTERNAL_findReach(walls, thisCut/pieceSize);
+        [~, reach] = fcn_VSkel_findInwardPaths(walls, LastCut=thisCut/pieceSize, FigNum=-1);
         front = fcn_INTERNAL_findFront(walls, reach, thisCut/pieceSize, unitLoops);
     end
 
@@ -280,198 +285,6 @@ end % Ends main function
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-%% fcn_INTERNAL_findWalls
-function walls = fcn_INTERNAL_findWalls(pieceLoops)
-% The walls of all the loops of one piece, one row per wall: where it starts
-% and ends, its unit direction, its inward unit normal (the inside is on the
-% left), its length, and the row of the wall that follows it
-walls = struct('Start',zeros(0,2),'End',zeros(0,2),'Next',zeros(0,1));
-for ith_loop = 1:numel(pieceLoops)
-    corners  = pieceLoops{ith_loop}(1:end-1,:);
-    Ncorners = size(corners,1);
-    Nbefore  = size(walls.Start,1);
-    walls.Start = [walls.Start; corners];
-    walls.End   = [walls.End; corners([2:Ncorners 1],:)];
-    walls.Next  = [walls.Next; Nbefore + [2:Ncorners 1]'];
-end
-walls.Length    = vecnorm(walls.End - walls.Start,2,2);
-walls.Direction = (walls.End - walls.Start)./walls.Length;
-walls.Normal    = [-walls.Direction(:,2) walls.Direction(:,1)];
-end % Ends fcn_INTERNAL_findWalls
-
-%% fcn_INTERNAL_findReach
-function reach = fcn_INTERNAL_findReach(walls, lastCut)
-% How far along itself each wall's strip reaches, at every cut up to
-% lastCut. reach(w).Left and reach(w).Right are the two ends of the strip,
-% as rows of [cut, position along the wall]; past the last row the strip's
-% end runs square to the wall.
-%
-% The paths of the inward corners are followed in order of time (the cut).
-% A path stops at a wall of the starting shape, or where it runs into a path
-% whose corner passed there earlier or at the same moment.
-tolerance     = 1E-9;  % for places (the piece has a size of 1)
-sameTimeLimit = 1E-10; % for cuts: paths that meet closer than this meet at one moment
-
-Nwalls = size(walls.Start,1);
-reach = struct('Left',cell(Nwalls,1),'Right',[]);
-for ith_wall = 1:Nwalls
-    reach(ith_wall).Left  = [0 0];
-    reach(ith_wall).Right = [0 walls.Length(ith_wall)];
-end
-
-% The inward corners: where the next wall turns to the right
-nextDirection = walls.Direction(walls.Next,:);
-turnSine = fcn_INTERNAL_cross(walls.Direction, nextDirection);
-wallsIn = find(turnSine < -1E-12);
-if isempty(wallsIn)
-    return
-end
-
-% One row per path: the walls on its two sides (WallIn runs into the
-% corner, WallOut leaves it), where and when it starts, how far it moves for
-% a cut of 1, how long it lasts, and when it would hit a wall
-paths = struct('WallIn',zeros(0,1),'WallOut',zeros(0,1),'Start',zeros(0,2),'StartCut',zeros(0,1), ...
-    'Velocity',zeros(0,2),'Duration',zeros(0,1),'WallHit',zeros(0,1));
-paths = fcn_INTERNAL_addPaths(paths, walls, wallsIn, walls.Next(wallsIn), walls.End(wallsIn,:), zeros(numel(wallsIn),1), tolerance);
-isMoving = true(numel(wallsIn),1);
-[timeAlong, isHeadOn, gap] = fcn_INTERNAL_crossings(paths, tolerance);
-
-while any(isMoving)
-    speeds = vecnorm(paths.Velocity,2,2);
-
-    % When would each path stop? timeAlong(i,j) is how long path i takes to
-    % its crossing with path j, so timeAlong' is how long path j takes.
-    % Paths that run head-on into each other meet between them, or where the
-    % other one has already stopped
-    timeMine  = timeAlong;
-    timeOther = timeAlong';
-    if any(isHeadOn,'all')
-        [ith_path, jth_path] = find(isHeadOn);
-        rows = sub2ind(size(isHeadOn), ith_path, jth_path);
-        otherTime = (paths.StartCut(ith_path) - paths.StartCut(jth_path) + gap(rows)./speeds(ith_path)) ./ (1 + speeds(jth_path)./speeds(ith_path));
-        otherTime = max(0, min(paths.Duration(jth_path), otherTime));
-        timeOther(rows) = otherTime;
-        timeMine(rows)  = (gap(rows) - otherTime.*speeds(jth_path))./speeds(ith_path);
-    end
-    slack = tolerance./speeds';
-    otherWasThere = timeOther >= -slack & timeOther <= paths.Duration' + slack ...
-        & paths.StartCut + timeMine >= paths.StartCut' + timeOther - sameTimeLimit;
-    timeMine(~otherWasThere | timeMine.*speeds <= tolerance) = inf;
-    timeToStop = min([paths.WallHit timeMine],[],2);
-    stopCut = paths.StartCut + timeToStop;
-    stopCut(~isMoving) = inf;
-
-    now = min(stopCut);
-    if now >= lastCut
-        break % what happens later does not matter for this cut
-    end
-    stopping = find(stopCut <= now + sameTimeLimit);
-    paths.Duration(stopping) = timeToStop(stopping);
-    isMoving(stopping) = false;
-
-    % Paths that met at one place may leave a new inward corner there. It
-    % lies between two neighbouring paths, on the side where they leave more
-    % than half a turn: the wall into the one, and out of the other
-    stopPlaces = paths.Start(stopping,:) + paths.Duration(stopping).*paths.Velocity(stopping,:);
-    isGrouped = false(numel(stopping),1);
-    newIn = zeros(0,1); newOut = zeros(0,1); newStart = zeros(0,2); newCut = zeros(0,1);
-    for ith_stop = 1:numel(stopping)
-        if isGrouped(ith_stop)
-            continue
-        end
-        isHere = vecnorm(stopPlaces - stopPlaces(ith_stop,:),2,2) < 10*tolerance;
-        isGrouped = isGrouped | isHere;
-        group = stopping(isHere);
-        if isscalar(group)
-            continue
-        end
-        backAngles = atan2(-paths.Velocity(group,2), -paths.Velocity(group,1));
-        for ith_member = 1:numel(group)
-            clockwiseTurn = mod(backAngles(ith_member) - backAngles, 2*pi);
-            clockwiseTurn(ith_member) = inf;
-            [turnToNext, nextMember] = min(clockwiseTurn);
-            wallIn  = paths.WallIn(group(ith_member));
-            wallOut = paths.WallOut(group(nextMember));
-            if turnToNext > pi + 1E-9 && fcn_INTERNAL_cross(walls.Direction(wallIn,:), walls.Direction(wallOut,:)) < -1E-9
-                newIn(end+1,1)    = wallIn; %#ok<AGROW>
-                newOut(end+1,1)   = wallOut; %#ok<AGROW>
-                newStart(end+1,:) = stopPlaces(ith_stop,:); %#ok<AGROW>
-                newCut(end+1,1)   = now; %#ok<AGROW>
-            end
-        end
-    end
-    if ~isempty(newIn)
-        paths = fcn_INTERNAL_addPaths(paths, walls, newIn, newOut, newStart, newCut, tolerance);
-        isMoving = [isMoving; true(numel(newIn),1)]; %#ok<AGROW>
-        [timeAlong, isHeadOn, gap] = fcn_INTERNAL_crossings(paths, tolerance);
-    end
-end
-
-% Paths still moving are followed to the cut asked for
-paths.Duration(isMoving) = max(0, lastCut - paths.StartCut(isMoving));
-
-% The ends of the strips: along each path (a path that starts where others
-% met comes after them, so the rows stay in order of the cut)
-pathEnds = paths.Start + paths.Duration.*paths.Velocity;
-endCuts  = paths.StartCut + paths.Duration;
-for ith_path = 1:numel(endCuts)
-    wallIn  = paths.WallIn(ith_path);
-    wallOut = paths.WallOut(ith_path);
-    if paths.Duration(ith_path) <= 1E-12
-        continue
-    end
-    reach(wallIn).Right(end+1,:) = [endCuts(ith_path), (pathEnds(ith_path,:) - walls.Start(wallIn,:))*walls.Direction(wallIn,:)'];
-    reach(wallOut).Left(end+1,:) = [endCuts(ith_path), (pathEnds(ith_path,:) - walls.Start(wallOut,:))*walls.Direction(wallOut,:)'];
-end
-end % Ends fcn_INTERNAL_findReach
-
-%% fcn_INTERNAL_addPaths
-function paths = fcn_INTERNAL_addPaths(paths, walls, wallIn, wallOut, startPoints, startCuts, tolerance)
-% Adds paths of inward corners between the walls wallIn and wallOut. For a
-% cut of 1 the corner moves so that it ends 1 away from both walls. WallHit
-% is how long the path takes to its first wall of the starting shape
-normalsIn  = walls.Normal(wallIn,:);
-normalsOut = walls.Normal(wallOut,:);
-velocities = (normalsIn + normalsOut)./(1 + sum(normalsIn.*normalsOut,2));
-wallHit = inf(numel(wallIn),1);
-for ith_path = 1:numel(wallIn)
-    towardWall = walls.Normal*velocities(ith_path,:)';
-    timeToWall = sum((walls.Start - startPoints(ith_path,:)).*walls.Normal,2)./towardWall;
-    alongWall  = sum((startPoints(ith_path,:) + timeToWall.*velocities(ith_path,:) - walls.Start).*walls.Direction,2);
-    isHit = abs(towardWall)>1E-12 & timeToWall*norm(velocities(ith_path,:))>tolerance ...
-        & alongWall>=-tolerance & alongWall<=walls.Length+tolerance;
-    isHit([wallIn(ith_path) wallOut(ith_path)]) = false;
-    wallHit(ith_path) = min([timeToWall(isHit); inf]);
-end
-paths.WallIn   = [paths.WallIn; wallIn];
-paths.WallOut  = [paths.WallOut; wallOut];
-paths.Start    = [paths.Start; startPoints];
-paths.StartCut = [paths.StartCut; startCuts];
-paths.Velocity = [paths.Velocity; velocities];
-paths.Duration = [paths.Duration; inf(numel(wallIn),1)];
-paths.WallHit  = [paths.WallHit; wallHit];
-end % Ends fcn_INTERNAL_addPaths
-
-%% fcn_INTERNAL_crossings
-function [timeAlong, isHeadOn, gap] = fcn_INTERNAL_crossings(paths, tolerance)
-% For every pair of paths: timeAlong(i,j), how long path i takes to where
-% its line crosses that of path j (inf if the lines are parallel);
-% isHeadOn(i,j), true if they run straight at each other; and the gap
-% between their starts
-velocityX = paths.Velocity(:,1); velocityY = paths.Velocity(:,2);
-gapX = paths.Start(:,1)' - paths.Start(:,1);   % from path i (row) to path j (column)
-gapY = paths.Start(:,2)' - paths.Start(:,2);
-speeds = vecnorm(paths.Velocity,2,2);
-crossVelocity = velocityX.*velocityY' - velocityY.*velocityX';
-isParallel = abs(crossVelocity) <= 1E-12*(speeds.*speeds');
-timeAlong = (gapX.*velocityY' - gapY.*velocityX')./crossVelocity;
-timeAlong(isParallel) = inf;
-gap = hypot(gapX, gapY);
-isHeadOn = isParallel & abs(gapX.*velocityY - gapY.*velocityX) < tolerance*speeds ...
-    & velocityX.*velocityX' + velocityY.*velocityY' < 0 ...
-    & gapX.*velocityX + gapY.*velocityY > 0;
-end % Ends fcn_INTERNAL_crossings
 
 %% fcn_INTERNAL_cutIntoBands
 function bands = fcn_INTERNAL_cutIntoBands(reach, thisCut)
