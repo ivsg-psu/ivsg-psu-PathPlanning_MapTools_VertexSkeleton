@@ -95,6 +95,7 @@
 %   % decided before
 % - new local functions fcn_INTERNAL_turnAndRound and
 %   % fcn_INTERNAL_checkAgainstExact
+% - new TEST case 20027: the flatCut output (VertexSkeleton Q178 A)
 
 % TO-DO:
 %
@@ -1327,6 +1328,32 @@ catch ME
     assert(contains(ME.message, 'empty cell array'));
 end
 assert(flagErrored);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: The cut at which the shape is flat (Q178 A)
+figNum = 20027;
+titleString = sprintf('TEST case: The cut at which the shape is flat (Q178 A)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% By hand: a 2 x 1 box is a line at 0.5 and a point at 1; a square is a point
+% at once; the ring's rooms are lines at 2 and points at 2.5; the 4 x 4 rooms
+% are points at 2, while the neck's line goes on to 3; a line segment is flat
+% from the start
+flatCases = {
+    [0 0; 2 0; 2 1; 0 1; 0 0], 0.5, 1;
+    [0 0; 2 0; 2 2; 0 2; 0 0], 1, 1;
+    {[0 0; 10 0; 10 5; 0 5; 0 0], [4 1; 4 4; 6 4; 6 1; 4 1]}, 2, 2.5;
+    [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0], 2, 3;
+    [0 0; 1 0; 0 0], 0, 0.5};
+for ith_case = 1:size(flatCases,1)
+    [cut_distance, ~, flatCut] = fcn_VSkel_polytopeFindVertexSkeleton(flatCases{ith_case,1}, FigNum=-1);
+    assert(abs(flatCut - flatCases{ith_case,2})<1E-10, 'Case %.0f: flat at %.6f', ith_case, flatCut);
+    assert(abs(cut_distance(end) - flatCases{ith_case,3})<1E-10);
+end
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

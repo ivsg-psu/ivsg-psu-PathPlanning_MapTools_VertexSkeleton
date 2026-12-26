@@ -17,9 +17,11 @@
 % to go back and forward, and to play slower or faster
 % (fcn_VSkel_demoPanels). Before the figure opens it prints one line while
 % it prepares the panels (a few seconds). It plays by itself, then waits
-% until the figure is closed. Colours: each shape's original outline gray,
-% the shapes at the present value pale blue with dark blue edges, seeds
-% (what is left at a shape's last event) red dots.
+% until the figure is closed. Colours: each shape's original outline dark
+% gray, its vertex skeleton very light gray; the shapes at the present value
+% pale blue with dark blue edges, or tan once a shape has stopped growing
+% because its own outline met itself (a ring shows where); seeds (what is
+% left at a shape's last event) red dots.
 % Explanation: Documents/Documentation_VSkel_DemoExplanation_fields.md
 %
 % This script was written on 2026_12_17 by S. Brennan
@@ -31,6 +33,13 @@
 %
 % 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write: menu demo 10, fields of shapes (VertexSkeleton card #1, Q171 A, D069)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - after Sean's review (T014): every panel shows the vertex skeletons, very
+%   % light gray, and darker outlines; a shape that stops growing turns tan,
+%   % with a ring where its own outline met itself and the e it stopped at
+%   % (panels 3 to 5); panel 6 shows the tree's skeleton before and after the
+%   % pruning, side by side, up to 12 depths
 
 % TO-DO:
 %
@@ -92,19 +101,27 @@ warningState = warning('off','VSkel:animateField:pastFirstOutwardEvent');
 cutValues = linspace(0, largestFinalCut, 14);
 [cutOutlines, ~, cutExpansions] = fcn_VSkel_animateField(field, cutValues, FigNum=-1);
 growthValues = linspace(0, 1.3*largestFinalCut, 16);
-growOutlines = fcn_VSkel_animateField(field, growthValues, Alignment='expansion', FigNum=-1);
-mergeOutlines = fcn_VSkel_animateField(field, growthValues, Alignment='expansion', Contact='merge', FigNum=-1);
-[stopOutlines, ~, stopExpansions] = fcn_VSkel_animateField(field, growthValues, Alignment='expansion', Contact='stop', FigNum=-1);
+[growOutlines, growCuts] = fcn_VSkel_animateField(field, growthValues, Alignment='expansion', FigNum=-1);
+[mergeOutlines, mergeCuts] = fcn_VSkel_animateField(field, growthValues, Alignment='expansion', Contact='merge', FigNum=-1);
+[stopOutlines, stopCuts, stopExpansions] = fcn_VSkel_animateField(field, growthValues, Alignment='expansion', Contact='stop', FigNum=-1);
 warning(warningState);
 
-% The tree grown back to full size from its skeleton pruned by 0 to 3 depths
+% The tree grown back to full size from its skeleton pruned by 0 to 12 depths
 treeMember = field(strcmp({field.Name}, 'tree'));
-treeOutlines = cell(4,1);
+pruneLevelsShown = [0 1 2 3 6 12];
+treeOutlines = cell(numel(pruneLevelsShown),1);
 warningState = warning('off','VSkel:shapeAtExpansion:pastFirstOutwardEvent');
-for pruneLevels = 0:3
-	treeOutlines{pruneLevels+1} = fcn_VSkel_shapeAtExpansion(treeMember.Stored, treeMember.FinalCut, PruneLevels=pruneLevels, FigNum=-1);
+for ith_level = 1:numel(pruneLevelsShown)
+	treeOutlines{ith_level} = fcn_VSkel_shapeAtExpansion(treeMember.Stored, treeMember.FinalCut, PruneLevels=pruneLevelsShown(ith_level), FigNum=-1);
 end
 warning(warningState);
+
+% What every field panel draws for each shape: the lines of its skeleton, and,
+% for a shape that stops growing, where its own outline meets itself
+for ith_member = 1:numel(field)
+	field(ith_member).SkeletonLines = fcn_INTERNAL_skeletonLines(field(ith_member), 1:numel(field(ith_member).Cuts)-1);
+	field(ith_member).ClosingPoint = fcn_INTERNAL_closingPoint(field(ith_member));
+end
 
 % One view for every field panel: everything drawn in any of them
 allDrawn = vertcat(cutOutlines{:}, growOutlines{:}, mergeOutlines{:});
@@ -116,32 +133,32 @@ fieldLimits = [min(allDrawn(:,1))-margin max(allDrawn(:,1))+margin min(allDrawn(
 panels = struct('Lines', {}, 'Nsteps', {}, 'Seconds', {}, 'DrawFcn', {});
 panels(end+1) = fcn_INTERNAL_panel( ...
 	{'Panel 1: a field of six separate shapes, each with its own vertex skeleton (fcn_VSkel_fieldBuild finds them once)';
-	'Red: each shape''s seed, what is left at its last event, the point (or points) it shrinks to'}, ...
-	1, secondsPerPanel+1, @(demoAxes, stepIndex) fcn_INTERNAL_drawField(demoAxes, field, repmat({zeros(0,2)}, 1, numel(field)), fieldLimits, true, {}));
+	'Light gray: the skeletons, the paths the corners follow. Red: each shape''s seed, the point (or points) it shrinks to'}, ...
+	1, secondsPerPanel+1, @(demoAxes, stepIndex) fcn_INTERNAL_drawField(demoAxes, field, repmat({zeros(0,2)}, 1, numel(field)), fieldLimits, true, {}, '', []));
 panels(end+1) = fcn_INTERNAL_panel( ...
 	{'Panel 2: one cut for all (Alignment=''cut''): every shape''s walls move in by the same c';
 	'Thin shapes vanish first. The number on each shape is its expansion e: how far it still is from its own seed'}, ...
 	numel(cutValues), secondsPerStep, @(demoAxes, stepIndex) fcn_INTERNAL_drawField(demoAxes, field, cutOutlines(stepIndex,:), fieldLimits, false, ...
-	compose('e = %.2f', cutExpansions(stepIndex,:)), sprintf('c = %.2f m for every shape', cutValues(stepIndex))));
+	compose('e = %.2f', cutExpansions(stepIndex,:)), sprintf('c = %.2f m for every shape', cutValues(stepIndex)), []));
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{'Panel 3: one expansion for all (Alignment=''expansion''): every shape grows from its own seed by the same e';
-	'Thick shapes reach their original size later. Shapes that meet overlap (Contact=''overlap''); a shape stops where its own outline would cross'}, ...
+	{'Panel 3: one expansion for all (Alignment=''expansion''): different shapes may overlap, but no shape may cross itself';
+	'Tan: stopped, a gap of its own has closed (ring). The square and the L have no such gap, so they grow on'}, ...
 	numel(growthValues), secondsPerStep, @(demoAxes, stepIndex) fcn_INTERNAL_drawField(demoAxes, field, growOutlines(stepIndex,:), fieldLimits, true, {}, ...
-	sprintf('e = %.2f m for every shape', growthValues(stepIndex))));
+	sprintf('e = %.2f m asked for every shape', growthValues(stepIndex)), growCuts(stepIndex,:)));
 panels(end+1) = fcn_INTERNAL_panel( ...
 	{'Panel 4: the same growth with Contact=''merge'': shapes that touch are drawn as one shape, the union of their outlines';
-	'Contact=''mergeSkeleton'' (not shown) instead gives the joined shape a skeleton of its own from the moment it forms'}, ...
+	'Tan shapes have stopped at their own closed gaps, as in panel 3. Contact=''mergeSkeleton'' (not shown) gives the joined shape its own skeleton'}, ...
 	numel(growthValues), secondsPerStep, @(demoAxes, stepIndex) fcn_INTERNAL_drawField(demoAxes, field, mergeOutlines(stepIndex,:), fieldLimits, true, {}, ...
-	sprintf('e = %.2f m for every shape', growthValues(stepIndex))));
+	sprintf('e = %.2f m asked for every shape', growthValues(stepIndex)), mergeCuts(stepIndex,:)));
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{'Panel 5: Contact=''stop'': the whole field stops growing at the first touch anywhere';
+	{'Panel 5: Contact=''stop'': the whole field stops growing when any two different shapes first touch';
 	'Each later step shows the field as it was when the first two shapes met'}, ...
 	numel(growthValues), secondsPerStep, @(demoAxes, stepIndex) fcn_INTERNAL_drawField(demoAxes, field, stopOutlines(stepIndex,:), fieldLimits, true, {}, ...
-	sprintf('asked for e = %.2f m; drawn at e = %.2f m', growthValues(stepIndex), stopExpansions(stepIndex,1))));
+	sprintf('asked for e = %.2f m; drawn at e = %.2f m', growthValues(stepIndex), stopExpansions(stepIndex,1)), stopCuts(stepIndex,:)));
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{'Panel 6: one shape grown back to full size from its skeleton pruned by N depths (fcn_VSkel_shapeAtExpansion, PruneLevels=N)';
-	'Each depth pruned removes the paths of one stretch of cut; the shape keeps sharp corners, and a pruned tip grows into a spike'}, ...
-	4, secondsPerPanel-1, @(demoAxes, stepIndex) fcn_INTERNAL_drawPruned(demoAxes, treeMember, treeOutlines{stepIndex}, stepIndex-1));
+	{'Panel 6: a skeleton pruned by N depths (left: the red paths go), then grown back to full size (right; PruneLevels=N)';
+	'A depth is the cut between two events. Most corners regrow in place (dotted); merged ones regrow as one, often a spike'}, ...
+	numel(pruneLevelsShown), secondsPerPanel-1, @(demoAxes, stepIndex) fcn_INTERNAL_drawPruned(demoAxes, treeMember, treeOutlines, pruneLevelsShown, stepIndex));
 panels(end+1) = fcn_INTERNAL_panel( ...
 	{'Summary: the calls that make each panel, for copying'}, ...
 	1, secondsPerPanel+3, @(demoAxes, stepIndex) fcn_INTERNAL_drawSummary(demoAxes));
@@ -172,18 +189,20 @@ onePanel.DrawFcn = drawFcn;
 end % Ends fcn_INTERNAL_panel
 
 %% fcn_INTERNAL_drawField
-function stepLines = fcn_INTERNAL_drawField(demoAxes, field, outlines, fieldLimits, flagShowSeeds, memberLabels, stepText)
-% One step of a field panel: each shape's original outline gray, its
-% outline at this value pale blue with dark blue edges (a merged group's
-% one outline drawn once), seeds red when asked, and a label at each
-% shape's middle when given
-if nargin < 7
-	stepText = '';
+function stepLines = fcn_INTERNAL_drawField(demoAxes, field, outlines, fieldLimits, flagShowSeeds, memberLabels, stepText, drawnCuts)
+% One step of a field panel: each shape's outline at this value pale blue with
+% dark blue edges (a merged group's one outline drawn once), its skeleton very
+% light gray and its original outline dark gray on top, seeds red when asked,
+% and a label under each shape when given. drawnCuts, the cut each shape is
+% drawn at ([] when no shape can stop), says which shapes have stopped growing
+% at their first outward event: these are tan, with a ring where their own
+% outline met itself, and the e at which they stopped.
+if isempty(drawnCuts)
+	flagStopped = false(1,numel(field));
+else
+	flagStopped = isfinite([field.FirstOutwardCut]) & abs(reshape(drawnCuts,1,[]) - [field.FirstOutwardCut]) < 1E-9;
 end
-for ith_member = 1:numel(field)
-	startPoints = field(ith_member).Stored.Base{1};
-	plot(demoAxes, startPoints(:,1), startPoints(:,2), '-', 'Color', [0.6 0.6 0.6], 'LineWidth', 1, 'HandleVisibility', 'off');
-end
+linesLeft = nan(1,2);   % shapes with no area left (lines, points): drawn red, over the skeletons
 warningState = warning('off','MATLAB:polyshape:repairedBySimplify');
 for ith_member = 1:numel(field)
 	thisOutline = outlines{ith_member};
@@ -192,13 +211,35 @@ for ith_member = 1:numel(field)
 	end
 	thisShape = fcn_INTERNAL_outlineShape(thisOutline);
 	if thisShape.NumRegions > 0
-		plot(demoAxes, thisShape, 'FaceColor', [0.88 0.93 0.99], 'FaceAlpha', 0.8, ...
-			'EdgeColor', [0.03 0.19 0.42], 'LineWidth', 1.5, 'HandleVisibility', 'off');
+		faceColor = [0.88 0.93 0.99];
+		edgeColor = [0.03 0.19 0.42];
+		flagSharesOutline = cellfun(@(otherOutline) isequaln(otherOutline, thisOutline), outlines);
+		if all(flagStopped(flagSharesOutline))
+			faceColor = [0.98 0.90 0.74];   % this shape has stopped growing
+			edgeColor = [0.62 0.38 0.05];
+		end
+		plot(demoAxes, thisShape, 'FaceColor', faceColor, 'FaceAlpha', 0.8, ...
+			'EdgeColor', edgeColor, 'LineWidth', 1.5, 'HandleVisibility', 'off');
 	else
-		plot(demoAxes, thisOutline(:,1), thisOutline(:,2), '.-', 'Color', [0.8 0.1 0.1], 'MarkerSize', 14, 'HandleVisibility', 'off');
+		linesLeft = [linesLeft; thisOutline; nan nan]; %#ok<AGROW>
 	end
 end
 warning(warningState);
+for ith_member = 1:numel(field)
+	skeletonLines = field(ith_member).SkeletonLines;
+	plot(demoAxes, skeletonLines(:,1), skeletonLines(:,2), '-', 'Color', [0.78 0.78 0.78], 'LineWidth', 0.75, 'HandleVisibility', 'off');
+	startPoints = field(ith_member).Stored.Base{1};
+	plot(demoAxes, startPoints(:,1), startPoints(:,2), '-', 'Color', [0.35 0.35 0.35], 'LineWidth', 1.25, 'HandleVisibility', 'off');
+end
+plot(demoAxes, linesLeft(:,1), linesLeft(:,2), '.-', 'Color', [0.8 0.1 0.1], 'LineWidth', 1.5, 'MarkerSize', 14, 'HandleVisibility', 'off');
+for ith_member = find(flagStopped)
+	closingPoint = field(ith_member).ClosingPoint;
+	plot(demoAxes, closingPoint(1), closingPoint(2), 'o', 'Color', [0.85 0.1 0.1], 'MarkerSize', 11, 'LineWidth', 2, 'HandleVisibility', 'off');
+	startPoints = field(ith_member).Stored.Base{1};
+	startPoints = startPoints(~isnan(startPoints(:,1)),:);
+	text(demoAxes, mean(startPoints(:,1)), min(startPoints(:,2)) - 0.22, sprintf('stopped at e = %.2f', field(ith_member).FinalCut - field(ith_member).FirstOutwardCut), ...
+		'HorizontalAlignment','center', 'FontSize', 8, 'Color', [0.62 0.38 0.05]);
+end
 if flagShowSeeds
 	for ith_member = 1:numel(field)
 		seedPoints = field(ith_member).Seed;
@@ -230,29 +271,101 @@ end
 end % Ends fcn_INTERNAL_drawField
 
 %% fcn_INTERNAL_drawPruned
-function stepLines = fcn_INTERNAL_drawPruned(demoAxes, treeMember, prunedOutline, pruneLevels)
-% The tree's original outline black, its skeleton pruned by pruneLevels
-% depths and grown back to full size pale blue (pieces may overlap: drawn
-% as their union)
+function stepLines = fcn_INTERNAL_drawPruned(demoAxes, treeMember, treeOutlines, pruneLevelsShown, stepIndex)
+% Two pictures side by side. Left: the tree and its full skeleton, the paths
+% that the pruning removes (depths 1 to N) red. Right: the skeleton that is
+% left (black), and the shape grown back from it to full size: each corner
+% goes on outward in a straight line (dotted). Pieces of a pruned shape may
+% overlap: drawn as their union. The view is the same at every step.
+pruneLevels = pruneLevelsShown(stepIndex);
+prunedOutline = treeOutlines{stepIndex};
 originalPoints = treeMember.Stored.Base{1};
-warningState = warning('off','MATLAB:polyshape:repairedBySimplify');
-if ~isempty(prunedOutline)
-	plot(demoAxes, fcn_INTERNAL_outlineShape(prunedOutline), 'FaceColor', [0.88 0.93 0.99], 'FaceAlpha', 0.9, ...
-		'EdgeColor', [0.03 0.19 0.42], 'LineWidth', 1.5, 'HandleVisibility', 'off');
-end
-warning(warningState);
-plot(demoAxes, originalPoints(:,1), originalPoints(:,2), '-', 'Color', [0 0 0], 'LineWidth', 1, 'HandleVisibility', 'off');
-allPoints = [originalPoints; prunedOutline];
+allPoints = vertcat(originalPoints, treeOutlines{:});
 allPoints = allPoints(~isnan(allPoints(:,1)),:);
+rightShift = [max(originalPoints(:,1)) - min(allPoints(:,1)) + 0.6, 0];
+lastStretch = numel(treeMember.Cuts)-1;
+removedLines = fcn_INTERNAL_skeletonLines(treeMember, 1:pruneLevels);
+keptLines = fcn_INTERNAL_skeletonLines(treeMember, pruneLevels+1:lastStretch);
+outlineColor = [0.35 0.35 0.35];
+
+% Left: before the pruning
+plot(demoAxes, originalPoints(:,1), originalPoints(:,2), '-', 'Color', outlineColor, 'LineWidth', 1.25, 'HandleVisibility', 'off');
+plot(demoAxes, keptLines(:,1), keptLines(:,2), '-', 'Color', [0 0 0], 'LineWidth', 1, 'DisplayName', 'Skeleton kept');
+plot(demoAxes, removedLines(:,1), removedLines(:,2), '-', 'Color', [0.85 0.1 0.1], 'LineWidth', 2.5, 'DisplayName', 'Pruned away');
+
+% Right: after it, grown back to full size
+warningState = warning('off','MATLAB:polyshape:repairedBySimplify');
+plot(demoAxes, translate(fcn_INTERNAL_outlineShape(prunedOutline), rightShift), 'FaceColor', [0.88 0.93 0.99], 'FaceAlpha', 0.9, ...
+	'EdgeColor', [0.03 0.19 0.42], 'LineWidth', 1.5, 'DisplayName', 'Grown back');
+warning(warningState);
+baseOutline = treeMember.Stored.Base{pruneLevels+1};
+regrowth = nan(3*size(baseOutline,1), 2);
+regrowth(1:3:end,:) = baseOutline;
+regrowth(2:3:end,:) = prunedOutline;
+plot(demoAxes, regrowth(:,1)+rightShift(1), regrowth(:,2), ':', 'Color', [0.9 0.45 0.05], 'LineWidth', 1.5, 'DisplayName', 'Regrown');
+plot(demoAxes, keptLines(:,1)+rightShift(1), keptLines(:,2), '-', 'Color', [0 0 0], 'LineWidth', 1, 'HandleVisibility', 'off');
+plot(demoAxes, originalPoints(:,1)+rightShift(1), originalPoints(:,2), '-', 'Color', outlineColor, 'LineWidth', 1.25, 'HandleVisibility', 'off');
+
 axis(demoAxes, 'equal');
-axis(demoAxes, [min(allPoints(:,1))-0.3 max(allPoints(:,1))+0.3 min(allPoints(:,2))-0.3 max(allPoints(:,2))+0.3]);
+axis(demoAxes, [min(originalPoints(:,1))-0.3 max(allPoints(:,1))+rightShift(1)+0.3 min(allPoints(:,2))-0.3 max(allPoints(:,2))+0.3]);
 grid(demoAxes, 'on');
 ylabel(demoAxes, 'y (m)');
-xlabel(demoAxes, 'x (m)');
-Ncorners = sum(~isnan(prunedOutline(:,1))) - sum(isnan(prunedOutline(:,1)));
-stepLines = {sprintf('Pruned by N = %d depths: %d corners (the original has %d)', pruneLevels, Ncorners, ...
-	sum(~isnan(originalPoints(:,1))) - sum(isnan(originalPoints(:,1))))};
+legend(demoAxes, 'Location', 'southoutside', 'Orientation', 'horizontal', 'FontSize', 8);
+countCorners = @(outlinePoints) sum(~isnan(outlinePoints(:,1))) - sum(isnan(outlinePoints(:,1)));
+stepLines = {sprintf('N = %d: the paths of the first %.3f m of cut removed (of %.3f m); %d corners grow back, of %d', pruneLevels, ...
+	treeMember.Cuts(pruneLevels+1), treeMember.FinalCut, countCorners(prunedOutline), countCorners(originalPoints))};
 end % Ends fcn_INTERNAL_drawPruned
+
+%% fcn_INTERNAL_skeletonLines
+function linePoints = fcn_INTERNAL_skeletonLines(member, stretches)
+% The paths the corners follow over the listed stretches of cut (stretch d
+% runs from event d to event d+1), as points with a NaN row after each path,
+% ready to plot; one NaN row when there are none
+linePoints = nan(1,2);
+for ith_stretch = stretches
+	stepLength = member.Cuts(ith_stretch+1) - member.Cuts(ith_stretch);
+	for ith_piece = 1:numel(member.Skeleton(ith_stretch).polytope)
+		thisPiece = member.Skeleton(ith_stretch).polytope(ith_piece);
+		if isempty(thisPiece.Faces)
+			continue   % a finished point does not move
+		end
+		pathPoints = nan(3*size(thisPiece.Vertices,1), 2);
+		pathPoints(1:3:end,:) = thisPiece.Vertices;
+		pathPoints(2:3:end,:) = thisPiece.Vertices + thisPiece.vector_direction_of_unit_cut*stepLength;
+		linePoints = [linePoints; pathPoints]; %#ok<AGROW>
+	end
+end
+end % Ends fcn_INTERNAL_skeletonLines
+
+%% fcn_INTERNAL_closingPoint
+function closingPoint = fcn_INTERNAL_closingPoint(member)
+% Where a shape's own outline meets itself at its first outward event: the
+% corner that is then nearest to a wall it does not belong to; NaN for a
+% shape that never stops
+closingPoint = nan(1,2);
+if ~isfinite(member.FirstOutwardCut)
+	return
+end
+outlineThen = member.Stored.Base{1} + member.Stored.Direction{1}*member.FirstOutwardCut;
+loopBreaks = [0; find(isnan(outlineThen(:,1)))];
+smallestGap = Inf;
+for ith_loop = 1:numel(loopBreaks)-1
+	thisLoop = outlineThen(loopBreaks(ith_loop)+1:loopBreaks(ith_loop+1)-1,:);
+	corners = thisLoop(1:end-1,:);
+	Nwalls = size(corners,1);
+	for ith_wall = 1:Nwalls
+		wallVector = thisLoop(ith_wall+1,:) - thisLoop(ith_wall,:);
+		shareAlong = max(0, min(1, ((corners - thisLoop(ith_wall,:))*wallVector')/max(wallVector*wallVector', eps)));
+		gaps = vecnorm(corners - (thisLoop(ith_wall,:) + shareAlong*wallVector), 2, 2);
+		gaps([ith_wall mod(ith_wall,Nwalls)+1]) = Inf;   % the wall's own corners
+		[thisGap, nearestCorner] = min(gaps);
+		if thisGap < smallestGap
+			smallestGap = thisGap;
+			closingPoint = corners(nearestCorner,:);
+		end
+	end
+end
+end % Ends fcn_INTERNAL_closingPoint
 
 %% fcn_INTERNAL_drawSummary
 function stepLines = fcn_INTERNAL_drawSummary(demoAxes)

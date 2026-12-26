@@ -12,6 +12,10 @@
 % - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
 %   % 20004 (a wall of no length is skipped) and 20005 (the plot of a shape
 %   % with no outward event)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new BUG case 90001: two parts of one outline growing into each other
+%   % (VertexSkeleton B036, Q176 A)
 
 % TO-DO:
 %
@@ -303,8 +307,31 @@ fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',Y(1),Y(2))
 
 % close all;
 
-%% BUG
-% (none yet)
+%% BUG case 90001: two parts of one outline growing into each other (VertexSkeleton B036)
+% Only a wall shrinking to nothing was looked for. By hand: a hole shaped as
+% two 4 x 4 rooms joined by a neck 1 wide shrinks as the shape around it
+% grows. The neck's two walls, 1 apart, meet at -0.5; the first wall to
+% vanish (a room's) would do so only at -2.
+figNum = 90001;
+titleString = sprintf('BUG case: two parts of one outline growing into each other (VertexSkeleton B036)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+neckHole = flipud([0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4; 0 0]);
+loops = {[-5 -5; 17 -5; 17 9; -5 9; -5 -5], neckHole};
+[~, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+assert(abs(fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, FigNum=-1) - (-0.5))<1E-10);
+
+% The stored shape that showed it: two overlapping holes, joined into one by
+% the clean-up, with a neck 1 wide between them. It gave -1.
+warningState = warning('off','VSkel:holeNotInside'); % the clean-up says what it joined
+[~, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(fcn_VSkel_loadTestShape('overlapping holes', FigNum=-1), FigNum=-1);
+warning(warningState);
+assert(abs(fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, FigNum=-1) - (-0.5))<1E-10);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
 
 %% Fail conditions
 if 1==0

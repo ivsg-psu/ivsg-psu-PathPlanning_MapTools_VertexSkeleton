@@ -12,6 +12,10 @@
 % - new TEST cases for lines no test ran (coverage, VertexSkeleton W014):
 %   % 20008 (a wrong skeleton is an error) and 20009 (a skeleton with
 %   % nothing in it gives an empty graph)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - new TEST case 20010: the clearances output, worked by hand on a 4 x 1
+%   % rectangle and a ring (B034, Q145 A)
 
 % TO-DO:
 %
@@ -401,6 +405,45 @@ emptySkeleton(1).polytope(1).vector_direction_of_unit_cut = zeros(0,2);
 assert(isequal(size(nodes),[0 2]));
 assert(isequal(size(edges),[0 4]));
 assert(isempty(keptEdges) && islogical(keptEdges));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+
+%% TEST case: The clearances are the distances to the nearest wall (B034)
+figNum = 20010;
+titleString = sprintf('TEST case: The clearances are the distances to the nearest wall (B034)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% A 4 x 1 rectangle. By hand: its long walls meet at a cut of 0.5, leaving
+% the line from (0.5,0.5) to (3.5,0.5), whose ends meet in the middle at a
+% cut of 2. Every point of that line is 0.5 from the walls, the middle too.
+vertices = [0 0; 4 0; 4 1; 0 1; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+[nodes, edges, ~, clearances] = fcn_VSkel_pruneVertexSkeleton(cut_distance, vertexSkeleton);
+assert(isequal(size(clearances),[size(edges,1) 2]));
+middleNode = find(vecnorm(nodes - [2 0.5],2,2)<1E-10);
+assert(isscalar(middleNode));
+assert(max(abs(edges(edges(:,2)==middleNode,4) - 2))<1E-10);          % the cut there
+assert(max(abs(clearances(edges(:,2)==middleNode,2) - 0.5))<1E-10);   % the clearance there
+assert(max(clearances,[],'all')<=0.5+1E-10);
+
+% The corner branches end where the walls first meet: there cut and
+% clearance are the same, and at the corners both are 0
+cornerEdges = edges(:,3)==0;
+assert(max(abs(clearances(cornerEdges,:) - edges(cornerEdges,3:4)),[],'all')<1E-10);
+
+% The 10 x 5 rectangle with a 2 x 3 hole: the walls of the hole count too.
+% (5,0.5) is half way between the bottom wall and the hole, though its cut is
+% 2; (2,2.5) is 2 from the left wall and from the hole, though its cut is 2.5
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(fcn_VSkel_loadTestShape('ring'), FigNum=-1);
+[nodes, edges, ~, clearances] = fcn_VSkel_pruneVertexSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
+belowHole = find(vecnorm(nodes - [5 0.5],2,2)<1E-10);
+besideHole = find(vecnorm(nodes - [2 2.5],2,2)<1E-10);
+assert(max(abs(clearances(edges(:,2)==belowHole,2) - 0.5))<1E-10);
+assert(max(abs(clearances(edges(:,2)==besideHole,2) - 2))<1E-10);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

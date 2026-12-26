@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q179 · S001 · W059 · D072 · T015 · B039 · L009 · R002
+Next IDs: Q188 · S001 · W059 · D074 · T016 · B039 · L009 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -21,28 +21,43 @@ Next IDs: Q179 · S001 · W059 · D072 · T015 · B039 · L009 · R002
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-26 01:16 (card #4 is new, from MapGenClassLibrary's request; the old cards #4-#9 are now #5-#10). The card number is the priority (L005). The unattended queue of 2026-12-16 (D062) is merged (MRG11, #12): its cards are in "Finished cards" (W044-W050), each study's results in `Documents/Documentation_VertexSkeleton_research_<topic>.md`, its follow-up as a question (Q144-Q155) rather than a new card. Card #4 (navigator offered to other repos) finished with Templates' release. Left: the two builds that wait on Sean's design reviews, then demo 9's polish.*
+*As of: 2026-12-26 01:49. The card number is the priority (L005). Cards #1 and #2 belong to the release VSkel_2026_12_26; cards #3 to #7 are large and wait until after it (Q186, D073). Finished in it: the old cards #3 (demo 9's polish), #5 (clearance) and #6 (quiet warning).*
 
-### #1 Fields of shapes: one cut for all, or one expansion for all (merged, waiting for T014)
-*Sean's future scenarios (D041): a field eroded by one cut, where shapes vanish at different times; a field grown from seed skeletons by one expansion. Moved up 2026-12-16 (Q139: "Card 3 design, and if time permits, an implementation").*
-- **Status:** Waiting (merged as 9329c52, #15; still open: T014, the demo, and Q176, B036 in the library's outward rule)
-- **Result so far:** `Documents/Documentation_VertexSkeleton_fields.md`: the two alignments in numbers, full and pruned members (pruned grows by clearance, from card W046), three functions (fieldBuild, fieldAtValue, animateField), code tests, plan.
-- **Goal:** G2
-- **What:** a design file, `Documents/Documentation_VertexSkeleton_fields.md`: inputs, the two alignments, plotting and animating a field on `fcn_VSkel_plotLabels` and the animator; code if time permits, every default Claude picks marked for Sean's review. (Q103, D048: "(B), but highly functionalized"; includes expanding pruned skeletons, the finished card W046.)
-- **Why:** the plotting tools were shaped for this; a design fixes the interface before code.
-- **How:** design template; Sean's words of D041; numbered questions for Sean.
-- **Then:** Sean reviews; building (Claude).
-- **Next by:** Sean (T014, Q176)
-- **Built:** fcn_VSkel_fieldBuild, fieldAtValue, animateField, shapeAtExpansion with tests; menu demo 10 with its explanation file; the depth-pruning results file; drawn shapes in loadTestShape; Studies/. Commits on `claude/2026-12-17-VertexSkeleton-fields`.
-- **History:** Q147 A (D065) and Q149 (D066: all three contact options by a flag, default overlap) answered 2026-12-16 23:37; Q148 and Q162 withdrawn: pruning is not part of the fields (D067, 2026-12-17 00:07); Q163 A, Claude may edit the design file. Design corrected 2026-12-17 00:09. Plan step 1 built 2026-12-17 00:31 on `claude/2026-12-17-VertexSkeleton-fields`: `fcn_VSkel_fieldBuild`, `fcn_VSkel_fieldAtValue` (both alignments, Contact='overlap' with a touching list), test scripts 39/39 pass. Card #1 is merged as one piece at its end (L007); steps 2-5 run unattended tonight (Q165 A, D069): animateField, Contact 'merge'/'mergeSkeleton'/'stop', the outward cap (Q174 A), shapeAtExpansion with PruneLevels and the depth-pruning results file, a menu demo, Studies/.
-- **Sean's part:** Heavy: research direction and design reviews.
-- **Duration:** Claude 2-3 h for the first build, Sean 20 min
+### #1 Release VSkel_2026_12_26 is out, with every small open item in it
+*MapGenClassLibrary's bug (almost symmetric shapes hung or came out wrong) and, at Sean's word of 1:34 AM, every quick card are built and tested on one branch. MapGen waits for this release.*
+- **Status:** Waiting (built)
+- **Goal:** G3
+- **What:** the fixes B034, B036, B037 and B038; the new outputs `clearances` and `flatCut`; menu demo 10 after Sean's review; the quiet head-on warning; the README's release notes.
+- **Why:** MapGen's shrinking functions call this library, and Sean wants no small item left open at a release.
+- **How:** branch `claude/2026-12-26-VertexSkeleton-nearSymmetric`, one merge; every test script, all menu demos and the random shapes pass.
+- **Then:** Claude adds Done, with the release name, to MapGenClassLibrary's receipt.
+- **Next by:** Sean
+- **Next:** Sean looks at demo 10 again (T014b), merges the branch, and makes the release from the notes Claude gives.
+- **Sean's part:** Light: T014b, one merge, one release, about 15 min
+- **Duration:** Claude 5 min, Sean 15 min
 - **Can start:** now
-- **Waits on:** T014, Q176
-- **As of:** 2026-12-26 01:16
+- **Waits on:** T014b, Sean's merge, then the release
+- **As of:** 2026-12-26 01:49
+- **ID:** W058
+
+### #2 Fields of shapes: one cut for all, or one expansion for all
+*Built and merged (#15); its menu demo 10 was changed after Sean's review of 2026-12-26 (skeletons in every panel, stopped shapes marked, pruning before and after). Only the second look is left.*
+- **Status:** Waiting (on T014b)
+- **Goal:** G2
+- **What:** `fcn_VSkel_fieldBuild`, `fieldAtValue`, `animateField`, `shapeAtExpansion`, and menu demo 10; design in `Documents/Documentation_VertexSkeleton_fields.md`.
+- **Why:** Sean's future scenarios (D041): a field eroded by one cut, or grown from seeds by one expansion.
+- **Next by:** Sean
+- **Next:** T014b: pass or fail for panels 3 and 6 of demo 10.
+- **Sean's part:** Light: about 5 min
+- **Duration:** Sean 5 min
+- **Can start:** now
+- **Waits on:** T014b
+- **As of:** 2026-12-26 01:49
 - **ID:** W035
 
-### #2 The weighted skeleton works on shapes with holes
+*After this release:*
+
+### #3 The weighted skeleton works on shapes with holes
 *Split from W017 (Q130 A, 2026-12-15 11:14): holes are still refused (`VSkel:weightedHoles`). Design draft queued for tonight (Q139 D).*
 - **Status:** Waiting (design drafted 2026-12-16 05:57)
 - **Result so far:** `Documents/Documentation_VertexSkeleton_weightedLimits.md` section 6: what the literature allows, the new join event (a corner reaching another loop's wall), walls in several pieces, output and zone, tests planned (weights 1 equal the library; a ring worked by hand; random weights; a split face).
@@ -60,58 +75,7 @@ Next IDs: Q179 · S001 · W059 · D072 · T015 · B039 · L009 · R002
 - **As of:** 2026-12-16 06:02
 - **ID:** W042
 
-### #3 Menu demo 9 gets its polish (a practice task for Sean's PhD student, after the release)
-*Menu demo 9 (labels, the cut and expansion line, growing outward) is built and released; Sean, 11:29: "Demo 9 is fine and does require a little bit of polish, but Sean doesn't want this to affect deployment."*
-- **Status:** Someday (the release is out: can start when Sean names the polish)
-- **Goal:** G2
-- **What:** the polish Sean names, on `DemoScripts/script_demo_VSkel_labels.m` and its explanation `Documents/Documentation_VSkel_DemoExplanation_labels.md`.
-- **Why:** Sean (Q136): "Sean's goal is to have his PhD student work on this, to practice working with an agent. This would be done after release."
-- **How:** the student works with an agent, on a branch of their own made from `main` after the records branch `claude/2026-12-15-VertexSkeleton-records2` is merged (so no branch of Claude's is open). To avoid merge conflicts (Sean, 2026-12-15 12:41, D061), the student's work touches only `DemoScripts/script_demo_VSkel_labels.m`, `Documents/Documentation_VSkel_DemoExplanation_labels.md`, `Images/VSkel_demo_labels_*.png` and this card; Claude starts no work in this repo while the student's branch is open, unless Sean says so. The explanation file's "Tests for the user" is the place for the review.
-- **Then:** a later release.
-- **Next by:** Sean (the list of what to polish; T012, the review of demo 9, is passed)
-- **Next:** none until after the release.
-- **Sean's part:** Light: name the polish items; the student does the work.
-- **Duration:** unknown
-- **Can start:** after the release
-- **As of:** 2026-12-15 11:34
-- **ID:** W034
-
-### #4 Almost symmetric shapes give a right skeleton, and never an endless loop (built, waiting for Sean's merge and release)
-*MapGenClassLibrary reported (REQ_MapGenClassLibrary_W024) that the skeleton never returned for a turned, rounded L. It was wider: some shapes came back with points outside the shape and no warning. Fixed and tested on a branch; MapGen waits for a release.*
-- **Status:** Waiting (built 2026-12-26 01:16)
-- **Goal:** G1
-- **What:** B037 (endless or wrong skeletons) and B038 (turned right angles stopped the convex skeleton), both under Closed bugs, with BUG cases.
-- **Why:** MapGen's shrinking functions call this library, and real map shapes are often almost symmetric.
-- **How:** branch `claude/2026-12-26-VertexSkeleton-nearSymmetric`; every test script, all 10 demos and the random shapes pass.
-- **Then:** Claude adds Done, with the release name, to MapGenClassLibrary's receipt; the card moves to Finished.
-- **Next by:** Sean
-- **Next:** Sean merges the branch and makes a release (Claude writes the notes after the merge).
-- **Sean's part:** Light: one merge, one release, about 10 min
-- **Duration:** Claude 10 min, Sean 10 min
-- **Can start:** now
-- **Waits on:** Sean's merge, then the release
-- **As of:** 2026-12-26 01:16
-- **ID:** W058
-
-### #5 The true clearance is an output, and the cut is no longer called the clearance (B034)
-*Q145 A (D070, 2026-12-17): after parallel walls meet, the cut keeps growing along the segment left behind. Q178 A (D071, 2026-12-26) adds the cut at which the shape goes flat, which MapGenClassLibrary needs.*
-- **Status:** Ready
-- **Goal:** G1
-- **What:** a new output with the true clearance, min(cut, distance to the outline); `fcn_VSkel_pruneVertexSkeleton`'s header corrected; the cut at which no area is left, as its own output (a 2 x 1 box: 0.5, while its last cut stays 1; Q178 A); tests (a 4 x 1 rectangle: clearance 0.5 at its centre).
-- **Next by:** Claude, after card #1
-- **Can start:** after card #1 (not authorized for tonight; Q165 covers card #1 only)
-- **As of:** 2026-12-17 01:06
-- **ID:** W052
-
-### #6 The head-on squeeze warning is quiet in the test DEMO cases
-*Q144 C (D070): keep it printing in menu demo 6.*
-- **Status:** Ready (small)
-- **Goal:** G2
-- **Next by:** Claude, after card #1
-- **As of:** 2026-12-17 01:06
-- **ID:** W053
-
-### #7 The skeleton's speed-up: reflex-corner split and an event queue together
+### #4 The skeleton's speed-up: reflex-corner split and an event queue together
 *Q155 B (D070); details `Documents/Documentation_VertexSkeleton_research_speed.md`; checked by the 165-skeleton snapshot.*
 - **Status:** Ready (needs a short plan agreed with Sean first: it touches the core)
 - **Goal:** G1
@@ -119,7 +83,7 @@ Next IDs: Q179 · S001 · W059 · D072 · T015 · B039 · L009 · R002
 - **As of:** 2026-12-17 01:06
 - **ID:** W054
 
-### #8 Convex pieces clipped by their neighbours' walls (scratch study)
+### #5 Convex pieces clipped by their neighbours' walls (scratch study)
 *Q150 A (D070); `Documents/Documentation_VertexSkeleton_research_convexPieces.md`.*
 - **Status:** Ready
 - **Goal:** G5 (draft)
@@ -127,7 +91,7 @@ Next IDs: Q179 · S001 · W059 · D072 · T015 · B039 · L009 · R002
 - **As of:** 2026-12-17 01:06
 - **ID:** W055
 
-### #9 Local skeleton update prototype (scratch study, larger edits)
+### #6 Local skeleton update prototype (scratch study, larger edits)
 *Q151 A (D070); `Documents/Documentation_VertexSkeleton_research_locality.md`.*
 - **Status:** Ready
 - **Goal:** G5 (draft)
@@ -135,9 +99,9 @@ Next IDs: Q179 · S001 · W059 · D072 · T015 · B039 · L009 · R002
 - **As of:** 2026-12-17 01:06
 - **ID:** W056
 
-### #10 Skeleton and potential fields: the warehouse study, and an attended read of the papers
-*Q154: "A, but B must happen as well" (D070); `Documents/Documentation_VertexSkeleton_research_potentialFields.md`. The study waits on card #5 (B034); the read needs Sean present.*
-- **Status:** Waiting (on card #5 for the study; on Sean for the read)
+### #7 Skeleton and potential fields: the warehouse study, and an attended read of the papers
+*Q154: "A, but B must happen as well" (D070); `Documents/Documentation_VertexSkeleton_research_potentialFields.md`. B034 is fixed, so the study can start; the read needs Sean present.*
+- **Status:** Ready (the study); Waiting (on Sean, for the read)
 - **Goal:** G5 (draft)
 - **Next by:** Claude
 - **As of:** 2026-12-17 01:06
@@ -154,13 +118,12 @@ Next IDs: Q179 · S001 · W059 · D072 · T015 · B039 · L009 · R002
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
 - Q143 (2026-12-16 05:22; answered B "reword" 2026-12-17 01:05, D070, no wording yet) The words for G5: Sean gives them (open text). Until then G5 stays as drafted.
-- Q176 (2026-12-17 01:35, card #1, B036) `fcn_VSkel_polytopeFirstOutwardCut` (used by the animator, labels and fields to stop growing outward) only watches for a wall shrinking away, not for two parts of the outline meeting; no original shape tested shows the gap. (A) give it the same fix as `fcn_VSkel_shapeAtExpansion` (one shared rule), with a BUG case; (B) leave it, documented; (C) only document the limit in its help. In `Documents/Documentation_VertexSkeleton_research_pruneByDepth.md`, Open questions.
 - Q146 (2026-12-16 05:45; parked 2026-12-17, D070: "significance" unclear) Asked again only after `Documents/Documentation_VertexSkeleton_research_pruning.md` explains significance pruning plainly, with a picture.
 - Q152-Q153 (2026-12-16 05:57, card W042) are in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, Open questions: Q152 how weights are given for a shape with holes (a cell array per loop, recommended); Q153 whether a run with holes and nothing else uncertain is 'works' (recommended) or 'uncertain'.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- T014 (2026-12-17 01:39, card #1) The fields demo, menu item 10: setup and what to judge in `Documents/Documentation_VSkel_DemoExplanation_fields.md`, Tests for the user (order of the panels; panels 3-5 when the detailed shapes barely grow; the e labels; panel 6's spike; a panel for 'mergeSkeleton'?).
+- T014b (2026-12-26 01:49, card #2) Demo 10 again, menu item 10, after Sean's review: is it clear in panel 3 why some shapes stop; does panel 6 show the pruning understandably (pass or fail); are the skeletons light enough? Setup in `Documents/Documentation_VSkel_DemoExplanation_fields.md`, Tests for the user.
 - T011 (2026-12-15 03:33, W017) Read sections 3-4 of `Documents/Documentation_VertexSkeleton_weightedLimits.md` (no MATLAB): are the zones (known to work, known to fail, uncertain) drawn where Sean wants them; anything missing? (Q092-Q094 answered A, D050; Claude builds the gating before this review, Q095 A.)
 
 
@@ -170,18 +133,7 @@ Next IDs: Q179 · S001 · W059 · D072 · T015 · B039 · L009 · R002
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
-- B034 After two exactly parallel walls meet, the cut is no longer the distance to the walls, but `fcn_VSkel_pruneVertexSkeleton` calls the cuts at its edges' ends "the clearances"   (found 2026-12-16 05:40 by Claude, card W046). Repro: `scratch\claudeRun_clearanceW046.m` (log `clearanceW046.txt`): a 4 x 1 rectangle ends at cut 2.0, its centre 0.5 from the walls; the drawn dog has 43 nodes whose cut exceeds their true distance by over 1 mm (up to 0.15 m). Effect: expanding a skeleton by its cuts bulges out past the outline; walkway clearances read from these numbers are too large along line-segment stretches. Fix waits on Q145. (B024's closed record is below Item notes.)
-
-- B036 Growing an outline outward, the "first outward event" misses two parts of one loop growing into each other   (found 2026-12-17 01:20 by Claude, card #1 step 4, a new test of fcn_VSkel_shapeAtExpansion)
-  Symptom: the drawn horse, its skeleton pruned by 2 or 3 depths and grown back to full size, crosses itself: two legs grow into each other at cut -0.051 (N=2) and -0.061 (N=3), before the stop at -0.064 that the wall-length rule finds.
-  Expected: the shape stops growing (Q174 A) before any part of a loop crosses another part of it.
-  Repro: `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\scratch\claudeRun_crossProbeB036.m` (prints the first crossing inside one loop and the stop cut for 9 shapes, N = 0-3); TEST 20005 of `script_test_fcn_VSkel_shapeAtExpansion.m`.
-  Cause: the rule (in `fcn_VSkel_polytopeFirstOutwardCut` and in shapeAtExpansion's copy) only finds a wall shrinking to zero length (a local event); a corner reaching a wall that is not its neighbour (a non-local "split" event of the outward wavefront) is not looked for.
-  Reach: on the 9 shapes tested, no unpruned original crossed before its stop (originals: the stop is within one 1/200 step of the first crossing, or earlier); only pruned outlines did. Crossings between separate pieces of a pruned skeleton (after a split event) are overlaps of pieces, expected, not this bug.
-  H1 (stored loops run clockwise, so the normal points the wrong way): ruled out, the horse's loops have positive area (`claudeRun_horseB036.m`).
-  H2 (two corners meeting head-on land on a wall's end, which the first version did not count): confirmed, walls 17 and 22 of the horse pruned by 2 cross at their ends, corners 17 and 23 meeting at cut -0.0497, worked by hand (`claudeRun_horseB036b.m`).
-  Fix in `fcn_VSkel_shapeAtExpansion` (2026-12-17, between 1:23 and 1:28 AM): the stop also looks for a corner reaching a wall of its own loop, ends included. Guard: BUG case 90001 and TEST 20005 of `script_test_fcn_VSkel_shapeAtExpansion.m`. After the fix, on all 32 cases of the probe the stop comes at or before the first crossing inside a loop.
-  Status: fixed in shapeAtExpansion; still open for `fcn_VSkel_polytopeFirstOutwardCut` (used by the animator, plotLabels and the fields), which has the same gap, though no original shape tested shows it: until Sean decides (a question in the card #1 merge request).
+- (none)
 
 ## Item notes
 *2026-12-16: this heading moved up so the start-up text stops here and shows every card whole. Below: B024's closed record, the rules learned, the older item notes, then "Closed bugs".*
@@ -235,6 +187,19 @@ Next IDs: Q179 · S001 · W059 · D072 · T015 · B039 · L009 · R002
 
 ## Closed bugs
 *Closed B-items, moved here unchanged from "Bugs (open)" on 2026-12-15 02:22 (Sean, Q089), so the start-up text, which stops at Item notes, is not cut for length.*
+- B034 After two exactly parallel walls meet, the cut is no longer the distance to the walls, but `fcn_VSkel_pruneVertexSkeleton` calls the cuts at its edges' ends "the clearances"   (found 2026-12-16 05:40 by Claude, card W046). Repro: `scratch\claudeRun_clearanceW046.m` (log `clearanceW046.txt`): a 4 x 1 rectangle ends at cut 2.0, its centre 0.5 from the walls; the drawn dog has 43 nodes whose cut exceeds their true distance by over 1 mm (up to 0.15 m). Effect: expanding a skeleton by its cuts bulges out past the outline; walkway clearances read from these numbers are too large along line-segment stretches. Fix waits on Q145. (B024's closed record is below Item notes.)
+  Fix (2026-12-26, Q145 A): new fourth output `clearances` of `fcn_VSkel_pruneVertexSkeleton`, min(cut, distance to the outline); its header, the walkway demo and that demo's explanation no longer call the cut the clearance. Guard: TEST 20010 of its test script (a 4 x 1 rectangle: 0.5 at its centre, where the cut is 2). Status: **closed 2026-12-26 01:49**.
+- B036 Growing an outline outward, the "first outward event" misses two parts of one loop growing into each other   (found 2026-12-17 01:20 by Claude, card #1 step 4, a new test of fcn_VSkel_shapeAtExpansion)
+  Symptom: the drawn horse, its skeleton pruned by 2 or 3 depths and grown back to full size, crosses itself: two legs grow into each other at cut -0.051 (N=2) and -0.061 (N=3), before the stop at -0.064 that the wall-length rule finds.
+  Expected: the shape stops growing (Q174 A) before any part of a loop crosses another part of it.
+  Repro: `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\scratch\claudeRun_crossProbeB036.m` (prints the first crossing inside one loop and the stop cut for 9 shapes, N = 0-3); TEST 20005 of `script_test_fcn_VSkel_shapeAtExpansion.m`.
+  Cause: the rule (in `fcn_VSkel_polytopeFirstOutwardCut` and in shapeAtExpansion's copy) only finds a wall shrinking to zero length (a local event); a corner reaching a wall that is not its neighbour (a non-local "split" event of the outward wavefront) is not looked for.
+  Reach: on the 9 shapes tested, no unpruned original crossed before its stop (originals: the stop is within one 1/200 step of the first crossing, or earlier); only pruned outlines did. Crossings between separate pieces of a pruned skeleton (after a split event) are overlaps of pieces, expected, not this bug.
+  H1 (stored loops run clockwise, so the normal points the wrong way): ruled out, the horse's loops have positive area (`claudeRun_horseB036.m`).
+  H2 (two corners meeting head-on land on a wall's end, which the first version did not count): confirmed, walls 17 and 22 of the horse pruned by 2 cross at their ends, corners 17 and 23 meeting at cut -0.0497, worked by hand (`claudeRun_horseB036b.m`).
+  Fix in `fcn_VSkel_shapeAtExpansion` (2026-12-17, between 1:23 and 1:28 AM): the stop also looks for a corner reaching a wall of its own loop, ends included. Guard: BUG case 90001 and TEST 20005 of `script_test_fcn_VSkel_shapeAtExpansion.m`. After the fix, on all 32 cases of the probe the stop comes at or before the first crossing inside a loop.
+  Status: fixed in shapeAtExpansion; still open for `fcn_VSkel_polytopeFirstOutwardCut` (used by the animator, plotLabels and the fields), which has the same gap, though no original shape tested shows it: until Sean decides (a question in the card #1 merge request).
+  Fix (2026-12-26, Q176 A): the rule moved into `fcn_VSkel_polytopeFirstOutwardCut`, which `fcn_VSkel_shapeAtExpansion` now calls. One stored shape did show the gap: 'overlapping holes' gave -1, now -0.5; the other 69 are unchanged. Guard: BUG case 90001 of its test script. Status: **closed 2026-12-26 01:49**.
 - B037 `fcn_VSkel_polytopeFindVertexSkeleton` never returns, or gives points outside the shape with no warning, for almost symmetric shapes   (reported 2026-12-26 00:08 by MapGenClassLibrary, REQ_MapGenClassLibrary_W024 item 1; the silent wrong results found here)
   Repro: an L turned by 0.2 rad with corners rounded to 6 decimals (BUG case 90006). Before the fix, six symmetric shapes at 36 turns and 10 roundings: 433 endless and 76 wrong of 2160 (`scratch\claudeRun_B037variants.m`); a ring and a plate with two holes: 46 stopped or endless and 15 wrong of 144.
   Cause: rounding leaves slivers about as wide as itself (1e-6 to 1e-9), and four steps lost their numbers. (1) "On the edge" allowed a fixed 1E-5, wider than the sliver, so corners hit walls they miss. (2) At a sliver's tip, between two almost opposite walls, the cut vector came from the mean of two normals that nearly cancel: its speed was up to 4 times wrong. (3) The merge judged "same place" by the size of the piece, below rounding for a sliver, and trusted the search's flags, so zero-width strips stayed joined on. (4) The NaN that followed was ignored by `min`, so the loop never ended.
@@ -383,6 +348,10 @@ Next IDs: Q179 · S001 · W059 · D072 · T015 · B039 · L009 · R002
 
 ## Finished cards
 *Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
+- **W052 The true clearance and the cut at which a shape is flat are outputs** (G1, was card #5), 2026-12-26 01:49. `clearances` (fourth output of `fcn_VSkel_pruneVertexSkeleton`, B034) and `flatCut` (third output of `fcn_VSkel_polytopeFindVertexSkeleton`, fourth of `..._2DConvex`; Q178 A). Tests 20010 and 20027, BUG case 90002.
+- **W053 The head-on squeeze warning is quiet in the test DEMO cases** (G2, was card #6), 2026-12-26 01:49. Three DEMO cases; menu demo 6 still prints it (Q144 C).
+- **W034 Menu demo 9's polish** (G2, was card #3), 2026-12-26 01:34. Sean's student rebuilt the summary panel as four labelled tiles (merged as #16, 046e632). Sean: "pass - the student's fix was good."
+- W035, the history of its build (from its card): Q147 A (D065) and Q149 (D066: all three contact options by a flag, default overlap) answered 2026-12-16 23:37; Q148 and Q162 withdrawn: pruning is not part of the fields (D067, 2026-12-17 00:07); Q163 A, Claude may edit the design file. Design corrected 2026-12-17 00:09. Plan step 1 built 2026-12-17 00:31 on `claude/2026-12-17-VertexSkeleton-fields`: `fcn_VSkel_fieldBuild`, `fcn_VSkel_fieldAtValue` (both alignments, Contact='overlap' with a touching list), test scripts 39/39 pass. Card #1 is merged as one piece at its end (L007); steps 2-5 run unattended tonight (Q165 A, D069): animateField, Contact 'merge'/'mergeSkeleton'/'stop', the outward cap (Q174 A), shapeAtExpansion with PruneLevels and the depth-pruning results file, a menu demo, Studies/.
 - **W037 MapGen says that VertexSkeleton is the maintained version of the shrinking code**, 2026-12-26 00:22. MapGenClassLibrary's receipt: Done in its release MapGenClass_v2026_12_24 (README and three function headers; not checked from here). Moving its callers is its own later item.
 - **W051 The menu demos use Templates' v1.6 navigator and figure menu** (G2, was card #3), 2026-12-16 23:18, merged as cb816e0 (#13, MRG13). `fcn_VSkel_demoPanels`, `fcn_VSkel_demoMenu`, `fcn_VSkel_demoIcon` copied from Templates_2026_12_16 and renamed (D063, D064); the main demo's menu is a figure; B035 (setup skipped on a stale path) found in T013 and fixed. Checks: 780 pass, 0 fail; all 9 demos; T013 passed (Sean, 23:14).
 - **W026 Other IVSG repos are offered the demo navigator** (G2, was card #4), 2026-12-16 13:25. Templates' receipt Done: the navigator is in release Templates_2026_12_16 (template v1.6) as `fcn_Templates_demoPanels` with a figure menu, a Close button, q/Escape and optional Marks; a repo copying it renames it `fcn_<Repo>_demoPanels`. DebugTools' part (its W066) is to be deprecated per Templates' note; its receipt says Declined, since Templates owns the navigator (read 2026-12-26). Whether this repo takes the Templates version back: Q156.

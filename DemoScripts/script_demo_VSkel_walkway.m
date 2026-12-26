@@ -92,11 +92,11 @@ goalText = sprintf('%s: finding the walkway through a building by pruning its sk
 % startCut endCut]). Levels=1 and Levels=Inf say which edges each keeps.
 caseShapes = {'warehouse with perimeter pillars', 'showcase floor plan', 'showcase floor plan with loop'};
 caseLabels = {'Case A: loops only', 'Case B: branches only', 'Case C: loop and branches'};
-caseData = struct('Loops', {}, 'Label', {}, 'Nodes', {}, 'Edges', {}, 'KeptLevel1', {}, 'KeptLevel2', {}, 'KeptAll', {});
+caseData = struct('Loops', {}, 'Label', {}, 'Nodes', {}, 'Edges', {}, 'Clearances', {}, 'KeptLevel1', {}, 'KeptLevel2', {}, 'KeptAll', {});
 for ith_case = 1:numel(caseShapes)
 	shapeLoops = fcn_VSkel_loadTestShape(caseShapes{ith_case});
 	[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(shapeLoops, FigNum=-1);
-	[nodes, edges] = fcn_VSkel_pruneVertexSkeleton(cut_distance, vertexSkeleton, Levels=0);
+	[nodes, edges, ~, clearances] = fcn_VSkel_pruneVertexSkeleton(cut_distance, vertexSkeleton, Levels=0);
 	[~, ~, keptLevel1] = fcn_VSkel_pruneVertexSkeleton(cut_distance, vertexSkeleton, Levels=1);
 	[~, ~, keptLevel2] = fcn_VSkel_pruneVertexSkeleton(cut_distance, vertexSkeleton, Levels=2);
 	[~, ~, keptAll] = fcn_VSkel_pruneVertexSkeleton(cut_distance, vertexSkeleton, Levels=Inf);
@@ -104,6 +104,7 @@ for ith_case = 1:numel(caseShapes)
 	caseData(ith_case).Label = caseLabels{ith_case};
 	caseData(ith_case).Nodes = nodes;
 	caseData(ith_case).Edges = edges;
+	caseData(ith_case).Clearances = clearances;
 	caseData(ith_case).KeptLevel1 = keptLevel1;
 	caseData(ith_case).KeptLevel2 = keptLevel2;
 	caseData(ith_case).KeptAll = keptAll;
@@ -112,12 +113,14 @@ caseA = caseData(1);
 caseB = caseData(2);
 caseC = caseData(3);
 
-% Case A: how wide a robot can follow the walkway. The cut at each point
-% of the skeleton is its distance to the nearest wall (its clearance).
-% Along a path the clearance changes linearly, so the narrowest place on
-% the walkway is at one of its points.
+% Case A: how wide a robot can follow the walkway. The clearance of a point
+% is its distance to the nearest wall (the fourth output of the pruning; not
+% the cut, which keeps growing along the line two parallel walls leave,
+% B034). Along a path the clearance changes linearly or stays the same, so
+% the narrowest place on the walkway is at one of its points.
 walkwayEdges = caseA.Edges(caseA.KeptAll,:);
-[smallestClearance, whichEnd] = min([walkwayEdges(:,3); walkwayEdges(:,4)]);
+walkwayClearances = caseA.Clearances(caseA.KeptAll,:);
+[smallestClearance, whichEnd] = min(walkwayClearances(:));
 walkwayEnds = [walkwayEdges(:,1); walkwayEdges(:,2)];
 narrowestPlace = {caseA.Nodes(walkwayEnds(whichEnd),:), smallestClearance};
 
@@ -155,7 +158,7 @@ panels(end+1) = fcn_INTERNAL_panel( ...
 	'LOOPS ONLY: a loop round each pillar, all joined into one network, half way between each pillar and the walls round it'}, ...
 	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawCase(demoAxes, caseA, {'full','level1','all'}, originalGray, {}));
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{'Case A, step 4: each point of the skeleton is as far from the nearest wall as the cut at which a corner passed it';
+	{'Case A, step 4: the pruning also gives each path''s clearance, its distance to the nearest wall';
 	sprintf('The walkway''s narrowest place (green) is %.2f m from the walls and pillars: a round robot of radius under %.2f m fits all the way', ...
 	smallestClearance, smallestClearance)}, ...
 	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawCase(demoAxes, caseA, {'full','all','narrowest'}, originalGray, narrowestPlace));
@@ -186,7 +189,7 @@ panels(end+1) = fcn_INTERNAL_panel( ...
 	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawCase(demoAxes, caseC, {'full','level1','all'}, originalGray, {}));
 panels(end+1) = fcn_INTERNAL_panel( ...
 	{'Summary: pruning the skeleton''s dead ends leaves the centermost paths: loops only (A), branches only (B, Levels=1),';
-	'or a loop and branches (C); the cut along them is the clearance. Next: weighted walls.'}, ...
+	'or a loop and branches (C), and gives their clearance, the distance to the nearest wall. Next: weighted walls.'}, ...
 	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawSummary(demoAxes, caseData, originalGray));
 
 %% Show the panels

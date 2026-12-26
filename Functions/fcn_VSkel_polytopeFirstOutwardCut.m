@@ -6,11 +6,14 @@ function firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, opt
 % vector (vertexSkeleton(1).polytope(k).vector_direction_of_unit_cut),
 % which moves every wall outward by exactly -c (the mitered outward
 % offset). On a shape with inward corners (notches), the walls beside a
-% notch get shorter as the shape grows; where the first of them reaches
-% zero length, the outline would start to cross itself. That cut, the
-% first outward event, is returned. A shape with no inward corners has
-% none (-Inf). Each wall's length changes in a straight line with the
-% cut, so the answer is exact and quick.
+% notch get shorter as the shape grows, and two parts of the outline can
+% grow toward each other. Where the first wall reaches zero length, or the
+% first corner reaches another wall, the outline would start to cross
+% itself. That cut, the first outward event, is returned. A shape with no
+% inward corners has none (-Inf). Corners and walls move in straight lines
+% as the cut changes, so the answer is exact and quick. (Separate pieces
+% growing into each other are not counted: they overlap, but no outline
+% crosses itself.)
 %
 % FORMAT:
 %
@@ -35,9 +38,10 @@ function firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, opt
 %
 % OUTPUTS:
 %
-%      firstOutwardCut: a negative number, the cut at which the first wall
-%      shrinks to zero length as the shape grows outward; -Inf if no wall
-%      ever does (a convex shape).
+%      firstOutwardCut: a negative number, the cut at which, as the shape
+%      grows outward, the first wall shrinks to zero length or the first
+%      corner reaches another wall of its piece; -Inf if neither ever
+%      happens (a convex shape).
 %
 % DEPENDENCIES:
 %
@@ -67,6 +71,11 @@ function firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, opt
 %
 % 2026_12_15 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TO-DO lists the lines no test runs (coverage, VertexSkeleton W014); no code changed
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - also finds two parts of one outline growing into each other, the rule
+%   % first written inside fcn_VSkel_shapeAtExpansion, which now calls this
+%   % function (VertexSkeleton B036, Q176 A)
 
 % TO-DO:
 %
@@ -163,26 +172,71 @@ end
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% For each wall from corner a to corner b, at a cut c its two ends are at
-% Va + c*Da and Vb + c*Db. Its length along its own direction u is then
-% L + c*rate, with rate = (Db - Da).u. For c below 0 the wall gets
-% shorter only if rate > 0, and reaches zero length at c = -L/rate. The
-% first outward event is the one of these closest to 0.
+% Two kinds of event are looked for, both exact, since every corner and
+% every wall line moves in a straight line as the cut changes. The first
+% outward event is the one closest to 0.
+%  1. A wall shrinks to zero length. For the wall from corner a to corner b,
+%     at a cut c its two ends are at Va + c*Da and Vb + c*Db. Its length
+%     along its own direction u is then L + c*rate, with rate = (Db - Da).u.
+%     For c below 0 the wall gets shorter only if rate > 0, and reaches zero
+%     length at c = -L/rate.
+%  2. A corner of the same piece reaches a wall that is not one of its own
+%     two (two parts of the outline growing into each other, B036). With n
+%     the wall's inward unit normal, the wall's line at a cut c is
+%     n.x = n.Va + c, so a corner V moving with direction D reaches it at
+%     c = -n.(V - Va)/(n.D - 1). It counts if the corner is then on the
+%     wall, the wall's ends included (two corners meeting head-on).
 firstOutwardCut = -Inf;
 for ith_polytope = 1:numel(vertexSkeleton(1).polytope)
     thisPiece = vertexSkeleton(1).polytope(ith_polytope);
+    corners = thisPiece.Vertices;
+    directions = thisPiece.vector_direction_of_unit_cut;
+    startTolerance = 1E-12*max([1; abs(corners(:))]);
     for ith_face = 1:size(thisPiece.Faces,1)
         startCorner = thisPiece.Faces(ith_face,1);
         endCorner = thisPiece.Faces(ith_face,2);
-        wallVector = thisPiece.Vertices(endCorner,:) - thisPiece.Vertices(startCorner,:);
+        wallVector = corners(endCorner,:) - corners(startCorner,:);
         wallLength = norm(wallVector);
         if wallLength==0
             continue
         end
         unitAlongWall = wallVector/wallLength;
-        rate = dot(thisPiece.vector_direction_of_unit_cut(endCorner,:) - thisPiece.vector_direction_of_unit_cut(startCorner,:), unitAlongWall);
+
+        % 1. The wall shrinking to zero length
+        rate = dot(directions(endCorner,:) - directions(startCorner,:), unitAlongWall);
         if rate > 1E-12
             firstOutwardCut = max(firstOutwardCut, -wallLength/rate);
+        end
+
+        % 2. Another corner reaching this wall. The wall's own corners move
+        % inward at speed 1 along its inward normal (n.D = 1), which gives
+        % the normal's sign whichever way the loop runs
+        inwardNormal = [-unitAlongWall(2) unitAlongWall(1)];
+        if dot(inwardNormal, directions(startCorner,:)) < 0
+            inwardNormal = -inwardNormal;
+        end
+        approachRates = directions*inwardNormal' - 1;
+        hitCuts = -((corners - corners(startCorner,:))*inwardNormal')./approachRates;
+        flagPossible = abs(approachRates) >= 1E-12 & hitCuts < -startTolerance & hitCuts > firstOutwardCut;
+        flagPossible([startCorner endCorner]) = false;
+        for jth_corner = find(flagPossible)'
+            hitCut = hitCuts(jth_corner);
+            if hitCut <= firstOutwardCut
+                continue   % an event closer to 0 was found meanwhile
+            end
+            % Is the corner between the wall's two ends at that cut? (If the
+            % wall has already shrunk away, event 1 comes first)
+            endA = corners(startCorner,:) + directions(startCorner,:)*hitCut;
+            endB = corners(endCorner,:) + directions(endCorner,:)*hitCut;
+            cornerThen = corners(jth_corner,:) + directions(jth_corner,:)*hitCut;
+            wallThen = endB - endA;
+            if dot(wallThen, wallVector) <= 0
+                continue
+            end
+            alongWall = dot(cornerThen - endA, wallThen)/dot(wallThen, wallThen);
+            if alongWall > -1E-9 && alongWall < 1 + 1E-9
+                firstOutwardCut = hitCut;
+            end
         end
     end
 end

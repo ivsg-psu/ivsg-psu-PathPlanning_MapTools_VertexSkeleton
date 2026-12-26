@@ -399,3 +399,11 @@ On REQ_MapGenClassLibrary_W024:
 - Q177 A: the endless loop and the turned right angles are the next card, ahead of the old cards #4-#9; the cause is fixed, not only stopped with an error.
 - Q178 A: a shape that ends as a line segment keeps shrinking to the segment's middle, so the last depth of both skeleton functions stays as it is; the depth at which the shape goes flat becomes an output of its own, with the true clearance (W052).
 ← Q177, Q178. Affects: card #4 (W058), card #5 (W052), B037, B038.
+
+## D073 · 2026-12-26 01:34 ET · Sean Brennan
+*(D072 is skipped: menu demo 9's explanation already names a D072, Q185 and T015 that this file does not have.)*
+In answer to Q186 (what goes into the next release), Q187 (is demo 9's polish finished) and Q176, in Sean's words: "Let's close these out, plus the quick ones, before next merge and then release."
+- Card #3: "pass - the student's fix was good."
+- Card #1, demo 10 (T014): the skeletons shown in every panel as very light gray lines, with darker outlines; the reason some shapes stop growing in panels 3 and 4 was "very confusing"; panel 6 must show the skeleton before and after the pruning, before Sean can pass or fail it.
+- The quick ones, as listed in the question: the true clearance and the flat cut (W052), the quiet head-on warning (W053), and Q176 with its recommended answer, A (one shared rule). The large cards (weighted holes, the speed-up, the three studies) wait until after this release (Q186 A as Claude reads it).
+← Q176, Q186, Q187, T014. Affects: W034, W035, W052, W053, B034, B036.

@@ -43,6 +43,9 @@
 %   % fcn_INTERNAL_quiet, so its expected head-on squeeze warning is not
 %   % printed (VertexSkeleton W044); checks unchanged. DEMO case 10003
 %   % still prints its one warning, and says so
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - DEMO case 10003 no longer prints that expected warning (Q144 C)
 
 % TO-DO:
 %
@@ -167,10 +170,12 @@ vertices = [0 0; 4 0; 4 1.5; 8 1.5; 8 0; 12 0; 12 4; 8 4; 8 2.5; 4 2.5; 4 4; 0 4
 weights = ones(12,1);
 weights(3) = 3;
 
-% Find its weighted skeleton (-1: fast mode, no plot). It prints one
+% Find its weighted skeleton (-1: fast mode, no plot). Typed by hand, it prints one
 % warning, on purpose: the corridor's two walls (weights 3 and 1) meet
 % head-on, a case no source settles, so the run is marked uncertain.
+warningState = warning('off','VSkel:weightedUnequalSqueeze'); % For automatic testing only: do not print the expected warning
 [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=weights, FigNum=-1);
+warning(warningState); % For automatic testing only: warnings as they were
 
 % For automatic testing only: save the GIF in a temporary folder
 gifFile = fullfile(tempdir,'VSkel_demo_weightedTwoRooms.gif');

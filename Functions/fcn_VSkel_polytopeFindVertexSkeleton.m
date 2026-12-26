@@ -1,11 +1,11 @@
-function [cut_distance, vertexSkeleton] = ...
+function [cut_distance, vertexSkeleton, flatCut] = ...
     fcn_VSkel_polytopeFindVertexSkeleton(vertices, figNumPositional, options)
 % Calculates the VertexSkeleton for a polytope, i.e. where the vertices
 % would land if the polytope were shrunk.
 %
 % FORMAT:
 %
-% [cut_distance, vertexSkeleton] = ...
+% [cut_distance, vertexSkeleton, flatCut] = ...
 % fcn_VSkel_polytopeFindVertexSkeleton(vertices, (FigNum=figNum))
 %
 % The older positional form (vertices, fig_num) still works, for existing
@@ -137,6 +137,11 @@ function [cut_distance, vertexSkeleton] = ...
 %           the other, as in fcn_VSkel_polytopeFindMinimumEnclosedSphere)
 %        min_cut: how much further this piece can be cut before it changes
 %
+%     flatCut: the cut at which the shape has no area left: every piece is
+%     then a line segment or a point. It is one of the cut distances. It is
+%     smaller than the last one when the shape ends as a line segment, which
+%     goes on shrinking to its middle: a 2 x 1 rectangle is flat at 0.5, and
+%     its last cut is 1 (VertexSkeleton Q178 A).
 %
 % DEPENDENCIES:
 %
@@ -221,6 +226,8 @@ function [cut_distance, vertexSkeleton] = ...
 %   % functions get the size of the whole shape for their tolerances. A piece
 %   % with no next event, or far too many events, is now an error
 %   % (VSkel:noNextEvent, VSkel:tooManyEvents) (VertexSkeleton B037)
+% - new third output flatCut, the cut at which no area is left
+%   % (VertexSkeleton Q178 A)
 
 
 % TO DO
@@ -636,6 +643,11 @@ while 0 == flag_stop_loop
     end % Ends check to see if all flags are zero
 
 end % Ends while loop
+
+% The cut at which no area is left: the event that ends the last depth with
+% a piece of three or more vertices
+flagHasArea = arrayfun(@(thisDepth) any(arrayfun(@(thisPiece) size(thisPiece.Vertices,1)>2, thisDepth.polytope)), vertexSkeleton);
+flatCut = cut_distance(min(max([0 find(flagHasArea)])+1, length(cut_distance)));
 
 %% Plot results?
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

@@ -42,7 +42,8 @@
 %
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - new BUG case 90002: a box turned to 101 angles no longer stops with
-%   % complex angles (VertexSkeleton B038, found by MapGenClassLibrary)
+%   % complex angles (VertexSkeleton B038, found by MapGenClassLibrary);
+%   % it also checks the new flatCut output (Q178 A)
 
 % TO-DO:
 %
@@ -649,9 +650,14 @@ figure(figNum); close(figNum);
 box = [0 0; 2 0; 2 1; 0 1; 0 0];
 for turnAngle = linspace(0,2*pi,101)
     turnedBox = box*[cos(turnAngle) sin(turnAngle); -sin(turnAngle) cos(turnAngle)];
-    [~, ~, cut_distance] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(turnedBox, FigNum=-1);
+    [~, ~, cut_distance, flatCut] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex(turnedBox, FigNum=-1);
     assert(max(abs(cut_distance(:) - [0; 0.5; 1]))<1E-10);
+    assert(abs(flatCut - 0.5)<1E-10); % the box is flat at 0.5
 end
+
+% A square ends as a point: flat at its last cut
+[~, ~, cut_distance, flatCut] = fcn_VSkel_polytopeFindVertexSkeleton_2DConvex([0 0; 2 0; 2 2; 0 2; 0 0], FigNum=-1);
+assert(abs(flatCut - 1)<1E-10 && abs(cut_distance(end) - 1)<1E-10);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

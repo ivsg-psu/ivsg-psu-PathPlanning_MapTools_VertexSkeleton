@@ -112,7 +112,12 @@
 %   % turned L with rounded corners) no longer loop forever or give points
 %   % outside the shape (B037), and the 2DConvex skeleton no longer stops at
 %   % turned right angles (B038). Both found by MapGenClassLibrary
-%   % (VertexSkeleton W058).
+%   % (VertexSkeleton W058). New outputs: the true clearance
+%   % (fcn_VSkel_pruneVertexSkeleton, B034) and the cut at which a shape is
+%   % flat (both skeleton functions, Q178 A). One shared rule for how far a
+%   % shape can grow outward (B036, Q176 A). Demo 10 after Sean's review
+%   % (T014). Release VSkel_2026_12_26 (details in README.md, "Release
+%   % notes").
 
 % TO-DO:
 %

@@ -3,8 +3,7 @@
 Card #1 (fields of shapes), plan step 4, 2026-12-17. Written by Claude for Sean Brennan during the unattended run of 2026-12-17 (Q165 A, D069). The pruning rule is Sean's (D067, D068).
 
 ## Review now
-**(Claude to user)** The short answer and the gallery (section 2) carry the result. Section 3 reports a fault found on the way and fixed in the new function: B036, two parts of one outline growing into each other were not caught. One question is at the end, Q176.
-
+**(Claude to user)** The short answer and the gallery (section 2) carry the result. Section 3 reports a fault found on the way and fixed in the new function: B036, two parts of one outline growing into each other were not caught.
 **Sean's rule (2026-12-17 00:07, D067):** prune a skeleton by N levels, where a level is a depth (all the vertex paths traced between two events, Q164 A). Grown from its seed, the pruned skeleton matches the original exactly until the pruned depths start. Further out it has no branches left, so its vertices keep moving outward along their own unit vectors, and it stays a sharp-cornered shape with fewer vertices. The purpose: a lossy compression of the shape's features ("test Vgraph as a lossy feature-compression system", Q103).
 
 **Short answer:**
@@ -56,7 +55,7 @@ Source: `pruneByDepth.txt`, 2026-12-17 01:28 (the full list, N up to 6, is in th
 - **What:** grown outward, the pruned horse (N = 2 and 3) crossed itself before the stop: the feet of two legs met head-on at cut -0.050, and the stop rule, which only watches for a wall shrinking to zero length, let it grow on to -0.064.
 - **Why:** two parts of one outline growing into each other is a different event from a wall shrinking away. The library's `fcn_VSkel_polytopeFirstOutwardCut` has the same gap.
 - **Fix (in `fcn_VSkel_shapeAtExpansion`):** the stop also looks for a corner reaching a wall of its own loop, the wall's ends included (two corners meeting head-on). Both events are exact, since every corner and wall moves in a straight line as the cut changes.
-- **Check:** on 9 shapes, N = 0 to 3 (32 cases), the stop now comes at or before the first crossing inside a loop (`claudeRun_crossProbeB036.m` in Claude's work folder; the BUG case 90001 guards it). On those shapes, no unpruned original crossed before the old stop, so the library function has not yet been seen to fail; Q176 asks whether to give it the same fix.
+- **Check:** on 9 shapes, N = 0 to 3 (32 cases), the stop now comes at or before the first crossing inside a loop (`claudeRun_crossProbeB036.m` in Claude's work folder; the BUG case 90001 guards it). On those shapes, no unpruned original crossed before the old stop, so the library function had not yet been seen to fail; it has the same rule since 2026-12-26 (Change log).
 
 ## Plan
 1. Done: `fcn_VSkel_shapeAtExpansion` with `PruneLevels`, its tests, this study.
@@ -66,11 +65,10 @@ Source: `pruneByDepth.txt`, 2026-12-17 01:28 (the full list, N up to 6, is in th
 *None: the results are numbers and pictures above; nothing here needs a person to judge a feel or look.*
 
 ## Open questions
-**(Claude to user)**
-
-**Q176.** The library's `fcn_VSkel_polytopeFirstOutwardCut` (used by the animator, the labels and the fields to stop growing outward) only watches for a wall shrinking away, not for two parts of the outline meeting (B036). No original shape tested shows the gap. (A) *Recommended:* give it the same fix as `fcn_VSkel_shapeAtExpansion` (one shared rule), with a BUG case; (B) leave it, documented; (C) only document the limit in its help.
+(none open)
 
 ## Change log
+- 2026-12-26 01:49, Claude: Q176 answered A (Sean, 1:34 AM, with the other quick items, D073) and done. It asked whether `fcn_VSkel_polytopeFirstOutwardCut`, which only watched for a wall shrinking away, should get the same fix as `fcn_VSkel_shapeAtExpansion` (A), or stay as it was (B, C). The rule now lives in the library function, and `fcn_VSkel_shapeAtExpansion` calls it. One stored test shape did show the gap: 'overlapping holes' gave -1 and now gives -0.5.
 - 2026-12-17, about 1:30 AM (just after the study's 01:28 run): first version (Claude, card #1 step 4, unattended run, Q165 A).
 
 ## Sources
