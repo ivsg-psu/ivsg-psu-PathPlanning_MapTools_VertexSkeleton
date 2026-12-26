@@ -248,35 +248,29 @@ assert(abs(fcn_INTERNAL_outlineArea(outlines{1}) - 1) < 1E-10);
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
-%% TEST case: Grown past the first outward event: one warning per member
+%% TEST case: Grown past a closed gap: members go on growing (Q189 A)
 figNum = 20006;
-titleString = sprintf('TEST case: Grown past the first outward event: one warning per member');
+titleString = sprintf('TEST case: Grown past a closed gap: members go on growing (Q189 A)');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figure(figNum); close(figNum);
 
-% Two notched shapes (first outward event at cut -0.5) and a square (none)
+% Two 5 x 3 shapes with a notch 1 wide and 2 deep, and a 2 x 2 square. By
+% hand: the notch closes at a growth of 0.5; from then on a notched shape
+% is a plain rectangle, 5 + 2g by 3 + 2g
 notchShape = [0 0; 5 0; 5 3; 3 3; 3 1; 2 1; 2 3; 0 3; 0 0];
 field = fcn_VSkel_fieldBuild({notchShape, notchShape + [10 0], [20 0; 22 0; 22 2; 20 2; 20 0]}, FigNum=-1);
-% Before the event: no warning
-warningText = evalc('fcn_VSkel_fieldAtValue(field, -0.4);');
-assert(~contains(warningText, 'first outward event'));
-% Past it: one warning for each notched member, none for the square
-lastwarn('');
-warningText = evalc('fcn_VSkel_fieldAtValue(field, -0.7);');
-assert(numel(strfind(warningText, 'first outward event')) == 2);
-assert(contains(warningText, 'Member 1') && contains(warningText, 'Member 2') && ~contains(warningText, 'Member 3'));
-[~, warningID] = lastwarn;
-assert(strcmp(warningID, 'VSkel:fieldAtValue:pastFirstOutwardEvent'));
-% The notched members stop growing at their event (Q174 A): drawn at cut
-% -0.5, the same as asking for -0.5; the square grows on to -0.7
-warningState = warning('off','VSkel:fieldAtValue:pastFirstOutwardEvent');
-[outlinesPast, cutsPast] = fcn_VSkel_fieldAtValue(field, -0.7);
-warning(warningState);
-outlinesAtEvent = fcn_VSkel_fieldAtValue(field, -0.5);
-assert(max(max(abs(outlinesPast{1} - outlinesAtEvent{1}), [], 'omitnan')) < 1E-12);
-assert(abs(cutsPast(1) - (-0.5)) < 1E-12 && abs(cutsPast(2) - (-0.5)) < 1E-12);
-assert(abs(cutsPast(3) - (-0.7)) < 1E-12);
-assert(abs(fcn_INTERNAL_outlineArea(outlinesPast{3}) - 3.4^2) < 1E-10);
+for growth = [0.4 0.7 2 30]   % 30 is further than the stored growth reaches
+    lastwarn('');
+    [outlines, cuts, expansions] = fcn_VSkel_fieldAtValue(field, -growth);
+    assert(isempty(lastwarn));
+    assert(all(abs(cuts + growth) < 1E-12));
+    assert(all(abs(expansions - ([field.FinalCut]' + growth)) < 1E-10));
+    notchArea = max(0, 1 - 2*growth)*2;   % its width shrinks; its depth stays 2
+    for ith_member = 1:2
+        assert(abs(fcn_INTERNAL_outlineArea(outlines{ith_member}) - ((5+2*growth)*(3+2*growth) - notchArea)) < 1E-8*(1+growth)^2);
+    end
+    assert(abs(fcn_INTERNAL_outlineArea(outlines{3}) - (2+2*growth)^2) < 1E-8*(1+growth)^2);
+end
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

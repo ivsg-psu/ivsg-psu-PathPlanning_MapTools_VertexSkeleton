@@ -57,9 +57,9 @@ thisExpansion = cut_distance(end);
 % The call, exactly as you would type it:
 %   storedSkeleton - the stored skeleton, from fcn_VSkel_storeSkeleton
 %   thisExpansion  - how far to grow the shape from its seed
-%   PruneLevels    - how many depths of the skeleton to prune first
+%   PruneDepths    - how many depths of the skeleton to prune first
 %   FigNum         - the figure to plot the outline in
-[outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(storedSkeleton, thisExpansion, PruneLevels=2, FigNum=figNum);
+[outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(storedSkeleton, thisExpansion, PruneDepths=2, FigNum=figNum);
 
 % For automatic testing only: check the results
 % Check variable types and sizes
@@ -116,21 +116,27 @@ titleString = sprintf('TEST case: Nothing pruned: outside, the same as a one-mem
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figure(figNum); close(figNum);
 
-% Grown past the original (e above the final cut), and, for the notched
-% shape, past its first outward event (-0.5), where both stop
+% Grown past the original (e above the final cut) by less than 0.5, where
+% the notch closes: the same corners (listed from another start)
 notchShape = [0 0; 5 0; 5 3; 3 3; 3 1; 2 1; 2 3; 0 3; 0 0];
 field = fcn_VSkel_fieldBuild({notchShape}, FigNum=-1);
-warningState = warning('off','all');
-for thisExpansion = field.FinalCut + [0.2 0.45 0.8]
+for thisExpansion = field.FinalCut + [0.2 0.45]
     [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(field.Stored, thisExpansion);
     [fieldOutlines, fieldCuts] = fcn_VSkel_fieldAtValue(field, thisExpansion, Alignment='expansion');
-    assert(max(max(abs(outlinePoints - fieldOutlines{1}), [], 'omitnan')) < 1E-12);
-    assert(abs(thisCut - fieldCuts) < 1E-12);
-    assert(flagStopped == (thisExpansion - field.FinalCut > 0.5));
+    theseCorners = sortrows(round(outlinePoints(1:8,:), 9));
+    fieldCorners = sortrows(round(fieldOutlines{1}(1:8,:), 9));
+    assert(max(abs(theseCorners - fieldCorners), [], 'all') < 1E-8);
+    assert(abs(thisCut - fieldCuts) < 1E-12 && ~flagStopped);
 end
+% Past it, this function stops, at the library's first outward cut; the
+% field goes on (Q189 A)
+warningState = warning('off','VSkel:shapeAtExpansion:pastFirstOutwardEvent');
+[~, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(field.Stored, field.FinalCut + 0.8);
 warning(warningState);
-% The first outward event found from the stored outline is the library's
-assert(abs(field.FirstOutwardCut - (-0.5)) < 1E-12);
+assert(flagStopped && abs(thisCut - (-0.5)) < 1E-12);
+assert(abs(fcn_VSkel_polytopeFirstOutwardCut(field.Skeleton, FigNum=-1) - (-0.5)) < 1E-12);
+[~, fieldCuts] = fcn_VSkel_fieldAtValue(field, field.FinalCut + 0.8, Alignment='expansion');
+assert(abs(fieldCuts - (-0.8)) < 1E-12);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
@@ -151,7 +157,7 @@ loops = fcn_VSkel_loadTestShape('square, one corner cut');
 [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
 storedSkeleton = fcn_VSkel_storeSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
 assert(max(abs(cut_distance - [0; 3; 5])) < 1E-10);
-[outlinePruned, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(storedSkeleton, 5, PruneLevels=1);
+[outlinePruned, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(storedSkeleton, 5, PruneDepths=1);
 assert(abs(thisCut) < 1E-12 && ~flagStopped);
 assert(abs(fcn_INTERNAL_outlineArea(outlinePruned) - 100) < 1E-9);
 assert(sum(~isnan(outlinePruned(:,1))) == 5);   % 4 corners, the first repeated
@@ -159,7 +165,7 @@ outlineFull = fcn_VSkel_shapeAtExpansion(storedSkeleton, 5);
 assert(abs(fcn_INTERNAL_outlineArea(outlineFull) - 98.5) < 1E-9);
 % Inside depth 2 (e up to 2, cut 3 or more) the pruned and full shapes agree
 for thisExpansion = [0.5 1 2]
-    assert(isequaln(fcn_VSkel_shapeAtExpansion(storedSkeleton, thisExpansion, PruneLevels=1), ...
+    assert(isequaln(fcn_VSkel_shapeAtExpansion(storedSkeleton, thisExpansion, PruneDepths=1), ...
         fcn_VSkel_shapeAtExpansion(storedSkeleton, thisExpansion)));
 end
 
@@ -185,7 +191,7 @@ end
 for figNumOption = {[], -1}
     flagErrored = false;
     try
-        fcn_VSkel_shapeAtExpansion(storedSkeleton, 1, PruneLevels=2, FigNum=figNumOption{1});
+        fcn_VSkel_shapeAtExpansion(storedSkeleton, 1, PruneDepths=2, FigNum=figNumOption{1});
     catch errorInfo
         flagErrored = true;
         assert(strcmp(errorInfo.identifier, 'VSkel:shapeAtExpansionTooManyLevels'));
@@ -212,12 +218,12 @@ for shapeName = {'drawn horse','drawn tree','drawn dog'}
     [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
     storedSkeleton = fcn_VSkel_storeSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
     finalCut = cut_distance(end);
-    for pruneLevels = 1:min(3, numel(cut_distance)-2)
-        insideExpansion = 0.5*(finalCut - cut_distance(pruneLevels+1));
-        assert(isequaln(fcn_VSkel_shapeAtExpansion(storedSkeleton, insideExpansion, PruneLevels=pruneLevels), ...
+    for pruneDepths = 1:min(3, numel(cut_distance)-2)
+        insideExpansion = 0.5*(finalCut - cut_distance(pruneDepths+1));
+        assert(isequaln(fcn_VSkel_shapeAtExpansion(storedSkeleton, insideExpansion, PruneDepths=pruneDepths), ...
             fcn_VSkel_shapeAtExpansion(storedSkeleton, insideExpansion)));
-        outlinePruned = fcn_VSkel_shapeAtExpansion(storedSkeleton, finalCut, PruneLevels=pruneLevels);
-        assert(~fcn_INTERNAL_crossesItself(outlinePruned), '%s pruned by %d crosses itself', shapeName{1}, pruneLevels);
+        outlinePruned = fcn_VSkel_shapeAtExpansion(storedSkeleton, finalCut, PruneDepths=pruneDepths);
+        assert(~fcn_INTERNAL_crossesItself(outlinePruned), '%s pruned by %d crosses itself', shapeName{1}, pruneDepths);
     end
 end
 warning(warningState);
@@ -268,8 +274,8 @@ figure(figNum); close(figNum);
 loops = fcn_VSkel_loadTestShape('drawn horse');
 [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
 storedSkeleton = fcn_VSkel_storeSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
-outlineNormal = fcn_VSkel_shapeAtExpansion(storedSkeleton, 0.6*cut_distance(end), PruneLevels=1, FigNum=[]);
-outlineFast = fcn_VSkel_shapeAtExpansion(storedSkeleton, 0.6*cut_distance(end), PruneLevels=1, FigNum=-1);
+outlineNormal = fcn_VSkel_shapeAtExpansion(storedSkeleton, 0.6*cut_distance(end), PruneDepths=1, FigNum=[]);
+outlineFast = fcn_VSkel_shapeAtExpansion(storedSkeleton, 0.6*cut_distance(end), PruneDepths=1, FigNum=-1);
 assert(isequaln(outlineNormal, outlineFast));
 
 % Make sure plot did NOT open up
@@ -289,13 +295,13 @@ storedSkeleton = fcn_VSkel_storeSkeleton(cut_distance, vertexSkeleton, FigNum=-1
 
 tic;
 for ith_test = 1:Niterations
-    outlinePoints = fcn_VSkel_shapeAtExpansion(storedSkeleton, 0.6*cut_distance(end), PruneLevels=1, FigNum=[]);
+    outlinePoints = fcn_VSkel_shapeAtExpansion(storedSkeleton, 0.6*cut_distance(end), PruneDepths=1, FigNum=[]);
 end
 slow_method = toc;
 
 tic;
 for ith_test = 1:Niterations
-    outlinePoints = fcn_VSkel_shapeAtExpansion(storedSkeleton, 0.6*cut_distance(end), PruneLevels=1, FigNum=-1);
+    outlinePoints = fcn_VSkel_shapeAtExpansion(storedSkeleton, 0.6*cut_distance(end), PruneDepths=1, FigNum=-1);
 end
 fast_method = toc;
 
@@ -348,10 +354,10 @@ loops = fcn_VSkel_loadTestShape('drawn horse');
 storedSkeleton = fcn_VSkel_storeSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
 warningState = warning('off','VSkel:shapeAtExpansion:pastFirstOutwardEvent');
 crossingCuts = [-0.051 -0.061];   % measured by claudeRun_crossProbeB036.m, steps of about 0.0026
-for pruneLevels = 2:3
-    [outlinePruned, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(storedSkeleton, 2*cut_distance(end), PruneLevels=pruneLevels);
+for pruneDepths = 2:3
+    [outlinePruned, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(storedSkeleton, 2*cut_distance(end), PruneDepths=pruneDepths);
     assert(flagStopped);
-    assert(thisCut > crossingCuts(pruneLevels-1) - 0.003);
+    assert(thisCut > crossingCuts(pruneDepths-1) - 0.003);
     assert(~fcn_INTERNAL_crossesItself(outlinePruned));
 end
 warning(warningState);
@@ -363,10 +369,10 @@ assert(~any(figHandles==figNum));
 %% Fail conditions
 if 1==0
 
-    %% Fails because PruneLevels is not a whole number
+    %% Fails because PruneDepths is not a whole number
     [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton({[0 0; 2 0; 2 2; 0 2; 0 0]}, FigNum=-1);
     storedSkeleton = fcn_VSkel_storeSkeleton(cut_distance, vertexSkeleton, FigNum=-1);
-    fcn_VSkel_shapeAtExpansion(storedSkeleton, 0.5, PruneLevels=1.5);
+    fcn_VSkel_shapeAtExpansion(storedSkeleton, 0.5, PruneDepths=1.5);
 
     %% Fails because the expansion is not one number
     fcn_VSkel_shapeAtExpansion(storedSkeleton, [0.1 0.2]);

@@ -407,3 +407,11 @@ In answer to Q186 (what goes into the next release), Q187 (is demo 9's polish fi
 - Card #1, demo 10 (T014): the skeletons shown in every panel as very light gray lines, with darker outlines; the reason some shapes stop growing in panels 3 and 4 was "very confusing"; panel 6 must show the skeleton before and after the pruning, before Sean can pass or fail it.
 - The quick ones, as listed in the question: the true clearance and the flat cut (W052), the quiet head-on warning (W053), and Q176 with its recommended answer, A (one shared rule). The large cards (weighted holes, the speed-up, the three studies) wait until after this release (Q186 A as Claude reads it).
 ← Q176, Q186, Q187, T014. Affects: W034, W035, W052, W053, B034, B036.
+
+## D074 · 2026-12-26 (clickable answers shortly after 2:59 AM; Sean's review 2:55 AM) · Sean Brennan
+After his second look at demo 10 (T014b: "Demo 10 needs work").
+- **What pruning N levels means,** in Sean's words: "an N=1 prune should prune ALL branches of the vertex skeleton that go from a vertex to a junction." This replaces D068 (Q164 A, levels as stretches of cut), which Claude had offered and recorded.
+- **Growing a shape,** in Sean's words: "this 'shrinkage' of the open space around the horse is EXACTLY the expansion of the horse itself into open space, as long as the 'surrounding box' boundary is very far from the horse itself."
+- Q189 A: shapes in fields and demo 10 grow by the open-space skeleton, in this release; no shape stops. This replaces Q174 A (D069).
+- Q190 A: the end of a pruned twig is closed by a flat wall, as far out as the walls beside the last junction are.
+← Q188 (answered by the review), Q189, Q190. Affects: W035; `fcn_VSkel_openSpaceSkeleton`, `fcn_VSkel_shapeFromPrunedSkeleton`, the field functions, `fcn_VSkel_shapeAtExpansion` (`PruneDepths`), menu demo 10.

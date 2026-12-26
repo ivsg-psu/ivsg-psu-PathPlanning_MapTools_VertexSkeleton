@@ -3,6 +3,8 @@
 Card #1 (fields of shapes), plan step 4, 2026-12-17. Written by Claude for Sean Brennan during the unattended run of 2026-12-17 (Q165 A, D069). The pruning rule is Sean's (D067, D068).
 
 ## Review now
+**This is not what Sean means by pruning N levels** (T014b, 2026-12-26): he means whole branches, from a corner to the first junction. See `Documentation_VertexSkeleton_research_openSpace.md`, sections 2 and 3. This study stands as a record of the other rule.
+
 **(Claude to user)** The short answer and the gallery (section 2) carry the result. Section 3 reports a fault found on the way and fixed in the new function: B036, two parts of one outline growing into each other were not caught.
 **Sean's rule (2026-12-17 00:07, D067):** prune a skeleton by N levels, where a level is a depth (all the vertex paths traced between two events, Q164 A). Grown from its seed, the pruned skeleton matches the original exactly until the pruned depths start. Further out it has no branches left, so its vertices keep moving outward along their own unit vectors, and it stays a sharp-cornered shape with fewer vertices. The purpose: a lossy compression of the shape's features ("test Vgraph as a lossy feature-compression system", Q103).
 
@@ -18,7 +20,7 @@ Card #1 (fields of shapes), plan step 4, 2026-12-17. Written by Claude for Sean 
 5. **Unlike the inner shapes of the earlier pruning study** (`Documents/Documentation_VertexSkeleton_research_pruning.md`, circles around the kept skeleton, always inside the object), depth pruning can err outward, sometimes far.
 
 ## 1. Method
-- **Function:** `fcn_VSkel_shapeAtExpansion(storedSkeleton, e, PruneLevels=N)`, new in card #1. With N levels pruned, the shape at a cut at or above the start of depth N+1 is read from the stored skeleton (`fcn_VSkel_shapeAtCut`); below it, depth N+1's outline is moved outward by its own unit-cut vectors. It stops growing where its outline would start to cross itself (section 3).
+- **Function:** `fcn_VSkel_shapeAtExpansion(storedSkeleton, e, PruneDepths=N)`, new in card #1. With N levels pruned, the shape at a cut at or above the start of depth N+1 is read from the stored skeleton (`fcn_VSkel_shapeAtCut`); below it, depth N+1's outline is moved outward by its own unit-cut vectors. It stops growing where its outline would start to cross itself (section 3).
 - **Shapes:** the square with one corner cut (worked by hand), the showcase floor plan, the traced bush, and Claude's five drawn shapes (horse, tree, pedestrian, dog, cyclist), now in `fcn_VSkel_loadTestShape`.
 - **Measure:** each shape is grown from its seed by its final cut (the size of the original), for N = 0 up to 6 (or the most the skeleton allows). The pruned shape is the union of its pieces (pieces may overlap after a split event; the union counts the overlap once). Against the original: area missing, area extra (each as a share of the original's area), and the number of corners.
 - **Rerun:** `Studies/script_study_VSkel_pruneByDepth.m` (writes `pruneByDepth.txt` in the temporary folder `VSkel_Studies`, and the two figures below).
@@ -58,7 +60,7 @@ Source: `pruneByDepth.txt`, 2026-12-17 01:28 (the full list, N up to 6, is in th
 - **Check:** on 9 shapes, N = 0 to 3 (32 cases), the stop now comes at or before the first crossing inside a loop (`claudeRun_crossProbeB036.m` in Claude's work folder; the BUG case 90001 guards it). On those shapes, no unpruned original crossed before the old stop, so the library function had not yet been seen to fail; it has the same rule since 2026-12-26 (Change log).
 
 ## Plan
-1. Done: `fcn_VSkel_shapeAtExpansion` with `PruneLevels`, its tests, this study.
+1. Done: `fcn_VSkel_shapeAtExpansion` with `PruneDepths`, its tests, this study.
 2. Possible next steps, if Sean wants them: blunt the spikes (stop a pruned tip's two walls where they would pass the original's extent); compare with the circle rebuild of the earlier study at the same corner counts.
 
 ## Tests for the user
@@ -68,6 +70,7 @@ Source: `pruneByDepth.txt`, 2026-12-17 01:28 (the full list, N up to 6, is in th
 (none open)
 
 ## Change log
+- 2026-12-26 03:30, Claude: note at the top; the option is now called `PruneDepths`.
 - 2026-12-26 01:49, Claude: Q176 answered A (Sean, 1:34 AM, with the other quick items, D073) and done. It asked whether `fcn_VSkel_polytopeFirstOutwardCut`, which only watched for a wall shrinking away, should get the same fix as `fcn_VSkel_shapeAtExpansion` (A), or stay as it was (B, C). The rule now lives in the library function, and `fcn_VSkel_shapeAtExpansion` calls it. One stored test shape did show the gap: 'overlapping holes' gave -1 and now gives -0.5.
 - 2026-12-17, about 1:30 AM (just after the study's 01:28 run): first version (Claude, card #1 step 4, unattended run, Q165 A).
 

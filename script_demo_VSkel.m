@@ -115,8 +115,10 @@
 %   % (VertexSkeleton W058). New outputs: the true clearance
 %   % (fcn_VSkel_pruneVertexSkeleton, B034) and the cut at which a shape is
 %   % flat (both skeleton functions, Q178 A). One shared rule for how far a
-%   % shape can grow outward (B036, Q176 A). Demo 10 after Sean's review
-%   % (T014). Release VSkel_2026_12_26 (details in README.md, "Release
+%   % shape can grow outward (B036, Q176 A). Shapes grow through the open
+%   % space around them (fcn_VSkel_openSpaceSkeleton, Q189 A), and
+%   % fcn_VSkel_shapeFromPrunedSkeleton prunes whole branches (Q190 A).
+%   % Demo 10 after Sean's reviews (T014, T014b). Release VSkel_2026_12_26 (details in README.md, "Release
 %   % notes").
 
 % TO-DO:

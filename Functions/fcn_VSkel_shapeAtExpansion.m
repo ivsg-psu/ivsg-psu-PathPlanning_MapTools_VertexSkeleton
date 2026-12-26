@@ -5,7 +5,11 @@ function [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(stor
 % the cut c = Z - e, where Z is the cut at which e = 0 (the skeleton's
 % final cut, unless ExpansionZeroCut is given).
 %
-% With PruneLevels = N, the skeleton is first pruned by depth (Sean's
+% (To prune whole branches of the skeleton instead, use
+% fcn_VSkel_shapeFromPrunedSkeleton; to grow a shape outward without a stop,
+% use fcn_VSkel_openSpaceSkeleton.)
+%
+% With PruneDepths = N, the skeleton is first pruned by depth (Sean's
 % rule, D067-D068): every vertex path of depths 1..N (the first N stretches
 % of cut, between the events) is removed. The pruned skeleton is the same
 % as the full one from its seed out to the start of depth N+1, so there it
@@ -25,7 +29,7 @@ function [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(stor
 % FORMAT:
 %
 %       [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(storedSkeleton, thisExpansion, ...
-%           (PruneLevels=pruneLevels), (ExpansionZeroCut=expansionZeroCut), (FigNum=figNum))
+%           (PruneDepths=pruneDepths), (ExpansionZeroCut=expansionZeroCut), (FigNum=figNum))
 %
 %      Optional inputs are given as Name=Value pairs after the required
 %      inputs.
@@ -40,7 +44,7 @@ function [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(stor
 %
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%      PruneLevels: how many depths to prune, a whole number 0 or more
+%      PruneDepths: how many depths to prune, a whole number 0 or more
 %      (default 0). At most the number of depths that still have area
 %      minus 1 (the last stretch with area cannot be removed).
 %
@@ -51,7 +55,7 @@ function [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(stor
 %      cut 0 (thin grey). If empty (the default), no plot is made. If set
 %      to -1, skips the input checks below and debugging, makes no plot,
 %      and runs as fast as it can. The checks in the arguments block
-%      (thisExpansion is one number; PruneLevels is a whole number 0 or
+%      (thisExpansion is one number; PruneDepths is a whole number 0 or
 %      more) always run.
 %
 % OUTPUTS:
@@ -90,6 +94,10 @@ function [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(stor
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - its rule for the first outward event moved to
 %   % fcn_VSkel_polytopeFirstOutwardCut, which it now calls (Q176 A)
+% - the option PruneLevels is now called PruneDepths: it removes stretches of
+%   % cut, not whole branches. Pruning whole branches ("levels", as in
+%   % fcn_VSkel_pruneVertexSkeleton) is fcn_VSkel_shapeFromPrunedSkeleton
+%   % (Q190)
 
 % TO-DO:
 %
@@ -97,14 +105,14 @@ function [outlinePoints, thisCut, flagStopped] = fcn_VSkel_shapeAtExpansion(stor
 % - 2D only, as the rest of the library
 
 
-% Declare the inputs. thisExpansion and PruneLevels are checked here,
+% Declare the inputs. thisExpansion and PruneDepths are checked here,
 % every call. The other inputs are only named, with the option defaults:
 % the rest of the checks are in the gated section below, which can be
 % skipped with FigNum=-1 or the MATLABFLAG_VSKEL_FLAG_CHECK_INPUTS variable.
 arguments
     storedSkeleton
     thisExpansion {fcn_VSkel_checkInput(thisExpansion,'1column_of_numbers',[1 1])}
-    options.PruneLevels {fcn_VSkel_checkInput(options.PruneLevels,'positive_1column_of_integers',[1 1])} = 0
+    options.PruneDepths {fcn_VSkel_checkInput(options.PruneDepths,'positive_1column_of_integers',[1 1])} = 0
     options.ExpansionZeroCut = []   % The cut at which e = 0; [] for the final cut
     options.FigNum = []             % Figure to plot in; [] for none, -1 for fast mode
 end
@@ -174,11 +182,11 @@ end
 depthsWithArea = find(~cellfun(@isempty, storedSkeleton.Base));
 lastDepthWithArea = max([depthsWithArea(:); 1]);
 
-% PruneLevels may not remove the last stretch with area (a cheap check,
+% PruneDepths may not remove the last stretch with area (a cheap check,
 % kept in fast mode too: without it the stretch would not exist)
-if options.PruneLevels > lastDepthWithArea - 1
-    error('VSkel:shapeAtExpansionTooManyLevels', ['PruneLevels is %d, but this skeleton has only %d stretches with area, ' ...
-        'so at most %d levels can be pruned.'], options.PruneLevels, lastDepthWithArea, lastDepthWithArea - 1);
+if options.PruneDepths > lastDepthWithArea - 1
+    error('VSkel:shapeAtExpansionTooManyLevels', ['PruneDepths is %d, but this skeleton has only %d stretches with area, ' ...
+        'so at most %d levels can be pruned.'], options.PruneDepths, lastDepthWithArea, lastDepthWithArea - 1);
 end
 
 % Does user want to show the plots?
@@ -213,7 +221,7 @@ thisCut = zeroCut - thisExpansion;
 flagStopped = false;
 
 % The stretch the pruned skeleton starts with: depth N+1
-firstKeptDepth = options.PruneLevels + 1;
+firstKeptDepth = options.PruneDepths + 1;
 firstKeptCut = storedSkeleton.Cuts(firstKeptDepth);
 
 if thisCut >= finalCut - 1E-9*max(1,finalCut)
@@ -233,7 +241,7 @@ else
         warning('VSkel:shapeAtExpansion:pastFirstOutwardEvent', ...
             ['The shape (pruned by %d levels) was to be grown to a cut of %.4g, past its first outward event (%.4g), ' ...
             'where its outline would start to cross itself: it stops growing at the event.'], ...
-            options.PruneLevels, thisCut, firstOutwardCut);
+            options.PruneDepths, thisCut, firstOutwardCut);
         thisCut = firstOutwardCut;
         flagStopped = true;
     end
@@ -267,7 +275,7 @@ if flag_do_plots
     if ~isempty(outlinePoints)
         plot(axesHandle, outlinePoints(:,1), outlinePoints(:,2), '.-', 'Color', [0 0.25 0.6], 'LineWidth', 2, 'MarkerSize', 12);
     end
-    title(axesHandle, sprintf('Grown from its seed by e = %g, pruned by %d levels', thisExpansion, options.PruneLevels), 'FontWeight','normal');
+    title(axesHandle, sprintf('Grown from its seed by e = %g, pruned by %d levels', thisExpansion, options.PruneDepths), 'FontWeight','normal');
     xlabel(axesHandle, 'x');
     ylabel(axesHandle, 'y');
 end
