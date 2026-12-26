@@ -6,7 +6,7 @@
 % aisle) gets a larger weight, so the shrunk shape, and its middle line,
 % keep further from it. Walls and paths are coloured by weight, light blue
 % (low) to dark blue (high), as fcn_VSkel_animateVertexSkeleton does with
-% its Weights option; the skeleton with every weight 1 is drawn dashed in
+% its Weights option; the skeleton with every weight 1 is drawn in
 % light gray on each example, for comparison.
 %
 % How to run: first run script_demo_VSkel from the repo root (it puts
@@ -24,7 +24,7 @@
 % It plays by itself, then waits until the figure is closed. Colours: the
 % original shape's area light gray, the shape at the present time pale
 % blue; walls, edges and paths by weight (light to dark blue); the
-% all-weights-1 skeleton dashed light gray; white is everything that is
+% all-weights-1 skeleton light gray; white is everything that is
 % not the shape.
 % Explanation: Documents/Documentation_VSkel_DemoExplanation_weighted.md
 %
@@ -56,6 +56,11 @@
 %   % an animation and a result like the first three (Sean, 2026-12-26 5:22
 %   % AM): a room with one pillar, and a room with two pillars of different
 %   % weights. Panels 12 to 17; the summary is panel 18 and shows all five
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - no dashed or dotted lines (they look like road stripes):
+%   % the all-weights-1 skeleton is solid light gray
+%   % (VertexSkeleton L009)
 
 % TO-DO:
 %
@@ -247,7 +252,7 @@ end % Ends fcn_INTERNAL_drawEqual
 %% fcn_INTERNAL_drawFrame
 function stepLines = fcn_INTERNAL_drawFrame(demoAxes, thisShape, stepIndex, originalGray, weightRange)
 % One frame of the weighted shrinking: the original area light gray; the
-% all-weights-1 skeleton dashed light gray, for comparison; the original
+% all-weights-1 skeleton light gray, for comparison; the original
 % walls thick in their weight colours; the weighted skeleton so far, thin,
 % each path in the average colour of its walls; the shape at this time
 % pale blue with thick edges in their walls' colours. A colour bar gives
@@ -255,7 +260,6 @@ function stepLines = fcn_INTERNAL_drawFrame(demoAxes, thisShape, stepIndex, orig
 thisTime = thisShape.FrameCuts(stepIndex);
 fcn_INTERNAL_fillLoops(demoAxes, thisShape.Loops, originalGray, 'Original shape');
 equalHandles = fcn_INTERNAL_drawSkeleton(demoAxes, thisShape.EqualCuts, thisShape.EqualSkeleton, thisShape.EqualCuts(end), [0.72 0.72 0.72], []);
-set(equalHandles, 'LineStyle', '--');
 set(equalHandles(1), 'HandleVisibility', 'on', 'DisplayName', 'Skeleton, all weights 1');
 fcn_INTERNAL_drawWeightedWalls(demoAxes, thisShape.Loops, thisShape.WallColors);
 fcn_INTERNAL_drawSkeleton(demoAxes, thisShape.Cuts, thisShape.Skeleton, thisTime, [], thisShape.WallColors);
@@ -266,7 +270,7 @@ plot(demoAxes, NaN, NaN, 's', 'MarkerSize', 10, 'MarkerFaceColor', [0.88 0.93 0.
 fcn_INTERNAL_setLimits(demoAxes, thisShape.Loops);
 fcn_INTERNAL_addColorBar(demoAxes, weightRange);
 legend(demoAxes, 'Location', 'southoutside', 'Orientation', 'horizontal');
-fcn_INTERNAL_noteBelow(demoAxes, thisShape.Loops, 'Dashed light gray: the skeleton with every weight 1, for comparison');
+fcn_INTERNAL_noteBelow(demoAxes, thisShape.Loops, 'Light gray: the skeleton with every weight 1, for comparison');
 % The latest event at or before this time
 eventIndex = find(thisShape.Cuts(2:end) <= thisTime + 1E-9*max(1,thisTime), 1, 'last');
 if isempty(eventIndex)
@@ -280,14 +284,13 @@ end % Ends fcn_INTERNAL_drawFrame
 %% fcn_INTERNAL_drawSummary
 function stepLines = fcn_INTERNAL_drawSummary(demoAxes, shapeData, originalGray, weightRange)
 % The five weighted shapes side by side (those with holes on the lower
-% row), each with its whole weighted skeleton and, dashed light gray, its
+% row), each with its whole weighted skeleton and, light gray, its
 % all-weights-1 skeleton
 summaryOffsets = [0 14.5; 12 15; 26 11.5; 5 2; 23 0];
 for ith_shape = 1:numel(shapeData)
 	thisShape = fcn_INTERNAL_shiftShape(shapeData(ith_shape), summaryOffsets(ith_shape,:));
 	fillHandle = fcn_INTERNAL_fillLoops(demoAxes, thisShape.Loops, originalGray, 'The shapes');
 	equalHandles = fcn_INTERNAL_drawSkeleton(demoAxes, thisShape.EqualCuts, thisShape.EqualSkeleton, thisShape.EqualCuts(end), [0.72 0.72 0.72], []);
-	set(equalHandles, 'LineStyle', '--');
 	fcn_INTERNAL_drawWeightedWalls(demoAxes, thisShape.Loops, thisShape.WallColors);
 	fcn_INTERNAL_drawSkeleton(demoAxes, thisShape.Cuts, thisShape.Skeleton, thisShape.Cuts(end), [], thisShape.WallColors);
 	if 1==ith_shape
@@ -304,7 +307,7 @@ xlabel(demoAxes, 'x (m)');
 ylabel(demoAxes, 'y (m)');
 fcn_INTERNAL_addColorBar(demoAxes, weightRange);
 legend(demoAxes, 'Location', 'southoutside', 'Orientation', 'horizontal');
-text(demoAxes, 23, -2,'Dashed light gray: each shape''s skeleton with every weight 1, for comparison', ...
+text(demoAxes, 23, -2,'Light gray: each shape''s skeleton with every weight 1, for comparison', ...
 	'HorizontalAlignment', 'center', 'FontAngle', 'italic', 'Color', [0.35 0.35 0.35]);
 stepLines = {};
 end % Ends fcn_INTERNAL_drawSummary

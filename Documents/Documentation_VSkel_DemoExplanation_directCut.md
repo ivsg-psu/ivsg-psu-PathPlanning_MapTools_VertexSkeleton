@@ -1,6 +1,6 @@
 # Demo explanation: the shape at one cut, with no skeleton (menu item "directCut")
 
-*A demo explanation: what a person running the demo should notice, step by step, and the choices behind it. The demo is `DemoScripts/script_demo_VSkel_directCut.m` (menu item 12). The study behind it, with its checks and limits, is section 6 of `Documentation_VertexSkeleton_research_convexPieces.md`; this file points there instead of repeating it.*
+*A demo explanation: what a person running the demo should notice, step by step, and the choices behind it. The demo is `DemoScripts/script_demo_VSkel_directCut.m` (menu item 14; it follows menu demo 13, convex pieces, whose idea it uses). The study behind it, with its checks and limits, is section 6 of `Documentation_VertexSkeleton_research_convexPieces.md`; this file points there instead of repeating it.*
 
 **Status:** BUILT, 2026-12-26, Claude (Sean, 12:47: demos for the sub-sessions that have none, "so that their work is exposed clearly for users in the future"). Section 2 is written from the demo as it runs.
 
@@ -14,7 +14,7 @@
 
 **Colours:** the starting shape light gray with a dark outline; each wall's strip in a colour of its own; the shape at the cut blue; the paths of the inward corners orange; what a wrong rule misses red; the skeleton's answer black.
 
-- **Panel 1, the question.** How much floor is left 1.2 m away from every wall? Only this one cut is wanted.
+- **Panel 1, the question.** How much floor is left 1.2 m away from every wall? Only this one cut is wanted. Menu demo 13 showed that inward corners and their paths divide a shape; the same paths answer this question without cutting anything up.
 
 ![Panel 1: a floor plan with three blue outlines, one in each room, 1.2 m inside the walls.](../Images/VSkel_demo_directCut_panel1_step1.png)
 
@@ -22,11 +22,11 @@
 
 ![Panel 2, step 13: an L with a coloured strip along each wall, an orange line from the inward corner, and the blue L that is left.](../Images/VSkel_demo_directCut_panel2_step13.png)
 
-- **Panel 3, why the path matters.** If the strips ended square at the inward corner too, neither would sweep the red piece, and the answer would be too large by it.
+- **Panel 3, a wrong way, on purpose.** It shows why the path matters; the library does not work this way. If the strips ended square at the inward corner too, neither would sweep the red piece, and the answer would be too large by it.
 
 ![Panel 3: the same L with a red square at the inward corner that no strip covers.](../Images/VSkel_demo_directCut_panel3_step1.png)
 
-- **Panel 4, two inward corners (16 steps).** In the T the two orange paths meet, at a cut of 1 m, and stop. After that the strips' ends run square to their walls. In general a path stops at a wall, or where another corner's path got there first.
+- **Panel 4, two inward corners (16 steps).** In the T the two orange paths meet, at a cut of 1 m, and stop. After that the strips' ends run square to their walls. In general a path stops at a wall, or where another corner's path got there first. With this rule the method is not limited to simple shapes: it was right on all 343 shapes of the study.
 
 ![Panel 4, step 15: a T with two orange paths that have met, and a thin blue rectangle left in its bar.](../Images/VSkel_demo_directCut_panel4_step15.png)
 
@@ -56,14 +56,15 @@
 3. **What the demo leaves out:** the convex pieces the study began with. The study found that they are not needed for the answer (its section 6.2). Walls with different weights, and growing outward, are not handled by the function.
 
 ## Plan
-1. ~~The demo, menu item 12, and this file.~~ 2026-12-26.
+1. ~~The demo, menu item 14 (first 12), and this file.~~ 2026-12-26.
 2. Sean looks at it (below).
 
 ## Tests for the user
-- **T018, the look of menu demo 12.** Run `script_demo_VSkel`, choose demo 12, and let it play once. Judge: is it clear how the strips make the shape, why the orange paths matter, and when to use which way? Are the colours and the pace right? Code has checked that every panel draws and that the numbers are worked out live.
+- **T018b, the look of menu demo 14.** Run `script_demo_VSkel`, choose demo 14 after demo 13, and let it play once. Judge: is it clear how the strips make the shape, why the orange paths matter, and when to use which way? Is it clear now that panel 3 is a wrong way, shown on purpose? Are the colours and the pace right? Code has checked that every panel draws and that the numbers are worked out live.
 
 ## Open questions
 (none open)
 
 ## Change log
+- 2026-12-26, 4:30 PM, Claude: after Sean's review of 15:37 (T018 not passed): now menu demo 14, after a demo of the convex pieces (13); panels 1 to 4 reworded, so that the idea is tied to that demo and the wrong way of panel 3 is called one.
 - 2026-12-26, about 1:00 PM, Claude: built after Sean's request of 12:47; section 2 written from the run, with eight pictures.

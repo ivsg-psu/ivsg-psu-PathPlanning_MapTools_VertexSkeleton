@@ -49,7 +49,7 @@ Three buildings show the three things pruning can leave (Sean, 2026-12-14 06:41)
 
 **Left out on purpose:**
 - **The longest path through a tree** (a "KeepLongest" option for shapes without holes): an idea in the function's TO-DO, not built.
-- **Path planning along the walkway** (choosing a route between two points): since 2026-12-26, `fcn_VSkel_findHallwayRoute` and menu demo 11.
+- **Path planning along the walkway** (choosing a route between two points): since 2026-12-26, `fcn_VSkel_findHallwayRoute` and menu demo 15.
 
 ## Plan
 1. ~~The demo (W019).~~ Done 2026-12-14.

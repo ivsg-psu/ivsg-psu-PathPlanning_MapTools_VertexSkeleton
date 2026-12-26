@@ -32,7 +32,7 @@ The first rebuilt version (Q068 B) chained the loops again at every cut. That ch
 
 **Before the figure opens:** the demo prints one line and is busy for about 15 s while it measures everything. Every time in the narration is measured during that run, on the computer running it. Short times are medians, each call timed alone after an untimed first call.
 
-**Colours:** the original area is light gray with black walls, and the skeleton is orange. The shape at a cut by the skeleton is pale blue with dark blue edges. `polybuffer`'s shape is dashed red. The pixels where the image differs from the skeleton's shape are magenta.
+**Colours:** the original area is light gray with black walls, and the skeleton is orange. The shape at a cut by the skeleton is pale blue with dark blue edges. `polybuffer`'s shape is thin red. The pixels where the image differs from the skeleton's shape are magenta.
 
 - **Panel 1, the goal (2 steps):** the four questions, then each shape with its skeleton and the time it took to find (in Claude's run, 52 ms for the floor plan and 0.53 s for the bush; the floor plan's time has ranged from 29 to 56 ms between runs).
 
@@ -42,7 +42,7 @@ The first rebuilt version (Q068 B) chained the loops again at every cut. That ch
 
   One erosion took 69 ms on the floor plan and 3.5 ms on the bush, about 3,100 and 64 times polybuffer's time per cut.
 
-![Panel 2, step 1: the floor plan at a cut of 1.0 m: the skeleton's shape (pale blue, thin dark blue edges) and polybuffer's (dashed red) lie on top of each other; magenta shows at the neck between the notches.](../Images/VSkel_demo_methods_panel2_step1.png)
+![Panel 2, step 1: the floor plan at a cut of 1.0 m: the skeleton's shape (pale blue, thin dark blue edges) and polybuffer's (thin red) lie on top of each other; magenta shows at the neck between the notches.](../Images/VSkel_demo_methods_panel2_step1.png)
 
 ![Panel 2, step 2: zoomed in on the neck: magenta fills the rounded bulges where the image keeps area that the sharp (mitered) skeleton and polybuffer shapes cut away, and a thin magenta strip runs along the edges.](../Images/VSkel_demo_methods_panel2_step2.png)
 
@@ -54,27 +54,27 @@ The first rebuilt version (Q068 B) chained the loops again at every cut. That ch
 
 - **Panel 4, question 3: skeleton found beforehand (3 steps).** Each step's narration starts with the shape it shows (T009b).
   - **Step 1, time per cut, both shapes, as bars.** Read from the stored skeleton, (S) was 7.8 times faster than (P) on the floor plan and 20 times faster on the bush, in Claude's run. The narration also gives the stored sizes (11 and 68 kB).
-  - **Steps 2 and 3, one shape each, total time over 1 to a million cuts** (for example, collision checks against a mapped obstacle), log-log. Three lines: (S) handed over with the map (solid, no one-time cost), (S) found here first and then read (dash-dot, flat until the per-cut time takes over), and (P) (dashed). The handed-over line lies below (P) at every number of cuts. A circle marks where the found-here-first line passes (P): after about 2,700 cuts on the floor plan and 10,000 on the bush.
+  - **Steps 2 and 3, one shape each, total time over 1 to a million cuts** (for example, collision checks against a mapped obstacle), log-log. Three lines: (S) handed over with the map (solid, no one-time cost), (S) found here first and then read (pale blue, flat until the per-cut time takes over), and (P) (red). The handed-over line lies below (P) at every number of cuts. A circle marks where the found-here-first line passes (P): after about 2,700 cuts on the floor plan and 10,000 on the bush.
 
 ![Panel 4, step 1: bars per cut, log scale: (S) read from the stored skeleton, about 0.003 ms on both shapes; (P) polybuffer 0.023 ms (floor plan) and 0.054 ms (bush).](../Images/VSkel_demo_methods_panel4_step1.png)
 
-![Panel 4, step 2: the floor plan, total time against number of cuts, log-log: the solid (S) handed-over line runs below the dashed (P) line all the way; the dash-dot (S) found-here-first line starts flat at 53 ms and is passed by (P) at the circle, about 2,700 cuts.](../Images/VSkel_demo_methods_panel4_step2.png)
+![Panel 4, step 2: the floor plan, total time against number of cuts, log-log: the solid (S) handed-over line runs below the red (P) line all the way; the pale blue (S) found-here-first line starts flat at 53 ms and is passed by (P) at the circle, about 2,700 cuts.](../Images/VSkel_demo_methods_panel4_step2.png)
 
 ![Panel 4, step 3: the same for the bush: the handed-over line about 20 times below (P); the found-here-first line flat at 0.53 s, crossing (P) at about 10,000 cuts.](../Images/VSkel_demo_methods_panel4_step3.png)
 
 - **Panel 5, question 4: the first split (4 steps: each shape's map, then the search).** (S) reads the split from its list of events. (P) can only ask "what is the shape at cut c?", so it tries 200 evenly spaced cuts until the shape has two regions, then halves the gap until the cut is known to 1e-6 m. Both found the same cut: 0.316228 m for the floor plan (the two notch tips meet) and 0.490820 m for the bush. In Claude's run, (S) read it in 0.011 and 0.025 ms. (P) needed 31 and 169 calls, 2.6 and 8.6 ms, about 240 and 350 times longer. A split that lasts less than one try's step could be missed by (P) entirely.
 
-![Panel 5, step 1: the floor plan at its first split, 0.316 m: the hall's two halves touch at one point between the notch tips; polybuffer's outline (dashed red) on top.](../Images/VSkel_demo_methods_panel5_step1.png)
+![Panel 5, step 1: the floor plan at its first split, 0.316 m: the hall's two halves touch at one point between the notch tips; polybuffer's outline (thin red) on top.](../Images/VSkel_demo_methods_panel5_step1.png)
 
-![Panel 5, step 4: the bush: number of separate pieces against the cut; the skeleton's count (blue steps) rises from 1 to 2 at 0.4908 m (dotted line); polybuffer's 169 tries (red dots) run along 1 until the scan reaches the split.](../Images/VSkel_demo_methods_panel5_step4.png)
+![Panel 5, step 4: the bush: number of separate pieces against the cut; the skeleton's count (blue steps) rises from 1 to 2 at 0.4908 m (blue line); polybuffer's 169 tries (red dots) run along 1 until the scan reaches the split.](../Images/VSkel_demo_methods_panel5_step4.png)
 
 - **Panel 6, summary, in pictures (Q070 A).** Five tiles, every title written from the run's numbers:
-  - **Top left, "Same shape, (S) and (P)? Yes":** the bush at 0.2 m, (S) in blue with (P) dotted red on top; areas within 5e-9 m².
+  - **Top left, "Same shape, (S) and (P)? Yes":** the bush at 0.2 m, (S) in blue with (P) in thin red on top; areas within 5e-9 m².
   - **Top middle, "Same shape, (S) and (E)? No: (E) dropped":** the same, zoomed where the image differs most, with the magenta pixels; area off by +2.9% to +3.0%.
   - **Top right, "First split":** log bars, (S) read (blue) against (P) searched (red), for each shape, with each shape at its split inset above its bars; (S) 240 to 350 times faster.
   - **Bottom row, one tile per shape:** the three total-time lines of panel 4. Each title gives both answers: handed over with the map, (S) is faster at every cut; found here first, (S) passes (P) only after the number of cuts given.
 
-![Panel 6: five tiles: the bush with (S) and dotted (P) on one outline; the zoomed bush with magenta pixel blocks; log bars of the first split with the floor plan and the bush inset at their splits; and the floor plan's and the bush's total time over many cuts, the handed-over (S) line below (P) throughout.](../Images/VSkel_demo_methods_panel6_step1.png)
+![Panel 6: five tiles: the bush with (S) and thin red (P) on one outline; the zoomed bush with magenta pixel blocks; log bars of the first split with the floor plan and the bush inset at their splits; and the floor plan's and the bush's total time over many cuts, the handed-over (S) line below (P) throughout.](../Images/VSkel_demo_methods_panel6_step1.png)
 
 **What to take away:**
 - Without a map made beforehand, use `polybuffer`.

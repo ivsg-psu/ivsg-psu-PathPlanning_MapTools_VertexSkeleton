@@ -35,6 +35,11 @@
 % 2026_12_18 by Md Arifur Rahman Khandoker (drafted with Claude)
 % - panel 6 (summary) rebuilt as assertion-evidence: a claim, and four tiles each drawn by one
 %   fcn_VSkel_plotLabels call with its options as the tile's title (card #7, Q185)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - no dashed or dotted lines (they look like road stripes):
+%   % the paths when growing outward are solid purple
+%   % (VertexSkeleton L009)
 
 % TO-DO:
 %
@@ -319,7 +324,7 @@ legendHandles = [ ...
 	plot(tileAxes, NaN, NaN, '-', 'Color', colors.Boundary, 'LineWidth', 1.5, 'DisplayName', 'Original boundary'), ...
 	fill(tileAxes, NaN, NaN, colors.ShapeFill, 'EdgeColor', colors.ShapeEdge, 'LineWidth', 2, 'DisplayName', 'Shape at this cut'), ...
 	plot(tileAxes, NaN, NaN, '-', 'Color', colors.Path, 'LineWidth', 1.5, 'DisplayName', 'Skeleton (shrinking)'), ...
-	plot(tileAxes, NaN, NaN, ':', 'Color', colors.Path, 'LineWidth', 2, 'DisplayName', 'Paths when growing outward')];
+	plot(tileAxes, NaN, NaN, '-', 'Color', [0.55 0.20 0.70], 'LineWidth', 2, 'DisplayName', 'Paths when growing outward')];
 legendHandle = legend(tileAxes, legendHandles, 'Orientation', 'horizontal', 'NumColumns', numel(legendHandles), 'FontSize', 8.5, ...
 	'AutoUpdate', 'off', 'Location', 'none');
 set(legendHandle, 'Units', 'pixels');
@@ -355,13 +360,13 @@ function fcn_INTERNAL_drawSummaryLayers(tileAxes, thisShape, tileCut, colors, ou
 % Panel 6's picture of one shape at one cut, without labels: the original
 % area gray; the skeleton of shrinking solid orange (up to the cut); the
 % shape at the cut pale blue with dark blue edges; for a negative cut, the
-% corners' outward paths dotted orange (outwardWidth points); last, the
+% corners' outward paths purple (outwardWidth points); last, the
 % original boundary solid green, so a grown shape does not hide it
 fcn_INTERNAL_fillLoops(tileAxes, thisShape.Loops, colors.OriginalArea, '');
 fcn_INTERNAL_drawSkeleton(tileAxes, thisShape.Cuts, thisShape.Skeleton, max(tileCut, 0), colors.Path);
 fcn_INTERNAL_drawShapeAtCut(tileAxes, thisShape.Cuts, thisShape.Skeleton, tileCut);
 if tileCut < 0
-	outwardHandles = fcn_INTERNAL_drawOutwardPaths(tileAxes, thisShape.Skeleton, tileCut, colors.Path);
+	outwardHandles = fcn_INTERNAL_drawOutwardPaths(tileAxes, thisShape.Skeleton, tileCut);
 	set(outwardHandles, 'LineWidth', outwardWidth);
 end
 for ith_loop = 1:numel(thisShape.Loops)
@@ -411,9 +416,9 @@ lineHandles = plot(demoAxes, xValues(:), yValues(:), '-', 'Color', pathColor, 'L
 end % Ends fcn_INTERNAL_drawSkeleton
 
 %% fcn_INTERNAL_drawOutwardPaths
-function lineHandles = fcn_INTERNAL_drawOutwardPaths(demoAxes, vertexSkeleton, negativeCut, pathColor)
+function lineHandles = fcn_INTERNAL_drawOutwardPaths(demoAxes, vertexSkeleton, negativeCut)
 % For a negative cut (the shape grown outward): draws the path of every
-% original corner out to where it is at negativeCut, in pathColor, dotted
+% original corner out to where it is at negativeCut, in purple
 % (1.5 points), as one line with NaN gaps. The paths are those of the
 % skeleton's first depth, run backward. Out of the legend.
 pathStarts = zeros(0,2);
@@ -429,7 +434,7 @@ if isempty(pathStarts)
 end
 xValues = [pathStarts(:,1) pathEnds(:,1) nan(size(pathStarts,1),1)]';
 yValues = [pathStarts(:,2) pathEnds(:,2) nan(size(pathStarts,1),1)]';
-lineHandles = plot(demoAxes, xValues(:), yValues(:), ':', 'Color', pathColor, 'LineWidth', 1.5, 'HandleVisibility', 'off');
+lineHandles = plot(demoAxes, xValues(:), yValues(:), '-', 'Color', [0.55 0.20 0.70], 'LineWidth', 1.5, 'HandleVisibility', 'off');
 end % Ends fcn_INTERNAL_drawOutwardPaths
 
 %% fcn_INTERNAL_drawShapeAtCut

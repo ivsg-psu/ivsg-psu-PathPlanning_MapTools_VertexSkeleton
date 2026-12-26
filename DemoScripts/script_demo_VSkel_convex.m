@@ -40,6 +40,11 @@
 %   % original shape light gray, collapsed pieces as thick as the walls
 %   % that made them, shorter pauses; a panel showing
 %   % fcn_VSkel_polytopeShrinkFromEdges in your own code (Q040 A)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - no dashed or dotted lines (they look like road stripes):
+%   % the event circles are solid
+%   % (VertexSkeleton L009)
 
 % TO-DO:
 %
@@ -380,9 +385,9 @@ end % Ends fcn_INTERNAL_eventCircles
 
 %% fcn_INTERNAL_drawCircle
 function circleHandle = fcn_INTERNAL_drawCircle(demoAxes, center, radius, lineColor)
-% A dashed circle, with a dot at its center, kept out of the legend
+% A thin circle, with a dot at its center, kept out of the legend
 angles = linspace(0, 2*pi, 120)';
-circleHandle = plot(demoAxes, center(1) + radius*cos(angles), center(2) + radius*sin(angles), '--', ...
+circleHandle = plot(demoAxes, center(1) + radius*cos(angles), center(2) + radius*sin(angles), '-', ...
 	'Color', lineColor, 'LineWidth', 1.5, 'HandleVisibility', 'off');
 plot(demoAxes, center(1), center(2), '.', 'Color', lineColor, 'MarkerSize', 14, 'HandleVisibility', 'off');
 end % Ends fcn_INTERNAL_drawCircle

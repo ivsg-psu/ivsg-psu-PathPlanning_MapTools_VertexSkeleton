@@ -1,6 +1,6 @@
 # Demo explanation: potential fields and hallways (menu item "potentialFields")
 
-*A demo explanation: what a person running the demo should notice, step by step, and the choices behind it. The demo is `DemoScripts/script_demo_VSkel_potentialFields.m` (card #5, menu item 11). The study it shows, with its checks and limits, is in `Documentation_VertexSkeleton_research_potentialFields.md`, sections 5 and 6; this file points there instead of repeating them.*
+*A demo explanation: what a person running the demo should notice, step by step, and the choices behind it. The demo is `DemoScripts/script_demo_VSkel_potentialFields.m` (card #5, menu item 15). The study it shows, with its checks and limits, is in `Documentation_VertexSkeleton_research_potentialFields.md`, sections 5 and 6; this file points there instead of repeating them.*
 
 **Status:** BUILT, 2026-12-26, Claude (Sean, 05:25: "add a demo item to the menu that shows main results of this potential field planner"). Section 2 is written from the demo as it runs.
 

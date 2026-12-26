@@ -34,7 +34,7 @@
 % for several seconds. It plays by itself, then waits until the figure is
 % closed. Colours: the original shape's area light gray with black walls,
 % the skeleton orange, the shape at a cut by the skeleton pale blue with
-% dark blue edges, polybuffer's dashed red, the pixels where the image
+% dark blue edges, polybuffer's thin red, the pixels where the image
 % differs from the skeleton's shape magenta.
 % Way (E) needs the Image Processing Toolbox (imerode, strel); without it
 % panel 2 says so and compares (S) and (P) only.
@@ -69,6 +69,11 @@
 %   library functions fcn_VSkel_storeSkeleton and fcn_VSkel_shapeAtCut
 %   (called with FigNum=-1 where timed); the two internal functions are
 %   gone (VertexSkeleton W032, Q102 A)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - no dashed or dotted lines (they look like road stripes):
+%   % solid lines: polybuffer's thin red on the skeleton's wide blue
+%   % (VertexSkeleton L009)
 
 % TO-DO:
 %
@@ -139,7 +144,7 @@ panels(end+1) = fcn_INTERNAL_panel( ...
 	'1. Same shape?  2. Faster with no pre-computing?  3. Faster when the skeleton was found beforehand, as for a mapped site?';
 	'4. Which finds the cut where the shape splits in two?  Each asked on a floor plan (straight walls) and a traced bush.'}, ...
 	Nshapes, secondsPerPanel+1.5, @(demoAxes, stepIndex) fcn_INTERNAL_drawGoal(demoAxes, shapes(stepIndex), originalGray));
-sameLines = {'1. Same shape? (S) the skeleton''s shape pale blue, (P) polybuffer''s dashed red, and on top in magenta the pixels where';
+sameLines = {'1. Same shape? (S) the skeleton''s shape pale blue, (P) polybuffer''s thin red, and on top in magenta the pixels where';
 	sprintf('(E), the image (%.2f m pixels) eroded by a disk, differs from (S). (S) and (P) keep corners sharp (mitered); a disk rounds', pixelSize);
 	'them (the ROUNDED offset): magenta where walls meet inward; and the pixels'' steps leave a thin magenta strip along the edges.'};
 if ~flagHasImageToolbox
@@ -520,14 +525,14 @@ end % Ends fcn_INTERNAL_drawGoal
 %% fcn_INTERNAL_drawSame
 function stepLines = fcn_INTERNAL_drawSame(demoAxes, oneShape, originalGray, flagZoom)
 % Question 1 on one shape: the skeleton's shape at the compared cut (thin
-% edges), polybuffer's shape dashed red, and on top the pixels where the
+% edges), polybuffer's shape thin red, and on top the pixels where the
 % eroded image differs from the skeleton's shape (magenta). With flagZoom,
 % zoomed in where the image differs most. Every area named in the
 % narration; the zoomed step splits the image's error into its two causes.
 fcn_INTERNAL_resetAxes(demoAxes);
 fill(demoAxes, oneShape.Loops{1}(:,1), oneShape.Loops{1}(:,2), originalGray, 'EdgeColor', 'none', 'DisplayName', 'Original shape');
 plot(demoAxes, oneShape.Loops{1}(:,1), oneShape.Loops{1}(:,2), '-', 'Color', [0 0 0], 'LineWidth', 2, 'DisplayName', 'Walls');
-fcn_INTERNAL_drawShrunk(demoAxes, oneShape, oneShape.CompareCut, true, 1.5);
+fcn_INTERNAL_drawShrunk(demoAxes, oneShape, oneShape.CompareCut, true, 4);
 fcn_INTERNAL_drawBuffer(demoAxes, oneShape.BufferShape);
 flagHasImage = ~isempty(oneShape.Image.Differs);
 if flagHasImage
@@ -633,8 +638,8 @@ totalGiven = Ncuts*oneShape.StoredSeconds;
 totalFound = oneShape.OnceSeconds + Ncuts*oneShape.StoredSeconds;
 totalBuffer = Ncuts*oneShape.BufferSeconds;
 plot(demoAxes, Ncuts, totalGiven, '-', 'Color', [0 0.25 0.6], 'LineWidth', lineWidth, 'DisplayName', '(S) skeleton handed over with the map, read at each cut');
-plot(demoAxes, Ncuts, totalFound, '-.', 'Color', [0.35 0.55 0.85], 'LineWidth', lineWidth, 'DisplayName', '(S) skeleton found here first, then read at each cut');
-plot(demoAxes, Ncuts, totalBuffer, '--', 'Color', [0.85 0 0], 'LineWidth', lineWidth, 'DisplayName', '(P) polybuffer at each cut');
+plot(demoAxes, Ncuts, totalFound, '-', 'Color', [0.35 0.55 0.85], 'LineWidth', lineWidth, 'DisplayName', '(S) skeleton found here first, then read at each cut');
+plot(demoAxes, Ncuts, totalBuffer, '-', 'Color', [0.85 0 0], 'LineWidth', lineWidth, 'DisplayName', '(P) polybuffer at each cut');
 breakEven = fcn_INTERNAL_breakEven(oneShape.OnceSeconds, oneShape.StoredSeconds, 0, oneShape.BufferSeconds);
 if isfinite(breakEven) && breakEven > 1 && breakEven <= Ncuts(end)
 	pointTime = breakEven*oneShape.BufferSeconds;
@@ -664,7 +669,7 @@ if isnan(oneShape.SplitCut)
 end
 if ~flagSearch
 	fcn_INTERNAL_drawOriginal(demoAxes, oneShape, originalGray);
-	fcn_INTERNAL_drawShrunk(demoAxes, oneShape, oneShape.SplitCut, true);
+	fcn_INTERNAL_drawShrunk(demoAxes, oneShape, oneShape.SplitCut, true, 4.5);
 	fcn_INTERNAL_drawBuffer(demoAxes, polybuffer(oneShape.Outline, -oneShape.SplitCut, 'JointType', 'miter', 'MiterLimit', 1000));
 	fcn_INTERNAL_mapAxes(demoAxes, oneShape);
 	legend(demoAxes, 'Location', 'southoutside', 'NumColumns', 3);
@@ -673,7 +678,7 @@ if ~flagSearch
 	return
 end
 stairs(demoAxes, oneShape.Cuts, oneShape.SolidCounts, '-', 'Color', [0 0.25 0.6], 'LineWidth', 2.5, 'DisplayName', '(S) pieces with area, from the skeleton''s events');
-plot(demoAxes, oneShape.SplitCut*[1 1], [0 max([oneShape.SolidCounts oneShape.ProbeRegions])+1], ':', 'Color', [0 0.25 0.6], 'LineWidth', 2, ...
+plot(demoAxes, oneShape.SplitCut*[1 1], [0 max([oneShape.SolidCounts oneShape.ProbeRegions])+1], '-', 'Color', [0 0.25 0.6], 'LineWidth', 2, ...
 	'DisplayName', sprintf('(S) first split, %.6f m', oneShape.SplitCut));
 plot(demoAxes, oneShape.ProbeCuts, oneShape.ProbeRegions, 'o', 'MarkerSize', 5, 'MarkerFaceColor', [0.85 0 0], 'MarkerEdgeColor', 'none', ...
 	'DisplayName', sprintf('(P) each cut polybuffer tried (%.0f)', numel(oneShape.ProbeCuts)));
@@ -709,14 +714,14 @@ tileFont = 8;
 tileAxes = fcn_INTERNAL_makeTile(demoFigure, tileRegion, 1, 3, 1, tileFont);
 fill(tileAxes, bushShape.Loops{1}(:,1), bushShape.Loops{1}(:,2), originalGray, 'EdgeColor', 'none');
 plot(tileAxes, bushShape.Loops{1}(:,1), bushShape.Loops{1}(:,2), '-', 'Color', [0 0 0], 'LineWidth', 1);
-fcn_INTERNAL_drawShrunk(tileAxes, bushShape, bushShape.CompareCut, false, 1.5);
+fcn_INTERNAL_drawShrunk(tileAxes, bushShape, bushShape.CompareCut, false, 4);
 [xValues, yValues] = boundary(bushShape.BufferShape);
-plot(tileAxes, xValues, yValues, ':', 'Color', [0.85 0 0], 'LineWidth', 2);
+plot(tileAxes, xValues, yValues, '-', 'Color', [0.85 0 0], 'LineWidth', 1);
 fcn_INTERNAL_mapAxes(tileAxes, bushShape);
 xlabel(tileAxes, '');
 ylabel(tileAxes, '');
 areaGaps = abs([shapes.SkeletonArea] - [shapes.BufferArea]);
-title(tileAxes, {'Same shape, (S) and (P)? Yes'; sprintf('(S) blue, (P) red dots; areas within %.0e m^2', max(areaGaps))}, 'FontSize', tileFont);
+title(tileAxes, {'Same shape, (S) and (P)? Yes'; sprintf('(S) blue, (P) thin red; areas within %.0e m^2', max(areaGaps))}, 'FontSize', tileFont);
 
 % Top middle: (S) and (E), not the same shape
 tileAxes = fcn_INTERNAL_makeTile(demoFigure, tileRegion, 1, 3, 2, tileFont);
@@ -870,9 +875,9 @@ end % Ends fcn_INTERNAL_drawShrunk
 
 %% fcn_INTERNAL_drawBuffer
 function fcn_INTERNAL_drawBuffer(demoAxes, bufferShape)
-% Polybuffer's shape: each of its boundaries dashed red, on top
+% Polybuffer's shape: each of its boundaries thin red, on top
 [xValues, yValues] = boundary(bufferShape);
-plot(demoAxes, xValues, yValues, '--', 'Color', [0.85 0 0], 'LineWidth', 2, 'DisplayName', '(P) polybuffer''s shape');
+plot(demoAxes, xValues, yValues, '-', 'Color', [0.85 0 0], 'LineWidth', 1.25, 'DisplayName', '(P) polybuffer''s shape');
 end % Ends fcn_INTERNAL_drawBuffer
 
 %% fcn_INTERNAL_drawSkeleton

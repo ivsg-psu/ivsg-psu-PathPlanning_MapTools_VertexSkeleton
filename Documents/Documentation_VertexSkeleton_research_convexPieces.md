@@ -229,10 +229,31 @@ The events come from trying every triple of walls, so that part grows with at le
    (Medians of 5 in one run, rough.) So it pays for a few cuts of a shape, about 4 to 6 by these times; beyond that, storing the skeleton once is faster. Its other use is as a second method to test the skeleton against.
 - **Not tried:** more than 56 walls. Weighted walls are not handled.
 
+## 7. Built into the library: pieces, cut styles, and the skeleton from them (2026-12-26, W062, Q207 A)
+
+`fcn_VSkel_decomposeToConvex` cuts a shape into convex pieces, in four styles; `fcn_VSkel_skeletonOfPieces` finds the skeleton inside each piece by itself and puts the results side by side. Each piece counts every wall whose strip can reach into it (rule R6), so any way of cutting gives the same skeleton.
+
+**This corrects two earlier conclusions.** Section 6.7, item 3, said that the glued pieces "add work and no accuracy", and Q207 warned that they might save no time. That held for a single cut. For the whole skeleton of a long shape they do save time, since the walls that can reach a piece can be picked out beforehand, and are few:
+
+| Rooms | Corners | Pieces | Walls counted per piece | All at once | Cutting + pieces |
+|---|---|---|---|---|---|
+| 5 | 72 | 24 | 9.8 | 41 ms | 19 ms |
+| 20 | 252 | 89 | 9.8 | 526 ms | 65 ms |
+| 80 | 1105 | 373 | 10.1 | 6.1 s | 0.42 s |
+
+(Maps of `fcn_VSkel_loadTestShape('rooms and hallways')`, medians of 3 on one computer. A later small change to the generator changed the corner counts slightly.)
+
+**Checked** against the library's skeleton, both ways round:
+- every test shape in every style, places and cuts (test script, 1e-7 of the size);
+- 2,907 random shapes in two sets (stars, bushes, convex, right-angled, with holes, maps; half of them turned), places only: none wrong, worst difference 4e-13. A first run of 2,876 had stopped with an error on 8, from one mistake in the code, now fixed (BUG case 90001).
+
+**Limits.** The result is a list of paths, not the library's depth-by-depth structure; joining them is not built, and would take back some of the time. Compact shapes with many corners, where more walls reach each piece, were not timed. `'pairs'` takes the shortest cuts first and does not search for the fewest pieces possible. No proof was worked out.
+
 ## Open questions
 - (none)
 
 ## Change log
+- 2026-12-26 16:30: section 7 added (Claude, W062).
 - 2026-12-26 05:33: section 6.8 added: the check of the speed-up, and the new function.
 - 2026-12-26 05:20: Q197 answered by Sean: "A and B". It asked: "What should be built from the clipping study of section 6, in which each wall's strip, clipped by its reach, gives the library's skeleton exactly? (A) *Recommended:* nothing in the library now. Use the study's event finder as an independent check of the skeleton's speed-up (card #2), then decide on B once the new speed is known. (B) Build 'the shape at one cut, with no skeleton' as a library function now. It would be useful at once for single offsets, but the speed-up may make it unnecessary. (C) Leave it here, as a finished study."
 - 2026-12-26 04:38: section 6 added (Claude, card #3, W055): plan at 4:30 AM, results at 4:38 AM. Q197 asked.

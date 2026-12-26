@@ -183,10 +183,23 @@ An alarm does not always mean a wrong answer: the prototype lets a change out pa
 
 **To rerun** (about 2 minutes): `run('<repo>/Studies/script_study_VSkel_localUpdate.m')`. It writes `localUpdate.txt` and `.mat` to `VSkel_Studies` in the temporary folder. The simulator is `Studies/fcn_VSkel_studyLocalUpdate.m`.
 
+## 8. Predicting the extent, without any skeleton (2026-12-26, W061, D085)
+
+**Sean's question (15:37):** can the extent of a change be predicted, "given the type and location of a geometric change in the polytope"?
+
+**Yes, with an outer limit that no change crossed.** A point is swept by the wall that gets there first. An edit changes the strips of the walls it touches, and of the few whose strips end on the path of an inward corner it touches. If a wall with an unchanged strip gets to a point before every changed strip, old or new, nothing changes there. The strips need only the first step of the skeleton (`fcn_VSkel_findInwardPaths`), so the region is known without finding either skeleton: `fcn_VSkel_predictChange`.
+
+This replaces the ring rule of sections 1 to 4, which needed the old skeleton's faces and was not always enough (2.9% of 648 edits went past ring 2).
+
+**What it says about kind and place:** a change reaches along the whole length of the edited walls, and away from them only as far as the space is wide. So it stays in one room or hallway of a long map, and goes far round a pillar in an open hall.
+
+**Checked:** 90 random corner moves on six kinds of shape (test script): every point of either skeleton where no change was predicted lies on the other skeleton too, to 1e-7 of the size. And 40 more on a map in menu demo 12: none outside; in the middle case 4% of the skeleton changed and 7% was predicted. **Not checked:** other kinds of edit, beyond the four pictures of the demo, and walls with weights. The argument rests on rule R6 (convex-pieces file, section 6), which is checked, not proved.
+
 ## Open questions
 None.
 
 ## Change log
+- 2026-12-26 16:30: section 8 added (Claude, W061, D085).
 - Q200, closed 2026-12-26 05:26, Sean: A ("After card #2"). The question was: "Should the local update be built into the library? (A) yes, but only after card #2's event queue is in, as a growing region; (B) not in the library: keep it as a study; (C) build it now as a separate function with its own simulator, starting with the rule for parallel walls."
 - 2026-12-26 04:54: sections 6 and 7 added (card #4, W056): the update of section 4 prototyped and tested on 648 edits. Section 2's "nothing beyond ring 2" corrected for larger edits. New question Q200.
 - Q151, closed 2026-12-17 (D070), Sean: A. The question was: "Next step for locality? (A) prototype the update of section 4 in a scratch study: recompute only inside the ring-2 region, glue, and compare with the full skeleton, including larger edits; (B) first add `wallIndex` (faces) to the library's own skeleton output, so faces need not come from the weighted skeleton; (C) leave it here."

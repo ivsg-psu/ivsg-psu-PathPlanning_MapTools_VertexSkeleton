@@ -2,7 +2,7 @@ function demoData = fcn_VSkel_studyLocalUpdateDemoData(resultsFile, demoDataFile
 % fcn_VSkel_studyLocalUpdateDemoData
 % Research helper (card #2, W056, 2026-12-26, drafted with Claude): turns the
 % results of script_study_VSkel_localUpdate into the small file that menu demo
-% 13 (script_demo_VSkel_localUpdate) shows. Not part of the library and never
+% 12 (script_demo_VSkel_locality) shows. Not part of the library and never
 % on the path; see Studies/README.md.
 %
 % FORMAT:

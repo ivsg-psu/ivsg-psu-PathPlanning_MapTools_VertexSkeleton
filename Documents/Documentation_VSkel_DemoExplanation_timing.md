@@ -34,7 +34,7 @@ Sean's scenario (design file, section 1): a robot drives among bushes whose outl
 - **Panel 3, the map, prepared once.** Every bush's skeleton (orange), found beforehand: 9 bushes, 440 corners in all. The narration gives the time this took on the computer running the demo (4.0 s and 6.5 s in two of Claude's runs).
 - **Panel 4, the probe (11 steps).** A close-up of the middle bush. The robot pushes in from below, 2 cm per step, up to 0.2 m. At each step the bush is drawn shrunk by the depth reached so far, read straight from its skeleton.
 
-![Panel 4, step 11: the middle bush close up, its skeleton in orange, the bush shrunk by 0.2 m in pale blue inside the light gray mapped bush; the robot's icon touches the shrunk outline from below, at the end of a dotted path.](../Images/VSkel_demo_timing_panel4_step11.png)
+![Panel 4, step 11: the middle bush close up, its skeleton in orange, the bush shrunk by 0.2 m in pale blue inside the light gray mapped bush; the robot's icon touches the shrunk outline from below, at the end of a red line.](../Images/VSkel_demo_timing_panel4_step11.png)
 
 - **Panel 5, every bush updated, timed two ways (2 steps).** Every bush is shown at the 0.2 m push. Step 1 gives the time of way (A) for one update of the field; step 2 adds way (B) and the ratio between them, in a box above the field and in the narration. In three of Claude's runs, (A) took 3.4 to 5.3 s and (B) 0.24 to 0.47 ms, so (B) was 7,700 to 16,000 times faster.
 
@@ -42,7 +42,7 @@ Sean's scenario (design file, section 1): a robot drives among bushes whose outl
 
 - **Panel 6, repeated probing (20 steps).** The robot learns its push depth in 20 steps of 2 cm, up to 0.4 m, and after each step every bush is updated. The plot shows the total time so far, on a log scale. Way (B) is measured at every update. Way (A) is not run 20 times: its line is the one update measured for panel 5, times the number of updates, and the legend says so. The narration gives how many updates a second each way allows: in Claude's runs, (A) about 0.2 to 0.3, and (B) about 2,000 to 2,600.
 
-![Panel 6, step 20: total time against number of updates, log scale; the dashed red line of way (A) rises to about 100 s, the solid blue line of way (B) stays near 0.01 s.](../Images/VSkel_demo_timing_panel6_step20.png)
+![Panel 6, step 20: total time against number of updates, log scale; the thin red line of way (A) rises to about 100 s, the solid blue line of way (B) stays near 0.01 s.](../Images/VSkel_demo_timing_panel6_step20.png)
 
 - **Panel 7, summary.** The field at the 0.2 m push, with the skeletons that make the update quick, and the run's ratio in the narration.
 
