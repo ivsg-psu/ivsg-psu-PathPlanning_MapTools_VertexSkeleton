@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q192 · S001 · W059 · D076 · T016 · B039 · L009 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
+Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W059 · D077 · T016 · B039 · L009 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -21,7 +21,7 @@ Next IDs: Q192 · S001 · W059 · D076 · T016 · B039 · L009 · R002 (Q179-Q18
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-26 03:51. The card number is the priority (L005). VSkel_2026_12_26 is released; every card left is large.*
+*As of: 2026-12-26 04:30. The card number is the priority (L005). Cards #1, #3, #4 and #5 are being worked on in four sessions of their own, each on its own branch (D076); their card texts are updated when each one reports. Card #2 is in the main session.*
 
 ### #1 The weighted skeleton works on shapes with holes
 *Split from W017 (Q130 A, 2026-12-15 11:14): holes are still refused (`VSkel:weightedHoles`). Design draft queued for tonight (Q139 D).*
@@ -43,10 +43,12 @@ Next IDs: Q192 · S001 · W059 · D076 · T016 · B039 · L009 · R002 (Q179-Q18
 
 ### #2 The skeleton's speed-up: reflex-corner split and an event queue together
 *Q155 B (D070); details `Documents/Documentation_VertexSkeleton_research_speed.md`; checked by the 165-skeleton snapshot.*
-- **Status:** Ready (needs a short plan agreed with Sean first: it touches the core)
+- **Status:** Waiting (plan written 2026-12-26 04:30, section 3a of that document)
+- **Result so far:** about 90% of the time is in how one function is coded, not in the event search's logic; a scratch copy gives the same 230 skeletons bit for bit and takes 0.98 s instead of 16.1 s at 200 corners.
 - **Goal:** G1
-- **Next by:** Claude (plan), then Sean
-- **As of:** 2026-12-17 01:06
+- **Next by:** Sean
+- **Next:** Q206: how far the speed-up goes now (steps 1 and 2 recommended; the event queue only if a use needs it).
+- **As of:** 2026-12-26 04:30
 - **ID:** W054
 
 ### #3 Convex pieces clipped by their neighbours' walls (scratch study)

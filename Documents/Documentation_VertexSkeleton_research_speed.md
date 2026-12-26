@@ -47,6 +47,29 @@ This is Felkel and Obdržálek's event-driven scheme (README item 6), but withou
 
 The weakest point of this plan: method 2's invalidation rules are where published codes have had bugs (the README notes Felkel and Obdržálek's flaws). The snapshot test is the guard, and it has 165 skeletons, including every test shape and the random families.
 
+## 3a. The plan, after measuring (2026-12-26 04:30, card W054; for Sean, Q206)
+**(Claude to user)** Measured before planning, on outlines of 25 to 200 corners. About 90% of the time is not in the event search's logic:
+- **About 73%:** `fcn_INTERNAL_checkVertexProjectionsOntoEdges` (with `fcn_INTERNAL_isPointOnEdge`) checks one corner against one wall at a time.
+- **About 19%:** `fcn_VSkel_polytopeFindEnclosedSpheres` works out the same circles a second way (Cramer's rule, W038), and only a debug printout uses the result.
+
+So section "Short answer" above is incomplete: the steps do grow as section 1 says, but most of the time came from how they were coded.
+
+A scratch copy that checks all walls of a corner at once and skips the second calculation gave the same skeletons, bit for bit in every output field, on 230 shapes (the named test shapes, 100 random, 60 almost symmetric) and on one outline of 200 corners:
+
+| Corners | Before | After step 1 |
+|---|---|---|
+| 200 | 16.1 s | 0.98 s |
+| 400 | not measured | 3.96 s |
+
+(One run each, with other MATLAB runs on the computer, so the times are rough. Time now grows about as corners squared at these sizes.)
+
+**The steps:**
+1. **Step 1, no change of logic:** put that change into `fcn_VSkel_polytopeFindEnclosedSpheres`. Must pass: identical skeletons before and after, every test script, every demo.
+2. **Step 2, no change of logic:** check all corners against all walls at once, instead of one call per corner. What is left after step 1 is mostly those calls (about 80,000 at 400 corners). Same checks. Gain not measured.
+3. **Step 3, the reflex-corner split and the event queue (Q155 B):** only if steps 1 and 2 are too slow for a use Sean has. It changes the logic: a queue has to know which stored events each event makes invalid, and that is where published codes have had errors. The gain left is also much smaller than when Q155 was asked.
+
+**Weakest point:** if maps with thousands of corners are coming, steps 1 and 2 will not be enough. Scaled from 400 corners by the square, step 1 alone gives about 25 s at 1000 corners and 10 min at 5000 (E).
+
 ## 4. How this was checked
 - The code facts (the loop, the unused flags, the V·(NE−2) systems) come from reading `fcn_VSkel_polytopeFindVertexSkeleton.m` (lines 365, 456-457) and `fcn_VSkel_polytopeFindEnclosedSpheres.m` (lines 172, 306, 371) on 2026-12-16.
 - The cubic growth was measured earlier (B026's notes, 2026-12-14: 5.5 s, 28 s, 95 s for 111, 210, 344 corners).
@@ -55,10 +78,13 @@ The weakest point of this plan: method 2's invalidation rules are where publishe
 ## Open questions
 **(Claude to user)**
 
-**Q155.** Build a speed-up? (A) *Recommended:* method 1 (split candidates only from reflex corners) as one small card, checked by the 165-skeleton snapshot and timed on the traced bushes; then decide on method 2; (B) methods 1 and 2 together as one card; (C) not now, since speed is not an issue (Sean, 05:19).
+**Q206.** How far should the speed-up go now (section 3a)? (A) *Recommended:* steps 1 and 2, then stop and measure; the event queue waits until a use needs it; (B) all three steps, as Q155 B said; (C) step 1 only.
+
+**Q155** (answered B, 2026-12-17, D070; Q206 asks again with measurements). Build a speed-up? (A) *Recommended:* method 1 (split candidates only from reflex corners) as one small card, checked by the 165-skeleton snapshot and timed on the traced bushes; then decide on method 2; (B) methods 1 and 2 together as one card; (C) not now, since speed is not an issue (Sean, 05:19).
 
 ## Change log
 - 2026-12-16 06:01: first version (Claude, card W050, unattended run).
+- 2026-12-26 04:30, Claude (card W054): section 3a, the plan after measuring; Q206.
 
 ## Sources
 - README "Background and Literature", items 6, 8, 9, 12-14 (checked 2026-12-13).

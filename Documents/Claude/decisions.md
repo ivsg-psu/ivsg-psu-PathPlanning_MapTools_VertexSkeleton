@@ -420,3 +420,8 @@ After his second look at demo 10 (T014b: "Demo 10 needs work").
 Demo 10's last panel, in Sean's words (03:38): "a visual summary of the main points made in the demo, not a text listing ... using subplots so show the 'proof' of the key points. Save the text for printing out to the MATLAB console after the demo is over, to point the user to where they can find the commands". Shown the picture (03:42): "I think the panel looks good, even the 'meet' one! Approve."
 - T014c closed as passed (Claude's reading: the summary was the only point raised in the third look).
 ← Q191 (answered by the review), T014c. Affects: W035, menu demo 10.
+
+## D076 · 2026-12-26 04:26 ET · Sean Brennan
+In answer to Q192 (build weighted holes with each hole as its own growing loop, joined at first contact; Sean's idea of 04:01), in Sean's words: "Update section 6 and build it. Run both in the background as a separate process. In the foreground, please do Card #2, starting with a short plan. Do unattended parts of Cards #3, 4, and 5 in background processes."
+- Q152 and Q153 go ahead on their recommended answers (A and A), which Claude had named in the message Sean answered; he did not click them.
+← Q192. Affects: W042, W054, W055, W056, W057.
