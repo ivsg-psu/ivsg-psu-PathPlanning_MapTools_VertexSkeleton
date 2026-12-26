@@ -10,9 +10,12 @@
 %    'all' (default)  the study, then the figures (about 4 min with
 %                     6 threads, perhaps 10 min without)
 %    'quick'          the same steps on very few pairs, to test the code
-%    'figures'        the figures only, from the saved results
+%    'figures'        the figures and the demo's data only, from the saved
+%                     results
+%    'demoData'       the demo's data only, from the saved results
 % Results: <temporary folder>/VSkel_Studies/potentialFieldsW057.txt and .mat;
-% figures: Images/VSkel_study_potentialFields_*.png
+% figures: Images/VSkel_study_potentialFields_*.png; what menu demo 11
+% (script_demo_VSkel_potentialFields) shows: Data/demoData_VSkel_potentialFields.mat
 studyRun_main();
 
 function studyRun_main()
@@ -22,7 +25,8 @@ if ~isfolder(scratch), mkdir(scratch); end
 repoRoot = fileparts(fileparts(mfilename('fullpath'))); % this file is in <repo>/Studies
 part = getenv('VSKEL_STUDY_PART');
 if isempty(part), part = 'all'; end
-if ~strcmp(part,'figures') % the figures need only the saved results, not the library
+flagRunStudy = ~any(strcmp(part,{'figures','demoData'}));
+if flagRunStudy % the figures need only the saved results, not the library
     cd(repoRoot);
     evalc('evalin(''base'',''run(''''script_demo_VSkel.m'''')'')');
 end
@@ -33,7 +37,7 @@ resultsName = 'potentialFieldsW057';
 if strcmp(part,'quick'), resultsName = 'potentialFieldsW057_quick'; end
 resultsFile = fullfile(scratch,[resultsName '.mat']);
 
-if ~strcmp(part,'figures')
+if flagRunStudy
     fid = fopen(fullfile(scratch,[resultsName '.txt']),'w','n','UTF-8');
     closeFile = onCleanup(@() fclose(fid));
     results = fcn_INTERNAL_study(fid, strcmp(part,'quick'));
@@ -42,9 +46,59 @@ if ~strcmp(part,'figures')
 end
 if ~strcmp(part,'quick')
     loaded = load(resultsFile,'results');
-    fcn_INTERNAL_figures(loaded.results, fullfile(repoRoot,'Images'));
+    if ~strcmp(part,'demoData')
+        fcn_INTERNAL_figures(loaded.results, fullfile(repoRoot,'Images'));
+    end
+    fcn_INTERNAL_saveDemoData(loaded.results, fullfile(repoRoot,'Data','demoData_VSkel_potentialFields.mat'));
 end
 end
+
+%% fcn_INTERNAL_saveDemoData
+function fcn_INTERNAL_saveDemoData(results, demoFile)
+% What menu demo 11 shows, in one small file: the shares, the stalls, and
+% one pair's paths on the U rack map (the pair of the example figure)
+demoData.Source = 'Studies/script_study_VSkel_potentialFieldsW057.m (seed 2, 200 pairs per map)';
+demoData.RobotRadius = results.radius;
+demoData.MethodNames = {results.tuning.name};
+[K, M] = deal(numel(results.tuning), numel(results.maps));
+field = [results.runs{:,1}]; hard = ~[field.reached]; escape = [results.runs{:,4}];
+demoData.Npairs = numel(field);
+demoData.Nstalls = sum(hard);
+for k = 1:K
+    R = [results.runs{:,k}]; ok = [R.reached];
+    demoData.ReachedPercent(k,1) = 100*mean(ok);
+    demoData.StallsFreed(k,1) = sum(ok & hard);
+    both = hard & ok & [escape.reached];
+    demoData.LengthAgainstEscape(k,1) = median([R(both).length]./[escape(both).length]);
+    demoData.SmallestClearance(k,1) = median([R(ok).minClearance]);
+    for m = 1:M, demoData.ReachedPercentByMap(k,m) = 100*mean([results.runs{m,k}.reached]); end
+end
+for m = 1:M
+    G = results.maps(m).graphs;
+    R = results.runs{m,1};
+    demoData.Maps(m) = struct('Name',results.maps(m).name,'Loops',{results.maps(m).loops},'Stalls',vertcat(R([R.reason]==2).firstStall), ...
+        'Npairs',numel(R),'HallwayNodes',G(1).nodes,'HallwayEdges',G(1).edges,'VoronoiNodes',single(G(2).nodes),'VoronoiEdges',uint16(G(2).edges));
+end
+i = fcn_INTERNAL_examplePair(results);
+demoData.Example.Start = results.pairs{4}(i,1:2);
+demoData.Example.Goal = results.pairs{4}(i,3:4);
+wanted = [1 3 4 7]; fieldNames = {'Field','RandomEscape','HallwayEscape','HallwayOnly'};
+for j = 1:numel(wanted)
+    demoData.Example.(fieldNames{j}) = results.runs{4,wanted(j)}(i).path;
+end
+save(demoFile,'demoData');
+fprintf(1,'Demo data saved: %s\n', demoFile);
+end % Ends fcn_INTERNAL_saveDemoData
+
+%% fcn_INTERNAL_examplePair
+function i = fcn_INTERNAL_examplePair(results)
+% The first pair on the U rack map whose plain field stalls inside the rack
+% (or, if there is none, the first that stalls)
+R = results.runs{4,1}; stalls = vertcat(R.firstStall);
+inRack = find(stalls(:,1)>9 & stalls(:,1)<12.2 & stalls(:,2)>3.9 & stalls(:,2)<8.2 & [results.runs{4,4}.reached]');
+if isempty(inRack), inRack = find([R.reason]==2); end
+i = inRack(1);
+end % Ends fcn_INTERNAL_examplePair
 
 %% fcn_INTERNAL_study
 function results = fcn_INTERNAL_study(fid, flag_quick)
@@ -943,11 +997,8 @@ lg = legend(ah,[h1 h2],{'hallways of the skeleton','where the plain field stalls
 fcn_INTERNAL_saveFigure(fh, imageFolder, 'maps');
 
 % 2. One pair behind the U rack: the first where the plain field stalls inside the rack
-R = results.runs{4,1}; stalls = vertcat(R.firstStall);
-inRack = find(stalls(:,1)>9 & stalls(:,1)<12.2 & stalls(:,2)>3.9 & stalls(:,2)<8.2 & [results.runs{4,4}.reached]');
-if isempty(inRack), inRack = find([R.reason]==2); end
-i = inRack(1);
-fh = fcn_INTERNAL_newFigure([6 4]); layout = tiledlayout(fh,1,1,'Padding','compact'); ah = nexttile(layout);
+i = fcn_INTERNAL_examplePair(results);
+fh =fcn_INTERNAL_newFigure([6 4]); layout = tiledlayout(fh,1,1,'Padding','compact'); ah = nexttile(layout);
 fcn_INTERNAL_drawMap(ah, results.maps(4), solid);
 fcn_INTERNAL_drawGraph(ah, results.maps(4).graphs(1).nodes, results.maps(4).graphs(1).edges, [0.72 0.72 0.72], 0.8);
 wanted = [3 7 4 1]; colours = {violet, aqua, blue, orange}; handles = gobjects(1,4); labels = cell(1,4);

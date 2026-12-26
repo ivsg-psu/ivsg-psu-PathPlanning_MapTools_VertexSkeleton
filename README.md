@@ -283,6 +283,7 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 * `fcn_VSkel_openSpaceSkeleton` - how a shape grows outward, for any amount: the skeleton of the open space around it, stored so that `fcn_VSkel_shapeAtCut` reads the grown shape from it.
 * `fcn_VSkel_polytopeFindWeightedSkeleton` - the weighted straight skeleton: each wall moves at its own speed (section 5). Options: `Weights`, `ParallelWeightRule`; a third output, `skeletonInfo`, says whether the run stayed in the cases known to work.
 * `fcn_VSkel_pruneVertexSkeleton` - removes dead-end branches of a skeleton, leaving its middle corridors, for example the walkway around the pillars of a warehouse; a fourth output, `clearances`, gives how far each path is from the nearest wall.
+* `fcn_VSkel_findHallwayRoute` - a route for a round robot from a start to a goal, along the hallways of a skeleton: only through hallways it fits, at least its radius from every wall. If there is no route, it says why. Options: `RobotRadius`, `LeaveWhenGoalSeen`. Menu demo 11.
 * `fcn_VSkel_loadTestShape` - named test shapes, each made to cause particular events, and random shapes from a seed. `fcn_VSkel_loadTestShape('list')` lists them.
 * `fcn_VSkel_demoPanels` - shows a demo as panels in one figure: it plays by itself, with buttons (and keys) to step back and forward, pause, play slower or faster, jump along a progress bar and close, and a "Panel 3 of 9, step 7 of 52" count so a reader can be pointed to an exact place (used by the menu demos). It comes from the IVSG Templates repo (release Templates_2026_12_16), as do `fcn_VSkel_demoMenu` (the menu of demos, in its own figure) and `fcn_VSkel_demoIcon` (the buttons' drawn icons).
 
@@ -357,7 +358,7 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
    script_demo_VSkel
    ```
 
-   It opens a menu of nine demos, in its own figure: click a demo, or press Enter to run the next one not yet shown. The demos are a short course, in order. Each plays by itself, then waits; the buttons along the bottom of its figure step back and forward, pause, play slower or faster, jump along the progress bar, and close the demo, and the text at the top says where you are ("Panel 3 of 11, step 42 of 51"). Each has an explanation of what to notice, panel by panel:
+   It opens a menu of eleven demos, in its own figure: click a demo, or press Enter to run the next one not yet shown. The demos are a short course, in order. Each plays by itself, then waits; the buttons along the bottom of its figure step back and forward, pause, play slower or faster, jump along the progress bar, and close the demo, and the text at the top says where you are ("Panel 3 of 11, step 42 of 51"). Each has an explanation of what to notice, panel by panel:
 
    1. What the skeleton is, on a convex shape: [explanation](Documents/Documentation_VSkel_DemoExplanation_convex.md)
    2. Non-convex shapes: inward corners, splits and lines: [explanation](Documents/Documentation_VSkel_DemoExplanation_nonconvex.md)
@@ -368,6 +369,8 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
    7. Timing: a robot probing a field of bushes, finding the skeletons again against reusing them: [explanation](Documents/Documentation_VSkel_DemoExplanation_timing.md)
    8. The skeleton, `polybuffer` and an eroded image, on a floor plan and a bush: do they give the same shape, which is faster without and with the skeleton found beforehand, and which finds the cut where a shape splits: [explanation](Documents/Documentation_VSkel_DemoExplanation_methods.md)
    9. Labels: which corner is which, the cut and expansion line, growing outward: [explanation](Documents/Documentation_VSkel_DemoExplanation_labels.md)
+   10. A field of shapes, cut or grown by one distance together, and where they meet: [explanation](Documents/Documentation_VSkel_DemoExplanation_fields.md)
+   11. A robot's way through a building: a potential field gets stuck, the skeleton's hallways do not: [explanation](Documents/Documentation_VSkel_DemoExplanation_potentialFields.md)
 
    To open a demo at the panel an explanation names, after `script_demo_VSkel` has run once:
 

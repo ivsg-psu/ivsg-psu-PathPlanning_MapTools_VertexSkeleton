@@ -7,7 +7,7 @@ Card W049 (G5, draft), 2026-12-16. Written by Claude for Sean Brennan during the
 ## Review now
 **(Claude to user)**
 - **Section 6, the study's results (2026-12-26):** the hallways do free a stalled field, but following them from the start is better still.
-- Section 6.8, what to build and what to read with Sean; Q203 is at the end.
+- Section 6.8, what was built, and what to read with Sean.
 - Sections 1 to 4 are the literature notes of 2026-12-16; the papers are still unread.
 
 **Sean's question (2026-12-16 05:19):** has combining vertex skeletons with potential fields for obstacle avoidance been done? It resembles Voronoi diagrams combined with potential fields, used to escape local minima when they are detected. Sean suspects the same can be done here, perhaps with the hallways (the walkway of `fcn_VSkel_pruneVertexSkeleton`).
@@ -204,7 +204,7 @@ With 800 of 800 reached, the true rate could still be as low as 99.5% (95% inter
 - **Speed:** no method was timed.
 
 ### 6.8 What to build, and what to read
-**Recommended:** one small function that gives the route along the hallways between two points, for a robot of a given radius (Q203). It is the part that did the work here. No potential field in the library for now.
+**Built (Q203 A, 2026-12-26):** `fcn_VSkel_findHallwayRoute`, one small function that gives the route along the hallways between two points, for a robot of a given radius. It is the part that did the work here. No potential field in the library for now. On this study's 800 pairs it finds a route for every one, with lengths within 1.2% of the study's own code (it looks for the goal at other points along the way). Menu demo 11 shows the main results (`Documentation_VSkel_DemoExplanation_potentialFields.md`).
 
 **For the reading with Sean,** in this order. These are questions to answer, not claims about the papers:
 
@@ -218,11 +218,11 @@ With 800 of 800 reached, the true rate could still be as low as 99.5% (95% inter
 | ADA326069 | Its section on escaping local minima: is it Sean's idea already? |
 
 ## Open questions
-**(Claude to user)**
-
-**Q203.** What should be built from the potential-field study (card W057)? (A) *Recommended:* one library function that gives the route along the skeleton's hallways between two points, for a robot of a given radius; (B) nothing in the library, but a second study with obstacles that are not on the map, the one case where the field may be needed; (C) neither until the papers have been read with Sean.
+(none open)
 
 ## Change log
+- 2026-12-26 05:25: Q203 closed, moved here; the function and menu demo 11 built (Claude):
+  - **Q203.** What should be built from the potential-field study (card W057)? (A) *Recommended:* one library function that gives the route along the skeleton's hallways between two points, for a robot of a given radius; (B) nothing in the library, but a second study with obstacles that are not on the map, the one case where the field may be needed; (C) neither until the papers have been read with Sean. **Answer (Sean Brennan, 2026-12-26 05:25): "Q203 (A). Then please add a demo item to the menu that shows main results of this potential field planner".**
 - 2026-12-26 about 4:58 AM: section 6, the results; Q203 opened; "Review now" rewritten (Claude, W057, unattended).
 - 2026-12-26 04:29: section 5, the study's plan, added before any run (Claude, W057). Q154 closed, moved here:
   - **Q154.** Next step for skeleton plus potential fields? (A) *Recommended:* after B034 is fixed, a scratch study on the showcase warehouse: a simple attractive-repulsive field that stalls behind a concave obstacle, and the escape of section 3 item 5 by the hallway graph, weighted and unweighted; (B) first the attended read of section 4 (Latombe's NF2 above all), then decide; (C) leave it. **Answer (Sean Brennan, 2026-12-17, D070): "A, but B must happen as well".**

@@ -120,6 +120,12 @@
 %   % fcn_VSkel_shapeFromPrunedSkeleton prunes whole branches (Q190 A).
 %   % Demo 10 after Sean's reviews (T014, T014b). Release VSkel_2026_12_26 (details in README.md, "Release
 %   % notes").
+%
+% 2026_12_26b by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Release in progress: fcn_VSkel_findHallwayRoute, a route for a round
+%   % robot along the hallways of a skeleton, and menu demo 11, the main
+%   % results of the potential-field study (VertexSkeleton card #5, W057,
+%   % Q203 A)
 
 % TO-DO:
 %
@@ -233,6 +239,7 @@ demoList = {
 	'script_demo_VSkel_methods',         'Skeleton, polybuffer or an eroded image: same shape? faster? the split?', 'plays about 75 s';
 	'script_demo_VSkel_labels',          'Labels: which corner is which, the cut and expansion line, growing outward', 'plays about 50 s';
 	'script_demo_VSkel_fields',          'A field of shapes: one cut for all, one expansion for all, where shapes meet', 'plays about 50 s';
+	'script_demo_VSkel_potentialFields', 'A robot''s way: a potential field gets stuck, the skeleton''s hallways do not', 'plays about 50 s';
 	};
 
 if flagShowDemoMenu
