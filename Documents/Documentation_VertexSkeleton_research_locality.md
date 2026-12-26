@@ -3,7 +3,7 @@
 Card W048 (G5, draft), 2026-12-16. Written by Claude for Sean Brennan during the unattended run of 2026-12-16 (D062).
 
 ## Review now
-**(Claude to user)** Section 7.1, the verdict on the prototype of 2026-12-26 (card #4): the update **holds with limits**. It was exact on all 648 edits, but it pays only on outlines of roughly 200 corners or more, and the prototype does not handle exact right angles. Q200, whether to build it, is at the end. Sections 1 to 5 are the earlier study, whose edits were small.
+**(Claude to user)** Section 7.1, the verdict on the prototype of 2026-12-26 (card #4): the update **holds with limits**. It was exact on all 648 edits, but it pays only on outlines of roughly 200 corners or more, and the prototype does not handle exact right angles. Sean decided on 2026-12-26 to build it after card #2 (Q200, in the change log). Sections 1 to 5 are the earlier study, whose edits were small.
 
 **Sean's observation (2026-12-16 05:19):** small changes to a big outline change only the nearby part of the skeleton, plus some extent that seems to depend on neighbours. The question: can the neighbours be predicted a priori? Then a skeleton whose outline changed in one small place could be updated quickly. For example, a tree with one branch pruned should not need its whole skeleton found again.
 
@@ -184,11 +184,10 @@ An alarm does not always mean a wrong answer: the prototype lets a change out pa
 **To rerun** (about 2 minutes): `run('<repo>/Studies/script_study_VSkel_localUpdate.m')`. It writes `localUpdate.txt` and `.mat` to `VSkel_Studies` in the temporary folder. The simulator is `Studies/fcn_VSkel_studyLocalUpdate.m`.
 
 ## Open questions
-**(Claude to user)**
-
-**Q200.** Should the local update be built into the library? (A) *Recommended:* yes, but only after card #2's event queue is in, as a growing region; (B) not in the library: keep it as a study; (C) build it now as a separate function with its own simulator, starting with the rule for parallel walls. *Claude went on with A: nothing is built.*
+None.
 
 ## Change log
+- Q200, closed 2026-12-26 05:26, Sean: A ("After card #2"). The question was: "Should the local update be built into the library? (A) yes, but only after card #2's event queue is in, as a growing region; (B) not in the library: keep it as a study; (C) build it now as a separate function with its own simulator, starting with the rule for parallel walls."
 - 2026-12-26 04:54: sections 6 and 7 added (card #4, W056): the update of section 4 prototyped and tested on 648 edits. Section 2's "nothing beyond ring 2" corrected for larger edits. New question Q200.
 - Q151, closed 2026-12-17 (D070), Sean: A. The question was: "Next step for locality? (A) prototype the update of section 4 in a scratch study: recompute only inside the ring-2 region, glue, and compare with the full skeleton, including larger edits; (B) first add `wallIndex` (faces) to the library's own skeleton output, so faces need not come from the weighted skeleton; (C) leave it here."
 - 2026-12-16 05:56: first version (Claude, card W048, unattended run).
