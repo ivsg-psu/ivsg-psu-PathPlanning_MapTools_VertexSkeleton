@@ -18,6 +18,7 @@ run('<repo>/Studies/script_study_VSkel_pruneW046.m')
 | `script_study_VSkel_pruneLadderW046.m` | The ladder of shapes from pruning by significance | `Documents/Documentation_VertexSkeleton_research_pruning.md` |
 | `script_study_VSkel_convexW047.m` | Cuts from the inward corners into convex pieces, and gluing their skeletons | `Documents/Documentation_VertexSkeleton_research_convexPieces.md` |
 | `script_study_VSkel_convexTimeW047.m` | The time the convex-pieces method takes | `Documents/Documentation_VertexSkeleton_research_convexPieces.md` |
+| `script_study_VSkel_neighbourClipW055.m` | Convex pieces clipped by the walls that can reach them, against the library's skeleton event by event (needs no demo run first) | `Documents/Documentation_VertexSkeleton_research_convexPieces.md`, section 6 |
 | `script_study_VSkel_localityW048.m` | How far a local edit's changes to the skeleton reach | `Documents/Documentation_VertexSkeleton_research_locality.md` |
 
 Helpers: `fcn_VSkel_studyDrawnShapes.m` (the five drawn outlines, from `fcn_VSkel_loadTestShape`), `fcn_VSkel_studyConvexGlue.m` (the gluing step of the convex-pieces study).
