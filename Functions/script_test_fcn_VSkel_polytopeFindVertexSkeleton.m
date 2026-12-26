@@ -99,6 +99,7 @@
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - TEST 20028 and 20029: the skeleton that keeps each vertex's next landing
 %   % between events is the same as the one that does not (VertexSkeleton W054)
+% - BUG case 90008: rooms with pillars that meet each other first (VertexSkeleton B043)
 
 % TO-DO:
 %
@@ -1885,6 +1886,55 @@ end
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
+%% BUG case 90008: rooms with pillars that meet each other first (VertexSkeleton B043)
+figNum = 90008;
+titleString = sprintf('BUG case 90008: rooms with pillars that meet each other first (VertexSkeleton B043)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Four 2 x 2 pillars, 6 apart, in a 30 x 30 room, worked by hand. This stopped
+% with VSkel:holeWithoutOuter. At a cut of 3 the pillars, grown to 8 x 8, meet
+% and fill the 16 x 16 square from (3,3) to (19,19). At a cut of 4 that square
+% is 18 x 18 and the room 22 x 22, so 22^2 - 18^2 = 160 is left. The walkway
+% around it is 10 wide, so it closes at a cut of 5
+pillar = flipud([6 6; 8 6; 8 8; 6 8; 6 6]);
+loops = {[-4 -4; 26 -4; 26 26; -4 26; -4 -4]; pillar; pillar + [8 0]; pillar + [0 8]; pillar + [8 8]};
+[cut_distance, vertexSkeleton, flatCut] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+assert(abs(flatCut - 5) < 1E-9);
+assert(any(abs(cut_distance - 3) < 1E-9));
+assert(abs(fcn_INTERNAL_areaAtCut(cut_distance, vertexSkeleton, 4) - 160) < 1E-9);
+
+% Random rooms with 2 to 9 rectangular pillars. A rectangle grown by a cut is a
+% larger rectangle, so the area left can be found another way: the room shrunk
+% by the cut, less all the grown rectangles
+rng(90008);
+for ith_room = 1:60
+    spacing = 6 + randi(4);
+    [columns, rows] = meshgrid(1:randi([2 3]), 1:randi([1 3]));
+    lowCorners = spacing*[columns(:) rows(:)] + randi([-1 1],numel(rows),2);
+    pillarSizes = randi(3,numel(rows),2);
+    roomLow = min(lowCorners,[],1) - randi([2 12]);
+    roomHigh = max(lowCorners + pillarSizes,[],1) + randi([2 12]);
+    loops = {fcn_INTERNAL_rectangle(roomLow, roomHigh)};
+    for ith_pillar = 1:numel(rows)
+        loops{end+1,1} = flipud(fcn_INTERNAL_rectangle(lowCorners(ith_pillar,:), lowCorners(ith_pillar,:) + pillarSizes(ith_pillar,:))); %#ok<SAGROW>
+    end
+    [cut_distance, vertexSkeleton, flatCut] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+    for thisCut = flatCut*[0.1 0.35 0.6 0.85 0.97]
+        cornersLeft = fcn_INTERNAL_rectangle(roomLow + thisCut, roomHigh - thisCut);
+        areaLeft = polyshape(cornersLeft(1:4,:));
+        for ith_pillar = 1:numel(rows)
+            grownPillar = fcn_INTERNAL_rectangle(lowCorners(ith_pillar,:) - thisCut, lowCorners(ith_pillar,:) + pillarSizes(ith_pillar,:) + thisCut);
+            areaLeft = subtract(areaLeft, polyshape(grownPillar(1:4,:)));
+        end
+        assert(abs(fcn_INTERNAL_areaAtCut(cut_distance, vertexSkeleton, thisCut) - area(areaLeft)) < 1E-6);
+    end
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 %% Fail conditions
 if 1==0
 
@@ -1931,6 +1981,12 @@ for ith_depth = 1:numel(cutsB)
     end
 end
 end % Ends fcn_INTERNAL_checkSameSkeleton
+
+%% fcn_INTERNAL_rectangle
+function corners = fcn_INTERNAL_rectangle(lowCorner, highCorner)
+% A closed rectangle, counter-clockwise, from its low and high corners
+corners = [lowCorner; highCorner(1) lowCorner(2); highCorner; lowCorner(1) highCorner(2); lowCorner];
+end % Ends fcn_INTERNAL_rectangle
 
 %% fcn_INTERNAL_turnAndRound
 function turnedLoops = fcn_INTERNAL_turnAndRound(loops, turnAngle, decimals)

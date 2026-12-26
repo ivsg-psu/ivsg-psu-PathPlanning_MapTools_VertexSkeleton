@@ -130,6 +130,8 @@
 %   % hallways of a skeleton, and menu demo 11, the main results of the
 %   % potential-field study (W057, Q203 A); fcn_VSkel_shapeAtCutDirect, the
 %   % shape at one cut without a skeleton (W055, Q197 B)
+% - Release in progress, continued: rooms with three or more pillars that
+%   % meet each other first no longer stop with an error (VertexSkeleton B043)
 
 % TO-DO:
 %

@@ -179,6 +179,11 @@ function vertexSkeletonStartingPolytopes = ...
 % - faster on large shapes, with the same results: only the vertices near an
 %   % edge are measured against it, and the walk around the boundary no longer
 %   % searches or grows a list at every point (VertexSkeleton W054, Q206 B)
+% - three or more loops that meet at one event are joined correctly: rooms
+%   % with pillars that met each other before the outer walls stopped with
+%   % VSkel:noNextEvent or VSkel:holeWithoutOuter. The loops are now built
+%   % from the walls (new fcn_INTERNAL_traceLoops), not joined two at a time
+%   % (VertexSkeleton B043)
 
 % To-DO
 % 2025-05-05
@@ -338,17 +343,16 @@ if iscell(vertices)
 
     %%%%%%
     % SEVERAL LOOPS of one piece (an outer loop and its holes). The same
-    % three steps as for one loop, below, done over all loops at once, with
-    % one more step between STEP 2 and STEP 3:
+    % steps as for one loop, below, done over all loops at once, but STEP 3 is
+    % done differently:
     %
-    % STEP 2b) JOIN loops that touch. If two loops share a point ID (a
-    % vertex of one lands on an edge or a vertex of the other), they become
-    % one loop: walk loop A up to the shared point, go once around loop B,
-    % starting and ending at that point, then go on along loop A. The point
-    % is met twice in this walk, and the two visits get two different point
-    % IDs (two vertices at one place, which move apart as the walls move
-    % on); with one ID, STEP 3 would cut the join apart again. Any other
-    % point the two loops share is cut apart in STEP 3, as a split.
+    % STEP 2b and 3) JOIN the loops that touch, and cut apart a loop that
+    % touches itself, both at once: take out the walls that lie on top of
+    % each other (a strip with no width left), then follow the other walls
+    % from point to point. Where several walls leave a point, the next one
+    % is the other side of the same patch of the shape. Any number of loops
+    % may touch at any number of points (fcn_INTERNAL_traceLoops,
+    % VertexSkeleton B043).
     %
     % Afterwards each loop is sorted by its direction: counter-clockwise
     % loops (positive area) are outer loops, clockwise ones (negative area)
@@ -803,10 +807,6 @@ placeTolerances = fcn_INTERNAL_findPlaceTolerances(shapeSize, cutVectors, Npoint
 mergedVertexIDList = mergedVertexIDList(1:NpointsTotal);
 allPoints = allPoints(1:NpointsTotal,:);
 
-% Where each point ID is: its row in allPoints. IDs added in STEP 2b (the
-% second visit of a joined point) sit where the point they copy sits.
-rowOfPointID = (1:NpointsTotal)';
-
 %%%%%%
 % STEP 2) find the point IDs along each loop
 pointSequences = cell(Nloops,1);
@@ -830,60 +830,23 @@ for ith_loop = 1:Nloops
 end
 
 %%%%%%
-% STEP 2b) join loops that share a point ID, two at a time, until no two
-% loops share one
-flagLoopIsActive = true(Nloops,1);
-flagJoined = true;
-while flagJoined
-    flagJoined = false;
-    for ith_loop = 1:Nloops
-        for jth_loop = (ith_loop+1):Nloops
-            if flagLoopIsActive(ith_loop) && flagLoopIsActive(jth_loop)
-                sharedPoints = intersect(pointSequences{ith_loop}, pointSequences{jth_loop});
-                if ~isempty(sharedPoints)
-                    % Join at the lowest shared point ID
-                    joinPoint = sharedPoints(1);
-                    walkA = fcn_INTERNAL_startWalkAt(pointSequences{ith_loop}, joinPoint);
-                    walkB = fcn_INTERNAL_startWalkAt(pointSequences{jth_loop}, joinPoint);
-                    if length(walkB)>1
-                        % The second visit of the join point gets a new ID,
-                        % at the same place
-                        rowOfPointID(end+1,1) = rowOfPointID(joinPoint); %#ok<AGROW>
-                        secondVisitID = length(rowOfPointID);
-                        pointSequences{ith_loop} = [walkA; secondVisitID; walkB(2:end)];
-                    end
-                    pointSequences{jth_loop} = [];
-                    flagLoopIsActive(jth_loop) = false;
-                    flagJoined = true;
-                end
-            end
-        end
-    end
-end
-
-%%%%%
-% STEP 3) cut each walk apart where it touches itself, and turn point IDs
-% into points
+% STEP 2b and 3) join the loops that touch, and cut them apart where they
+% touch themselves, both at once (fcn_INTERNAL_traceLoops)
+loopsOfIDs = fcn_INTERNAL_traceLoops(pointSequences, allPoints);
 allLoops = {};
-for ith_loop = find(flagLoopIsActive)'
-    loopsOfIDs = fcn_INTERNAL_separatePointSequenceIntoPolytopes(pointSequences{ith_loop});
-    for ith_cut = 1:length(loopsOfIDs)
-        thisLoop = allPoints(rowOfPointID(loopsOfIDs{ith_cut}),:);
-        thisArea = 0.5*sum(thisLoop(1:end-1,1).*thisLoop(2:end,2) - thisLoop(2:end,1).*thisLoop(1:end-1,2));
-        thisPerimeter = sum(sum(diff(thisLoop,1,1).^2,2).^0.5);
-        if size(thisLoop,1)>3 && abs(thisArea)<=1E-10*shapeSize*thisPerimeter
-            % A path with no width that still has three or more points: the
-            % two visits of a joined point (STEP 2b) no longer move apart, so
-            % they are one point again, and the path is cut there into line
-            % segments (VertexSkeleton B037)
-            openIDs = rowOfPointID(loopsOfIDs{ith_cut}(1:end-1));
-            segmentsOfIDs = fcn_INTERNAL_separatePointSequenceIntoPolytopes(openIDs);
-            for ith_segment = 1:length(segmentsOfIDs)
-                allLoops{end+1,1} = allPoints(segmentsOfIDs{ith_segment},:); %#ok<AGROW>
-            end
-        else
-            allLoops{end+1,1} = thisLoop; %#ok<AGROW>
+for ith_cut = 1:length(loopsOfIDs)
+    thisLoop = allPoints(loopsOfIDs{ith_cut},:);
+    thisArea = 0.5*sum(thisLoop(1:end-1,1).*thisLoop(2:end,2) - thisLoop(2:end,1).*thisLoop(1:end-1,2));
+    thisPerimeter = sum(sum(diff(thisLoop,1,1).^2,2).^0.5);
+    if size(thisLoop,1)>3 && abs(thisArea)<=1E-10*shapeSize*thisPerimeter
+        % A path with no width that still has three or more points: it is cut
+        % into line segments where it comes back to a point (B037)
+        segmentsOfIDs = fcn_INTERNAL_separatePointSequenceIntoPolytopes(loopsOfIDs{ith_cut}(1:end-1));
+        for ith_segment = 1:length(segmentsOfIDs)
+            allLoops{end+1,1} = allPoints(segmentsOfIDs{ith_segment},:); %#ok<AGROW>
         end
+    else
+        allLoops{end+1,1} = thisLoop; %#ok<AGROW>
     end
 end
 
@@ -947,10 +910,98 @@ else
 end
 end % Ends fcn_INTERNAL_removeRepeatsInClosedWalk
 
-%% fcn_INTERNAL_startWalkAt
-function pointSequence = fcn_INTERNAL_startWalkAt(pointSequence, startPoint)
-% Turns a closed walk (first point not repeated at the end) so that it
-% starts at the first visit of startPoint
-firstVisit = find(pointSequence==startPoint,1);
-pointSequence = [pointSequence(firstVisit:end); pointSequence(1:firstVisit-1)];
-end % Ends fcn_INTERNAL_startWalkAt
+%% fcn_INTERNAL_traceLoops
+function loopsOfIDs = fcn_INTERNAL_traceLoops(pointSequences, allPoints)
+% Builds the loops left after an event from the walls themselves. Each input
+% cell is a closed walk of point IDs (first one not repeated); the shape is on
+% the left of every wall. Any number of loops may touch at any number of
+% points (VertexSkeleton B043).
+%   - Two walls on top of each other, facing opposite ways, are a strip of the
+%     shape that has no width left: they are taken out as a line segment.
+%   - The other walls are followed from point to point. Where several walls
+%     leave a point, the next one is the other side of the same patch of the
+%     shape: the first one met turning clockwise from the wall just walked,
+%     looking back along it. This joins two loops that touch, and cuts apart
+%     a loop that touches itself.
+% Each output cell is a closed list of IDs that starts with its lowest one.
+wallStarts = zeros(0,1);
+wallEnds = zeros(0,1);
+loopsOfIDs = cell(0,1);
+allSequences = vertcat(pointSequences{:});
+for ith_loop = 1:numel(pointSequences)
+    thisSequence = pointSequences{ith_loop};
+    if isscalar(thisSequence)
+        % A loop that has shrunk to a point: a piece of its own, unless the
+        % point is part of another loop
+        if 1==sum(allSequences==thisSequence)
+            loopsOfIDs{end+1,1} = [thisSequence; thisSequence]; %#ok<AGROW>
+        end
+    else
+        wallStarts = [wallStarts; thisSequence]; %#ok<AGROW>
+        wallEnds   = [wallEnds; thisSequence([2:end 1])]; %#ok<AGROW>
+    end
+end
+
+% Take out the pairs of walls on top of each other
+Nwalls = numel(wallStarts);
+flagLeft = true(Nwalls,1);
+[~, ~, pairNumber] = unique([min(wallStarts,wallEnds) max(wallStarts,wallEnds)], 'rows');
+for thisPair = reshape(find(accumarray(pairNumber,1)>1),1,[])
+    theseWalls = find(pairNumber==thisPair);
+    forwardWalls  = theseWalls(wallStarts(theseWalls)<wallEnds(theseWalls));
+    backwardWalls = theseWalls(wallStarts(theseWalls)>wallEnds(theseWalls));
+    for ith_strip = 1:min(numel(forwardWalls), numel(backwardWalls))
+        flagLeft([forwardWalls(ith_strip) backwardWalls(ith_strip)]) = false;
+        loopsOfIDs{end+1,1} = [wallStarts(forwardWalls(ith_strip)); wallEnds(forwardWalls(ith_strip)); wallStarts(forwardWalls(ith_strip))]; %#ok<AGROW>
+    end
+end
+
+% The wall that follows each wall: the one that leaves the point it ends at.
+% Only the points that several walls leave need a choice
+wallNumbers = find(flagLeft);
+Npoints = size(allPoints,1);
+nextWall = zeros(Nwalls,1);
+wallLeavingPoint = zeros(Npoints,1);
+wallLeavingPoint(wallStarts(wallNumbers)) = wallNumbers;
+nextWall(wallNumbers) = wallLeavingPoint(wallEnds(wallNumbers));
+NwallsLeavingPoint = accumarray(wallStarts(wallNumbers), 1, [Npoints 1]);
+for thisPoint = reshape(find(NwallsLeavingPoint>1),1,[])
+    leaving  = wallNumbers(wallStarts(wallNumbers)==thisPoint);
+    arriving = wallNumbers(wallEnds(wallNumbers)==thisPoint);
+    directionsOut  = allPoints(wallEnds(leaving),:) - allPoints(thisPoint,:);
+    directionsBack = allPoints(wallStarts(arriving),:) - allPoints(thisPoint,:);
+    anglesOut  = atan2(directionsOut(:,2), directionsOut(:,1));
+    anglesBack = atan2(directionsBack(:,2), directionsBack(:,1));
+    for ith_wall = 1:numel(arriving)
+        [~, nearestOne] = min(mod(anglesBack(ith_wall) - anglesOut, 2*pi));
+        nextWall(arriving(ith_wall)) = leaving(nearestOne);
+    end
+end
+
+% Follow them
+flagToWalk = flagLeft;
+for firstWall = reshape(wallNumbers,1,[])
+    if ~flagToWalk(firstWall)
+        continue
+    end
+    thisWalk = zeros(Nwalls,1);
+    Nwalked = 0;
+    thisWall = firstWall;
+    while flagToWalk(thisWall)
+        flagToWalk(thisWall) = false;
+        Nwalked = Nwalked + 1;
+        thisWalk(Nwalked) = wallStarts(thisWall);
+        thisWall = nextWall(thisWall);
+    end
+    thisWalk = thisWalk(1:Nwalked);
+    % Start at the lowest ID (if it is met twice, where the lower one follows)
+    [~, walkOrder] = sortrows([thisWalk thisWalk([2:end 1])]);
+    thisWalk = thisWalk([walkOrder(1):end 1:walkOrder(1)-1]);
+    loopsOfIDs{end+1,1} = [thisWalk; thisWalk(1)]; %#ok<AGROW>
+end
+
+% In a fixed order: lowest first point first, then the higher second point
+firstTwoPoints = cell2mat(cellfun(@(thisLoop) thisLoop(1:2)', loopsOfIDs, 'UniformOutput', false));
+[~, loopOrder] = sortrows(firstTwoPoints,[1 -2]);
+loopsOfIDs = loopsOfIDs(loopOrder);
+end % Ends fcn_INTERNAL_traceLoops

@@ -434,6 +434,7 @@ This code is still in development (alpha testing).
 * Much faster on detailed shapes: an outline of 200 corners takes about 0.2 s instead of 16 s, and one of 1000 corners about 2 s. Every corner is tested against every wall at once (`fcn_VSkel_findCornerWallHits`), and each corner's next landing is kept between events. New option `ReuseHitsFrom` (section 3b of `Documents/Documentation_VertexSkeleton_research_speed.md`)
 * Fixed (B040): a corner far from a wall that has just shrunk to nothing no longer counts as landing on it
 * Fixed (B041): the output `clearances` of `fcn_VSkel_pruneVertexSkeleton` was too small near inward corners, such as those of pillars (never too large). It is now the distance to the nearest wall at each end of a path
+* Fixed (B043): rooms with three or more pillars that meet each other before they meet the outer walls stopped with the error `VSkel:holeWithoutOuter` or `VSkel:noNextEvent`. Any number of holes can now join at one event
 * The weighted skeleton takes shapes with holes: `fcn_VSkel_polytopeFindWeightedSkeleton` with a cell array of loops, and one list of weights per loop. One-loop results are unchanged; the error `VSkel:weightedHoles` is gone. Menu demo 6 shows two examples with pillars
 * New `fcn_VSkel_findHallwayRoute`: a route for a round robot along the hallways of a skeleton; menu demo 11 shows it against a potential field, which gets stuck
 * New `fcn_VSkel_shapeAtCutDirect`: the shape at one cut without finding the skeleton

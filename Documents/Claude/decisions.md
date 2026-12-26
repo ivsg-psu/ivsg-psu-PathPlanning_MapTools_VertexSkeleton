@@ -437,3 +437,11 @@ Q200 A, "After card #2" (given in card W056's session, recorded there in commit 
 ## D079 · 2026-12-26 05:20 ET · Sean Brennan
 Q197 "A and B" (given in card W055's session, which reported it and recorded it in section 6.8 of the convex-pieces document, commit c94944e): the study's event finder checks the speed-up from outside, and "the shape at one cut, with no skeleton" becomes a library function, `fcn_VSkel_shapeAtCutDirect`. That session did both on its branch.
 ← Q197. Affects: W054, W055.
+
+## D080 · 2026-12-26 05:25 ET · Sean Brennan
+Q203 A (given in card W057's session, which reported it at 05:38): the route along the hallways for a round robot becomes a library function, `fcn_VSkel_findHallwayRoute`; and the study's results become menu demo 11. That session built both.
+← Q203. Affects: W057.
+
+## D081 · 2026-12-26 05:54 ET · Sean Brennan
+"Yes, do both", to: combine the four card branches into one and fix B043 there. Claude copied the finished files from each branch's own folder, since `git merge` is not allowed to Claude here; the four branches stay as they are.
+← Affects: W042, W055, W056, W057, B043.
