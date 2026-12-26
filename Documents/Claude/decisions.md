@@ -429,3 +429,7 @@ In answer to Q192 (build weighted holes with each hole as its own growing loop, 
 ## D077 · 2026-12-26 04:35 ET · Sean Brennan
 Q206 B: "All three steps" of the skeleton's speed-up (section 3a of `Documents/Documentation_VertexSkeleton_research_speed.md`): Claude had recommended steps 1 and 2 only.
 ← Q206. Affects: W054; `fcn_VSkel_findCornerWallHits`, `fcn_VSkel_polytopeFindEnclosedSpheres`, `fcn_VSkel_polytopeFindVertexSkeleton`, `fcn_VSkel_polytopeMergeIntersectingVertices`.
+
+## D078 · 2026-12-26 05:26 ET · Sean Brennan
+Q200 A, "After card #2" (given in card W056's session, recorded there in commit ff062b8): the local skeleton update is built into the library, as a growing region, after the speed-up (W054, which is now built).
+← Q200. Affects: W056.

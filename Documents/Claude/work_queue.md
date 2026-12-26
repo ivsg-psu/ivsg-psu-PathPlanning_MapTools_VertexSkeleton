@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W059 · D078 · T016 · B044 · L009 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
+Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W059 · D079 · T016 · B044 · L009 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -58,7 +58,7 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 - **Result:** Holds, with limits: exact on all 648 edits, but it saves time only on large outlines and cannot handle exact right angles yet. Branch `claude/study-local-update-b35bc3`, 4ef32ce.
 - **Goal:** G5 (draft)
 - **Next by:** Sean
-- **Next:** Q200, and the merge of its branch.
+- **Next:** Sean merges its branch (now ff062b8). Then Claude plans the build (Q200 A, D078): first time it against the faster skeleton of W054, and add a rule for parallel walls that meet, which the prototype lacks.
 - **As of:** 2026-12-26 05:04
 - **ID:** W056
 
@@ -85,7 +85,6 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 - Q143 (2026-12-16 05:22; answered B "reword" 2026-12-17 01:05, D070, no wording yet) The words for G5: Sean gives them (open text). Until then G5 stays as drafted.
 - Q146 (2026-12-16 05:45; parked 2026-12-17, D070: "significance" unclear) Asked again only after `Documents/Documentation_VertexSkeleton_research_pruning.md` explains significance pruning plainly, with a picture.
 - Q197 (2026-12-26, W055) What to build from the convex-pieces study: (A) nothing now, keep its event finder as an outside check (recommended by its session); (B) "the shape at one cut, with no skeleton" as a library function; (C) leave it as a finished study. In its document, section 6, on its branch.
-- Q200 (2026-12-26, W056) Build the local update? Recommended by its session: yes, the growing-region form, after W054. Its timings are against the slower skeleton from before W054, so where it pays off must be measured again first.
 - Q203 (2026-12-26, W057) What to build from the warehouse study: recommended by its session, one small function that gives the route along the hallways for a robot of a given radius, and no potential field for now.
 
 ### Tests to run
