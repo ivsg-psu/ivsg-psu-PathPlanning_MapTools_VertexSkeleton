@@ -109,12 +109,12 @@ Two facts that look odd but are not failures:
 
    ![Left: a U-shaped room with a thin pointed hole in its left arm, at a cut of 0.3; the hole has joined the inner wall and the right arm is whole. Right: the same with each loop moved alone and then overlaid; the hole's tip has gone through the gap between the arms and a red wedge is wrongly cut from the right arm.](../Images/VSkel_weightedHoles_joinNotOverlay.png)
 
-4. **Telling a new contact from an old one.** A join leaves two corners at one point. They must move apart, not be taken for a new contact, or the join would be undone and done again without end. The directions of the four walls at the point decide it: the corners have met through the inside of the shape only if everything outside the shape at one corner fits in the inside sector of the other (`fcn_INTERNAL_isNewContact`). The same rule pairs the walls rightly where three or more tips meet at one point. It is used only for input with several loops.
+4. **Every join and split of one moment is done together** (`fcn_INTERNAL_joinAndSplit`, B044). Each wall is cut at the corners that lie on it. Two stretches of wall on top of each other, facing opposite ways, become a line segment. The other stretches are followed from point to point; where several leave a point, the next one is the other side of the same patch of the shape. So any number of pillars may meet at one point. (First built two loops at a time, with an angle test; that took one pillar apart again where three met, and 21 of 600 random pillar rooms stopped with an error.) It is used only for input with several loops.
 5. **One wall in several pieces** (Lemma 8). After a join or split one input edge can lie on several faces, all with its `wallIndex`. Where two pieces of one wall meet again behind a hole, they stay two faces with a vertex between them, as the library keeps such vertices. Where a piece is merged with a wall of another weight (4.2), each piece counts on its own: for a bottom wall (3) on both sides of a hole's top (1), 'average' gives (3+1)/2 = 2, then (2+3)/2 = 2.5.
-6. **Which holes belong to which piece.** Each loop carries the number of its region (an outer loop with its holes). A split gives one of the two new loops a new number, and the other loops inside it go with it. Only loops of one region can join, and one region is one piece of the output.
+6. **Which holes belong to which piece.** Each loop carries the number of its region (an outer loop with its holes), found again after every join or split: a hole belongs to the smallest outer loop it lies in. Only loops of one region can join, and one region is one piece of the output.
 7. **Head-on along only part of a loop.** The draft missed this step; the function used to stop there with `VSkel:weightedUnsupported` ("in one part while it still has area elsewhere"). The part where the two walls lie on each other becomes a line segment, and the rest of the loop goes on (`fcn_INTERNAL_closeSqueezedPart`).
-   - **It is rare.** A corner that ends the overlap lands on the facing wall at the same moment, and that split event cuts the part off already. In about 2,700 runs of the prototype and 2,300 of the built function near the origin, this step never ran. It is needed from about 10,000 shape sizes from the origin (item 10), where rounding sets the two events apart: of 1,327 runs there, the old function stopped on 4, and the new one finished them all, with areas right to 4e-8 of the shape.
-8. **How the ends of a segment move: a chosen rule, not proven.** Each end moves along the segment at the weight of the wall that capped it: the wall beside the corner that landed there. Where a part is closed up (item 7) and both walls end at the same place, the slower of the two walls beyond them is used. With weights of 1 this is the library's rule. No source says what it should be for unequal weights, so a segment between walls of different weights still marks the run 'uncertain' (4.3).
+   - **It is rare.** A corner that ends the overlap lands on the facing wall at the same moment, and joining and splitting (item 4) takes the part out already. In about 2,700 runs of the prototype and 2,300 of the built function near the origin, this step never ran. It is needed from about 10,000 shape sizes from the origin (item 10), where rounding sets the two events apart: of 1,327 runs there, the old function stopped on 4, and the new one finished them all, with areas right to 4e-8 of the shape.
+8. **How the ends of a segment move: a chosen rule, not proven.** Each end moves along the segment at the weight of the wall that capped it: the wall beside the corner that landed there (an inward corner), or the wall that shrank to nothing there. Where that does not decide, the slower of the two walls beyond them is used. With weights of 1 this is the library's rule. No source says what it should be for unequal weights, so a segment between walls of different weights still marks the run 'uncertain' (4.3).
 9. **Input and output.**
    - **Loops:** a cell array, cleaned by `fcn_VSkel_polytopeCleanLoops` with its errors and warnings. Each edge left after the clean-up takes the weight and number of the input edge it lies on; if it lies on several of different weights, `ParallelWeightRule` decides, and the merge is listed.
    - **Weights:** a cell array with one list per loop (Q152 A). One list for several loops is refused (`VSkel:weightedBadWeights`), and so is a wrong count.
@@ -129,9 +129,9 @@ Two facts that look odd but are not failures:
     | 100,000 | 6 of 204 |
     | 1,000,000 | 120 of 204 |
 
-    - **This is not new, and not only for holes:** one loop fails in the same way, without a word, as it did before this build.
-    - **With several loops** the function now warns past 20,000 sizes (`VSkel:weightedFarFromOrigin`).
-    - **A check that no event changes the area** stops many of the spoiled runs (`VSkel:weightedAreaChanged`), not all: it cannot see a lost line segment. It runs with several loops, and once a part has been closed up.
+    - **This is not new, and not only for holes:** one loop fails in the same way, as it did before this build.
+    - **The function warns** past 20,000 sizes (`VSkel:weightedFarFromOrigin`), since 2026-12-26 also for one loop (B042).
+    - **A check that no event changes the area** stops many of the spoiled runs (`VSkel:weightedAreaChanged`), not all: it cannot see a lost line segment. It runs with several loops, for one loop far from the origin, and once a part has been closed up.
 11. **The zone:** holes alone leave a run in 4.1, 'works' (Q153 A).
 
 ### 6.3 Tests (code tests, in its test script)
@@ -148,6 +148,7 @@ All in `Functions/script_test_fcn_VSkel_polytopeFindWeightedSkeleton.m`:
 | 20025 | The merge gate: a hole's wall comes to lie on the bottom wall's line (each rule) |
 | 20026, 20027 | Weights stay with their edges through the clean-up; wrong lists are refused |
 | 20028, 20029 | Two separate rings in one call; shapes far from the origin |
+| 90001, 90002 | B044: three pillars that meet at one point, and 40 random pillar rooms (weights 1 against the library, and mixed weights); B042: the warning far from the origin, for one loop |
 
 - **Beyond the test script:** 414 random runs of the finished event code (tips meeting at one point, whole-number shapes and weights) had no failure.
 - **A bug the area check found while building:** after Lemma 8's wall came together again, the function took the loop for a finished point and dropped it. The prototype had never tried such a shape.
@@ -184,6 +185,7 @@ The walkway around weighted pillars: heavier pillar walls ("keep further from th
   - **Q152.** How are the weights given for a shape with holes? (A) *Recommended:* a cell array matching the loops, `Weights={outlineWeights, hole1Weights, ...}`, each one per edge of its loop; a plain vector stays allowed for one loop, so no caller changes; (B) one vector, the loops' edges in order; (C) a weight per loop only (every wall of a loop the same). **Default used: A.**
   - **Q153.** Which zone is a run with holes and nothing else uncertain? (A) *Recommended:* 'works', since the paper proves it well defined and section 6.3's tests check the code; (B) 'uncertain', with a reason "holes", until the code has been used for a while. **Default used: A.**
 - 2026-12-26 about 5:00 AM, Claude (card W042, unattended): built holes; section 6 rewritten as built (each hole its own loop, the join event, head-on along part of a loop, the limit far from the origin); 4.1, 4.3, 5 item 1, Plan and Review now changed to match.
+- 2026-12-26 06:35, Claude: joins and splits of one moment done together (6.2 items 4, 6 and 8, B044); the warning far from the origin also for one loop (item 10, B042).
 
 ## Sources
 - T. Biedl, M. Held, S. Huber, D. Kaaser, P. Palfrader, "Weighted straight skeletons in the plane", Computational Geometry 48(2):120-133, 2015, doi 10.1016/j.comgeo.2014.08.006; open access at https://pmc.ncbi.nlm.nih.gov/articles/PMC4235777/

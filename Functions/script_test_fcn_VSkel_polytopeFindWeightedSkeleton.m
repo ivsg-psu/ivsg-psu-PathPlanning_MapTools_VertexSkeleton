@@ -48,6 +48,7 @@
 %   % case 10003; TEST case 20011 (which expected an error for holes) now
 %   % compares every test shape with holes with the library; new TEST cases
 %   % 20019 to 20029
+% - BUG cases 90001 (B044) and 90002 (B042)
 
 % TO-DO:
 %
@@ -1445,8 +1446,68 @@ fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',Y(1),Y(2))
 
 % close all;
 
-%% BUG
-% (none yet)
+%% BUG case 90001: rooms with several pillars that meet at one point (VertexSkeleton B044)
+figNum = 90001;
+titleString = sprintf('BUG case 90001: rooms with several pillars that meet at one point (VertexSkeleton B044)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Three pillars whose grown corners all meet at (15,14), at t = 3. One was cut
+% off again from the other two, grew on alone, and the function stopped with
+% VSkel:weightedNoEvent. With all weights 1 it must be the library's skeleton
+pillarAt = @(x, y, width, height) flipud([x y; x+width y; x+width y+height; x y+height; x y]);
+loops = {[3.5 3.5; 27.5 3.5; 27.5 25.5; 3.5 25.5; 3.5 3.5], pillarAt(10,10,2,1), pillarAt(18,10,3,1), pillarAt(18,17,3,1)};
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(loops, FigNum=-1);
+[cutsLibrary, skeletonLibrary] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+fcn_INTERNAL_checkAreasAgree(cut_distance, vertexSkeleton, cutsLibrary, skeletonLibrary);
+
+% Random rooms with 2 to 9 pillars, some turned: weights 1 against the
+% library, and mixed weights run to the end
+rng(90001);
+for ith_room = 1:40
+    spacing = 7 + randi(5);
+    loops = cell(1,0);
+    for ith_column = 1:randi([2 3])
+        for ith_row = 1:randi([1 3])
+            loops{end+1} = pillarAt(spacing*ith_column, spacing*ith_row, 1+randi(2), 1+randi(2)); %#ok<SAGROW>
+        end
+    end
+    pillarCorners = vertcat(loops{:});
+    lowCorner = min(pillarCorners,[],1) - randi([2 10]);
+    highCorner = max(pillarCorners,[],1) + randi([2 10]);
+    loops = [{[lowCorner; highCorner(1) lowCorner(2); highCorner; lowCorner(1) highCorner(2); lowCorner]} loops]; %#ok<AGROW>
+    if mod(ith_room,2)==0
+        turnAngle = rand;
+        loops = cellfun(@(thisLoop) thisLoop*[cos(turnAngle) sin(turnAngle); -sin(turnAngle) cos(turnAngle)], loops, 'UniformOutput', false);
+    end
+    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(loops, FigNum=-1);
+    [cutsLibrary, skeletonLibrary] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
+    fcn_INTERNAL_checkAreasAgree(cut_distance, vertexSkeleton, cutsLibrary, skeletonLibrary);
+    mixedWeights = cellfun(@(thisLoop) 0.5 + 1.5*rand(1,size(thisLoop,1)-1), loops, 'UniformOutput', false);
+    [cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(loops, Weights=mixedWeights, FigNum=-1));
+    assert(numel(cut_distance)==numel(vertexSkeleton) && numel(cut_distance)>2);
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% BUG case 90002: one loop very far from the origin gives a warning (VertexSkeleton B042)
+figNum = 90002;
+titleString = sprintf('BUG case 90002: one loop very far from the origin gives a warning (VertexSkeleton B042)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% A 4 x 2 rectangle at the origin gives no such warning; 200000 away it does
+rectangle = [0 0; 4 0; 4 2; 0 2; 0 0];
+[~, warningID] = fcn_INTERNAL_lastWarningOf(@() fcn_VSkel_polytopeFindWeightedSkeleton(rectangle), 1);
+assert(~strcmp(warningID, 'VSkel:weightedFarFromOrigin'));
+[~, warningID] = fcn_INTERNAL_lastWarningOf(@() fcn_VSkel_polytopeFindWeightedSkeleton(rectangle + 200000), 1);
+assert(strcmp(warningID, 'VSkel:weightedFarFromOrigin'));
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
 
 %% Fail conditions
 if 1==0
@@ -1480,6 +1541,36 @@ end
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_checkAreasAgree
+function fcn_INTERNAL_checkAreasAgree(cutsA, skeletonA, cutsB, skeletonB)
+% Two skeletons of one shape: the same last cut, and the same area left at
+% cuts all through
+assert(abs(cutsA(end) - cutsB(end))<1E-9*max(1,cutsB(end)));
+for thisCut = cutsB(end)*[0.05 0.2 0.35 0.5 0.65 0.8 0.95]
+    areas = zeros(1,2);
+    for ith_skeleton = 1:2
+        if 1==ith_skeleton
+            cuts = cutsA;
+            skeleton = skeletonA;
+        else
+            cuts = cutsB;
+            skeleton = skeletonB;
+        end
+        thisDepth = find(cuts<=thisCut,1,'last');
+        for thisPiece = reshape(skeleton(thisDepth).polytope,1,[])
+            if isempty(thisPiece.Faces)
+                continue
+            end
+            moved = thisPiece.Vertices + thisPiece.vector_direction_of_unit_cut*(thisCut - cuts(thisDepth));
+            starts = moved(thisPiece.Faces(:,1),:);
+            ends = moved(thisPiece.Faces(:,2),:);
+            areas(ith_skeleton) = areas(ith_skeleton) + 0.5*sum(starts(:,1).*ends(:,2) - ends(:,1).*starts(:,2));
+        end
+    end
+    assert(abs(diff(areas))<1E-6);
+end
+end % Ends fcn_INTERNAL_checkAreasAgree
 
 %% fcn_INTERNAL_quiet
 function varargout = fcn_INTERNAL_quiet(skeletonCall)
