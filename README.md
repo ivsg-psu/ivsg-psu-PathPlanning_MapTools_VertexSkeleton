@@ -434,7 +434,7 @@ This code is still in development (alpha testing).
 * New output `flatCut` of `fcn_VSkel_polytopeFindVertexSkeleton` (third) and `..._2DConvex` (fourth): the cut at which no area is left. A 2 x 1 rectangle is flat at 0.5, while its last cut is 1
 * Growing a shape outward for any amount: `fcn_VSkel_openSpaceSkeleton` finds the skeleton of the open space around it, since the shape grows exactly as that space shrinks
 * Simpler shapes: `fcn_VSkel_shapeFromPrunedSkeleton` prunes whole branches of the skeleton and rebuilds the shape from the rest, with flat ends
-* Fields of shapes: `fcn_VSkel_fieldBuild`, `fcn_VSkel_fieldAtValue`, `fcn_VSkel_animateField`, and `fcn_VSkel_shapeAtExpansion`; menu demo 10
+* Fields of shapes: `fcn_VSkel_fieldBuild`, `fcn_VSkel_fieldAtValue`, `fcn_VSkel_animateField`, and `fcn_VSkel_shapeAtExpansion`; menu demo 10, which ends with a visual summary and prints its calls to copy
 * The demos play in the Templates repo's navigator, and the menu is a figure; demo 9's summary panel is rebuilt as four labelled tiles
 * Checked: every test script (896 cases), every menu demo, 450 random shapes, and 1644 almost symmetric shapes; the 70 stored test shapes keep their cuts. Finding a skeleton takes about 20% longer than before
 

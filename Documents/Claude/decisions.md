@@ -415,3 +415,8 @@ After his second look at demo 10 (T014b: "Demo 10 needs work").
 - Q189 A: shapes in fields and demo 10 grow by the open-space skeleton, in this release; no shape stops. This replaces Q174 A (D069).
 - Q190 A: the end of a pruned twig is closed by a flat wall, as far out as the walls beside the last junction are.
 ← Q188 (answered by the review), Q189, Q190. Affects: W035; `fcn_VSkel_openSpaceSkeleton`, `fcn_VSkel_shapeFromPrunedSkeleton`, the field functions, `fcn_VSkel_shapeAtExpansion` (`PruneDepths`), menu demo 10.
+
+## D075 · 2026-12-26 03:42 ET · Sean Brennan
+Demo 10's last panel, in Sean's words (03:38): "a visual summary of the main points made in the demo, not a text listing ... using subplots so show the 'proof' of the key points. Save the text for printing out to the MATLAB console after the demo is over, to point the user to where they can find the commands". Shown the picture (03:42): "I think the panel looks good, even the 'meet' one! Approve."
+- T014c closed as passed (Claude's reading: the summary was the only point raised in the third look).
+← Q191 (answered by the review), T014c. Affects: W035, menu demo 10.

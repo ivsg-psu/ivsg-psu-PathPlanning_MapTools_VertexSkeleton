@@ -2,10 +2,10 @@
 
 *A demo explanation: what a person running the demo should notice, step by step, and the choices behind it. The demo is `DemoScripts/script_demo_VSkel_fields.m` (card #1, menu item 10). The functions it shows were designed with Sean in `Documentation_VertexSkeleton_fields.md`; this file points there instead of repeating them.*
 
-**Status:** BUILT, 2026-12-17, written 01:39, Claude (unattended run, Q171 A, D069). Section 2 is written from the demo as it runs; the pictures are drawn by the demo's own panel functions in one hidden run (2026-12-17). Changed 2026-12-26 after Sean's two reviews (T014, T014b; Change log).
+**Status:** BUILT, 2026-12-17, written 01:39, Claude (unattended run, Q171 A, D069). Section 2 is written from the demo as it runs; the pictures are drawn by the demo's own panel functions in one hidden run (2026-12-17). Changed 2026-12-26 after Sean's three reviews (T014, T014b, T014c; Change log).
 
 ## Review now
-- **(Claude to user)** T014c: the new panel 2, panel 4 without stops, and panel 7's pruning.
+- Nothing: T014c passed 2026-12-26 03:42 (Change log).
 
 ## 2. What to notice, panel by panel
 
@@ -45,22 +45,26 @@
 
 ![Panel 7, step 3 (N = 2): left, all but a short piece of the skeleton red; right, a block in the middle of the tree.](../Images/VSkel_demo_fields_panel7_step3.png)
 
-- **Panel 8, summary.** The calls that make each panel, for copying.
+- **Panel 8, a visual summary.** Four claims, each with its picture and a number that shows it: one cut for all makes the thin shapes vanish first; a shape grows as the open space around it shrinks (the grown horse has the same area as MATLAB's own `polybuffer` gives, to 0.001%); where grown shapes meet, you choose (overlap, merge or stop, on the horse and the dog); and the outer branches carry little of the shape (all 26 of the tree's corner branches pruned, 99.9% of the area comes back). The numbers are worked out as the demo runs.
+
+![Panel 8: four pictures. The field cut by 0.69 m, with the tree, horse and dog gone; the horse grown by 0.42 m in its open space; the grown horse and dog overlapping, merged, and stopped at the first touch; the tree with its corner branches red, beside the tree rebuilt without them.](../Images/VSkel_demo_fields_panel8_step1.png)
+
+- **After the demo,** when its figure is closed, the Command Window shows where the demo script is and the call behind each panel, ready to copy.
 
 **What to take away:** a shape shrinks along its own skeleton and grows along the skeleton of the open space around it. A field is drawn at one value in two ways, one cut for all or one expansion for all; where shapes meet they can overlap, merge, or stop the whole field.
 
 ## 3. Design choices
 1. **Why scale every shape to 3 m?** So one cut or one expansion means the same to each; the thin shapes still vanish first because they are thin, not because they are small.
 2. **Why is the box so near in panel 2?** So that both can be seen moving. Until the two meet, the box makes no difference to the horse.
-3. **Why is 'mergeSkeleton' not shown?** To keep the demo short: it finds a new skeleton for each joined shape at every step, so it is the slowest option; panel 4's text and the summary name it, and its test cases show it (TEST 20011 of `script_test_fcn_VSkel_fieldAtValue.m`). Whether it should get a panel is part of T014.
+3. **Why is 'mergeSkeleton' not shown?** To keep the demo short: it finds a new skeleton for each joined shape at every step, so it is the slowest option; panel 5's text names it, and its test cases show it (TEST 20011 of `script_test_fcn_VSkel_fieldAtValue.m`).
 
 ## Plan
 1. ~~Build the demo (Q171 A), menu item 10.~~ 2026-12-17, between 1:28 and 1:39 AM.
 2. ~~Run it hidden, pictures, section 2.~~ by 1:39 AM: 52 s, no warnings.
-3. Sean runs it (T014).
+3. ~~Sean runs it (T014).~~ Passed 2026-12-26 03:42 (T014c).
 
 ## Tests for the user
-- **T014c** (2026-12-26, card #2) Setup: in MATLAB, from the repo's folder, run `script_demo_VSkel` and choose 10. Judge: does panel 2 (the horse in its box) explain how a shape grows; is panel 4 clear now that nothing stops; does panel 7 prune what you expect, and do the flat ends look right (pass or fail)?
+(none open)
 
 ## Open questions
 (none open)
@@ -71,3 +75,5 @@
 - 2026-12-26 01:49, Claude: done. Skeletons in panels 1-6 and darker outlines; stopped shapes tan, with a ring and their e; panel 6 side by side, before and after, up to N = 12. Section 2 rewritten, pictures replaced. T014b.
 - 2026-12-26 02:55, Sean (chat, T014b): panel 6's N = 1 "should prune ALL branches of the vertex skeleton that go from a vertex to a junction"; its skeleton should not have the outline's colour; in panel 3 "no shape may cross itself" is "an odd statement", and he proposed the skeleton of the open space around the horse as the way to grow it.
 - 2026-12-26 03:30, Claude: done (Q189 A, Q190 A). New panel 2, the horse in a box; no shape stops; panel 7 prunes whole branches and rebuilds with flat ends; eight panels. Section 2 rewritten, pictures replaced. T014c.
+- 2026-12-26 03:38, Sean (chat, T014c): the last panel "should be a visual summary of the main points made in the demo, not a text listing", with subplots that show the "proof" of the key points; the text is printed "to the MATLAB console after the demo is over", pointing to the demo script.
+- 2026-12-26 03:42, Claude: done: panel 8 as four pictures, the calls printed after the demo. Sean, from the picture, 03:42: "I think the panel looks good, even the 'meet' one! Approve." T014c closed as passed: the summary was the only point he raised in the third look.

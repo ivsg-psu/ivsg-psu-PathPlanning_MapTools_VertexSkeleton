@@ -18,7 +18,8 @@
 % to go back and forward, and to play slower or faster
 % (fcn_VSkel_demoPanels). Before the figure opens it prints one line while
 % it prepares the panels (a few seconds). It plays by itself, then waits
-% until the figure is closed. Colours: each shape's original outline dark
+% until the figure is closed; then it prints the calls behind each panel, to
+% copy, in the Command Window. Colours: each shape's original outline dark
 % gray, its vertex skeleton very light gray; the shapes at the present value
 % pale blue with dark blue edges; seeds (what is left at a shape's last
 % event) red dots; open space pale yellow; pruned branches red.
@@ -41,6 +42,9 @@
 %   % horse in a box (new panel 2); the pruning panel prunes whole branches,
 %   % from a corner to the first junction, and the shape is rebuilt with flat
 %   % ends (Q190 A)
+% - the last panel is a visual summary, four claims each with its picture and
+%   % a number that shows it; the list of calls is printed in the Command
+%   % Window after the demo
 
 % TO-DO:
 %
@@ -131,6 +135,23 @@ for pruneLevels = 0:2
 	prunedTrees(end+1) = struct('Loops',{prunedLoops}, 'Nodes',nodes, 'Edges',edges, 'Kept',keptEdges); %#ok<SAGROW>
 end
 
+% The evidence for the summary: at one cut, which shapes are gone; the grown
+% horse's area against MATLAB's own polybuffer (sharp corners, in 100 small
+% steps); and how many corner branches one level of pruning removes
+summary.CutStep = 7;
+summary.GrowStep = 9;
+summary.BoxGrowth = boxGrowths(8);
+summary.GoneNames = strjoin({field(cutExpansions(summary.CutStep,:) <= 0).Name}, ', ');
+warningState = warning('off','MATLAB:polyshape:repairedBySimplify'); % polyshape tidies a corner on a straight wall
+grownHorse = fcn_INTERNAL_outlineShape(fcn_VSkel_shapeAtCut(horseInBox.Outward, summary.BoxGrowth, FigNum=-1));
+bufferedHorse = polyshape(horseLoop(1:end-1,:)*1000); % polybuffer rounds least at a large size
+for ith_step = 1:100
+	bufferedHorse = polybuffer(bufferedHorse, summary.BoxGrowth*1000/100, 'JointType', 'miter', 'MiterLimit', 1000);
+end
+warning(warningState);
+summary.AreaDifference = abs(area(grownHorse) - area(bufferedHorse)/1000^2)/area(grownHorse);
+summary.Nbranches = sum(prunedTrees(2).Edges(~prunedTrees(2).Kept,3) == 0);
+
 % One view for the field panels: the originals, with room for growth. The
 % sharpest tips grow out of it
 allDrawn = vertcat(growOutlines{1,:}, cutOutlines{1,:});
@@ -173,12 +194,17 @@ panels(end+1) = fcn_INTERNAL_panel( ...
 	{'Panel 7: pruning. Left: N levels of branches (red) are cut from the skeleton. Right: the shape rebuilt from the rest';
 	'One level is every branch from a corner to the first junction. A pruned end is closed by a flat wall'}, ...
 	numel(prunedTrees), secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawPruned(demoAxes, treeMember, prunedTrees, stepIndex));
-panels(end+1) = fcn_INTERNAL_panel( ...
-	{'Summary: the calls that make each panel, for copying'}, ...
-	1, secondsPerPanel+3, @(demoAxes, stepIndex) fcn_INTERNAL_drawSummary(demoAxes));
+summaryLines = {'Summary: a shape shrinks along its own skeleton, and grows along the skeleton of the space around it';
+	'Each picture shows one point of the demo, with a number that proves it'};
+panels(end+1) = fcn_INTERNAL_panel(summaryLines, ...
+	1, secondsPerPanel+5, @(demoAxes, stepIndex) fcn_INTERNAL_drawSummary(demoAxes, field, horseInBox, prunedTrees, summary, ...
+	{cutOutlines, growOutlines, mergeOutlines, stopOutlines}, {cutValues, growthValues, stopExpansions}, stillLimits));
 
 %% Show the panels
 fcn_VSkel_demoPanels(panels, Goal=goalText, FigureTag='script_demo_VSkel_fields', StartPanel=startPanel);
+
+%% After the demo: the calls behind each panel, to copy
+fcn_INTERNAL_printCalls();
 
 
 %% Functions follow
@@ -219,30 +245,9 @@ function stepLines = fcn_INTERNAL_drawField(demoAxes, field, outlines, fieldLimi
 % with dark blue edges (a merged group's one outline drawn once), then its
 % skeleton very light gray and its original outline dark gray, seeds red
 % when asked, a label under each shape when given, and its name above it
+demoAxes.Toolbar.Visible = 'on'; % the summary's tiles turn it off
+fcn_INTERNAL_drawFieldLayers(demoAxes, field, outlines);
 colors = fcn_INTERNAL_colors();
-linesLeft = nan(1,2);   % shapes with no area left (lines, points): drawn red, over the skeletons
-warningState = warning('off','MATLAB:polyshape:repairedBySimplify');
-for ith_member = 1:numel(field)
-	thisOutline = outlines{ith_member};
-	if isempty(thisOutline) || any(cellfun(@(otherOutline) isequaln(otherOutline, thisOutline), outlines(1:ith_member-1)))
-		continue
-	end
-	thisShape = fcn_INTERNAL_outlineShape(thisOutline);
-	if thisShape.NumRegions > 0
-		plot(demoAxes, thisShape, 'FaceColor', colors.ShapeFace, 'FaceAlpha', 0.7, ...
-			'EdgeColor', colors.ShapeEdge, 'LineWidth', 1.5, 'HandleVisibility', 'off');
-	else
-		linesLeft = [linesLeft; thisOutline; nan nan]; %#ok<AGROW>
-	end
-end
-warning(warningState);
-for ith_member = 1:numel(field)
-	skeletonLines = field(ith_member).SkeletonLines;
-	plot(demoAxes, skeletonLines(:,1), skeletonLines(:,2), '-', 'Color', colors.Skeleton, 'LineWidth', 0.75, 'HandleVisibility', 'off');
-	startPoints = field(ith_member).Stored.Base{1};
-	plot(demoAxes, startPoints(:,1), startPoints(:,2), '-', 'Color', colors.Outline, 'LineWidth', 1.25, 'HandleVisibility', 'off');
-end
-plot(demoAxes, linesLeft(:,1), linesLeft(:,2), '.-', 'Color', colors.Red, 'LineWidth', 1.5, 'MarkerSize', 14, 'HandleVisibility', 'off');
 if flagShowSeeds
 	for ith_member = 1:numel(field)
 		seedPoints = field(ith_member).Seed;
@@ -271,11 +276,42 @@ else
 end
 end % Ends fcn_INTERNAL_drawField
 
+%% fcn_INTERNAL_drawFieldLayers
+function fcn_INTERNAL_drawFieldLayers(demoAxes, field, outlines)
+% The field at one value, without names or labels: each shape's outline now,
+% its skeleton, and its original outline
+colors = fcn_INTERNAL_colors();
+linesLeft = nan(1,2);   % shapes with no area left (lines, points): drawn red, over the skeletons
+warningState = warning('off','MATLAB:polyshape:repairedBySimplify');
+for ith_member = 1:numel(field)
+	thisOutline = outlines{ith_member};
+	if isempty(thisOutline) || any(cellfun(@(otherOutline) isequaln(otherOutline, thisOutline), outlines(1:ith_member-1)))
+		continue
+	end
+	thisShape = fcn_INTERNAL_outlineShape(thisOutline);
+	if thisShape.NumRegions > 0
+		plot(demoAxes, thisShape, 'FaceColor', colors.ShapeFace, 'FaceAlpha', 0.7, ...
+			'EdgeColor', colors.ShapeEdge, 'LineWidth', 1.5, 'HandleVisibility', 'off');
+	else
+		linesLeft = [linesLeft; thisOutline; nan nan]; %#ok<AGROW>
+	end
+end
+warning(warningState);
+for ith_member = 1:numel(field)
+	skeletonLines = field(ith_member).SkeletonLines;
+	plot(demoAxes, skeletonLines(:,1), skeletonLines(:,2), '-', 'Color', colors.Skeleton, 'LineWidth', 0.75, 'HandleVisibility', 'off');
+	startPoints = field(ith_member).Stored.Base{1};
+	plot(demoAxes, startPoints(:,1), startPoints(:,2), '-', 'Color', colors.Outline, 'LineWidth', 1.25, 'HandleVisibility', 'off');
+end
+plot(demoAxes, linesLeft(:,1), linesLeft(:,2), '.-', 'Color', colors.Red, 'LineWidth', 1.5, 'MarkerSize', 14, 'HandleVisibility', 'off');
+end % Ends fcn_INTERNAL_drawFieldLayers
+
 %% fcn_INTERNAL_drawOpenSpace
 function stepLines = fcn_INTERNAL_drawOpenSpace(demoAxes, horseInBox, growth)
 % The horse in its box, both moved by the growth: the open space between
 % them yellow, the grown horse pale blue, the paths followed so far light
 % gray, the box and the horse as they were dark gray
+demoAxes.Toolbar.Visible = 'on'; % the summary's tiles turn it off
 colors = fcn_INTERNAL_colors();
 warningState = warning('off','MATLAB:polyshape:repairedBySimplify');
 openSpace = fcn_INTERNAL_outlineShape(fcn_VSkel_shapeAtCut(horseInBox.Stored, growth, FigNum=-1));
@@ -303,6 +339,7 @@ function stepLines = fcn_INTERNAL_drawPruned(demoAxes, treeMember, prunedTrees, 
 % Two pictures side by side. Left: the tree and its skeleton, light gray,
 % with the branches the pruning removes in red. Right: the skeleton that is
 % left, and the shape rebuilt from it, over the original outline.
+demoAxes.Toolbar.Visible = 'on'; % the summary's tiles turn it off
 colors = fcn_INTERNAL_colors();
 thisTree = prunedTrees(stepIndex);
 originalPoints = treeMember.Stored.Base{1};
@@ -338,32 +375,167 @@ stepLines = {sprintf('N = %d: the rebuilt shape has %.1f%% of the original''s ar
 end % Ends fcn_INTERNAL_drawPruned
 
 %% fcn_INTERNAL_drawSummary
-function stepLines = fcn_INTERNAL_drawSummary(demoAxes)
-% The calls, as text (lines kept to about 68 characters, so they fit)
-summaryText = {
-	'\bfBuild the field once\rm';
-	'1  field = fcn\_VSkel\_fieldBuild(loopsList, Names=names);';
-	'';
-	'\bfOne shape, grown through the open space\rm';
-	'2  grown = fcn\_VSkel\_openSpaceSkeleton(loops);';
-	'   outline = fcn\_VSkel\_shapeAtCut(grown, growth);';
-	'';
-	'\bfThe field at one value\rm';
-	'3  fcn\_VSkel\_fieldAtValue(field, c)';
-	'4  fcn\_VSkel\_fieldAtValue(field, e, Alignment=''expansion'')';
-	'5  ... Alignment=''expansion'', Contact=''merge''';
-	'6  ... Alignment=''expansion'', Contact=''stop''';
-	'';
-	'\bfMany values, a GIF\rm';
-	'fcn\_VSkel\_animateField(field, values, GifFile=''f.gif'')';
-	'';
-	'\bfOne shape, its skeleton pruned by N levels of branches\rm';
-	'7  fcn\_VSkel\_shapeFromPrunedSkeleton(cuts, skeleton, Levels=N)'};
-text(demoAxes, 0, 0.5, summaryText, 'Units', 'normalized', 'FontName', 'FixedWidth', 'FontSize', 8, ...
-	'VerticalAlignment', 'middle', 'Interpreter', 'tex');
-axis(demoAxes, 'off');
+function stepLines = fcn_INTERNAL_drawSummary(demoAxes, field, horseInBox, prunedTrees, summary, outlineSets, valueSets, stillLimits)
+% Four claims, each with its picture and a number that shows it, two by two
+% under the narration. The tiles are axes with the Tag 'demoPanels_tile'; the
+% navigator deletes them before the next step.
+[cutOutlines, growOutlines, mergeOutlines, stopOutlines] = outlineSets{:};
+[cutValues, growthValues, stopExpansions] = valueSets{:};
+colors = fcn_INTERNAL_colors();
+set(demoAxes, 'Visible', 'off');
+demoAxes.Toolbar.Visible = 'off'; % its button would sit on a tile's title
+
+% The four slots, in pixels: from under the narration down to the buttons,
+% with room above each for its title and its number
+demoFigure = ancestor(demoAxes, 'figure');
+figureBox = getpixelposition(demoFigure);
+plotBox = getpixelposition(demoAxes);
+areaTop = plotBox(2) + plotBox(4) + 30;
+areaBottom = plotBox(2);
+buttonStrip = findobj(demoFigure, 'Tag', 'demoPanels_strip');
+if ~isempty(buttonStrip)
+	stripBox = getpixelposition(buttonStrip(1));
+	areaBottom = stripBox(2) + stripBox(4) + 12;
+end
+titleRoom = 40;
+sideMargin = 16;
+columnGap = 22;
+slotWidth = (figureBox(3) - 2*sideMargin - columnGap)/2;
+slotHeight = (areaTop - areaBottom)/2 - titleRoom;
+slotLeft = sideMargin + [0 1 0 1]*(slotWidth + columnGap);
+slotBottom = areaBottom + [1 1 0 0]*(slotHeight + titleRoom);
+slotOf = @(k) [slotLeft(k) slotBottom(k) slotWidth slotHeight];
+
+% 1. One cut for all: thin shapes vanish first
+tileAxes = fcn_INTERNAL_tileAxes(demoFigure, slotOf(1));
+fcn_INTERNAL_drawFieldLayers(tileAxes, field, cutOutlines(summary.CutStep,:));
+fcn_INTERNAL_tileView(tileAxes, stillLimits);
+fcn_INTERNAL_tileTitle(tileAxes, 'One cut for all: thin shapes vanish first', ...
+	sprintf('cut by %.2f m: %s are gone (panel 3)', cutValues(summary.CutStep), summary.GoneNames));
+
+% 2. Growing: the open space around the shape shrinks
+tileAxes = fcn_INTERNAL_tileAxes(demoFigure, slotOf(2));
+fcn_INTERNAL_drawOpenSpace(tileAxes, horseInBox, summary.BoxGrowth);
+grid(tileAxes, 'off');
+xlabel(tileAxes, '');
+ylabel(tileAxes, '');
+tileAxes.Toolbar.Visible = 'off';
+horseMargin = 1.6;
+fcn_INTERNAL_tileView(tileAxes, [min(horseInBox.HorseLoop(:,1))-horseMargin max(horseInBox.HorseLoop(:,1))+horseMargin ...
+	min(horseInBox.HorseLoop(:,2))-horseMargin max(horseInBox.HorseLoop(:,2))+horseMargin]);
+if summary.AreaDifference < 1E-5
+	evidenceText = sprintf('grown by %.2f m: same area as MATLAB''s polybuffer, to 0.001%% (panel 2)', summary.BoxGrowth);
+else
+	evidenceText = sprintf('grown by %.2f m: area %.2g%% off MATLAB''s polybuffer (panel 2)', summary.BoxGrowth, 100*summary.AreaDifference);
+end
+fcn_INTERNAL_tileTitle(tileAxes, 'A shape grows as the open space around it shrinks', evidenceText);
+
+% 3. Where grown shapes meet: three choices, side by side in one slot
+titleAxes = fcn_INTERNAL_tileAxes(demoFigure, slotOf(3));
+set(titleAxes, 'Visible', 'off');
+fcn_INTERNAL_tileTitle(titleAxes, 'Where grown shapes meet, you choose', ...
+	sprintf('horse and dog at e = %.2f m; ''stop'' holds at the first touch, %.2f m (panels 4-6)', growthValues(summary.GrowStep), stopExpansions(summary.GrowStep,1)));
+% The view: where the horse (left) and the dog (right) grow into each other
+horsePoints = field(strcmp({field.Name}, 'horse')).Stored.Base{1};
+dogPoints = field(strcmp({field.Name}, 'dog')).Stored.Base{1};
+meetingPlace = [(max(horsePoints(:,1)) + min(dogPoints(:,1)))/2, (min(dogPoints(:,2)) + max(dogPoints(:,2)))/2];
+meetingView = [meetingPlace(1)-1.5 meetingPlace(1)+1.5 meetingPlace(2)-1.9 meetingPlace(2)+1.9];
+choiceNames = {'overlap', 'merge', 'stop'};
+choiceOutlines = {growOutlines, mergeOutlines, stopOutlines};
+choiceGap = 6;
+choiceWidth = (slotWidth - 2*choiceGap)/3;
+for ith_choice = 1:3
+	tileAxes = fcn_INTERNAL_tileAxes(demoFigure, [slotLeft(3) + (ith_choice-1)*(choiceWidth + choiceGap), slotBottom(3) + 18, choiceWidth, slotHeight - 18]);
+	fcn_INTERNAL_drawFieldLayers(tileAxes, field, choiceOutlines{ith_choice}(summary.GrowStep,:));
+	fcn_INTERNAL_tileView(tileAxes, meetingView);
+	xlabel(tileAxes, choiceNames{ith_choice}, 'FontSize', 9, 'Color', [0 0 0]);
+end
+
+% 4. Pruning: the outer branches carry little of the shape
+thisTree = prunedTrees(2);
+originalPoints = field(strcmp({field.Name}, 'tree')).Stored.Base{1};
+tileAxes = fcn_INTERNAL_tileAxes(demoFigure, slotOf(4));
+treeShift = [max(originalPoints(:,1)) - min(originalPoints(:,1)) + 0.5, 0];
+keptLines = fcn_INTERNAL_edgeLines(thisTree.Nodes, thisTree.Edges(thisTree.Kept,1:2));
+prunedLines = fcn_INTERNAL_edgeLines(thisTree.Nodes, thisTree.Edges(~thisTree.Kept,1:2));
+rebuiltLoop = thisTree.Loops{1};
+plot(tileAxes, polyshape(rebuiltLoop(1:end-1,:) + treeShift), 'FaceColor', colors.ShapeFace, 'FaceAlpha', 1, 'EdgeColor', colors.ShapeEdge, 'LineWidth', 1.5);
+plot(tileAxes, originalPoints(:,1), originalPoints(:,2), '-', 'Color', colors.Outline, 'LineWidth', 1.25);
+plot(tileAxes, [keptLines(:,1); keptLines(:,1)+treeShift(1)], [keptLines(:,2); keptLines(:,2)], '-', 'Color', colors.Skeleton, 'LineWidth', 1.25);
+plot(tileAxes, prunedLines(:,1), prunedLines(:,2), '-', 'Color', colors.Red, 'LineWidth', 1.5);
+fcn_INTERNAL_tileView(tileAxes, [min(originalPoints(:,1))-0.2 max(originalPoints(:,1))+treeShift(1)+0.2 min(originalPoints(:,2))-0.15 max(originalPoints(:,2))+0.15]);
+keptShare = area(polyshape(rebuiltLoop(1:end-1,:)))/area(fcn_INTERNAL_outlineShape(originalPoints));
+fcn_INTERNAL_tileTitle(tileAxes, 'The outer branches carry little of the shape', ...
+	sprintf('all %d corner branches (red) pruned: %.1f%% of the area comes back (panel 7)', summary.Nbranches, 100*keptShare));
 stepLines = {};
 end % Ends fcn_INTERNAL_drawSummary
+
+%% fcn_INTERNAL_tileAxes
+function tileAxes = fcn_INTERNAL_tileAxes(demoFigure, pixelPosition)
+% One tile of the summary: an axes at pixelPosition (then normalized, so it
+% follows the figure), with the Tag the navigator deletes it by
+tileAxes = axes(demoFigure, 'Units', 'pixels', 'InnerPosition', pixelPosition, 'Tag', 'demoPanels_tile');
+set(tileAxes, 'Units', 'normalized');
+tileAxes.Toolbar.Visible = 'off';
+hold(tileAxes, 'on');
+set(tileAxes, 'XTick', [], 'YTick', [], 'Box', 'on');
+end % Ends fcn_INTERNAL_tileAxes
+
+%% fcn_INTERNAL_tileView
+function fcn_INTERNAL_tileView(tileAxes, viewLimits)
+% Shows viewLimits [xmin xmax ymin ymax] with equal axes, filling the tile:
+% the direction with room to spare shows more
+tileBox = getpixelposition(tileAxes);
+viewWidth = viewLimits(2) - viewLimits(1);
+viewHeight = viewLimits(4) - viewLimits(3);
+extraWidth = max(0, viewHeight*tileBox(3)/tileBox(4) - viewWidth);
+extraHeight = max(0, viewWidth*tileBox(4)/tileBox(3) - viewHeight);
+axis(tileAxes, 'normal');
+axis(tileAxes, viewLimits + [-extraWidth extraWidth -extraHeight extraHeight]/2);
+daspect(tileAxes, [1 1 1]);
+set(tileAxes, 'XTick', [], 'YTick', []);
+end % Ends fcn_INTERNAL_tileView
+
+%% fcn_INTERNAL_tileTitle
+function fcn_INTERNAL_tileTitle(tileAxes, claimText, evidenceText)
+% A tile's two title lines: the claim (bold), and the number that shows it
+[titleHandle, subtitleHandle] = title(tileAxes, claimText, evidenceText, 'Interpreter', 'none');
+set(titleHandle, 'FontWeight', 'bold', 'FontSize', 10, 'Visible', 'on');
+set(subtitleHandle, 'FontSize', 8, 'Color', [0.2 0.2 0.2], 'Visible', 'on');
+end % Ends fcn_INTERNAL_tileTitle
+
+%% fcn_INTERNAL_printCalls
+function fcn_INTERNAL_printCalls()
+% Prints, after the demo, where its commands are and the call behind each
+% panel, ready to copy
+callLines = {
+	'The commands of this demo are in the script:';
+	['     ' which('script_demo_VSkel_fields')];
+	'To open it, type:  edit script_demo_VSkel_fields';
+	'';
+	'The calls behind each panel:';
+	'  Panel 1, build the field once';
+	'     field = fcn_VSkel_fieldBuild(loopsList, Names=names);';
+	'  Panel 2, one shape grown through the open space around it';
+	'     grown = fcn_VSkel_openSpaceSkeleton(loops);';
+	'     outline = fcn_VSkel_shapeAtCut(grown, growth);';
+	'  Panel 3, one cut for all';
+	'     outlines = fcn_VSkel_fieldAtValue(field, c);';
+	'  Panel 4, one expansion for all';
+	'     outlines = fcn_VSkel_fieldAtValue(field, e, Alignment=''expansion'');';
+	'  Panel 5, shapes that touch become one';
+	'     outlines = fcn_VSkel_fieldAtValue(field, e, Alignment=''expansion'', Contact=''merge'');';
+	'  Panel 6, the field stops at the first touch';
+	'     outlines = fcn_VSkel_fieldAtValue(field, e, Alignment=''expansion'', Contact=''stop'');';
+	'  Panel 7, a shape rebuilt from its skeleton pruned by N levels of branches';
+	'     loops = fcn_VSkel_shapeFromPrunedSkeleton(cut_distance, vertexSkeleton, Levels=N);';
+	'  Many values at once, saved as a GIF';
+	'     fcn_VSkel_animateField(field, values, GifFile=''field.gif'');';
+	'Each function''s help explains its inputs, for example:  help fcn_VSkel_fieldAtValue'};
+fprintf(1, '\n');
+fprintf(1, '%s\n', callLines{:});
+fprintf(1, '\n');
+end % Ends fcn_INTERNAL_printCalls
 
 %% fcn_INTERNAL_pathLines
 function linePoints = fcn_INTERNAL_pathLines(storedSkeleton, lastCut)
