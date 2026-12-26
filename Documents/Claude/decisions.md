@@ -433,3 +433,7 @@ Q206 B: "All three steps" of the skeleton's speed-up (section 3a of `Documents/D
 ## D078 · 2026-12-26 05:26 ET · Sean Brennan
 Q200 A, "After card #2" (given in card W056's session, recorded there in commit ff062b8): the local skeleton update is built into the library, as a growing region, after the speed-up (W054, which is now built).
 ← Q200. Affects: W056.
+
+## D079 · 2026-12-26 05:20 ET · Sean Brennan
+Q197 "A and B" (given in card W055's session, which reported it and recorded it in section 6.8 of the convex-pieces document, commit c94944e): the study's event finder checks the speed-up from outside, and "the shape at one cut, with no skeleton" becomes a library function, `fcn_VSkel_shapeAtCutDirect`. That session did both on its branch.
+← Q197. Affects: W054, W055.
