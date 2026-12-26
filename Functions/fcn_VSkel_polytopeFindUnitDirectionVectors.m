@@ -153,6 +153,10 @@ function [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_
 % - 2D only: the 3D branches are cut out (whole copies of the file as it was
 %   % are in Archive3D/Functions/); 3-column input stops with VSkel:only2D
 %   % (VertexSkeleton W043, D060)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the cut vector of a sharp corner is solved from its two walls' equations;
+%   % at a needle's tip the old form, a mean of two almost opposite normals,
+%   % was mostly rounding error (VertexSkeleton B037)
 
 
 % TO DO
@@ -447,8 +451,10 @@ end
 % Find the vector direction of unit cuts
 % See the documentation.
 if NumUniqueVerticies>2
-    vector_sums = sum(unit_normal_vectors.*unit_vertex_projection_vectors,2);
-    d = 1./vector_sums;
+    % The projection vector is u = m/L, with m = (n1+n2)/2 the mean of the two
+    % walls' unit normals and L its length, so n1.u = L exactly, and the
+    % vertex moves u/L for a cut of 1
+    d = 1./pseudo_vertex_projection_vector_lengths;
 elseif NumUniqueVerticies==2 || NumUniqueVerticies==1 % Line segment or point
     d = 1;
 else
@@ -457,6 +463,24 @@ else
     error('Do not know how to calculate vertex projection for one point!')
 end
 vector_direction_of_unit_cut = d.*unit_vertex_projection_vectors;
+
+% Where the two walls are at a right angle or sharper (n1.n2 < 0.5, with room
+% for rounding), the mean of n1 and n2 is not used: at a needle's tip they
+% nearly cancel, and what is left is mostly rounding error (B037: the speed was
+% up to 4 times wrong, the direction off by 1e-7). There the cut vector v
+% is solved from its two equations, v.n1 = 1 and v.n2 = 1:
+%     v = [n2y - n1y, n1x - n2x]/(n1x*n2y - n1y*n2x)
+% The differences do not cancel, so the direction is exact (and so is the
+% whole vector at the right angles of an unturned shape).
+if NumUniqueVerticies>2
+    normalsOut = unit_normal_vectors;                                % the wall that starts at each vertex
+    normalsIn  = unit_normal_vectors([NumUniqueVerticies 1:NumUniqueVerticies],:); % the wall that ends there
+    crossOfNormals = normalsIn(:,1).*normalsOut(:,2) - normalsIn(:,2).*normalsOut(:,1);
+    flag_sharp = sum(normalsIn.*normalsOut,2)<0.5 & crossOfNormals~=0;
+    solvedVectors = [normalsOut(:,2)-normalsIn(:,2), normalsIn(:,1)-normalsOut(:,1)]./crossOfNormals;
+    vector_direction_of_unit_cut(flag_sharp,:) = solvedVectors(flag_sharp,:);
+    unit_vertex_projection_vectors(flag_sharp,:) = solvedVectors(flag_sharp,:)./sum(solvedVectors(flag_sharp,:).^2,2).^0.5;
+end
 
 % Check which ones are NOT convex. This is done by doing cross product of
 % vectors in sequence to see if their unit normals are in same or

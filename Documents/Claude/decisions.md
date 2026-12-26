@@ -393,3 +393,9 @@ Older questions asked again with their own options:
 - Q154, in Sean's words: "A, but B must happen as well" (the warehouse potential-field study after B034 is fixed, and an attended read of the listed papers).
 - Q155 B: the reflex-corner split and the event queue together, as one card.
 ← Q143-Q146, Q150, Q151, Q154, Q155. Affects: new cards #4-#9; B034; G5.
+
+## D071 · 2026-12-26 (clickable answers between 12:18 and 12:22 AM) · Sean Brennan
+On REQ_MapGenClassLibrary_W024:
+- Q177 A: the endless loop and the turned right angles are the next card, ahead of the old cards #4-#9; the cause is fixed, not only stopped with an error.
+- Q178 A: a shape that ends as a line segment keeps shrinking to the segment's middle, so the last depth of both skeleton functions stays as it is; the depth at which the shape goes flat becomes an output of its own, with the true clearance (W052).
+← Q177, Q178. Affects: card #4 (W058), card #5 (W052), B037, B038.

@@ -106,6 +106,13 @@
 %   % from a skeleton pruned by depth, B036 fixed in it); menu demo 10
 %   % (fields); five drawn test shapes in fcn_VSkel_loadTestShape; the
 %   % research studies in Studies/ (Q172 A).
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Release in progress, continued: almost symmetric shapes (such as a
+%   % turned L with rounded corners) no longer loop forever or give points
+%   % outside the shape (B037), and the 2DConvex skeleton no longer stops at
+%   % turned right angles (B038). Both found by MapGenClassLibrary
+%   % (VertexSkeleton W058).
 
 % TO-DO:
 %

@@ -14,7 +14,7 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 % [min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points, touchingInfo] = ...
 %     fcn_VSkel_polytopeFindMinimumEnclosedSphere(vertices, ...
 %     sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, ...
-%     vector_direction_of_unit_cut, (FigNum=figNum))
+%     vector_direction_of_unit_cut, (ShapeSize=shapeSize), (FigNum=figNum))
 %
 % The last output, touchingInfo, may be left off: the first four are as
 % they were before it was added.
@@ -65,6 +65,11 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 %     smallest cut is then found over all loops (VertexSkeleton W010).
 %
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
+%
+%     ShapeSize: the size of the whole starting shape (the largest extent of
+%     its vertices), which sets the tolerances. Give it when the vertices are
+%     a small piece left from a larger shape: rounding goes with the size of
+%     the whole shape. Default is [] (the size of the vertices given).
 %
 %     FigNum: a figure number to plot results. If set to -1, skips any
 %     input checking or debugging, no figures will be generated, and sets
@@ -162,6 +167,9 @@ function [min_cut, boundaryEngagedAtMinCut, ...
 % - 2D only: the 3D code is cut out (whole copies of the file as it was are
 %   % in Archive3D/Functions/); 3-column input is refused (VertexSkeleton
 %   % W043, D060)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - "the same cut" is 1e-10 of the shape's size, not a fixed 1E5*eps; new
+%   % option ShapeSize (VertexSkeleton B037)
 
 % To-DO
 % 2025-05-05 - need to remove unused arguments
@@ -180,6 +188,7 @@ arguments
     unit_vertex_projection_vectors
     vector_direction_of_unit_cut
     figNumPositional = []  % old positional form, kept for existing callers
+    options.ShapeSize = [] % size of the whole starting shape, for the tolerances; [] for the size of the vertices given
     options.FigNum = []    % new Name=Value form: figure to plot into; [] for no plot, -1 for fast mode
 end
 
@@ -314,10 +323,24 @@ if 2~=columnsOfVertices
     error('VSkel:only2D', '%s works on 2D shapes only (N x 2 vertices). The 3D code is set aside in Archive3D/ for a future 3D repo.', mfilename);
 end
 
+% Two vertices touch "at the same cut" if their cuts differ by at most 1e-10
+% times the size of the whole starting shape (VertexSkeleton Q037 A, B037;
+% this was a fixed 1E5*eps)
+shapeSize = options.ShapeSize;
+if isempty(shapeSize)
+    if iscell(vertices)
+        allGivenVertices = vertcat(vertices{:});
+    else
+        allGivenVertices = vertices;
+    end
+    shapeSize = max(max(allGivenVertices,[],1) - min(allGivenVertices,[],1));
+end
+sameCutTolerance = 1E-10*shapeSize;
+
 % Several loops (a cell array): find the smallest cut over all of them
 if iscell(vertices)
     [min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points, touchingInfo] = ...
-        fcn_INTERNAL_findMinimumOverLoops(vertices, sphereRadii, definingBoundaries, vector_direction_of_unit_cut);
+        fcn_INTERNAL_findMinimumOverLoops(vertices, sphereRadii, definingBoundaries, vector_direction_of_unit_cut, sameCutTolerance);
 
     if flag_do_plot
         fcn_INTERNAL_plotLoops(vertices, unit_normal_vectors, unit_vertex_projection_vectors, intersection_points, figNum);
@@ -349,7 +372,7 @@ boundariesEngagedAtMinCut(NumUniqueVerticies+1,1) = boundariesEngagedAtMinCut(1,
 [min_cut, ~] = min(minCutsEachVertex);
 
 % Find repeats that have the same cut distance
-indices_repeated = find(minCutsEachVertex<(min_cut+1E5*eps));
+indices_repeated = find(minCutsEachVertex<=(min_cut+sameCutTolerance));
 
 % Find intersection points
 intersection_points = vertices + vector_direction_of_unit_cut*min_cut;
@@ -468,7 +491,7 @@ end % Ends INTERNAL_fcn_findUnitDirectionVectors
 
 %% fcn_INTERNAL_findMinimumOverLoops
 function [min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points, touchingInfo] = ...
-    fcn_INTERNAL_findMinimumOverLoops(vertices, sphereRadii, definingBoundaries, vector_direction_of_unit_cut)
+    fcn_INTERNAL_findMinimumOverLoops(vertices, sphereRadii, definingBoundaries, vector_direction_of_unit_cut, sameCutTolerance)
 % The cell array form: several closed loops of one piece (an outer loop and
 % its holes). The vertices of all loops are numbered one after the other
 % (loop 1 first), as fcn_VSkel_polytopeFindEnclosedSpheres numbers them, and
@@ -503,7 +526,7 @@ end
 
 % The smallest cut over all loops, and every vertex that reaches it
 min_cut = min(minCutsEachVertex);
-indices_repeated = find(minCutsEachVertex<(min_cut+1E5*eps));
+indices_repeated = find(minCutsEachVertex<=(min_cut+sameCutTolerance));
 boundaryEngagedAtMinCut = boundariesEngagedAtMinCut(indices_repeated);
 
 % Where every vertex of every loop is at that cut

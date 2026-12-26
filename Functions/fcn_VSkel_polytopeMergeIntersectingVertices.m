@@ -24,7 +24,7 @@ function vertexSkeletonStartingPolytopes = ...
 %     boundaryEngagedAtMinCut, ...
 %     indices_repeated, ...
 %     intersection_points, ...
-%     (FigNum=figNum));
+%     (ShapeSize=shapeSize), (CutVectors=cutVectors), (FigNum=figNum));
 %
 % The older positional form (vertices, flag_vertexIsNonConvex,
 % boundaryEngagedAtMinCut, indices_repeated, intersection_points, fig_num)
@@ -61,6 +61,17 @@ function vertexSkeletonStartingPolytopes = ...
 %     array.
 %
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
+%
+%     ShapeSize: the size of the whole starting shape (the largest extent of
+%     its vertices), which sets the tolerances. Give it when the vertices are
+%     a small piece left from a larger shape: rounding goes with the size of
+%     the whole shape. Default is [] (the size of the vertices given).
+%
+%     CutVectors: how far each vertex moves for a cut of 1, as given by
+%     fcn_VSkel_polytopeFindUnitDirectionVectors (one row per row of
+%     vertices; a cell array for several loops). The place of a very fast
+%     vertex is known less exactly, so its tolerance is larger. Default is
+%     [] (no vertex is fast).
 %
 %     FigNum: a figure number to plot results. If set to -1, skips any
 %     input checking or debugging, no figures will be generated, and sets
@@ -157,6 +168,13 @@ function vertexSkeletonStartingPolytopes = ...
 % - 2D only: the 3D code is cut out (whole copies of the file as it was are
 %   % in Archive3D/Functions/); 3-column input is refused (VertexSkeleton
 %   % W043, D060)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - what touches is found from where the points are, not only from the
+%   % vertices the search flagged; tolerances use the size of the whole
+%   % starting shape, not of the piece, and are larger for a very fast
+%   % vertex; new options ShapeSize and CutVectors (VertexSkeleton B037)
+% - a hole very close to a wall is matched to its outer loop (it stopped with
+%   % VSkel:holeWithoutOuter) (VertexSkeleton B037)
 
 % To-DO
 % 2025-05-05
@@ -177,6 +195,8 @@ arguments
     indices_repeated
     intersection_points
     figNumPositional = [] % old positional form, kept for existing callers
+    options.ShapeSize = []  % size of the whole starting shape, for the tolerances; [] for the size of the vertices given
+    options.CutVectors = [] % how far each vertex moves for a cut of 1; [] if no vertex is very fast
     options.FigNum = []   % new Name=Value form; figure to plot in, -1 for fast mode
 end
 
@@ -330,8 +350,16 @@ if iscell(vertices)
     % loops (positive area) are outer loops, clockwise ones (negative area)
     % are holes, and each hole goes with the outer loop it lies inside.
     % Loops with no area (line segments, points) are pieces of their own.
-    shapeSize = max(max(vertcat(vertices{:}),[],1) - min(vertcat(vertices{:}),[],1));
-    piecesOfLoops = fcn_INTERNAL_mergeSeveralLoops(intersection_points, indices_repeated, boundaryEngagedAtMinCut, shapeSize);
+    shapeSize = options.ShapeSize;
+    if isempty(shapeSize)
+        shapeSize = max(max(vertcat(vertices{:}),[],1) - min(vertcat(vertices{:}),[],1));
+    end
+    cutVectors = [];
+    if ~isempty(options.CutVectors)
+        cutVectorsEachLoop = cellfun(@(theseCuts) theseCuts(1:end-1,:), options.CutVectors(:), 'UniformOutput', false);
+        cutVectors = vertcat(cutVectorsEachLoop{:});
+    end
+    piecesOfLoops = fcn_INTERNAL_mergeSeveralLoops(intersection_points, indices_repeated, boundaryEngagedAtMinCut, shapeSize, cutVectors);
 
     % Output final results: each piece is a cell array of closed loops
     vertexSkeletonStartingPolytopes = struct;
@@ -376,8 +404,19 @@ else
 
     %%%%%%
     % STEP 1) find which vertices land on the same point
-    shapeSize = max(max(vertices,[],1) - min(vertices,[],1));
-    mergedVertexIDList = fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations(intersection_points, indices_repeated, shapeSize);
+    shapeSize = options.ShapeSize;
+    if isempty(shapeSize)
+        shapeSize = max(max(vertices,[],1) - min(vertices,[],1));
+    end
+    NumUniqueVerticies = length(intersection_points(:,1))-1;
+    cutVectors = [];
+    if ~isempty(options.CutVectors)
+        cutVectors = options.CutVectors(1:NumUniqueVerticies,:);
+    end
+    placeTolerances = fcn_INTERNAL_findPlaceTolerances(shapeSize, cutVectors, NumUniqueVerticies);
+    [indices_repeated, boundaryEngagedAtMinCut] = fcn_INTERNAL_findTouchingVertices(intersection_points(1:end-1,:), ...
+        [2:NumUniqueVerticies 1]', indices_repeated, boundaryEngagedAtMinCut, placeTolerances);
+    [mergedVertexIDList, intersection_points] = fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations(intersection_points, indices_repeated, placeTolerances);
 
     %%%%%%
     % STEP 2) find the point IDs along the boundary
@@ -507,8 +546,56 @@ end % Ends INTERNAL_fcn_findUnitDirectionVectors
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
 
+%% fcn_INTERNAL_findPlaceTolerances
+function placeTolerances = fcn_INTERNAL_findPlaceTolerances(shapeSize, cutVectors, Nvertices)
+% How closely the place of each vertex is known: 1e-10 times the size of the
+% whole starting shape (Q037 A), or, for a vertex that moves very fast (a
+% needle's tip, between two almost opposite walls), rounding times its
+% speed. The same rule as the "on the edge" test of
+% fcn_VSkel_polytopeFindEnclosedSpheres (VertexSkeleton B037).
+placeTolerances = 1E-10*shapeSize*ones(Nvertices,1);
+if ~isempty(cutVectors)
+    speeds = sum(cutVectors.^2,2).^0.5;
+    placeTolerances = max(placeTolerances, 8*eps*shapeSize*speeds);
+end
+end % Ends fcn_INTERNAL_findPlaceTolerances
+
+%% fcn_INTERNAL_findTouchingVertices
+function [touchingVertices, touchedEdges] = fcn_INTERNAL_findTouchingVertices(points, nextVertex, flaggedVertices, flaggedEdges, placeTolerances)
+% Lists every vertex that lies on an edge it does not belong to, from where
+% the points are at this cut (edge k runs from vertex k to nextVertex(k)).
+% The search for the smallest cut flags most of them, but where two almost
+% parallel walls meet it can miss one; the zero-width strip between the walls
+% then stayed joined to its piece and spoiled the next depths (VertexSkeleton
+% B037). If nothing lies on an edge, the flagged vertices are used as given.
+touchingVertices = zeros(0,1);
+touchedEdges = zeros(0,1);
+Nvertices = length(points(:,1));
+for ith_edge = 1:Nvertices
+    edgeStart  = points(ith_edge,:);
+    edgeVector = points(nextVertex(ith_edge),:) - edgeStart;
+    lengthSquared = sum(edgeVector.^2,2);
+    % How far along the edge (0 to 1) the nearest point to each vertex is
+    if 0==lengthSquared
+        fractionAlong = zeros(Nvertices,1);
+    else
+        fractionAlong = min(max((points - edgeStart)*edgeVector'/lengthSquared, 0), 1);
+    end
+    distancesToEdge = sum((points - edgeStart - fractionAlong*edgeVector).^2,2).^0.5;
+    flag_onThisEdge = distancesToEdge <= placeTolerances;
+    flag_onThisEdge([ith_edge nextVertex(ith_edge)]) = false; % its own two ends
+    verticesHere = find(flag_onThisEdge);
+    touchingVertices = [touchingVertices; verticesHere]; %#ok<AGROW>
+    touchedEdges = [touchedEdges; ith_edge*ones(length(verticesHere),1)]; %#ok<AGROW>
+end
+if isempty(touchingVertices)
+    touchingVertices = flaggedVertices;
+    touchedEdges = flaggedEdges;
+end
+end % Ends fcn_INTERNAL_findTouchingVertices
+
 %% fcn_INTERNAL_findIndicesInThisIntersection
-function indices_in_this_merge = fcn_INTERNAL_findIndicesInThisIntersection(intersection_points, ~, this_index, shapeSize)
+function indices_in_this_merge = fcn_INTERNAL_findIndicesInThisIntersection(intersection_points, ~, this_index, placeTolerances)
 % Given a list of vertices and this index, returns the indices of all
 % vertices that are at the SAME point as this index, within a tolerance.
 % (The second input, the list of vertices known to touch something, is no
@@ -527,8 +614,10 @@ distancesSquared = sum((intersection_points(allIndices,:) - current_point).^2,2)
 % lands here without being in indices_repeated: next to a vertex on a
 % straight wall, a corner's own search finds nothing, because the two
 % edges it would touch are parallel.
-samePlaceTolerance = 1E-10*shapeSize;
-flag_vertices_same = distancesSquared<=samePlaceTolerance^2;
+% (The size is that of the whole starting shape, and the tolerance is larger
+% for a very fast vertex: fcn_INTERNAL_findPlaceTolerances, B037.)
+samePlaceTolerances = max(placeTolerances, placeTolerances(this_index));
+flag_vertices_same = distancesSquared<=samePlaceTolerances.^2;
 
 % Find which vertices are intersecting here
 indices_in_this_merge = allIndices(flag_vertices_same);
@@ -536,11 +625,12 @@ indices_in_this_merge = allIndices(flag_vertices_same);
 end % Ends fcn_INTERNAL_findIndicesInThisIntersection
 
 %% fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations
-function mergedVertexIDList = fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations(intersection_points, indices_repeated, shapeSize)
+function [mergedVertexIDList, intersection_points] = fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations(intersection_points, indices_repeated, placeTolerances)
 % STEP 1) Gives every row of intersection_points a point ID: its own row
 % number, or, for vertices that land on the same location, the lowest row
 % number among them. The last row repeats the first vertex, so it has the
-% first vertex's ID.
+% first vertex's ID. The point kept for an ID is that of its slowest vertex,
+% whose place is known best (B037).
 
 NumUniqueVerticies = length(intersection_points(:,1))-1;
 
@@ -553,14 +643,17 @@ flag_alreadyAnalyzed = false(length(indices_repeated),1);
 for ith_repeatTest = 1:length(indices_repeated)
     if ~flag_alreadyAnalyzed(ith_repeatTest)
         this_index = indices_repeated(ith_repeatTest);
-        indices_in_this_merge = fcn_INTERNAL_findIndicesInThisIntersection(intersection_points, indices_repeated, this_index, shapeSize);
+        indices_in_this_merge = fcn_INTERNAL_findIndicesInThisIntersection(intersection_points, indices_repeated, this_index, placeTolerances);
         mergedVertexIDList(indices_in_this_merge) = min(indices_in_this_merge);
+        [~, bestKnown] = min(placeTolerances(indices_in_this_merge));
+        intersection_points(min(indices_in_this_merge),:) = intersection_points(indices_in_this_merge(bestKnown),:);
         flag_alreadyAnalyzed(ismember(indices_repeated,indices_in_this_merge)) = true;
     end
 end % Ends for loop through repeated indices
 
 % The last row is the first vertex again
 mergedVertexIDList(end) = mergedVertexIDList(1);
+intersection_points(end,:) = intersection_points(1,:);
 end % Ends fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations
 
 
@@ -642,7 +735,7 @@ polytopeVertexIndices = polytopeVertexIndices(loopOrder);
 end % Ends fcn_INTERNAL_separatePointSequenceIntoPolytopes
 
 %% fcn_INTERNAL_mergeSeveralLoops
-function piecesOfLoops = fcn_INTERNAL_mergeSeveralLoops(intersection_points, indices_repeated, boundaryEngagedAtMinCut, shapeSize)
+function piecesOfLoops = fcn_INTERNAL_mergeSeveralLoops(intersection_points, indices_repeated, boundaryEngagedAtMinCut, shapeSize, cutVectors)
 % The several-loop form of STEPS 1 to 3 (see the main code). The vertices
 % of all loops are numbered one after the other, loop 1 first, and so are
 % the edges (edge k starts at vertex k), as in indices_repeated and
@@ -662,8 +755,13 @@ NpointsTotal = length(allPoints(:,1));
 % STEP 1) find which vertices land on the same point, over all loops. The
 % function for one loop expects a closed list (first row repeated at the
 % end), so the first point is added at the end and its ID dropped after.
-mergedVertexIDList = fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations([allPoints; allPoints(1,:)], indices_repeated, shapeSize);
+nextVertex = (2:NpointsTotal+1)';
+nextVertex(firstVertexEachLoop + NverticesEachLoop - 1) = firstVertexEachLoop; % each loop closes on its own first vertex
+placeTolerances = fcn_INTERNAL_findPlaceTolerances(shapeSize, cutVectors, NpointsTotal);
+[indices_repeated, boundaryEngagedAtMinCut] = fcn_INTERNAL_findTouchingVertices(allPoints, nextVertex, indices_repeated, boundaryEngagedAtMinCut, placeTolerances);
+[mergedVertexIDList, allPoints] = fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations([allPoints; allPoints(1,:)], indices_repeated, placeTolerances);
 mergedVertexIDList = mergedVertexIDList(1:NpointsTotal);
+allPoints = allPoints(1:NpointsTotal,:);
 
 % Where each point ID is: its row in allPoints. IDs added in STEP 2b (the
 % second visit of a joined point) sit where the point they copy sits.
@@ -733,7 +831,22 @@ allLoops = {};
 for ith_loop = find(flagLoopIsActive)'
     loopsOfIDs = fcn_INTERNAL_separatePointSequenceIntoPolytopes(pointSequences{ith_loop});
     for ith_cut = 1:length(loopsOfIDs)
-        allLoops{end+1,1} = allPoints(rowOfPointID(loopsOfIDs{ith_cut}),:); %#ok<AGROW>
+        thisLoop = allPoints(rowOfPointID(loopsOfIDs{ith_cut}),:);
+        thisArea = 0.5*sum(thisLoop(1:end-1,1).*thisLoop(2:end,2) - thisLoop(2:end,1).*thisLoop(1:end-1,2));
+        thisPerimeter = sum(sum(diff(thisLoop,1,1).^2,2).^0.5);
+        if size(thisLoop,1)>3 && abs(thisArea)<=1E-10*shapeSize*thisPerimeter
+            % A path with no width that still has three or more points: the
+            % two visits of a joined point (STEP 2b) no longer move apart, so
+            % they are one point again, and the path is cut there into line
+            % segments (VertexSkeleton B037)
+            openIDs = rowOfPointID(loopsOfIDs{ith_cut}(1:end-1));
+            segmentsOfIDs = fcn_INTERNAL_separatePointSequenceIntoPolytopes(openIDs);
+            for ith_segment = 1:length(segmentsOfIDs)
+                allLoops{end+1,1} = allPoints(segmentsOfIDs{ith_segment},:); %#ok<AGROW>
+            end
+        else
+            allLoops{end+1,1} = thisLoop; %#ok<AGROW>
+        end
     end
 end
 
@@ -751,24 +864,21 @@ areaTolerance = 1E-12*shapeSize^2;
 flagIsHole = signedAreas < -areaTolerance;
 outerLoops = find(~flagIsHole);
 
-% Each hole goes with the smallest outer loop that contains it. The point
-% tested is just beside the middle of the hole's longest edge, on the side
-% away from the hole (inside the shape)
+% Each hole goes with the smallest outer loop that contains it: the one
+% that has more than half of the hole's corners and edge middles inside. (One
+% point beside the hole was tested before; with a wall closer to the hole than
+% that point, it fell outside the shape; VertexSkeleton B037.)
 holesOfEachOuter = cell(length(outerLoops),1);
 for ith_hole = find(flagIsHole)'
     thisHole = allLoops{ith_hole};
-    edgeVectors = diff(thisHole,1,1);
-    [~,longestEdge] = max(sum(edgeVectors.^2,2));
-    edgeDirection = edgeVectors(longestEdge,:)/norm(edgeVectors(longestEdge,:));
-    leftNormal = edgeDirection*[0 1; -1 0];
-    testPoint = mean(thisHole(longestEdge:longestEdge+1,:),1) + 1E-6*shapeSize*leftNormal;
+    testPoints = [thisHole(1:end-1,:); (thisHole(1:end-1,:) + thisHole(2:end,:))/2];
 
     containingOuter = 0;
     smallestArea = inf;
     for ith_outer = 1:length(outerLoops)
         thisOuter = allLoops{outerLoops(ith_outer)};
         if signedAreas(outerLoops(ith_outer))>areaTolerance && ...
-                inpolygon(testPoint(1), testPoint(2), thisOuter(:,1), thisOuter(:,2)) && ...
+                mean(inpolygon(testPoints(:,1), testPoints(:,2), thisOuter(:,1), thisOuter(:,2)))>0.5 && ...
                 signedAreas(outerLoops(ith_outer))<smallestArea
             containingOuter = ith_outer;
             smallestArea = signedAreas(outerLoops(ith_outer));
