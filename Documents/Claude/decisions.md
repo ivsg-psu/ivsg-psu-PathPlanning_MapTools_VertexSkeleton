@@ -420,3 +420,20 @@ After his second look at demo 10 (T014b: "Demo 10 needs work").
 Demo 10's last panel, in Sean's words (03:38): "a visual summary of the main points made in the demo, not a text listing ... using subplots so show the 'proof' of the key points. Save the text for printing out to the MATLAB console after the demo is over, to point the user to where they can find the commands". Shown the picture (03:42): "I think the panel looks good, even the 'meet' one! Approve."
 - T014c closed as passed (Claude's reading: the summary was the only point raised in the third look).
 ← Q191 (answered by the review), T014c. Affects: W035, menu demo 10.
+
+## D076 · 2026-12-26 04:26 ET · Sean Brennan
+In answer to Q192 (build weighted holes with each hole as its own growing loop, joined at first contact; Sean's idea of 04:01), in Sean's words: "Update section 6 and build it. Run both in the background as a separate process. In the foreground, please do Card #2, starting with a short plan. Do unattended parts of Cards #3, 4, and 5 in background processes."
+- Q152 and Q153 go ahead on their recommended answers (A and A), which Claude had named in the message Sean answered; he did not click them.
+← Q192. Affects: W042, W054, W055, W056, W057.
+
+## D077 · 2026-12-26 04:35 ET · Sean Brennan
+Q206 B: "All three steps" of the skeleton's speed-up (section 3a of `Documents/Documentation_VertexSkeleton_research_speed.md`): Claude had recommended steps 1 and 2 only.
+← Q206. Affects: W054; `fcn_VSkel_findCornerWallHits`, `fcn_VSkel_polytopeFindEnclosedSpheres`, `fcn_VSkel_polytopeFindVertexSkeleton`, `fcn_VSkel_polytopeMergeIntersectingVertices`.
+
+## D078 · 2026-12-26 05:26 ET · Sean Brennan
+Q200 A, "After card #2" (given in card W056's session, recorded there in commit ff062b8): the local skeleton update is built into the library, as a growing region, after the speed-up (W054, which is now built).
+← Q200. Affects: W056.
+
+## D079 · 2026-12-26 05:20 ET · Sean Brennan
+Q197 "A and B" (given in card W055's session, which reported it and recorded it in section 6.8 of the convex-pieces document, commit c94944e): the study's event finder checks the speed-up from outside, and "the shape at one cut, with no skeleton" becomes a library function, `fcn_VSkel_shapeAtCutDirect`. That session did both on its branch.
+← Q197. Affects: W054, W055.

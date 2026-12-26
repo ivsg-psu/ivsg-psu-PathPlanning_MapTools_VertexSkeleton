@@ -69,22 +69,25 @@ function [nodes, edges, keptEdges, clearances] = fcn_VSkel_pruneVertexSkeleton(c
 %      vertex's path): [startNode endNode startCut endCut]. startNode and
 %      endNode are rows of nodes; the vertex moves from startNode to
 %      endNode. startCut and endCut are the cut distances at the two ends.
-%      They are NOT always how far the ends are from the nearest wall: after
+%      They are NOT always how far the ends are from the nearest wall. After
 %      two parallel walls meet, the cut keeps growing along the line they
-%      leave, while the distance to the walls stays the same (B034). For
-%      that distance, use clearances. Paths of length 0 (a vertex that does
-%      not move) are left out, and if two vertices travel the same piece, it
-%      is one edge.
+%      leave, while the distance to the walls stays the same (B034): the cut
+%      is too large. Past an inward corner of the shape (a pillar's corner,
+%      for example) the corner itself is nearest, and it is further away
+%      than the cut (B041): the cut is too small. For the distance, use
+%      clearances. Paths of length 0 (a vertex that does not move) are left
+%      out, and if two vertices travel the same piece, it is one edge.
 %
 %      keptEdges: an E x 1 logical array, true for the edges kept after
 %      the pruning.
 %
 %      clearances: an E x 2 array, one row per edge: [startClearance
 %      endClearance], how far each end is from the nearest wall of the
-%      original shape: the smaller of the cut there and the distance to the
-%      outline. This is the radius of the disk that fits there. For example,
-%      a 4 x 1 rectangle ends at a cut of 2, but its middle is 0.5 from its
-%      walls. Found only when asked for.
+%      original shape, holes included. This is the radius of the disk that
+%      fits there. For example, a 4 x 1 rectangle ends at a cut of 2, but
+%      its middle is 0.5 from its walls. These are the distances at the
+%      two ends: a path that passes a corner can be a little closer to it
+%      in between. Found only when asked for.
 %
 % DEPENDENCIES:
 %
@@ -128,6 +131,10 @@ function [nodes, edges, keptEdges, clearances] = fcn_VSkel_pruneVertexSkeleton(c
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - new fourth output, clearances: the true distance to the nearest wall.
 %   % The header no longer calls the cuts the clearances (B034, Q145 A)
+% - clearances is the distance to the nearest wall and nothing else. In
+%   % release VSkel_2026_12_26 it was the smaller of that and the cut, which
+%   % is too small near inward corners, such as those of pillars
+%   % (VertexSkeleton B041)
 
 % TO-DO:
 %
@@ -263,7 +270,7 @@ keptEdges = fcn_INTERNAL_pruneBranches(size(nodes,1), edges(:,1:2), options.Leve
 % Step 4: how far each end of each edge is from the nearest original wall
 if nargout >= 4
     nodeDistances = fcn_INTERNAL_distanceToOutline(nodes, vertexSkeleton);
-    clearances = min(edges(:,3:4), reshape(nodeDistances(edges(:,1:2)), [], 2));
+    clearances = reshape(nodeDistances(edges(:,1:2)), [], 2);
 end
 
 %% Plot the results (for debugging)?

@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q192 · S001 · W059 · D076 · T016 · B039 · L009 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
+Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W059 · D080 · T016 · B044 · L009 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -21,75 +21,56 @@ Next IDs: Q192 · S001 · W059 · D076 · T016 · B039 · L009 · R002 (Q179-Q18
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-26 03:42. The card number is the priority (L005). Card #1 is the release VSkel_2026_12_26; cards #2 to #6 are large and wait until after it (Q186, D073).*
+*As of: 2026-12-26 05:04. The card number is the priority (L005). All four cards are done as far as Claude can go alone, each on its own branch, not merged (D076); each card says what waits on Sean. The speed-up (old card #2) is finished.*
 
-### #1 Release VSkel_2026_12_26 is out, with every small open item in it
-*MapGenClassLibrary's bug (almost symmetric shapes hung or came out wrong) and, at Sean's word of 1:34 AM, every quick card are built and tested on one branch. MapGen waits for this release.*
-- **Status:** Waiting (built)
-- **Goal:** G3
-- **What:** the fixes B034, B036, B037 and B038; the new outputs `clearances` and `flatCut`; growth through the open space and pruning by whole branches (D074), with menu demo 10 rebuilt on them; the quiet head-on warning; the README's release notes.
-- **Why:** MapGen's shrinking functions call this library, and Sean wants no small item left open at a release.
-- **How:** branch `claude/2026-12-26-VertexSkeleton-nearSymmetric`, one merge; every test script, all menu demos and the random shapes pass.
-- **Then:** Claude adds Done, with the release name, to MapGenClassLibrary's receipt.
-- **Next by:** Sean
-- **Next:** Sean merges the branch and makes the release from the notes Claude gives.
-- **Sean's part:** Light: one merge, one release, about 10 min
-- **Duration:** Claude 5 min, Sean 10 min
-- **Can start:** now
-- **Waits on:** Sean's merge, then the release
-- **As of:** 2026-12-26 03:42
-- **ID:** W058
-
-*After this release:*
-
-### #2 The weighted skeleton works on shapes with holes
+### #1 The weighted skeleton works on shapes with holes
 *Split from W017 (Q130 A, 2026-12-15 11:14): holes are still refused (`VSkel:weightedHoles`). Design draft queued for tonight (Q139 D).*
-- **Status:** Waiting (design drafted 2026-12-16 05:57)
+- **Status:** Waiting (built on branch `claude/weighted-holes-42efd6`, daf303f; 2026-12-26 05:04)
 - **Result so far:** `Documents/Documentation_VertexSkeleton_weightedLimits.md` section 6: what the literature allows, the new join event (a corner reaching another loop's wall), walls in several pieces, output and zone, tests planned (weights 1 equal the library; a ring worked by hand; random weights; a split face).
 - **Goal:** G1
 - **What:** holes with positive weights, as their own design first (Q093 A), then built with tests; also an exact check of runs where walls merged.
 - **Why:** without holes the weighted skeleton cannot be used on real maps.
 - **How:** a design section in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, reviewed by Sean before code.
 - **Then:** Sean reviews; building (Claude).
+- **Built (its session's report):** each hole is its own loop, joined where loops first touch (Sean's idea, D076); one weight list per loop; one-loop results unchanged. 60 tests pass, also with the faster skeleton of W054 (checked by the main session). Menu demo 6's panel 12 now shows a weighted shape with a hole. README lines about weighted holes still to update.
 - **Next by:** Sean
-- **Next:** Sean reviews section 6 of the weighted design (with T011) and answers Q152-Q153; then Claude builds section 6.2 with the tests of 6.3
+- **Next:** Sean reviews section 6 and panel 12 of menu demo 6 (with T011), then merges that branch
 - **Sean's part:** Medium: a design review, about 20 min; T011 still stands.
 - **Duration:** Claude 2-3 h build
-- **Can start:** after Sean's review
-- **Waits on:** T011, Q152-Q153
+- **Can start:** now
+- **Waits on:** T011, then the merge
 - **As of:** 2026-12-16 06:02
 - **ID:** W042
 
-### #3 The skeleton's speed-up: reflex-corner split and an event queue together
-*Q155 B (D070); details `Documents/Documentation_VertexSkeleton_research_speed.md`; checked by the 165-skeleton snapshot.*
-- **Status:** Ready (needs a short plan agreed with Sean first: it touches the core)
-- **Goal:** G1
-- **Next by:** Claude (plan), then Sean
-- **As of:** 2026-12-17 01:06
-- **ID:** W054
-
-### #4 Convex pieces clipped by their neighbours' walls (scratch study)
+### #2 Convex pieces clipped by their neighbours' walls (scratch study)
 *Q150 A (D070); `Documents/Documentation_VertexSkeleton_research_convexPieces.md`.*
-- **Status:** Ready
+- **Status:** Waiting (study done, its session's report; not merged)
+- **Result:** Holds, with limits: clipping gives the exact skeleton (269 of 271 shapes) only if every wall that can reach a piece clips it, with cuts stopped in order of time. Branch `claude/study-convex-pieces-adf696`, b6a5e66.
 - **Goal:** G5 (draft)
-- **Next by:** Claude
-- **As of:** 2026-12-17 01:06
+- **Next by:** Sean
+- **Also done (Q197 A and B, D079; its session's report):** its event finder checked the speed-up (W054) on 343 shapes, with the same result as for the old skeleton (events one to one on 341). New `fcn_VSkel_shapeAtCutDirect` with 23 test sections, commit c94944e; the full test suite was not run on that branch.
+- **Next:** Sean merges its branch. With it, Claude adds the README line for `fcn_VSkel_shapeAtCutDirect` (the shape at one cut straight from its loops; for many cuts, store the skeleton) and runs the full test suite.
+- **As of:** 2026-12-26 05:04
 - **ID:** W055
 
-### #5 Local skeleton update prototype (scratch study, larger edits)
+### #3 Local skeleton update prototype (scratch study, larger edits)
 *Q151 A (D070); `Documents/Documentation_VertexSkeleton_research_locality.md`.*
-- **Status:** Ready
+- **Status:** Waiting (study done, its session's report; not merged)
+- **Result:** Holds, with limits: exact on all 648 edits, but it saves time only on large outlines and cannot handle exact right angles yet. Branch `claude/study-local-update-b35bc3`, 4ef32ce.
 - **Goal:** G5 (draft)
-- **Next by:** Claude
-- **As of:** 2026-12-17 01:06
+- **Next by:** Sean
+- **Next:** Sean merges its branch (now ff062b8). Then Claude plans the build (Q200 A, D078): first time it against the faster skeleton of W054, and add a rule for parallel walls that meet, which the prototype lacks.
+- **As of:** 2026-12-26 05:04
 - **ID:** W056
 
-### #6 Skeleton and potential fields: the warehouse study, and an attended read of the papers
+### #4 Skeleton and potential fields: the warehouse study, and an attended read of the papers
 *Q154: "A, but B must happen as well" (D070); `Documents/Documentation_VertexSkeleton_research_potentialFields.md`. B034 is fixed, so the study can start; the read needs Sean present.*
-- **Status:** Ready (the study); Waiting (on Sean, for the read)
+- **Status:** Waiting (study done, its session's report; not merged)
+- **Result:** holds, with limits: stepping to a skeleton hallway freed the robot from every stall of the field (800 pairs, 4 maps), but following the hallways alone reaches the same goals by shorter paths. Branch `claude/study-potential-fields-c89dd8`, 0628240.
 - **Goal:** G5 (draft)
-- **Next by:** Claude
-- **As of:** 2026-12-17 01:06
+- **Next by:** Sean
+- **Next:** Q203, the merge of its branch, and the reading of the papers with Sean (its section 6.8 lists them).
+- **As of:** 2026-12-26 05:04
 - **ID:** W057
 
 ## Waiting on other repos
@@ -104,7 +85,7 @@ Next IDs: Q192 · S001 · W059 · D076 · T016 · B039 · L009 · R002 (Q179-Q18
 *Self-contained: files, items, options (recommended first), what each leads to.*
 - Q143 (2026-12-16 05:22; answered B "reword" 2026-12-17 01:05, D070, no wording yet) The words for G5: Sean gives them (open text). Until then G5 stays as drafted.
 - Q146 (2026-12-16 05:45; parked 2026-12-17, D070: "significance" unclear) Asked again only after `Documents/Documentation_VertexSkeleton_research_pruning.md` explains significance pruning plainly, with a picture.
-- Q152-Q153 (2026-12-16 05:57, card W042) are in `Documents/Documentation_VertexSkeleton_weightedLimits.md`, Open questions: Q152 how weights are given for a shape with holes (a cell array per loop, recommended); Q153 whether a run with holes and nothing else uncertain is 'works' (recommended) or 'uncertain'.
+- Q203 (2026-12-26, W057) What to build from the warehouse study: recommended by its session, one small function that gives the route along the hallways for a robot of a given radius, and no potential field for now.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
@@ -117,7 +98,18 @@ Next IDs: Q192 · S001 · W059 · D076 · T016 · B039 · L009 · R002 (Q179-Q18
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
-- (none)
+- B039 Some almost symmetric stars stop with `VSkel:noNextEvent`   (found 2026-12-26 about 04:38 by Claude, making W054's snapshot)
+  Symptom: 7 of 60 stars whose corners are off by about 1e-9 stop with "No next event was found for piece ...". The shapes are valid (simple, 10 to 16 corners, sizes 19 to 200).
+  Expected: a skeleton.
+  Repro: `Project_VertexSkeleton\scratch\claudeRun_w054errs.m` (the shapes are in `w054_before2.mat`, for example "star 1").
+  Status: open. The same before and after W054. The error is the safety stop of B037, so no wrong skeleton comes out. The weighted-holes session met the same error on a shape of three thin diamonds round a centre.
+- B042 The weighted skeleton can be wrong with no message very far from the origin   (reported 2026-12-26 by card W042's session, not checked by the main session)
+  Symptom: 6 of 204 runs wrong at 100,000 shape sizes from the origin, 120 of 204 at 1,000,000; none up to 10,000. Its branch warns for several loops, not for one. Workaround: move the shape near the origin first. Status: open.
+- B043 Rooms with three or more pillars that meet each other before the outer walls stop with an error   (found 2026-12-26 05:14 by Claude, writing B041's test)
+  Symptom: `VSkel:holeWithoutOuter` or `VSkel:noNextEvent` on 6 of 9 simple rooms: 2 x 2 m pillars 6 m apart, outer walls 7 m or more from them. Two pillars work, and so do four with the outer walls 6 m or less away.
+  Expected: a skeleton. This is an ordinary warehouse, so it matters more than B039.
+  Repro: `Project_VertexSkeleton\scratch\claudeRun_pillarsNew.m`; `claudeRun_pillarsOld.m` runs the library from before W054, with the same errors.
+  Status: open. It stops with an error; no wrong skeleton was seen. Card #1's weighted function, with all weights 1, may handle these rooms (not tried).
 
 ## Item notes
 *2026-12-16: this heading moved up so the start-up text stops here and shows every card whole. Below: B024's closed record, the rules learned, the older item notes, then "Closed bugs".*
@@ -332,6 +324,9 @@ Next IDs: Q192 · S001 · W059 · D076 · T016 · B039 · L009 · R002 (Q179-Q18
 
 ## Finished cards
 *Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
+- **B041 `clearances` too small near inward corners** (in release VSkel_2026_12_26), fixed 2026-12-26 05:17. Cause: the smaller of the cut and the distance to the walls was taken; past an inward corner the cut is the smaller one. Fix: the distance alone (`fcn_VSkel_pruneVertexSkeleton`). Guard: BUG case 90001 of its test script (four pillars by hand; every test shape against points along the walls). Found by card W057's session.
+- **W054 The skeleton's speed-up** (G1, was card #2), 2026-12-26 05:04. All three steps (Q206 B, D077): every corner against every wall at once, each corner's next landing kept between events, and a merge that looks only near each wall. 200 corners in 0.21 s instead of 16 s, 1000 in 1.7 s; 483 skeletons the same. Found and fixed B040; found B039 (open). `Documents/Documentation_VertexSkeleton_research_speed.md`, section 3b.
+- **W058 Release VSkel_2026_12_26** (G3, was card #1), 2026-12-26 03:51. MRG17 (#17, 450b8c1); released and marked Latest; MapGenClassLibrary's receipt W024 marked Done.
 - **W035 Fields of shapes: one cut for all, or one expansion for all** (G2, was card #2), 2026-12-26 03:42. Built and merged (#15); menu demo 10 rebuilt on Sean's three reviews (growth through open space, whole-branch pruning, a visual summary; D073-D075). T014c passed: "Approve."
 - **W052 The true clearance and the cut at which a shape is flat are outputs** (G1, was card #5), 2026-12-26 01:49. `clearances` (fourth output of `fcn_VSkel_pruneVertexSkeleton`, B034) and `flatCut` (third output of `fcn_VSkel_polytopeFindVertexSkeleton`, fourth of `..._2DConvex`; Q178 A). Tests 20010 and 20027, BUG case 90002.
 - **W053 The head-on squeeze warning is quiet in the test DEMO cases** (G2, was card #6), 2026-12-26 01:49. Three DEMO cases; menu demo 6 still prints it (Q144 C).

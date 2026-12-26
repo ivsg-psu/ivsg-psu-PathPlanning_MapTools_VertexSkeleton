@@ -50,6 +50,12 @@ function [cut_distance, vertexSkeleton, flatCut] = ...
 %
 %    (OPTIONAL INPUTS, given as Name=Value pairs)
 %
+%      ReuseHitsFrom: pieces with this many vertices or more keep, from one
+%      event to the next, where each vertex lands next, and work out only
+%      what the event changed. The default, 100, is about where this becomes
+%      faster. 0 is always, and inf is never: the results are the same, so
+%      the two can be checked against each other.
+%
 %      FigNum: a figure number to plot results. If set to -1, skips any
 %      input checking or debugging, no figures will be generated, and sets
 %      up code to maximize speed. Default is [] (no plot).
@@ -148,8 +154,9 @@ function [cut_distance, vertexSkeleton, flatCut] = ...
 %     fcn_VSkel_checkInput
 %     fcn_VSkel_polytopeFindUnitDirectionVectors
 %     fcn_VSkel_polytopeFindMaxEdgeCut
-%     fcn_VSkel_polytopeFindEnclosedSpheres
-%     fcn_VSkel_polytopeFindMinimumEnclosedSphere
+%     fcn_VSkel_findCornerWallHits
+%     fcn_VSkel_polytopeFindEnclosedSpheres (debug mode only)
+%     fcn_VSkel_polytopeFindMinimumEnclosedSphere (debug mode only)
 %     fcn_VSkel_polytopeMergeIntersectingVertices
 %     fcn_VSkel_polytopeFacesFromLoops
 %     fcn_VSkel_polytopeCleanLoops
@@ -228,6 +235,12 @@ function [cut_distance, vertexSkeleton, flatCut] = ...
 %   % (VSkel:noNextEvent, VSkel:tooManyEvents) (VertexSkeleton B037)
 % - new third output flatCut, the cut at which no area is left
 %   % (VertexSkeleton Q178 A)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - much faster on large shapes: each vertex's next landing on a wall is
+%   % kept from one event to the next, and only what the event changed is
+%   % worked out again (new fcn_INTERNAL_findNextEvent and
+%   % fcn_INTERNAL_reuseHits). The option ReuseHitsFrom says from how many
+%   % vertices (inf: never, to check against) (VertexSkeleton W054, Q206 B)
 
 
 % TO DO
@@ -242,6 +255,7 @@ function [cut_distance, vertexSkeleton, flatCut] = ...
 arguments
     vertices
     figNumPositional = [] % old positional form, kept for existing callers
+    options.ReuseHitsFrom = 100 % pieces with this many vertices or more keep each vertex's next landing between events
     options.FigNum = []   % new Name=Value form; figure to plot in, -1 for fast mode
 end
 
@@ -384,6 +398,11 @@ vertexSkeleton(1).polytope(1).Faces = zeros(0,2);
 maxStages = 100 + 10*size(allInputVertices,1);
 stageCount = 0;
 
+% What is known about each piece from before: where each of its vertices
+% lands next, and on which wall (see fcn_INTERNAL_findNextEvent). Empty means
+% nothing is known, and everything is worked out
+knownHits = cell(1,length(working_polytopes));
+
 % Loop until the stop flag is set, e.g. loop "inward" to calculate the
 % skeleton
 while 0 == flag_stop_loop
@@ -408,6 +427,9 @@ while 0 == flag_stop_loop
     loopFlagsNonConvex   = cell(Npolytopes,1);
     loopIntersections    = cell(Npolytopes,1);
 
+    % Where each vertex lands next, for each piece, handed on to the next stage
+    hitsThisStage        = cell(Npolytopes,1);
+
     % Save the current iteration's cut_distance
     cut_distance(depth_index,1) = total_cut; %#ok<AGROW>
 
@@ -422,10 +444,11 @@ while 0 == flag_stop_loop
         % together, so that a hole's corner can land on the wall around
         % it (VertexSkeleton W010)
         if iscell(thisPolytope)
-            pieceResults = fcn_INTERNAL_findPieceWithHoles(thisPolytope, shapeSize, debug_fig_num);
+            pieceResults = fcn_INTERNAL_findPieceWithHoles(thisPolytope, shapeSize, total_cut, knownHits{polytope_index}, debug_fig_num);
             loopCutVectors{polytope_index}     = pieceResults.loopCutVectors;
             loopFlagsNonConvex{polytope_index} = pieceResults.loopFlagsNonConvex;
             loopIntersections{polytope_index}  = pieceResults.loopIntersections;
+            hitsThisStage{polytope_index}      = pieceResults.hits;
             maxCutDistancesEachPolytope(polytope_index,1) = pieceResults.min_cut;
             for thisField = {'Vertices','Faces','vector_direction_of_unit_cut', ...
                     'unit_vertex_projection_vectors','flag_vertexIsNonConvex','boundaries', ...
@@ -482,9 +505,14 @@ while 0 == flag_stop_loop
         else % More then 3 vertices
             % Calculate intersection points
             max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(vertices, unit_normal_vectors, unit_vertex_projection_vectors, (debug_fig_num));
-            [sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (debug_fig_num), ShapeSize=shapeSize);
-            [min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points] = ...
+            [min_cut, boundaryEngagedAtMinCut, indices_repeated, hitsThisStage{polytope_index}] = fcn_INTERNAL_findNextEvent( ...
+                {vertices}, {unit_normal_vectors}, {vector_direction_of_unit_cut}, {max_edge_cuts}, shapeSize, total_cut, knownHits{polytope_index});
+            intersection_points = vertices + vector_direction_of_unit_cut*min_cut;
+            if flag_do_debug
+                % The step functions, for their debugging figures and tables
+                [sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(vertices, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (debug_fig_num), ShapeSize=shapeSize);
                 fcn_VSkel_polytopeFindMinimumEnclosedSphere(vertices, sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, (debug_fig_num), ShapeSize=shapeSize);
+            end
             maxCutDistancesEachPolytope(polytope_index,1) = min_cut;
         end
 
@@ -531,6 +559,7 @@ while 0 == flag_stop_loop
         % Initialize polytopes remaining
         polytopesRemaining = cell(1,1);
         NpolytpoesRemaining = 0;
+        pieceItCameFrom = zeros(1,0); % for each piece remaining, the piece of this stage it was part of
 
         % Loop through all the polytopes, moving vertices
         for polytope_index = 1:Npolytopes
@@ -625,6 +654,7 @@ while 0 == flag_stop_loop
 
                 end
             end
+            pieceItCameFrom(end+1:NpolytpoesRemaining) = polytope_index;
 
         end
 
@@ -639,6 +669,35 @@ while 0 == flag_stop_loop
             depth_index = depth_index+1;
         end
         working_polytopes = polytopesRemaining;
+
+        % Hand on where each vertex lands next, with the vertices moved to
+        % this event, so that the next stage can tell which have not changed
+        knownHits = cell(1,NpolytpoesRemaining);
+        if isfinite(options.ReuseHitsFrom)
+            for polytope_index = 1:Npolytopes
+                if ~isempty(hitsThisStage{polytope_index})
+                    % (by the same cut as the piece itself was moved above)
+                    thisCut = overall_minCut;
+                    if flagsPolytopeIsDone(polytope_index)<0
+                        thisCut = maxCutDistancesEachPolytope(polytope_index);
+                    end
+                    hitsThisStage{polytope_index}.Points = hitsThisStage{polytope_index}.Points + hitsThisStage{polytope_index}.CutVectorsNow*thisCut;
+                end
+            end
+            knownHits = hitsThisStage(pieceItCameFrom);
+            for polytope_index = 1:NpolytpoesRemaining
+                % A small piece is worked out in full: that is faster
+                thisPolytope = polytopesRemaining{polytope_index};
+                if iscell(thisPolytope)
+                    NrowsThisPolytope = sum(cellfun(@(thisLoop) size(thisLoop,1)-1, thisPolytope));
+                else
+                    NrowsThisPolytope = size(thisPolytope,1)-1;
+                end
+                if NrowsThisPolytope<options.ReuseHitsFrom
+                    knownHits{polytope_index} = [];
+                end
+            end
+        end
         total_cut = total_cut + overall_minCut;
     end % Ends check to see if all flags are zero
 
@@ -685,24 +744,30 @@ end % ends fucntion fcn_VSkel_polytopeFindVertexSkeleton
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
 
 %% fcn_INTERNAL_findPieceWithHoles
-function pieceResults = fcn_INTERNAL_findPieceWithHoles(loopsOfPiece, shapeSize, debug_fig_num)
+function pieceResults = fcn_INTERNAL_findPieceWithHoles(loopsOfPiece, shapeSize, total_cut, knownHits, debug_fig_num)
 % One stage of the skeleton for a piece with holes: its loops (outer loop
 % first, then holes; a cell array of closed loops) go through the step
 % functions together, in their cell array form, so that a vertex of one
 % loop can land on an edge of another. Returns the piece's fields for the
 % skeleton, and the cell arrays the merge needs. shapeSize, the size of the
-% whole starting shape, sets the tolerances.
+% whole starting shape, sets the tolerances; total_cut and knownHits are as
+% in fcn_INTERNAL_findNextEvent.
 
 % The directions each edge and vertex move, loop by loop
 [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex] = ...
     fcn_VSkel_polytopeFindUnitDirectionVectors(loopsOfPiece, debug_fig_num);
 
-% The largest cut each edge allows, the spheres that fit at each vertex
-% (against the edges of all loops), and the smallest cut over all loops
+% The largest cut each edge allows, and the next event: the smallest cut at
+% which a vertex lands on an edge, over the edges of all loops
 max_edge_cuts = fcn_VSkel_polytopeFindMaxEdgeCut(loopsOfPiece, unit_normal_vectors, unit_vertex_projection_vectors, (debug_fig_num));
-[sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(loopsOfPiece, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (debug_fig_num), ShapeSize=shapeSize);
-[min_cut, boundaryEngagedAtMinCut, indices_repeated, intersection_points] = ...
+[min_cut, boundaryEngagedAtMinCut, indices_repeated, pieceResults.hits] = fcn_INTERNAL_findNextEvent( ...
+    loopsOfPiece, unit_normal_vectors, vector_direction_of_unit_cut, max_edge_cuts, shapeSize, total_cut, knownHits);
+intersection_points = cellfun(@(thisLoop, theseCuts) thisLoop + theseCuts*min_cut, loopsOfPiece, reshape(vector_direction_of_unit_cut,size(loopsOfPiece)), 'UniformOutput', false);
+if ~isequal(debug_fig_num,-1)
+    % In debug mode, the step functions, for their debugging figures and tables
+    [sphereRadii, definingBoundaries] = fcn_VSkel_polytopeFindEnclosedSpheres(loopsOfPiece, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex, max_edge_cuts, (debug_fig_num), ShapeSize=shapeSize);
     fcn_VSkel_polytopeFindMinimumEnclosedSphere(loopsOfPiece, sphereRadii, definingBoundaries, unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, (debug_fig_num), ShapeSize=shapeSize);
+end
 
 % The piece as vertices and faces (Q025 A): the loops one after the other,
 % each vertex once (no repeated last row), and one cut vector per vertex
@@ -730,3 +795,185 @@ pieceResults.loopFlagsNonConvex = flag_vertexIsNonConvex;
 pieceResults.loopIntersections  = intersection_points;
 end % Ends fcn_INTERNAL_findPieceWithHoles
 
+%% fcn_INTERNAL_findNextEvent
+function [min_cut, boundaryEngagedAtMinCut, indices_repeated, hits] = ...
+    fcn_INTERNAL_findNextEvent(loops, unit_normal_vectors, cutVectors, max_edge_cuts, shapeSize, total_cut, knownHits)
+% The next event of a piece: the smallest cut at which one of its vertices
+% lands on one of its walls (edges). The inputs are cell arrays, one cell per
+% closed loop. Vertices are numbered through all loops, loop 1 first, and
+% wall k starts at vertex k.
+%
+% min_cut is measured from where the piece is now; indices_repeated are the
+% vertices that land at that cut, and boundaryEngagedAtMinCut the wall each
+% one lands on.
+%
+% hits is what the next stage can use again (its knownHits), one row per
+% vertex:
+%    NearestCut: the cut, counted from the start of the skeleton, at which
+%       the vertex first lands on a wall (inf if never)
+%    NearestWall: that wall's number (0 if none)
+%    Points, NextVertex: where the vertex is, and the vertex after it
+%    CutVectorsNow: how it moves, as worked out at this stage
+%    CutVectors, Normals: how it moves, and its wall's normal, as they were
+%       when they last changed. Later ones are compared with these, so that
+%       many small differences cannot add up unseen
+
+% All loops in one list
+NverticesEachLoop = cellfun(@(thisLoop) size(thisLoop,1)-1, loops(:));
+lastVertexEachLoop = cumsum(NverticesEachLoop);
+firstVertexEachLoop = lastVertexEachLoop - NverticesEachLoop + 1;
+Nvertices = lastVertexEachLoop(end);
+withoutRepeat = @(oneCell) cellfun(@(rows) rows(1:end-1,:), oneCell(:), 'UniformOutput', false);
+openLoops = withoutRepeat(loops);
+openCuts = withoutRepeat(cutVectors);
+openNormals = withoutRepeat(unit_normal_vectors);
+openMaxCuts = withoutRepeat(max_edge_cuts);
+nextVertex = (2:Nvertices+1)';
+nextVertex(lastVertexEachLoop) = firstVertexEachLoop;
+previousVertex = zeros(Nvertices,1);
+previousVertex(nextVertex) = (1:Nvertices)';
+
+corners.points     = vertcat(openLoops{:});
+corners.cutVectors = vertcat(openCuts{:});
+walls.startPoints        = corners.points;
+walls.endPoints          = corners.points(nextVertex,:);
+walls.normals            = vertcat(openNormals{:});
+walls.cutDirectionsStart = corners.cutVectors;
+walls.cutDirectionsEnd   = corners.cutVectors(nextVertex,:);
+walls.maxCuts            = vertcat(openMaxCuts{:});
+
+hits.Points        = corners.points;
+hits.NextVertex    = nextVertex;
+hits.CutVectorsNow = corners.cutVectors;
+hits.CutVectors    = corners.cutVectors;
+hits.Normals       = walls.normals;
+
+% What can be used again from the stage before
+nearestCut  = inf(Nvertices,1);   % measured from where the piece is now
+nearestWall = zeros(Nvertices,1);
+flagCornerIsKnown = false(Nvertices,1);
+flagWallIsSame    = false(Nvertices,1);
+if ~isempty(knownHits)
+    [nearestCut, nearestWall, flagCornerIsKnown, flagWallIsSame, hits] = ...
+        fcn_INTERNAL_reuseHits(hits, knownHits, shapeSize, total_cut);
+end
+
+% A vertex not known: against every wall. A known one: against the walls that
+% are new or have changed. In blocks, to limit the memory used
+for ith_group = 1:2
+    if 1==ith_group
+        theseCorners = find(~flagCornerIsKnown);
+        theseWalls = (1:Nvertices)';
+    else
+        theseCorners = find(flagCornerIsKnown);
+        theseWalls = find(~flagWallIsSame);
+    end
+    if isempty(theseCorners) || isempty(theseWalls)
+        continue
+    end
+    someWalls = walls;
+    if numel(theseWalls)<Nvertices
+        for wallField = {'startPoints','endPoints','normals','cutDirectionsStart','cutDirectionsEnd','maxCuts'}
+            someWalls.(wallField{1}) = walls.(wallField{1})(theseWalls,:);
+        end
+    end
+    cornersPerBlock = max(1, floor(2E6/numel(theseWalls)));
+    for firstCorner = 1:cornersPerBlock:numel(theseCorners)
+        blockCorners = theseCorners(firstCorner:min(firstCorner+cornersPerBlock-1, numel(theseCorners)));
+        someCorners.points     = corners.points(blockCorners,:);
+        someCorners.cutVectors = corners.cutVectors(blockCorners,:);
+        hitCuts = fcn_VSkel_findCornerWallHits(someCorners, someWalls, shapeSize, FigNum=-1);
+
+        % Not its own two walls
+        hitCuts(blockCorners==theseWalls' | previousVertex(blockCorners)==theseWalls') = nan;
+
+        % The first landing. Where several walls are met at the same cut,
+        % the first of them going around the loop from the vertex is taken,
+        % and then those of the other loops
+        [blockCuts, blockColumns] = min(hitCuts,[],2);
+        for ith_tie = find(sum(hitCuts==blockCuts,2)>1)'
+            tiedColumns = find(hitCuts(ith_tie,:)==blockCuts(ith_tie));
+            thisCorner = blockCorners(ith_tie);
+            thisLoop = find(thisCorner<=lastVertexEachLoop,1);
+            tiedWalls = theseWalls(tiedColumns);
+            placeInOrder = mod(tiedWalls-thisCorner-1, NverticesEachLoop(thisLoop));
+            flagOtherLoop = tiedWalls<firstVertexEachLoop(thisLoop) | tiedWalls>lastVertexEachLoop(thisLoop);
+            placeInOrder(flagOtherLoop) = Nvertices + tiedWalls(flagOtherLoop);
+            [~, firstOne] = min(placeInOrder);
+            blockColumns(ith_tie) = tiedColumns(firstOne);
+        end
+        flagIsNearer = blockCuts<nearestCut(blockCorners); % false where there is no landing (NaN)
+        nearestCut(blockCorners(flagIsNearer))  = blockCuts(flagIsNearer);
+        nearestWall(blockCorners(flagIsNearer)) = theseWalls(blockColumns(flagIsNearer));
+    end
+end
+hits.NearestCut  = nearestCut + total_cut;
+hits.NearestWall = nearestWall;
+
+% The event: the smallest cut, and every vertex that lands at it (within
+% 1e-10 of the shape's size, Q037 A)
+min_cut = min(nearestCut);
+indices_repeated = zeros(0,1);
+if isfinite(min_cut)
+    indices_repeated = find(nearestCut<=(min_cut + 1E-10*shapeSize));
+end
+boundaryEngagedAtMinCut = nearestWall(indices_repeated);
+end % Ends fcn_INTERNAL_findNextEvent
+
+%% fcn_INTERNAL_reuseHits
+function [nearestCut, nearestWall, flagCornerIsKnown, flagWallIsSame, hits] = ...
+    fcn_INTERNAL_reuseHits(hits, knownHits, shapeSize, total_cut)
+% Finds what an event left unchanged. knownHits is from the stage before, with
+% its Points moved to the event; hits holds this stage's vertices (see
+% fcn_INTERNAL_findNextEvent). When in doubt, nothing is used again:
+%  - a vertex is the same if it is at exactly the same place as one before,
+%    and moves the same way
+%  - a wall is the same if both its ends are, they were the ends of one wall
+%    before, and it faces the same way
+%  - a vertex's next landing is known if the vertex is the same, and the wall
+%    it lands on is the same (or it never lands)
+Nvertices = size(hits.Points,1);
+
+% The number each vertex had before (0 if there was none at its place)
+if isequal(hits.Points, knownHits.Points)
+    oldNumber = (1:Nvertices)';
+else
+    [~, oldNumber] = ismember(hits.Points, knownHits.Points, 'rows');
+end
+hasOldNumber = oldNumber>0;
+
+% The vertices that move as before. A cut vector is worked out from the
+% directions of two walls, and its rounding error grows with the square of its
+% length
+flagCornerIsSame = false(Nvertices,1);
+oldCutVectors = knownHits.CutVectors(oldNumber(hasOldNumber),:);
+flagCornerIsSame(hasOldNumber) = max(abs(hits.CutVectorsNow(hasOldNumber,:) - oldCutVectors),[],2) <= 1E-12*max(1, sum(oldCutVectors.^2,2));
+
+% The walls that are the same
+flagWallIsSame = flagCornerIsSame & flagCornerIsSame(hits.NextVertex);
+wallsToCheck = find(flagWallIsSame);
+oldWalls = oldNumber(wallsToCheck);
+flagWallIsSame(wallsToCheck) = knownHits.NextVertex(oldWalls)==oldNumber(hits.NextVertex(wallsToCheck)) & ...
+    max(abs(hits.Normals(wallsToCheck,:) - knownHits.Normals(oldWalls,:)),[],2) <= 1E-12;
+newNumberOfWall = zeros(size(knownHits.Points,1),1);
+newNumberOfWall(oldNumber(flagWallIsSame)) = find(flagWallIsSame);
+
+% Compare later stages with what was compared here, not with this stage
+hits.CutVectors(flagCornerIsSame,:) = knownHits.CutVectors(oldNumber(flagCornerIsSame),:);
+hits.Normals(flagWallIsSame,:) = knownHits.Normals(oldNumber(flagWallIsSame),:);
+
+% The landings still known. One at, or just after, the cut where the piece is
+% now has happened, so what comes after it must be found
+nearestCut  = inf(Nvertices,1);
+nearestWall = zeros(Nvertices,1);
+flagCornerIsKnown = flagCornerIsSame;
+sameCorners = find(flagCornerIsSame);
+theseCuts  = knownHits.NearestCut(oldNumber(sameCorners)) - total_cut;
+theseWalls = knownHits.NearestWall(oldNumber(sameCorners));
+flagLands = theseWalls>0;
+theseWalls(flagLands) = newNumberOfWall(theseWalls(flagLands));
+flagLost = flagLands & (theseWalls==0 | theseCuts<=1E-10*shapeSize);
+flagCornerIsKnown(sameCorners(flagLost)) = false;
+nearestCut(sameCorners(~flagLost))  = theseCuts(~flagLost);
+nearestWall(sameCorners(~flagLost)) = theseWalls(~flagLost);
+end % Ends fcn_INTERNAL_reuseHits
