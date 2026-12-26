@@ -449,3 +449,7 @@ Q203 A (given in card W057's session, which reported it at 05:38): the route alo
 ## D082 · 2026-12-26 06:12 ET · Sean Brennan
 "Yes, go on", to: fix the three remaining known bugs (B044, B039, B042, in that order) on the combined branch.
 ← Affects: B039, B042, B044, W042.
+
+## D083 · 2026-12-26 11:38 ET · Sean Brennan
+"Yes, fix B045", to: work on the rare leftover of B039 before the next release.
+← Affects: B045 (closed), B046 (what is left).

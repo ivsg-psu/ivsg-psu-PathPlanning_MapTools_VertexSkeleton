@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W060 · D083 · T018 · B046 · L009 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
+Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W060 · D084 · T018 · B047 · L009 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -21,7 +21,7 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-26 06:41. The card number is the priority (L005). The work of all four cards is on one branch, `claude/2026-12-26-VertexSkeleton-combined`, with the fixes of B039, B042, B043 and B044 (D081, D082). It waits for Sean's look (T011, T016, T017), then one merge.*
+*As of: 2026-12-26 12:10. The card number is the priority (L005). The work of all four cards is on one branch, `claude/2026-12-26-VertexSkeleton-combined`, with the fixes of B039, B042, B043, B044 and B045 (D081 to D083). It waits for Sean's look (T011, T016, T017), then one merge.*
 
 ### #1 The weighted skeleton works on shapes with holes
 *Sean's idea of 2026-12-26 04:01 (D076): each hole is its own growing loop, joined where loops first touch.*
@@ -82,11 +82,11 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
-- B045 A few almost symmetric shapes still stop, or give a flat cut that is too large   (found 2026-12-26 about 6:35 AM by Claude, checking B039)
-  Symptom: 10 of 33,599 random stars and plus shapes, nearly all plus shapes, with corners off by 1.8e-9 to 8.8e-9 of the size: 4 stop with `VSkel:holeWithoutOuter` or `VSkel:noNextEvent`; 6 give a flat cut 0.006 to 0.07 too large (exact 0.167), with no message. The areas at 0.3, 0.6 and 0.9 of the flat cut are right in those 6. Rooms with diamonds round a centre, corners off by about 1e-8: 4 of 1,855 stop.
-  Expected: a skeleton whose last cuts agree with the exact shape.
-  Repro: `Project_VertexSkeleton\scratch\claudeRun_b039last.m` (lists them; saved in `b039last.mat`).
-  Cause (guess): where all of the shape goes flat at one cut, a strip about as wide as the rounding comes out inside out and starts to grow. Status: open. Rare, but it can be silent.
+- B046 A few rooms with needle-like holes that all point at one place stop with an error   (found 2026-12-26 about 12:00 by Claude, fixing B045)
+  Symptom: 4 of 3,609 random rooms with 3 to 6 thin diamonds round a centre, corners off by about 1e-10 to 1e-8 of the size, stop with `VSkel:holeWithoutOuter`. No silent error was found: every room that finishes keeps its area at every event.
+  Expected: a skeleton.
+  Repro: `Project_VertexSkeleton\scratch\claudeRun_b045roomTrace.m`, seeds 4000722 and 4000754.
+  Cause (likely, from the trace of those two): at each event a wall's direction is worked out again from its corners, so a wall about 1e-8 long, left near the centre, turns by rounding and grows in a wrong direction. The cure is to carry each wall's direction through the events, a redesign and not a small fix. Status: open, rare.
 
 ## Item notes
 *2026-12-16: this heading moved up so the start-up text stops here and shows every card whole. Below: B024's closed record, the rules learned, the older item notes, then "Closed bugs".*
@@ -140,6 +140,9 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 
 ## Closed bugs
 *Closed B-items, moved here unchanged from "Bugs (open)" on 2026-12-15 02:22 (Sean, Q089), so the start-up text, which stops at Item notes, is not cut for length.*
+- B045 Some almost symmetric shapes stop, or give a flat cut that is too large (found 2026-12-26 about 6:35 AM by Claude; closed 2026-12-26 12:10, not yet released, D083). It was more common than first recorded: 70 of 29,621 plus shapes with corner errors of 1e-9 to 1e-6, about 1 in 420.
+  Cause, four faults in `fcn_VSkel_polytopeMergeIntersectingVertices`: (1) when no touch was found within the tolerance, a needle's tip was put on a wall it was still up to 0.19 away from; (2) corners are moved by up to 1e-9 of the size when they meet, more than the width of some pieces, whose walls then crossed; (3) a needle's tip, known only to about 1e-8, tied two slow corners together and moved them; (4) a corner could be moved through a spike thinner than that move, and two walls then took the same next wall, so that a part of the shape was lost (rooms: area off by up to 1.4 percent, no message). The first guess (strips that come out inside out) was a result of these, not the cause.
+  Fix: the same file; see its revision history. Guard: BUG case 90010 (fails on the code before the fix). Checks: `scratch\b045fresh.m` (fresh shapes against the exact ones, and the area just before and just after every event, which must be the same).
 - B039, B042 and B044 (closed 2026-12-26 06:41, not yet released). Their records as they stood:
 - B039 Some almost symmetric stars stop with `VSkel:noNextEvent`   (found 2026-12-26 about 04:38 by Claude, making W054's snapshot)
   Symptom: 7 of 60 stars whose corners are off by about 1e-9 stop with "No next event was found for piece ...". The shapes are valid (simple, 10 to 16 corners, sizes 19 to 200).

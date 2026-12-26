@@ -435,10 +435,11 @@ This code is still in development (alpha testing).
 * Fixed (B040): a corner far from a wall that has just shrunk to nothing no longer counts as landing on it
 * Fixed (B041): the output `clearances` of `fcn_VSkel_pruneVertexSkeleton` was too small near inward corners, such as those of pillars (never too large). It is now the distance to the nearest wall at each end of a path
 * Fixed (B043): rooms with three or more pillars that meet each other before they meet the outer walls stopped with the error `VSkel:holeWithoutOuter` or `VSkel:noNextEvent`. Any number of holes can now join at one event
-* Fixed (B039): some almost symmetric shapes (stars, plus shapes, pillars set round a centre, with corners off by about a billionth of the size) stopped with `VSkel:noNextEvent` or lost a corner with no message. A few are still wrong, see B045 below
+* Fixed (B039): some almost symmetric shapes (stars, plus shapes, pillars set round a centre, with corners off by about a billionth of the size) stopped with `VSkel:noNextEvent` or lost a corner with no message
 * Fixed (B044): the weighted skeleton stopped with `VSkel:weightedNoEvent` on some rooms with several pillars
 * Fixed (B042): the weighted skeleton of one loop very far from the origin (past 20,000 times its size) could be wrong with no message; it now warns, as it does for several loops. Move such a shape near the origin first
-* Known issue (B045): about 1 in 3,000 almost symmetric shapes with corners off by 2 to 9 billionths of the size still stop with an error, or give a last cut and a flat cut that are too large
+* Fixed (B045): about 1 in 400 plus shapes with corners off by a billionth to a millionth of the size stopped with an error, or gave a flat cut that was too large with no message; some rooms with needle-like holes lost up to 1 percent of their area at one event. A piece narrower than 1e-8 of the shape's size is now given as the line segments it has shrunk to, as for the exact shape, so the last cut of an almost symmetric shape can be larger than before
+* Known issue (B046): about 1 in 900 rooms with needle-like holes that all point at one place, with corners off by about a billionth of the size, still stop with the error `VSkel:holeWithoutOuter`
 * The weighted skeleton takes shapes with holes: `fcn_VSkel_polytopeFindWeightedSkeleton` with a cell array of loops, and one list of weights per loop. One-loop results are unchanged; the error `VSkel:weightedHoles` is gone. Menu demo 6 shows two examples with pillars
 * New `fcn_VSkel_findHallwayRoute`: a route for a round robot along the hallways of a skeleton; menu demo 11 shows it against a potential field, which gets stuck
 * New `fcn_VSkel_shapeAtCutDirect`: the shape at one cut without finding the skeleton
