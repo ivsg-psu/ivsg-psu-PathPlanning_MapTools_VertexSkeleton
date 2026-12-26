@@ -241,6 +241,9 @@ function [cut_distance, vertexSkeleton, flatCut] = ...
 %   % worked out again (new fcn_INTERNAL_findNextEvent and
 %   % fcn_INTERNAL_reuseHits). The option ReuseHitsFrom says from how many
 %   % vertices (inf: never, to check against) (VertexSkeleton W054, Q206 B)
+% - some almost symmetric stars no longer stop with VSkel:noNextEvent: a
+%   % piece under 1e-8 of the shape's size with no next event is finished as
+%   % a point (VertexSkeleton B039)
 
 
 % TO DO
@@ -526,6 +529,26 @@ while 0 == flag_stop_loop
         vertexSkeleton(depth_index).polytope(polytope_index).min_cut                        = min_cut;   % For each boundary, the unit normal vectors
     end
     
+    % A speck with no next event is a point: where many corners of an almost
+    % symmetric shape meet at one place to within rounding, pieces are left
+    % that are smaller than the places of their corners are known, some of
+    % them inside out, and those never close (VertexSkeleton B039)
+    for polytope_index = reshape(find(flagsPolytopeIsDone==0 & ~isfinite(maxCutDistancesEachPolytope)),1,[])
+        speckPoints = working_polytopes{polytope_index};
+        if iscell(speckPoints)
+            speckPoints = vertcat(speckPoints{:});
+        end
+        if max(max(speckPoints,[],1) - min(speckPoints,[],1)) <= 1E-8*shapeSize
+            speckMiddle = (max(speckPoints,[],1) + min(speckPoints,[],1))/2;
+            working_polytopes{polytope_index} = [speckMiddle; speckMiddle];
+            flagsPolytopeIsDone(polytope_index,1) = 1;
+            maxCutDistancesEachPolytope(polytope_index,1) = 0;
+            hitsThisStage{polytope_index} = [];
+            vertexSkeleton(depth_index).polytope(polytope_index) = ...
+                fcn_INTERNAL_pieceAsPoint(vertexSkeleton(depth_index).polytope(polytope_index), speckMiddle);
+        end
+    end
+
     % Every piece still shrinking must have a next event. If one has none, its
     % numbers are lost in rounding: stop with an error, since going on would
     % loop forever (VertexSkeleton B037)
@@ -794,6 +817,21 @@ pieceResults.loopCutVectors     = vector_direction_of_unit_cut;
 pieceResults.loopFlagsNonConvex = flag_vertexIsNonConvex;
 pieceResults.loopIntersections  = intersection_points;
 end % Ends fcn_INTERNAL_findPieceWithHoles
+
+%% fcn_INTERNAL_pieceAsPoint
+function thisPiece = fcn_INTERNAL_pieceAsPoint(thisPiece, pointPlace)
+% The output fields of a piece that has shrunk to a point, as for any other
+% finished point: one vertex, no faces, not moving
+[thisPiece.Vertices, thisPiece.Faces] = fcn_VSkel_polytopeFacesFromLoops([pointPlace; pointPlace], FigNum=-1);
+thisPiece.vector_direction_of_unit_cut = zeros(size(thisPiece.Vertices));
+thisPiece.unit_vertex_projection_vectors = zeros(2,2);
+thisPiece.flag_vertexIsNonConvex = zeros(2,1);
+thisPiece.boundaries = {[1; 2; 1]};
+thisPiece.boundaryEngagedAtMinCut = zeros(2,1);
+thisPiece.indices_repeated = zeros(2,1);
+thisPiece.intersection_points = zeros(2,2);
+thisPiece.min_cut = 0;
+end % Ends fcn_INTERNAL_pieceAsPoint
 
 %% fcn_INTERNAL_findNextEvent
 function [min_cut, boundaryEngagedAtMinCut, indices_repeated, hits] = ...

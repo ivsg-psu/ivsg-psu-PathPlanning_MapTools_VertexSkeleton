@@ -132,6 +132,9 @@
 %   % shape at one cut without a skeleton (W055, Q197 B)
 % - Release in progress, continued: rooms with three or more pillars that
 %   % meet each other first no longer stop with an error (VertexSkeleton B043)
+% - Release in progress, continued: almost symmetric shapes (B039), the
+%   % weighted skeleton on rooms with several pillars (B044), and its warning
+%   % far from the origin (B042) fixed
 
 % TO-DO:
 %

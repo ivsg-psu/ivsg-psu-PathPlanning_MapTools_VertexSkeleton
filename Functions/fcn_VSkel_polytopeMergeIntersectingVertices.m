@@ -184,6 +184,13 @@ function vertexSkeletonStartingPolytopes = ...
 %   % VSkel:noNextEvent or VSkel:holeWithoutOuter. The loops are now built
 %   % from the walls (new fcn_INTERNAL_traceLoops), not joined two at a time
 %   % (VertexSkeleton B043)
+% - a hole that has just joined the outline is not cut off again by an event
+%   % that follows at almost the same cut (VertexSkeleton B039)
+% - corners that meet in a cluster go to one place (new
+%   % fcn_INTERNAL_gatherClusters): almost symmetric shapes could lose a
+%   % corner with no message. A strip narrower than its corners are known,
+%   % that comes out inside out, is a line segment (new
+%   % fcn_INTERNAL_stripAsSegment) (VertexSkeleton B039)
 
 % To-DO
 % 2025-05-05
@@ -422,8 +429,16 @@ else
         cutVectors = options.CutVectors(1:NumUniqueVerticies,:);
     end
     placeTolerances = fcn_INTERNAL_findPlaceTolerances(shapeSize, cutVectors, NumUniqueVerticies);
+    pointsAsGiven = intersection_points;
+    touchingAsGiven = {indices_repeated, boundaryEngagedAtMinCut};
     [indices_repeated, boundaryEngagedAtMinCut] = fcn_INTERNAL_findTouchingVertices(intersection_points(1:end-1,:), ...
         [2:NumUniqueVerticies 1]', indices_repeated, boundaryEngagedAtMinCut, placeTolerances);
+    [gatheredPoints, flagMoved] = fcn_INTERNAL_gatherClusters(intersection_points(1:end-1,:), indices_repeated, placeTolerances);
+    if flagMoved
+        intersection_points = gatheredPoints([1:end 1],:);
+        [indices_repeated, boundaryEngagedAtMinCut] = fcn_INTERNAL_findTouchingVertices(gatheredPoints, ...
+            [2:NumUniqueVerticies 1]', indices_repeated, boundaryEngagedAtMinCut, placeTolerances);
+    end
     [mergedVertexIDList, intersection_points] = fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations(intersection_points, indices_repeated, placeTolerances);
 
     %%%%%%
@@ -437,6 +452,34 @@ else
     % Output final results
     for ith_polytope = 1:length(polytopeVertexIndices)
         vertexSkeletonStartingPolytopes.polytope(ith_polytope).vertices = intersection_points(polytopeVertexIndices{ith_polytope},:);
+    end
+
+    % A single loop is an outer loop, so every part of it is one too. If one
+    % comes out clockwise, a hole that had just joined the outline was cut
+    % off again: its joint, two corners at one place, was taken for a new
+    % touch by an event that followed at almost the same cut. The walls then
+    % tell how the parts belong together (VertexSkeleton B039)
+    signedAreas = arrayfun(@(thisPart) 0.5*sum(thisPart.vertices(1:end-1,1).*thisPart.vertices(2:end,2) - thisPart.vertices(2:end,1).*thisPart.vertices(1:end-1,2)), ...
+        vertexSkeletonStartingPolytopes.polytope);
+    for ith_polytope = reshape(find(signedAreas < 0),1,[])
+        % A strip narrower than its corners are known can come out inside
+        % out: it has no width left, and is a line segment
+        [thisSegment, flagIsStrip] = fcn_INTERNAL_stripAsSegment(vertexSkeletonStartingPolytopes.polytope(ith_polytope).vertices, shapeSize);
+        if flagIsStrip
+            vertexSkeletonStartingPolytopes.polytope(ith_polytope).vertices = thisSegment;
+            signedAreas(ith_polytope) = 0;
+        end
+    end
+    if any(signedAreas < -1E-12*shapeSize^2)
+        piecesOfLoops = fcn_INTERNAL_mergeSeveralLoops({pointsAsGiven}, touchingAsGiven{:}, shapeSize, cutVectors);
+        vertexSkeletonStartingPolytopes = struct;
+        for ith_polytope = 1:length(piecesOfLoops)
+            thisPiece = piecesOfLoops{ith_polytope};
+            if isscalar(thisPiece)
+                thisPiece = thisPiece{1}; % one loop: a matrix
+            end
+            vertexSkeletonStartingPolytopes.polytope(ith_polytope).vertices = thisPiece;
+        end
     end
 
 end
@@ -803,6 +846,10 @@ nextVertex = (2:NpointsTotal+1)';
 nextVertex(firstVertexEachLoop + NverticesEachLoop - 1) = firstVertexEachLoop; % each loop closes on its own first vertex
 placeTolerances = fcn_INTERNAL_findPlaceTolerances(shapeSize, cutVectors, NpointsTotal);
 [indices_repeated, boundaryEngagedAtMinCut] = fcn_INTERNAL_findTouchingVertices(allPoints, nextVertex, indices_repeated, boundaryEngagedAtMinCut, placeTolerances);
+[allPoints, flagMoved] = fcn_INTERNAL_gatherClusters(allPoints, indices_repeated, placeTolerances);
+if flagMoved
+    [indices_repeated, boundaryEngagedAtMinCut] = fcn_INTERNAL_findTouchingVertices(allPoints, nextVertex, indices_repeated, boundaryEngagedAtMinCut, placeTolerances);
+end
 [mergedVertexIDList, allPoints] = fcn_INTERNAL_findRepeatedIntersectionsWithSameLocations([allPoints; allPoints(1,:)], indices_repeated, placeTolerances);
 mergedVertexIDList = mergedVertexIDList(1:NpointsTotal);
 allPoints = allPoints(1:NpointsTotal,:);
@@ -869,6 +916,7 @@ outerLoops = find(~flagIsHole);
 % point beside the hole was tested before; with a wall closer to the hole than
 % that point, it fell outside the shape; VertexSkeleton B037.)
 holesOfEachOuter = cell(length(outerLoops),1);
+stripsAsPieces = cell(0,1);
 for ith_hole = find(flagIsHole)'
     thisHole = allLoops{ith_hole};
     testPoints = [thisHole(1:end-1,:); (thisHole(1:end-1,:) + thisHole(2:end,:))/2];
@@ -885,6 +933,13 @@ for ith_hole = find(flagIsHole)'
         end
     end
     if 0==containingOuter
+        [thisSegment, flagIsStrip] = fcn_INTERNAL_stripAsSegment(thisHole, shapeSize);
+        if flagIsStrip
+            % Not a hole, but a strip of the shape that came out inside out
+            % (VertexSkeleton B039)
+            stripsAsPieces{end+1,1} = {thisSegment}; %#ok<AGROW>
+            continue
+        end
         error('VSkel:holeWithoutOuter','After the merge, a hole (a clockwise loop) lies inside no outer loop. This should not happen; please report the shape.');
     end
     holesOfEachOuter{containingOuter} = [holesOfEachOuter{containingOuter}; {thisHole}];
@@ -895,8 +950,63 @@ piecesOfLoops = cell(length(outerLoops),1);
 for ith_outer = 1:length(outerLoops)
     piecesOfLoops{ith_outer} = [allLoops(outerLoops(ith_outer)); holesOfEachOuter{ith_outer}];
 end
+piecesOfLoops = [piecesOfLoops; stripsAsPieces];
 
 end % Ends fcn_INTERNAL_mergeSeveralLoops
+
+%% fcn_INTERNAL_gatherClusters
+function [points, flagMoved] = fcn_INTERNAL_gatherClusters(points, touchingVertices, placeTolerances)
+% Puts the vertices that meet in one cluster at one place. Where many corners
+% of an almost symmetric shape meet, A is within the tolerance of B and B of
+% C, but A is not of C. Left like that, walls as short as the rounding run
+% between them and cross each other, and following them loses a corner
+% (VertexSkeleton B039). A cluster starts at a vertex that touches something
+% at this cut, and takes in every vertex within 10 tolerances (1e-9 of the
+% shape's size) of one already in it. All go to the place of its slowest
+% vertex, which is known best.
+flagMoved = false;
+flagDone = false(size(points,1),1);
+for firstVertex = reshape(unique(touchingVertices),1,[])
+    if flagDone(firstVertex)
+        continue
+    end
+    flagInCluster = false(size(points,1),1);
+    flagInCluster(firstVertex) = true;
+    verticesToTry = firstVertex;
+    while ~isempty(verticesToTry)
+        thisVertex = verticesToTry(end);
+        verticesToTry(end) = [];
+        distances = sum((points - points(thisVertex,:)).^2,2).^0.5;
+        newVertices = find(distances<=10*max(placeTolerances, placeTolerances(thisVertex)) & ~flagInCluster);
+        flagInCluster(newVertices) = true;
+        verticesToTry = [verticesToTry; newVertices]; %#ok<AGROW>
+    end
+    flagDone(flagInCluster) = true;
+    cluster = find(flagInCluster);
+    [~, bestKnown] = min(placeTolerances(cluster));
+    if any(points(cluster,:)~=points(cluster(bestKnown),:),'all')
+        points(cluster,:) = repmat(points(cluster(bestKnown),:), numel(cluster), 1);
+        flagMoved = true;
+    end
+end
+end % Ends fcn_INTERNAL_gatherClusters
+
+%% fcn_INTERNAL_stripAsSegment
+function [thisSegment, flagIsStrip] = fcn_INTERNAL_stripAsSegment(thisLoop, shapeSize)
+% Is this closed loop narrower, on average, than 1e-9 of the shape's size (10
+% times what the places are known to)? Then it is given back as the line
+% segment between its two corners farthest apart (VertexSkeleton B039)
+thisArea = 0.5*sum(thisLoop(1:end-1,1).*thisLoop(2:end,2) - thisLoop(2:end,1).*thisLoop(1:end-1,2));
+thisPerimeter = sum(sum(diff(thisLoop,1,1).^2,2).^0.5);
+flagIsStrip = 2*abs(thisArea) <= 1E-9*shapeSize*thisPerimeter;
+thisSegment = thisLoop;
+if flagIsStrip
+    distancesSquared = (thisLoop(:,1) - thisLoop(:,1)').^2 + (thisLoop(:,2) - thisLoop(:,2)').^2;
+    [~, farthestPair] = max(distancesSquared(:));
+    [firstEnd, secondEnd] = ind2sub(size(distancesSquared), farthestPair);
+    thisSegment = thisLoop([firstEnd; secondEnd; firstEnd],:);
+end
+end % Ends fcn_INTERNAL_stripAsSegment
 
 %% fcn_INTERNAL_removeRepeatsInClosedWalk
 function pointSequence = fcn_INTERNAL_removeRepeatsInClosedWalk(pointSequence)

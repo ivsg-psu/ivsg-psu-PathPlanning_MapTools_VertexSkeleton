@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W059 · D082 · T018 · B045 · L009 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
+Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W060 · D083 · T018 · B046 · L009 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -21,7 +21,7 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-26 06:09. The card number is the priority (L005). The work of all four cards is on one branch, `claude/2026-12-26-VertexSkeleton-combined`, with the fix of B043 (D081). It waits for Sean's look (T011, T016, T017), then one merge.*
+*As of: 2026-12-26 06:41. The card number is the priority (L005). The work of all four cards is on one branch, `claude/2026-12-26-VertexSkeleton-combined`, with the fixes of B039, B042, B043 and B044 (D081, D082). It waits for Sean's look (T011, T016, T017), then one merge.*
 
 ### #1 The weighted skeleton works on shapes with holes
 *Sean's idea of 2026-12-26 04:01 (D076): each hole is its own growing loop, joined where loops first touch.*
@@ -30,7 +30,7 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 - **What:** holes with positive weights in `fcn_VSkel_polytopeFindWeightedSkeleton`, one list of weights per loop; one-loop results unchanged. Design: `Documents/Documentation_VertexSkeleton_weightedLimits.md`, section 6. Menu demo 6 has two new examples, panels 12 to 17, and a summary, panel 18.
 - **Why:** without holes the weighted skeleton cannot be used on real maps.
 - **Next by:** Sean
-- **Next:** T011 (sections 3 to 6) and T016 (menu demo 6). Then Claude looks at B044, its errors on some pillar rooms.
+- **Next:** T011 (sections 3 to 6) and T016 (menu demo 6). B044, its errors on some pillar rooms, is fixed.
 - **Sean's part:** Medium: about 20 min
 - **Can start:** now
 - **As of:** 2026-12-26 06:09
@@ -57,7 +57,7 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 - **ID:** W057
 
 ## Waiting on other repos
-- (none; W037 is under Finished cards)
+- (none; W037 is under Finished cards. This repo owes MapGenClassLibrary a Done receipt for REQ_MapGenClassLibrary_W026, W059, at the next release)
 
 ## Someday (no goal yet)
 - W005 Extend the vertex skeleton to 3D and perhaps higher dimensions, possibly in a new repository. Not a card: its goal G4 was removed (Sean, 2026-12-15 02:20: "The 2D work that remains is extensive, and other goals (5 more) will be added soon that are intensively 2D, once G1 to G3 are done"). Old text under Item notes.
@@ -82,16 +82,11 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
-- B039 Some almost symmetric stars stop with `VSkel:noNextEvent`   (found 2026-12-26 about 04:38 by Claude, making W054's snapshot)
-  Symptom: 7 of 60 stars whose corners are off by about 1e-9 stop with "No next event was found for piece ...". The shapes are valid (simple, 10 to 16 corners, sizes 19 to 200).
-  Expected: a skeleton.
-  Repro: `Project_VertexSkeleton\scratch\claudeRun_w054errs.m` (the shapes are in `w054_before2.mat`, for example "star 1").
-  Status: open. The same before and after W054. The error is the safety stop of B037, so no wrong skeleton comes out. The weighted-holes session met the same error on a shape of three thin diamonds round a centre.
-- B042 The weighted skeleton can be wrong with no message very far from the origin   (reported 2026-12-26 by card W042's session, not checked by the main session)
-  Symptom: 6 of 204 runs wrong at 100,000 shape sizes from the origin, 120 of 204 at 1,000,000; none up to 10,000. Its branch warns for several loops, not for one. Workaround: move the shape near the origin first. Status: open.
-- B044 The weighted skeleton stops on some rooms with several pillars: "found no next event ... but pieces are left"   (found 2026-12-26 05:58 by Claude, checking B043)
-  Symptom: 21 of 600 random pillar rooms, all weights 1, that the unweighted skeleton now finishes. Where it does finish, it agrees with the unweighted one (579 rooms, within 6e-11 of the size).
-  Repro: `Project_VertexSkeleton\scratch\claudeRun_b043check2.m` prints the first three (rooms 5, 72 and 108). Status: open. It stops with an error, not a wrong skeleton.
+- B045 A few almost symmetric shapes still stop, or give a flat cut that is too large   (found 2026-12-26 about 6:35 AM by Claude, checking B039)
+  Symptom: 10 of 33,599 random stars and plus shapes, nearly all plus shapes, with corners off by 1.8e-9 to 8.8e-9 of the size: 4 stop with `VSkel:holeWithoutOuter` or `VSkel:noNextEvent`; 6 give a flat cut 0.006 to 0.07 too large (exact 0.167), with no message. The areas at 0.3, 0.6 and 0.9 of the flat cut are right in those 6. Rooms with diamonds round a centre, corners off by about 1e-8: 4 of 1,855 stop.
+  Expected: a skeleton whose last cuts agree with the exact shape.
+  Repro: `Project_VertexSkeleton\scratch\claudeRun_b039last.m` (lists them; saved in `b039last.mat`).
+  Cause (guess): where all of the shape goes flat at one cut, a strip about as wide as the rounding comes out inside out and starts to grow. Status: open. Rare, but it can be silent.
 
 ## Item notes
 *2026-12-16: this heading moved up so the start-up text stops here and shows every card whole. Below: B024's closed record, the rules learned, the older item notes, then "Closed bugs".*
@@ -145,6 +140,20 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 
 ## Closed bugs
 *Closed B-items, moved here unchanged from "Bugs (open)" on 2026-12-15 02:22 (Sean, Q089), so the start-up text, which stops at Item notes, is not cut for length.*
+- B039, B042 and B044 (closed 2026-12-26 06:41, not yet released). Their records as they stood:
+- B039 Some almost symmetric stars stop with `VSkel:noNextEvent`   (found 2026-12-26 about 04:38 by Claude, making W054's snapshot)
+  Symptom: 7 of 60 stars whose corners are off by about 1e-9 stop with "No next event was found for piece ...". The shapes are valid (simple, 10 to 16 corners, sizes 19 to 200).
+  Expected: a skeleton.
+  Repro: `Project_VertexSkeleton\scratch\claudeRun_w054errs.m` (the shapes are in `w054_before2.mat`, for example "star 1").
+  Status: open. The same before and after W054. The error is the safety stop of B037, so no wrong skeleton comes out. The weighted-holes session met the same error on a shape of three thin diamonds round a centre.
+- B042 The weighted skeleton can be wrong with no message very far from the origin   (reported 2026-12-26 by card W042's session, not checked by the main session)
+  Symptom: 6 of 204 runs wrong at 100,000 shape sizes from the origin, 120 of 204 at 1,000,000; none up to 10,000. Its branch warns for several loops, not for one. Workaround: move the shape near the origin first. Status: open.
+- B044 The weighted skeleton stops on some rooms with several pillars: "found no next event ... but pieces are left"   (found 2026-12-26 05:58 by Claude, checking B043)
+  Symptom: 21 of 600 random pillar rooms, all weights 1, that the unweighted skeleton now finishes. Where it does finish, it agrees with the unweighted one (579 rooms, within 6e-11 of the size).
+  Repro: `Project_VertexSkeleton\scratch\claudeRun_b043check2.m` prints the first three (rooms 5, 72 and 108). Status: open. It stops with an error, not a wrong skeleton.
+  B039 cause: where many corners meet at one place to within rounding, A is within the tolerance of B and B of C, but A not of C; walls as short as the rounding ran between them and crossed. Fix, in `fcn_VSkel_polytopeMergeIntersectingVertices`: such a cluster goes to one place; an inside-out strip narrower than 1e-9 of the size becomes a line segment; a hole that just joined the outline is not cut off again. In `fcn_VSkel_polytopeFindVertexSkeleton`: a speck with no next event is a point. Also reported by MapGenClassLibrary (REQ_MapGenClassLibrary_W026, W059): its 96 stars all finish. Guard: BUG case 90009. What is left is B045.
+  B042: confirmed (one loop, 9 of 60 wrong at 1,000,000 sizes). It cannot be repaired inside the function, since the digits are lost when the shape is stored. It now warns past 20,000 sizes for one loop too, and checks the area; no wrong result without a warning in 360 runs. Guard: BUG case 90002 of the weighted test script.
+  B044 cause: the contacts of one moment were joined two at a time, and a pillar was split off again. Fix: all are done together, from the walls (`fcn_INTERNAL_joinAndSplit`). All 21 failing rooms finish. Guard: BUG case 90001 of the weighted test script.
 - B034 After two exactly parallel walls meet, the cut is no longer the distance to the walls, but `fcn_VSkel_pruneVertexSkeleton` calls the cuts at its edges' ends "the clearances"   (found 2026-12-16 05:40 by Claude, card W046). Repro: `scratch\claudeRun_clearanceW046.m` (log `clearanceW046.txt`): a 4 x 1 rectangle ends at cut 2.0, its centre 0.5 from the walls; the drawn dog has 43 nodes whose cut exceeds their true distance by over 1 mm (up to 0.15 m). Effect: expanding a skeleton by its cuts bulges out past the outline; walkway clearances read from these numbers are too large along line-segment stretches. Fix waits on Q145. (B024's closed record is below Item notes.)
   Fix (2026-12-26, Q145 A): new fourth output `clearances` of `fcn_VSkel_pruneVertexSkeleton`, min(cut, distance to the outline); its header, the walkway demo and that demo's explanation no longer call the cut the clearance. Guard: TEST 20010 of its test script (a 4 x 1 rectangle: 0.5 at its centre, where the cut is 2). Status: **closed 2026-12-26 01:49**.
 - B036 Growing an outline outward, the "first outward event" misses two parts of one loop growing into each other   (found 2026-12-17 01:20 by Claude, card #1 step 4, a new test of fcn_VSkel_shapeAtExpansion)

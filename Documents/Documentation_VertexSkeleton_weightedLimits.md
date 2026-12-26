@@ -185,7 +185,7 @@ The walkway around weighted pillars: heavier pillar walls ("keep further from th
   - **Q152.** How are the weights given for a shape with holes? (A) *Recommended:* a cell array matching the loops, `Weights={outlineWeights, hole1Weights, ...}`, each one per edge of its loop; a plain vector stays allowed for one loop, so no caller changes; (B) one vector, the loops' edges in order; (C) a weight per loop only (every wall of a loop the same). **Default used: A.**
   - **Q153.** Which zone is a run with holes and nothing else uncertain? (A) *Recommended:* 'works', since the paper proves it well defined and section 6.3's tests check the code; (B) 'uncertain', with a reason "holes", until the code has been used for a while. **Default used: A.**
 - 2026-12-26 about 5:00 AM, Claude (card W042, unattended): built holes; section 6 rewritten as built (each hole its own loop, the join event, head-on along part of a loop, the limit far from the origin); 4.1, 4.3, 5 item 1, Plan and Review now changed to match.
-- 2026-12-26 06:35, Claude: joins and splits of one moment done together (6.2 items 4, 6 and 8, B044); the warning far from the origin also for one loop (item 10, B042).
+- 2026-12-26 about 6:20 AM, Claude: joins and splits of one moment done together (6.2 items 4, 6 and 8, B044); the warning far from the origin also for one loop (item 10, B042).
 
 ## Sources
 - T. Biedl, M. Held, S. Huber, D. Kaaser, P. Palfrader, "Weighted straight skeletons in the plane", Computational Geometry 48(2):120-133, 2015, doi 10.1016/j.comgeo.2014.08.006; open access at https://pmc.ncbi.nlm.nih.gov/articles/PMC4235777/

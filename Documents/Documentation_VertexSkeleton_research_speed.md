@@ -97,7 +97,7 @@ A scratch copy that checks all walls of a corner at once and skips the second ca
 
 **Not checked:** more than 4000 corners, and memory. The output keeps every depth, so its size grows as corners squared.
 
-**Found on the way:** B040 (fixed), a corner far from a wall that had just shrunk to nothing counted as landing on it; no skeleton tested changed. B039 (open): some almost symmetric stars stop with `VSkel:noNextEvent`, before and after this work.
+**Found on the way:** B040 (fixed), a corner far from a wall that had just shrunk to nothing counted as landing on it; no skeleton tested changed. B039 (fixed later the same day): some almost symmetric stars stopped with `VSkel:noNextEvent`, before and after this work.
 
 ## 4. How this was checked
 - The code facts (the loop, the unused flags, the V·(NE−2) systems) come from reading `fcn_VSkel_polytopeFindVertexSkeleton.m` (lines 365, 456-457) and `fcn_VSkel_polytopeFindEnclosedSpheres.m` (lines 172, 306, 371) on 2026-12-16.

@@ -100,6 +100,7 @@
 % - TEST 20028 and 20029: the skeleton that keeps each vertex's next landing
 %   % between events is the same as the one that does not (VertexSkeleton W054)
 % - BUG case 90008: rooms with pillars that meet each other first (VertexSkeleton B043)
+% - BUG case 90009: almost symmetric stars (VertexSkeleton B039)
 
 % TO-DO:
 %
@@ -1928,6 +1929,73 @@ for ith_room = 1:60
             areaLeft = subtract(areaLeft, polyshape(grownPillar(1:4,:)));
         end
         assert(abs(fcn_INTERNAL_areaAtCut(cut_distance, vertexSkeleton, thisCut) - area(areaLeft)) < 1E-6);
+    end
+end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% BUG case 90009: almost symmetric stars, and rooms with diamonds (VertexSkeleton B039)
+figNum = 90009;
+titleString = sprintf('BUG case 90009: almost symmetric stars (VertexSkeleton B039)');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Stars whose corners are off by up to 1e-9. Their inward corners all meet in
+% the middle to within rounding, and some stopped with VSkel:noNextEvent. The
+% exact star, without the errors, shows what must come out: the same cut at
+% which no area is left, and the same area on the way
+rng(90009);
+for ith_star = 1:120
+    Npoints = 2*randi([3 8]);
+    angles = (0:Npoints-1)'*2*pi/Npoints;
+    radii = repmat([10; 4+4*rand], Npoints/2, 1);
+    exactStar = radii.*[cos(angles) sin(angles)];
+    almostStar = exactStar + 1E-9*rand(Npoints,2);
+    [exactCuts, exactSkeleton, exactFlatCut] = fcn_VSkel_polytopeFindVertexSkeleton([exactStar; exactStar(1,:)], FigNum=-1);
+    [almostCuts, almostSkeleton, almostFlatCut] = fcn_VSkel_polytopeFindVertexSkeleton([almostStar; almostStar(1,:)], FigNum=-1);
+    assert(abs(almostFlatCut - exactFlatCut) < 1E-6);
+    for thisCut = exactFlatCut*[0.3 0.6 0.9]
+        assert(abs(fcn_INTERNAL_areaAtCut(almostCuts, almostSkeleton, thisCut) - fcn_INTERNAL_areaAtCut(exactCuts, exactSkeleton, thisCut)) < 1E-5);
+    end
+end
+
+% Plus shapes: their four arms and the middle square all lose their width at
+% one cut, and strips about 1e-9 wide are left
+exactPlus = [1 0; 2 0; 2 1; 3 1; 3 2; 2 2; 2 3; 1 3; 1 2; 0 2; 0 1; 1 1]/3;
+for ith_plus = 1:400
+    turnAngle = 2*pi*rand;
+    turnedPlus = exactPlus*[cos(turnAngle) sin(turnAngle); -sin(turnAngle) cos(turnAngle)];
+    almostPlus = turnedPlus + 1E-9*(rand(12,2) - 0.5);
+    [almostCuts, almostSkeleton, almostFlatCut] = fcn_VSkel_polytopeFindVertexSkeleton([almostPlus; almostPlus(1,:)], FigNum=-1);
+    assert(abs(almostFlatCut - 1/6) < 1E-7);
+    assert(abs(fcn_INTERNAL_areaAtCut(almostCuts, almostSkeleton, 0.1) - (5/9 - 0.4 + 0.04)) < 1E-7); % area - perimeter*cut + 4*cut^2
+end
+
+% Rooms with thin diamonds set round the middle, each corner off by about
+% 1e-9. Their tips reach each other, and then the outer walls, at almost the
+% same cut; some stopped with VSkel:noNextEvent
+roomAngles = (0:8)'*2*pi/8;
+room = 20*[cos(roomAngles) sin(roomAngles)];
+room(end,:) = room(1,:);
+for ith_room = 1:150
+    Ndiamonds = randi([3 6]);
+    halfWidth = 0.2 + rand;
+    exactLoops = {room};
+    almostLoops = {room};
+    for ith_diamond = 1:Ndiamonds
+        turnAngle = ith_diamond*2*pi/Ndiamonds;
+        diamond = [4 0; 8 halfWidth; 12 0; 8 -halfWidth]*[cos(turnAngle) sin(turnAngle); -sin(turnAngle) cos(turnAngle)];
+        almostDiamond = diamond + 1E-9*randn(4,2);
+        exactLoops{end+1,1} = [diamond; diamond(1,:)]; %#ok<SAGROW>
+        almostLoops{end+1,1} = [almostDiamond; almostDiamond(1,:)]; %#ok<SAGROW>
+    end
+    [exactCuts, exactSkeleton, exactFlatCut] = fcn_VSkel_polytopeFindVertexSkeleton(exactLoops, FigNum=-1);
+    [almostCuts, almostSkeleton, almostFlatCut] = fcn_VSkel_polytopeFindVertexSkeleton(almostLoops, FigNum=-1);
+    assert(abs(almostFlatCut - exactFlatCut) < 1E-5);
+    for thisCut = exactFlatCut*[0.02 0.3 0.6 0.9]
+        assert(abs(fcn_INTERNAL_areaAtCut(almostCuts, almostSkeleton, thisCut) - fcn_INTERNAL_areaAtCut(exactCuts, exactSkeleton, thisCut)) < 1E-4);
     end
 end
 

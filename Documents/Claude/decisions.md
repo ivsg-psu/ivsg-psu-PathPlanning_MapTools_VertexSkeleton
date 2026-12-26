@@ -445,3 +445,7 @@ Q203 A (given in card W057's session, which reported it at 05:38): the route alo
 ## D081 · 2026-12-26 05:54 ET · Sean Brennan
 "Yes, do both", to: combine the four card branches into one and fix B043 there. Claude copied the finished files from each branch's own folder, since `git merge` is not allowed to Claude here; the four branches stay as they are.
 ← Affects: W042, W055, W056, W057, B043.
+
+## D082 · 2026-12-26 06:12 ET · Sean Brennan
+"Yes, go on", to: fix the three remaining known bugs (B044, B039, B042, in that order) on the combined branch.
+← Affects: B039, B042, B044, W042.
