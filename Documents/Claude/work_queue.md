@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W060 · D084 · T018 · B047 · L009 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
+Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W062 · D085 · T020 · B047 · L009 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -21,45 +21,37 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-26 12:10. The card number is the priority (L005). The work of all four cards is on one branch, `claude/2026-12-26-VertexSkeleton-combined`, with the fixes of B039, B042, B043, B044 and B045 (D081 to D083). It waits for Sean's look (T011, T016, T017), then one merge.*
+*As of: 2026-12-26 13:03. The card number is the priority (L005). All the work is on one branch, `claude/2026-12-26-VertexSkeleton-combined`, with the fixes of B039 and B042 to B046. Sean, 12:47 and 12:49 (D084): the sub-sessions' cards close once their work is in a menu demo that passes. The weighted-holes and potential-field cards are closed; the two below are left before the next merge.*
 
-### #1 The weighted skeleton works on shapes with holes
-*Sean's idea of 2026-12-26 04:01 (D076): each hole is its own growing loop, joined where loops first touch.*
+### #1 Menu demo 12: the shape at one cut, straight from its walls
+*Sean, 2026-12-26 12:47: a demo for each sub-session that has none, "so that their work is exposed clearly for users in the future". This one shows the convex-pieces study (W055).*
 - **Status:** Waiting (built, tested; on `claude/2026-12-26-VertexSkeleton-combined`)
-- **Goal:** G1
-- **What:** holes with positive weights in `fcn_VSkel_polytopeFindWeightedSkeleton`, one list of weights per loop; one-loop results unchanged. Design: `Documents/Documentation_VertexSkeleton_weightedLimits.md`, section 6. Menu demo 6 has two new examples, panels 12 to 17, and a summary, panel 18.
-- **Why:** without holes the weighted skeleton cannot be used on real maps.
+- **Goal:** G2
+- **What:** `DemoScripts/script_demo_VSkel_directCut.m`, eight panels; explanation in `Documents/Documentation_VSkel_DemoExplanation_directCut.md`.
 - **Next by:** Sean
-- **Next:** T011 (sections 3 to 6) and T016 (menu demo 6). B044, its errors on some pillar rooms, is fixed.
-- **Sean's part:** Medium: about 20 min
-- **Can start:** now
-- **As of:** 2026-12-26 06:09
-- **ID:** W042
+- **Next:** T018; on a pass the card and its session close.
+- **Sean's part:** Light: about 3 min
+- **As of:** 2026-12-26 13:03
+- **ID:** W060
 
-### #2 The local skeleton update in the library
-*Q200 A (D078): build it after the speed-up, which is done. Study: `Documents/Documentation_VertexSkeleton_research_locality.md`, sections 6 and 7.*
-- **Status:** Ready (needs a short plan agreed with Sean first)
-- **Result so far:** exact on all 648 edits of the study; it saves time only on large outlines, and cannot handle exact right angles yet.
-- **Goal:** G5 (draft)
-- **Next by:** Claude
-- **Next:** time the study against the faster skeleton (W054), since that changes where an update pays off; then the plan, with a rule for parallel walls that meet.
-- **As of:** 2026-12-26 06:09
-- **ID:** W056
-
-### #3 Skeleton and potential fields: the attended read of the papers
-*Q154: "A, but B must happen as well" (D070). The study is done, and Q203 A is built (D080): `fcn_VSkel_findHallwayRoute` and menu demo 11.*
-- **Status:** Waiting (on Sean)
-- **Result:** stepping to a skeleton hallway freed the robot from every stall of the field (800 pairs, 4 maps), but following the hallways alone reaches the same goals by shorter paths. `Documents/Documentation_VertexSkeleton_research_potentialFields.md`, section 6.
-- **Goal:** G5 (draft)
+### #2 Menu demo 13: a small change to a shape changes only a small part of its skeleton
+*The same request, for the local-update study (W056). It shows the study's results; the update itself is not in the library.*
+- **Status:** Waiting (built, tested; on `claude/2026-12-26-VertexSkeleton-combined`)
+- **Goal:** G2
+- **What:** `DemoScripts/script_demo_VSkel_localUpdate.m`, six panels; explanation in `Documents/Documentation_VSkel_DemoExplanation_localUpdate.md`.
 - **Next by:** Sean
-- **Next:** T017 (menu demo 11); then the papers together (section 6.8 lists them, with a question for each).
-- **As of:** 2026-12-26 06:09
-- **ID:** W057
+- **Next:** T019; on a pass the card and its session close.
+- **Sean's part:** Light: about 3 min
+- **As of:** 2026-12-26 13:03
+- **ID:** W061
 
 ## Waiting on other repos
 - (none; W037 is under Finished cards. This repo owes MapGenClassLibrary a Done receipt for REQ_MapGenClassLibrary_W026, W059, at the next release)
 
 ## Someday (no goal yet)
+- W056 The local update as a library function (Q200 A, D078: "after card #2", the speed-up, which is done). The study is finished and shown in menu demo 13. Moved here by Claude 2026-12-26 13:03, for Sean to confirm: it needs a rule for parallel walls that meet, and first a measurement of whether it still pays against the faster skeleton.
+- W057 Reading the potential-field papers together (Q154: "A, but B must happen as well", D070). The card is closed (D084); the reading list, with a question for each paper, is section 6.8 of `Documents/Documentation_VertexSkeleton_research_potentialFields.md`.
+- B046's root cure: carry each wall's direction through the events instead of working it out again from its corners. The retry covers the known failures.
 - W005 Extend the vertex skeleton to 3D and perhaps higher dimensions, possibly in a new repository. Not a card: its goal G4 was removed (Sean, 2026-12-15 02:20: "The 2D work that remains is extensive, and other goals (5 more) will be added soon that are intensively 2D, once G1 to G3 are done"). Old text under Item notes.
 
 ## Waiting on the user
@@ -71,8 +63,8 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- T016 (2026-12-26 06:09, card #1) Menu demo 6, panels 12 to 18, the weighted skeleton round pillars: in MATLAB, from the repo's folder on `claude/2026-12-26-VertexSkeleton-combined`, run `script_demo_VSkel`, close the menu, then `demoStartPanel = 12; script_demo_VSkel_weighted`. Does each example show that a heavier pillar pushes the path away (pass or fail)?
-- T017 (2026-12-26 06:09, card #3) Menu demo 11, the same way: `script_demo_VSkel`, demo 11. Is it clear why the potential field gets stuck and the hallways do not (pass or fail)?
+- T018 (2026-12-26 13:03, card #1) Menu demo 12: in MATLAB, from the repo's folder on `claude/2026-12-26-VertexSkeleton-combined`, run `script_demo_VSkel` and choose demo 12. Is it clear how the strips make the shape, why the orange paths matter, and when to use which way (pass or fail)?
+- T019 (2026-12-26 13:03, card #2) Menu demo 13, the same way. Is it clear that only the orange part was found again, and that this is a study and not yet a function (pass or fail)?
 - T011 (2026-12-15 03:33, W017) Read sections 3-4 of `Documents/Documentation_VertexSkeleton_weightedLimits.md` and section 6, holes (no MATLAB): are the zones (known to work, known to fail, uncertain) drawn where Sean wants them; anything missing? (Q092-Q094 answered A, D050; Claude builds the gating before this review, Q095 A.)
 
 
@@ -82,11 +74,7 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
-- B046 A few rooms with needle-like holes that all point at one place stop with an error   (found 2026-12-26 about 12:00 by Claude, fixing B045)
-  Symptom: 4 of 3,609 random rooms with 3 to 6 thin diamonds round a centre, corners off by about 1e-10 to 1e-8 of the size, stop with `VSkel:holeWithoutOuter`. No silent error was found: every room that finishes keeps its area at every event.
-  Expected: a skeleton.
-  Repro: `Project_VertexSkeleton\scratch\claudeRun_b045roomTrace.m`, seeds 4000722 and 4000754.
-  Cause (likely, from the trace of those two): at each event a wall's direction is worked out again from its corners, so a wall about 1e-8 long, left near the centre, turns by rounding and grows in a wrong direction. The cure is to carry each wall's direction through the events, a redesign and not a small fix. Status: open, rare.
+- (none)
 
 ## Item notes
 *2026-12-16: this heading moved up so the start-up text stops here and shows every card whole. Below: B024's closed record, the rules learned, the older item notes, then "Closed bugs".*
@@ -140,6 +128,9 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 
 ## Closed bugs
 *Closed B-items, moved here unchanged from "Bugs (open)" on 2026-12-15 02:22 (Sean, Q089), so the start-up text, which stops at Item notes, is not cut for length.*
+- B046 A few rooms with needle-like holes that all point at one place stop with an error (found 2026-12-26 about 12:00 by Claude; closed 2026-12-26 12:57, commit 0fc7688, not yet released, D084). About 1 in 900 rooms with 3 to 6 thin diamonds, corners off by 1e-10 to 1e-8 of the size: `VSkel:holeWithoutOuter`, and once (seed 8001580) a silent area jump.
+  Cause (likely, from two traces): a wall's direction is worked out again from its corners at each event, and for a wall about 1e-8 long that is mostly rounding.
+  Fix, of the effect and not of the cause (Sean's idea, 12:42: catch it, change something, redo it): the skeleton checks its area at every event and, where it is spoiled, is found again with the corners moved by up to 1e-9 of the size, with the warning `VSkel:cornersMoved`. Scaling up, tried first, cured 0 of 44. In 5,399 rooms 20 needed the retry and none was wrong. Not reached by any test: the case where three retries all fail. Guard: BUG case 90011.
 - B045 Some almost symmetric shapes stop, or give a flat cut that is too large (found 2026-12-26 about 6:35 AM by Claude; closed 2026-12-26 12:10, not yet released, D083). It was more common than first recorded: 70 of 29,621 plus shapes with corner errors of 1e-9 to 1e-6, about 1 in 420.
   Cause, four faults in `fcn_VSkel_polytopeMergeIntersectingVertices`: (1) when no touch was found within the tolerance, a needle's tip was put on a wall it was still up to 0.19 away from; (2) corners are moved by up to 1e-9 of the size when they meet, more than the width of some pieces, whose walls then crossed; (3) a needle's tip, known only to about 1e-8, tied two slow corners together and moved them; (4) a corner could be moved through a spike thinner than that move, and two walls then took the same next wall, so that a part of the shape was lost (rooms: area off by up to 1.4 percent, no message). The first guess (strips that come out inside out) was a result of these, not the cause.
   Fix: the same file; see its revision history. Guard: BUG case 90010 (fails on the code before the fix). Checks: `scratch\b045fresh.m` (fresh shapes against the exact ones, and the area just before and just after every event, which must be the same).
@@ -319,6 +310,8 @@ Next IDs: Q207 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 ## Finished cards
 *Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
 - **B043 rooms with pillars that meet each other first** (also in release VSkel_2026_12_26), fixed 2026-12-26 06:09. Cause: loops that meet at one event were joined two at a time, and the shared point got a second number, so a third loop at the same place was not recognized. Fix: the loops are built from the walls (`fcn_INTERNAL_traceLoops` in `fcn_VSkel_polytopeMergeIntersectingVertices`). Guard: BUG case 90008 of `script_test_fcn_VSkel_polytopeFindVertexSkeleton.m` (four pillars by hand, 60 random rooms). Also checked: 600 random rooms, no error; 483 earlier skeletons have the same walls (three list them in another order).
+- **W042 The weighted skeleton works on shapes with holes** (G1, was card #1), 2026-12-26 12:49. Holes with positive weights in `fcn_VSkel_polytopeFindWeightedSkeleton`; menu demo 6, panels 12 to 18. T016 passed by Sean ("both pass and look good"); its session is archived. T011, reading the design, still stands on its own.
+- **W057 Skeleton and potential fields** (G5, was card #3), 2026-12-26 12:49. `fcn_VSkel_findHallwayRoute` and menu demo 11. T017 passed by Sean; its session is archived. The papers to read together are under Someday.
 - **W055 Convex pieces clipped by their neighbours' walls** (G5, was card #2), 2026-12-26 06:09. Holds, with limits: exact only if every wall that can reach a piece clips it. Its event finder agrees with the speed-up; `fcn_VSkel_shapeAtCutDirect` built (Q197 A and B, D079). `Documents/Documentation_VertexSkeleton_research_convexPieces.md`, section 6.
 - **B041 `clearances` too small near inward corners** (in release VSkel_2026_12_26), fixed 2026-12-26 05:17. Cause: the smaller of the cut and the distance to the walls was taken; past an inward corner the cut is the smaller one. Fix: the distance alone (`fcn_VSkel_pruneVertexSkeleton`). Guard: BUG case 90001 of its test script (four pillars by hand; every test shape against points along the walls). Found by card W057's session.
 - **W054 The skeleton's speed-up** (G1, was card #2), 2026-12-26 05:04. All three steps (Q206 B, D077): every corner against every wall at once, each corner's next landing kept between events, and a merge that looks only near each wall. 200 corners in 0.21 s instead of 16 s, 1000 in 1.7 s; 483 skeletons the same. Found and fixed B040; found B039 (open). `Documents/Documentation_VertexSkeleton_research_speed.md`, section 3b.

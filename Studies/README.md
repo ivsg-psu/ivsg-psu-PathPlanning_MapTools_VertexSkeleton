@@ -25,6 +25,8 @@ run('<repo>/Studies/script_study_VSkel_pruneW046.m')
 
 Helpers: `fcn_VSkel_studyDrawnShapes.m` (the five drawn outlines, from `fcn_VSkel_loadTestShape`), `fcn_VSkel_studyConvexGlue.m` (the gluing step of the convex-pieces study), `fcn_VSkel_studyLocalUpdate.m` (the event simulator of the local update study).
 
+`fcn_VSkel_studyLocalUpdateDemoData.m` turns the results of `script_study_VSkel_localUpdate.m` into `Data/demoData_VSkel_localUpdate.mat`, which menu demo 13 shows. Run it again after the study has changed.
+
 `script_study_VSkel_localUpdate.m` was written on 2026-12-26 (card #4) and does not need the main demo run first. `setenv('VSKEL_STUDY_QUICK','1')` before it gives a short trial that draws no figures.
 
 The scripts were moved here on 2026-12-17 (Sean's Q172 A, D069) from Claude's work folder; only their paths changed.

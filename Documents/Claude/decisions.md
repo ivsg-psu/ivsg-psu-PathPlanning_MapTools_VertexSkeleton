@@ -453,3 +453,9 @@ Q203 A (given in card W057's session, which reported it at 05:38): the route alo
 ## D083 · 2026-12-26 11:38 ET · Sean Brennan
 "Yes, fix B045", to: work on the rare leftover of B039 before the next release.
 ← Affects: B045 (closed), B046 (what is left).
+
+## D084 · 2026-12-26 12:42 to 12:49 ET · Sean Brennan
+- 12:42 and 12:46, B046: catch the bug where it shows, change the shape and redo the calculation; then "Build the retry". Sean proposed scaling up by 1,000; a test showed that it cured none of 44 rooms and that moving the corners by 1e-9 of the size cured all, and that is what was built.
+- 12:47: "for sub-sessions that have working and approved demos into the menu system, let's close these out. For those that do not have demos yet, let's stage that work and get this done, namely the creation of demos so that their work is exposed clearly for users in the future."
+- 12:49: the weighted walls with holes (T016) and the potential-field work (T017) "both pass and look good. So those cards (and sub-sessions) can close out."
+← Affects: B046, W042, W057 (closed), W060, W061 (menu demos 12 and 13).
