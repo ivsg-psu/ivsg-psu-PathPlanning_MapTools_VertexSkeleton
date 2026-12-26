@@ -90,6 +90,9 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 % DEPENDENCIES:
 %
 %     fcn_VSkel_checkInput
+%     fcn_VSkel_findCornerWallHits
+%     fcn_VSkel_findEdgePermutations (debug mode only)
+%     fcn_VSkel_plotPolytopeDetails
 %
 % % EXAMPLES:
 % For additional examples, see: script_test_fcn_VSkel_polytopeFindEnclosedSpheres
@@ -158,11 +161,19 @@ function [sphereEdgeRadii, definingBoundaries] = ...
 %   % cut at which a vertex meets an edge comes from its cut vector, and
 %   % "on the edge" is 1e-10 of the shape's size (more for a very fast
 %   % vertex), not a fixed 1E-5; new option ShapeSize (VertexSkeleton B037)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - much faster on large shapes, with the same results: every vertex is
+%   % tested against every edge at once by the new fcn_VSkel_findCornerWallHits,
+%   % not one pair at a time; the second method (permutations of three
+%   % walls), whose results only the debug table used, now runs in debug mode
+%   % only (VertexSkeleton W054, Q206 B)
+% - a vertex far from an edge that has just shrunk to nothing no longer
+%   % counts as landing on it (VertexSkeleton B040)
 
 
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 213-215, 273-275, 513-519, 644 (debug printing and figure), 708-734, 770-805, 829-833, 866-870, 882-884 (debug plots, switched off in code), 856-861 (the second on-edge method, switched off), 498-500 (cannot be reached: a permutation always exists); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): the debug printing, the debug figure and, since W054, the second method, which runs in debug mode only; the error for a permutation that is not found cannot be reached. Left as they are
 % -- speed up by checking off which edges were checked previously, and not
 % repeating the calculations again for these. For example, in a 4-sided 2D
 % polytope, vertex 1 contains edges 41. If this hits edge 3, the result
@@ -312,7 +323,7 @@ else
     Npolytopes = 1;
     vertices = {vertices};
     unit_normal_vectors = {unit_normal_vectors};
-    unit_vertex_projection_vectors = {unit_vertex_projection_vectors};
+    unit_vertex_projection_vectors = {unit_vertex_projection_vectors}; %#ok<NASGU> % not used below
     vector_direction_of_unit_cut = {vector_direction_of_unit_cut};
     flag_vertexIsNonConvex = {flag_vertexIsNonConvex}; %#ok<NASGU> % not yet used below
     max_edge_cuts = {max_edge_cuts};
@@ -386,63 +397,67 @@ for ith_polytope = 1:Npolytopes
 end % Ends loop through polytopes
 %%%%%%%%%%%%%%%%%%%%%
 
-[edge_permutations, edge_not_in_vertex] = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, length(cell_array_vertices_in_edges), (debug_fig_num));
+% In debug mode, solve a second way, to compare with (the results below do
+% not use it)
+if flag_do_debug
+    [edge_permutations, edge_not_in_vertex] = fcn_VSkel_findEdgePermutations(cell_array_edges_in_vertices, length(cell_array_vertices_in_edges), (debug_fig_num));
 
-% For each of the permutations, solve for distances and centers. A
-% permutation is three walls; its circle's centre (cx, cy) and radius r
-% meet, for each wall i (normal n_i, a point v_i on it),
-%     n_i . (centre - v_i) = r,  that is  [n_ix n_iy -1]*[cx; cy; r] = n_i . v_i
-% All permutations are solved at once, by Cramer's rule (VertexSkeleton
-% W038: this replaces a loop that called rank and A\y once per
-% permutation, tens of thousands of times for a detailed shape). The
-% equations have no single solution when the three normals, seen as
-% points, lie on one line (the determinant is zero); such a permutation
-% gets NaN, as before.
-detTolerance = 1E-13; % the normals are unit vectors, so the determinant is of order 1
-normalsA = all_edge_normals(edge_permutations(:,1),:);
-normalsB = all_edge_normals(edge_permutations(:,2),:);
-normalsC = all_edge_normals(edge_permutations(:,3),:);
-rightSideA = sum(all_vertex_positions(edge_permutations(:,1),:).*normalsA,2);
-rightSideB = sum(all_vertex_positions(edge_permutations(:,2),:).*normalsB,2);
-rightSideC = sum(all_vertex_positions(edge_permutations(:,3),:).*normalsC,2);
-minusOnes = -ones(size(rightSideA));
-detMatrix = fcn_INTERNAL_det3(normalsA(:,1), normalsA(:,2), minusOnes, normalsB(:,1), normalsB(:,2), minusOnes, normalsC(:,1), normalsC(:,2), minusOnes);
-detCx     = fcn_INTERNAL_det3(rightSideA, normalsA(:,2), minusOnes, rightSideB, normalsB(:,2), minusOnes, rightSideC, normalsC(:,2), minusOnes);
-detCy     = fcn_INTERNAL_det3(normalsA(:,1), rightSideA, minusOnes, normalsB(:,1), rightSideB, minusOnes, normalsC(:,1), rightSideC, minusOnes);
-detRadius = fcn_INTERNAL_det3(normalsA(:,1), normalsA(:,2), rightSideA, normalsB(:,1), normalsB(:,2), rightSideB, normalsC(:,1), normalsC(:,2), rightSideC);
-edge_solutions = [detCx detCy detRadius]./detMatrix;
-edge_solutions(~(abs(detMatrix) > detTolerance),:) = nan;
+    % For each of the permutations, solve for distances and centers. A
+    % permutation is three walls; its circle's centre (cx, cy) and radius r
+    % meet, for each wall i (normal n_i, a point v_i on it),
+    %     n_i . (centre - v_i) = r,  that is  [n_ix n_iy -1]*[cx; cy; r] = n_i . v_i
+    % All permutations are solved at once, by Cramer's rule (VertexSkeleton
+    % W038: this replaces a loop that called rank and A\y once per
+    % permutation, tens of thousands of times for a detailed shape). The
+    % equations have no single solution when the three normals, seen as
+    % points, lie on one line (the determinant is zero); such a permutation
+    % gets NaN, as before.
+    detTolerance = 1E-13; % the normals are unit vectors, so the determinant is of order 1
+    normalsA = all_edge_normals(edge_permutations(:,1),:);
+    normalsB = all_edge_normals(edge_permutations(:,2),:);
+    normalsC = all_edge_normals(edge_permutations(:,3),:);
+    rightSideA = sum(all_vertex_positions(edge_permutations(:,1),:).*normalsA,2);
+    rightSideB = sum(all_vertex_positions(edge_permutations(:,2),:).*normalsB,2);
+    rightSideC = sum(all_vertex_positions(edge_permutations(:,3),:).*normalsC,2);
+    minusOnes = -ones(size(rightSideA));
+    detMatrix = fcn_INTERNAL_det3(normalsA(:,1), normalsA(:,2), minusOnes, normalsB(:,1), normalsB(:,2), minusOnes, normalsC(:,1), normalsC(:,2), minusOnes);
+    detCx     = fcn_INTERNAL_det3(rightSideA, normalsA(:,2), minusOnes, rightSideB, normalsB(:,2), minusOnes, rightSideC, normalsC(:,2), minusOnes);
+    detCy     = fcn_INTERNAL_det3(normalsA(:,1), rightSideA, minusOnes, normalsB(:,1), rightSideB, minusOnes, normalsC(:,1), rightSideC, minusOnes);
+    detRadius = fcn_INTERNAL_det3(normalsA(:,1), normalsA(:,2), rightSideA, normalsB(:,1), normalsB(:,2), rightSideB, normalsC(:,1), normalsC(:,2), rightSideC);
+    edge_solutions = [detCx detCy detRadius]./detMatrix;
+    edge_solutions(~(abs(detMatrix) > detTolerance),:) = nan;
 
-% Remove solutions with negative radii
-bad_indicies = find(edge_solutions(:,3)<=0);
-if ~isempty(bad_indicies)
-    edge_solutions(bad_indicies,:) = nan; 
-end
+    % Remove solutions with negative radii
+    bad_indicies = find(edge_solutions(:,3)<=0);
+    if ~isempty(bad_indicies)
+        edge_solutions(bad_indicies,:) = nan; 
+    end
 
-% Remove solutions where radius calculated is larger than the edge will
-% project. The minumum cut over the entire column is the minimum allowed.
-max_cut_each_permutation = min(all_max_edge_cuts(edge_permutations),[],2); 
-bad_indicies = find(edge_solutions(:,3)>(max_cut_each_permutation+eps*1E4));
-if ~isempty(bad_indicies)
-    edge_solutions(bad_indicies,:) = nan; 
-end
+    % Remove solutions where radius calculated is larger than the edge will
+    % project. The minumum cut over the entire column is the minimum allowed.
+    max_cut_each_permutation = min(all_max_edge_cuts(edge_permutations),[],2); 
+    bad_indicies = find(edge_solutions(:,3)>(max_cut_each_permutation+eps*1E4));
+    if ~isempty(bad_indicies)
+        edge_solutions(bad_indicies,:) = nan; 
+    end
 
 
-% Check if sphereCenter is valid by checking if it is on the edge
-% created by projecting each non-vertex edge "inward" by the cut distance
-index_of_vertices_of_each_edge = reshape([cell_array_vertices_in_edges{edge_not_in_vertex}], 2,length(edge_not_in_vertex(:,1)))';
-edgePointStart = all_vertex_positions(index_of_vertices_of_each_edge(:,1),:);
-edgePointEnd   = all_vertex_positions(index_of_vertices_of_each_edge(:,2),:);
-edge_vector_direction_of_unit_cut_start = all_vector_direction_of_unit_cut(index_of_vertices_of_each_edge(:,1),:);
-edge_vector_direction_of_unit_cut_end   = all_vector_direction_of_unit_cut(index_of_vertices_of_each_edge(:,2),:);
+    % Check if sphereCenter is valid by checking if it is on the edge
+    % created by projecting each non-vertex edge "inward" by the cut distance
+    index_of_vertices_of_each_edge = reshape([cell_array_vertices_in_edges{edge_not_in_vertex}], 2,length(edge_not_in_vertex(:,1)))';
+    edgePointStart = all_vertex_positions(index_of_vertices_of_each_edge(:,1),:);
+    edgePointEnd   = all_vertex_positions(index_of_vertices_of_each_edge(:,2),:);
+    edge_vector_direction_of_unit_cut_start = all_vector_direction_of_unit_cut(index_of_vertices_of_each_edge(:,1),:);
+    edge_vector_direction_of_unit_cut_end   = all_vector_direction_of_unit_cut(index_of_vertices_of_each_edge(:,2),:);
 
-new_edgePointStart = edgePointStart + edge_solutions(:,3).*edge_vector_direction_of_unit_cut_start;
-new_edgePointEnd   = edgePointEnd   + edge_solutions(:,3).*edge_vector_direction_of_unit_cut_end;
-isOnEdge = fcn_INTERNAL_isPointOnEdge(new_edgePointStart,new_edgePointEnd,edge_solutions(:,1:2), 1E-10*shapeSize, flag_do_debug, debug_fig_num);
-bad_indicies = find(isOnEdge==0);
-if ~isempty(bad_indicies)
-    edge_solutions(bad_indicies,:) = nan;
-end
+    new_edgePointStart = edgePointStart + edge_solutions(:,3).*edge_vector_direction_of_unit_cut_start;
+    new_edgePointEnd   = edgePointEnd   + edge_solutions(:,3).*edge_vector_direction_of_unit_cut_end;
+    isOnEdge = fcn_INTERNAL_isPointOnEdge(new_edgePointStart,new_edgePointEnd,edge_solutions(:,1:2), 1E-10*shapeSize, flag_do_debug, debug_fig_num);
+    bad_indicies = find(isOnEdge==0);
+    if ~isempty(bad_indicies)
+        edge_solutions(bad_indicies,:) = nan;
+    end
+end % Ends the second method, debug mode only
 
 
 % Initialize outputs
@@ -461,6 +476,11 @@ all_edges.cutDirectionsEnd    = all_vector_direction_of_unit_cut(verticesOfEachE
 all_edges.maxCuts             = all_max_edge_cuts;
 NedgesTotal = length(all_edge_normals(:,1));
 
+% The cut at which every vertex (rows) lands on every edge (columns)
+all_corners.points     = all_vertex_positions;
+all_corners.cutVectors = all_vector_direction_of_unit_cut;
+all_hit_cuts = fcn_VSkel_findCornerWallHits(all_corners, all_edges, shapeSize, FigNum=-1);
+
 for ith_polytope = 1:Npolytopes
 
     % The first vertex and edge of this polytope have this number, minus 1,
@@ -469,6 +489,7 @@ for ith_polytope = 1:Npolytopes
 
     thisPolytopeVertices = vertices{ith_polytope};
     NumUniqueVerticies = length(thisPolytopeVertices(:,1))-1;
+    edgesOtherPolytopes = find(all_vertex_polyIDs(1:NedgesTotal)~=ith_polytope);
 
     % Initialize variables
     sphereEdgeRadii_thisPoly      = cell(NumUniqueVerticies+1,1);
@@ -490,45 +511,45 @@ for ith_polytope = 1:Npolytopes
         edgesToTest = mod(edgesToTest,NumUniqueVerticies)+1 + this_vertex_offset;
 
         % Then all edges of the other polytopes, if there are any
-        edgesOtherPolytopes = find(all_vertex_polyIDs(1:NedgesTotal)~=ith_polytope);
         edgesToTest = [edgesToTest; edgesOtherPolytopes]; %#ok<AGROW>
 
-        % Find which edges are intersecting with the current vertex
-        [radiiFromVertexToEdge, sphereEdgeCenterArray, edgesConstrainingRadii] = ...
-            fcn_INTERNAL_checkVertexProjectionsOntoEdges(thisPolytopeVertices, ith_vertex, unit_normal_vectors{ith_polytope}, unit_vertex_projection_vectors{ith_polytope}, ...
-            all_vector_direction_of_unit_cut(ith_vertex + this_vertex_offset,:), edgesToTest, all_edges, shapeSize);
+        % The cuts at which this vertex lands on those edges, and where it is
+        % then: the centers of the spheres
+        this_vertex = ith_vertex + this_vertex_offset;
+        edgesConstrainingRadii = edgesToTest;
+        radiiFromVertexToEdge  = all_hit_cuts(this_vertex, edgesToTest)';
+        sphereEdgeCenterArray  = all_vertex_positions(this_vertex,:) + all_vector_direction_of_unit_cut(this_vertex,:).*radiiFromVertexToEdge;
 
-        % sort results so we can compare them next
-        [sorted_edgesConstrainingRadii, index_sorted_order] = sort(edgesConstrainingRadii);
-        sorted_sphereEdgeCenterArray = sphereEdgeCenterArray(index_sorted_order,:);
-        sorted_radiiFromVertexToEdge = radiiFromVertexToEdge(index_sorted_order,:);
-
-        %%%%
-        % Compare to linear matrix solution
-        % Find edges for this vertex
-        edgesThisVertex = cell_array_edges_in_vertices{ith_vertex + this_vertex_offset}; % Which edges are in this vertex?
-
-        % Find matching permutation
-        flag_hasFirstIndex = edge_permutations==edgesThisVertex(1,1);
-        flag_hasSecondIndex = edge_permutations==edgesThisVertex(1,2);
-        flag_permutationsContainEdges = sum(flag_hasFirstIndex,2).*sum(flag_hasSecondIndex,2);
-        permutation_indices = find(flag_permutationsContainEdges);
-        if isempty(permutation_indices)
-            warning('on','backtrace');
-            warning('A permutation was not found?. Throwing an error.');
-            error('Query permutation not found?');
-        end
-        constrainingEdge = edge_permutations(permutation_indices,:);
-        constrainingEdge(flag_hasFirstIndex(permutation_indices,:)) = 0;
-        constrainingEdge(flag_hasSecondIndex(permutation_indices,:)) = 0;
-        constrainingEdge = sum(constrainingEdge,2);
-
-        this_solution = edge_solutions(permutation_indices,:);
-
-        % Print the two methods side by side, when debugging only
-        % (VertexSkeleton W009: this printed on every call, fast mode
-        % included)
+        % When debugging only, compare with the second method
         if flag_do_debug
+            % sort results so we can compare them next
+            [sorted_edgesConstrainingRadii, index_sorted_order] = sort(edgesConstrainingRadii);
+            sorted_sphereEdgeCenterArray = sphereEdgeCenterArray(index_sorted_order,:);
+            sorted_radiiFromVertexToEdge = radiiFromVertexToEdge(index_sorted_order,:);
+
+            %%%%
+            % Compare to linear matrix solution
+            % Find edges for this vertex
+            edgesThisVertex = cell_array_edges_in_vertices{ith_vertex + this_vertex_offset}; % Which edges are in this vertex?
+
+            % Find matching permutation
+            flag_hasFirstIndex = edge_permutations==edgesThisVertex(1,1);
+            flag_hasSecondIndex = edge_permutations==edgesThisVertex(1,2);
+            flag_permutationsContainEdges = sum(flag_hasFirstIndex,2).*sum(flag_hasSecondIndex,2);
+            permutation_indices = find(flag_permutationsContainEdges);
+            if isempty(permutation_indices)
+                warning('on','backtrace');
+                warning('A permutation was not found?. Throwing an error.');
+                error('Query permutation not found?');
+            end
+            constrainingEdge = edge_permutations(permutation_indices,:);
+            constrainingEdge(flag_hasFirstIndex(permutation_indices,:)) = 0;
+            constrainingEdge(flag_hasSecondIndex(permutation_indices,:)) = 0;
+            constrainingEdge = sum(constrainingEdge,2);
+
+            this_solution = edge_solutions(permutation_indices,:);
+
+            % Print the two methods side by side
             fprintf(1,'\n\nVERTEX: %.0d\n',ith_vertex);
             fprintf(1,'Permutation method versus projection method:')
             table_data = [constrainingEdge, sorted_edgesConstrainingRadii, this_solution(:,3), sorted_radiiFromVertexToEdge, this_solution(:,1), sorted_sphereEdgeCenterArray(:,1), this_solution(:,2), sorted_sphereEdgeCenterArray(:,2)];
@@ -678,171 +699,6 @@ end % Ends INTERNAL_fcn_findUnitDirectionVectors
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
-
-%% fcn_INTERNAL_checkVertexProjectionsOntoEdges
-function [radiiFromVertexToEdge, sphereCenterArray, edgesConstrainingRadii] = ...
-            fcn_INTERNAL_checkVertexProjectionsOntoEdges(vertices, ith_vertex, unit_normal_vectors, unit_vertex_projection_vectors, vertexCutVector, edgesToTest, all_edges, shapeSize)
-
-% This function loops through edges and checks to see if the test vertex,
-% given by vertexPoint, would ever be tangent to each edge. The vertices and
-% vectors are those of the vertex's own polytope; edgesToTest are row
-% numbers in all_edges, which lists the edges of all polytopes.
-% vertexCutVector is how far the vertex moves for a cut of 1; shapeSize, the
-% size of the whole starting shape, sets the tolerances.
-
-flag_do_debug = 0;
-debug_fig_num = 67676;
-
-vertexPoint = vertices(ith_vertex,:);
-vertexSpeed = sum(vertexCutVector.^2,2).^0.5; % how far the vertex moves for a cut of 1
-NedgesToTest = length(edgesToTest);
-
-% Initialize arrays for outputs
-radiiFromVertexToEdge  = zeros(NedgesToTest,1);
-edgesConstrainingRadii = zeros(NedgesToTest,1);
-sphereCenterArray      = zeros(NedgesToTest,2);
-
-% % What is the maximum vertex distance? This is the most the vertex can move
-% % before its edge disappears. It will be the minimum of all the edges to
-% % which it belongs.
-% previousEdge = mod(ith_vertex-2,NumUniqueVerticies)+1;
-% maxAllowableVertexDistance = min(max_edge_cuts(ith_vertex),max_edge_cuts(previousEdge));
-
-% Loop through non-participating edges.
-for ith_edge = 1:length(edgesToTest)
-    current_edge   = edgesToTest(ith_edge,1);
-    edgePointStart = all_edges.startPoints(current_edge,:);
-    edgePointEnd   = all_edges.endPoints(current_edge,:);
-    edgeNormal     = all_edges.normals(current_edge,:);
-    edge_vector_direction_of_unit_cut_start = all_edges.cutDirectionsStart(current_edge,:);
-    edge_vector_direction_of_unit_cut_end   = all_edges.cutDirectionsEnd(current_edge,:);
-
-    % Keep the minimum of the current vertex allowable cut distance, and the
-    % test edge's minimum distance.
-    % maxAllowableDistance = min(maxAllowableVertexDistance,max_edge_cuts(current_edge));
-    maxAllowableDistance = all_edges.maxCuts(current_edge);
-
-
-    % For debugging
-    if 1==flag_do_debug
-        debugFigHandle = figure(debug_fig_num);
-        clf(debugFigHandle);
-
-        plot_formatting = struct;
-        plot_formatting.edgeGhostLines_flagOn = 1;
-        plot_formatting.vertexProjectionGhostLines_flagOn = 1;
-        fcn_VSkel_plotPolytopeDetails(...
-            vertices,...
-            (unit_normal_vectors), ...  % faceVectorsToPlot
-            (unit_vertex_projection_vectors), ...  % vertexVectorsToPlot
-            (plot_formatting),...  % plot_formatting
-            (debug_fig_num));  % fig_num
-
-        % The axes just drawn into, given to every plotting call below
-        debugAxesHandle = fcn_INTERNAL_figureAxes(debugFigHandle);
-        goodAxis = axis(debugAxesHandle);
-
-        title(debugAxesHandle,sprintf('Vertex: %.0d, Edge: %.0d',ith_vertex, current_edge));
-
-        % Plot the current vertex with a red circle
-        plot(debugAxesHandle,vertices(ith_vertex,1),vertices(ith_vertex,2),'ro','Linewidth',2, 'MarkerSize',10);
-
-        % Plot the edge being tested in some color, and save the color for
-        % later
-        edgeData = [edgePointStart; edgePointEnd];
-        h_fig = plot(debugAxesHandle,edgeData(:,1),edgeData(:,2),'-','Linewidth',5);
-        colorUsed = get(h_fig,'Color');
-
-
-    end
-
-
-    % At a cut r the vertex is at p + r*v (v its cut vector) and the edge
-    % has moved inward by r, so they meet when the vertex is a distance r
-    % from where the edge started:
-    %     (p - a).n + r*(v.n) = r,  so  r = (p - a).n/(1 - v.n)
-    % with a a point on the edge and n its normal. (This is the equation
-    % derived in the PPT documentation, written with the cut vector: the
-    % older form multiplied by the dot product of the vertex's own normal
-    % and direction, which is mostly rounding error at a needle's tip;
-    % VertexSkeleton B037.) If the vertex and the edge move alike, they
-    % never meet.
-    denominator = 1 - sum(vertexCutVector.*edgeNormal,2);
-    if abs(denominator)<1E-14*vertexSpeed
-        r = nan;
-    else
-        r = sum((vertexPoint - edgePointStart).*(edgeNormal),2) / denominator;
-    end
-
-    % If cut size (radius) is greater than max, set to NaN
-    if r>(maxAllowableDistance+1E-12*shapeSize) || r<=1E-12*shapeSize
-        r = nan;
-    end
-
-    % The sphere's center is where the vertex is at this cut
-    sphereCenter = vertexPoint + vertexCutVector*r;
-
-    % Do we need to check if the radius (e.g. the cut distance) is valid?
-    if ~isnan(r)
-        % Check to see if point is on edge by projecting it back toward
-        % the edge by the radius times the edgeNormal
-        contactPoint = sphereCenter - edgeNormal*r;
-
-
-        % For debugging
-        if 1==flag_do_debug
-            debugAxesHandle = fcn_INTERNAL_figureAxes(figure(debug_fig_num));
-
-            % Plot the circle center as a large dot, and store the color
-            plot(debugAxesHandle,sphereCenter(1,1),sphereCenter(1,2),'.','MarkerSize',20,'Color',colorUsed);
-
-            % Plot the circle boundary in same color
-            fcn_INTERNAL_plotCircle(debugAxesHandle, sphereCenter, r, colorUsed);
-
-            % Plot the contact point
-            plot(debugAxesHandle,contactPoint(1,1),contactPoint(1,2),'.','MarkerSize',30, 'Color',colorUsed);
-        end
-
-
-        % Check if sphereCenter is valid by checking if it is on the edge
-        % created by projecting the edge "inward" by the cut distance
-        new_edgePointStart = edgePointStart + r*edge_vector_direction_of_unit_cut_start;
-        new_edgePointEnd   = edgePointEnd   + r*edge_vector_direction_of_unit_cut_end;
-
-        % A point is on the edge within 1e-10 of the shape's size (a fixed
-        % 1E-5 let a vertex hit an edge it misses, when the piece itself is
-        % smaller than that; VertexSkeleton B037). A vertex between two
-        % almost opposite walls moves very fast, and its place is known only
-        % to rounding times its speed, so the tolerance grows with the speed
-        fastestSpeed = max([vertexSpeed, norm(edge_vector_direction_of_unit_cut_start), norm(edge_vector_direction_of_unit_cut_end)]);
-        onEdgeTolerance = shapeSize*max(1E-10, 8*eps*fastestSpeed);
-        isOnEdge = fcn_INTERNAL_isPointOnEdge(new_edgePointStart,new_edgePointEnd,sphereCenter, onEdgeTolerance, flag_do_debug, debug_fig_num);
-        if 1==flag_do_debug
-            debugAxesHandle = fcn_INTERNAL_figureAxes(figure(debug_fig_num));
-            axis(debugAxesHandle,goodAxis);
-            title(debugAxesHandle,sprintf('Vertex: %.0d, Edge: %.0d, isOnEdge: %.0f',ith_vertex, current_edge,  isOnEdge));
-        end
-        if ~isOnEdge
-            r = nan;
-            sphereCenter = [nan nan];
-        end
-
-    else
-        isOnEdge = 0;
-    end
-
-    if 1==flag_do_debug
-        debugAxesHandle = fcn_INTERNAL_figureAxes(figure(debug_fig_num));
-        title(debugAxesHandle,sprintf('Vertex: %.0d, Edge: %.0d, isOnEdge: %.0f',ith_vertex, current_edge,  isOnEdge));
-    end
-
-    % Save results to matricies
-    radiiFromVertexToEdge(ith_edge,1)  = r;
-    sphereCenterArray(ith_edge,:) = sphereCenter;
-    edgesConstrainingRadii(ith_edge,1) = current_edge;
-end
-
-end % Ends fcn_INTERNAL_checkVertexProjectionsOntoEdges
 
 %% fcn_INTERNAL_isPointOnEdge
 function isOnEdge = fcn_INTERNAL_isPointOnEdge(edgeStart,edgeEnd,testPoint, tolerance, flag_do_debug, debug_fig_num)
