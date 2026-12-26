@@ -90,6 +90,44 @@ The error at t = 25% of the final cut; bars at the bottom of the axis are exact 
 - **The real-walls rule is exact** (to 1e-10 of the area) on 10 shapes and on every cut tried, which checks the half-plane code and the comparison together. The L shape, cut along its single bisector, gives two rectangles, worked by hand.
 - **Scripts** (not committed; in `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\scratch\`): `claudeRun_convexW047.m` (cuts, gluing, figures), `claudeRun_convexTimeW047.m` with `fcn_convexW047_glue.m` (timing). Logs: `convexW047.txt`, `convexTimeW047.txt`.
 
+## 6. Follow-up study: pieces clipped by their neighbours' walls (card #3, W055, Q150 A)
+
+### 6.1 Question, method, and what would show the idea is wrong
+*Written 2026-12-26, 4:30 AM, before the study script was run.*
+
+**Question.** Section 3 left errors of up to 11% on the drawn shapes, because a wall in one convex piece should sweep into the next. If each piece is also clipped by its neighbours' moved walls that can reach it, do the errors vanish: same event times and same corner positions as the library's skeleton?
+
+**What "can reach" has to mean.** A moved wall is a segment, not an endless line. A wall's **reach** is taken as the strip it sweeps straight inward. At an outward corner the strip's side is square to the wall. At an inward corner the side follows that corner's cut to the cut's end, then runs square to the wall. This is the "slab" of Cheng and Vigneron (2007) and of Huber and Held (from memory, not re-read here); they state it for cuts that stop **in order of time** (the motorcycle graph), not for the cuts of section 1, which were made in order of corner number.
+
+**Rules compared.** Each gives a height at every point: the cut at which the point is swept.
+
+| Rule | Cuts stop | Walls that clip a piece |
+|---|---|---|
+| R1 | in corner order (section 1) | its own (rule (b) of section 3) |
+| R2 | in corner order | its own, and the whole lines of the walls of pieces across a cut |
+| R3 | in corner order | its own, and the walls of pieces across a cut, within reach |
+| R4 | in corner order | its own, and every wall of the shape, within reach |
+| R5 | in order of time | its own, and the walls of pieces across a cut, within reach |
+| R6 | in order of time | every wall of the shape, within reach |
+
+**Shapes.** Every shape of `fcn_VSkel_loadTestShape` except the single point and the single line, the five random kinds with seeds 1 to 40, and one shape built for a known weak point: two inward tips that meet at the same moment and leave a new inward corner.
+
+**Comparison with the library's skeleton,** in lengths divided by the shape's size:
+1. **Corners at events:** the rule's height at every corner position of the library's skeleton, at the start and end of each of its depths, against the library's cut there. Agreement: 1e-9.
+2. **Events found without the library** (R6 only): every point at equal distance from three walls that the rule says is on the front, matched one to one with the library's event points, in place and in time. Agreement: 1e-7 in place (a sharp tip's place is less certain than its time), 1e-9 in time.
+3. **Heights between events:** 1000 random points per shape. Agreement: 1e-9.
+
+Parts with no area are left out: the library lets the line left by two parallel walls shrink to its middle (a convention, BUG case 90001), which no wall's motion decides.
+
+**What would show the idea is wrong.**
+- *Neighbours are enough* is wrong if R5 misses on any shape: a wall can then sweep right through a neighbour into a third piece.
+- *The simple bisector cuts will do* is wrong if R4 misses on any shape.
+- *The idea as a whole* is wrong if R6 misses on shapes that are not special cases (random shapes, drawn shapes). If it misses only where several corners meet at one moment, it holds with limits.
+
+**Controls that must fail.** (a) R2 on the L shape. (b) R6 with the cuts stopped in order of length instead of time, on some shape. (c) R6 with one wall moved by 1e-6 of the size: comparison 3 must show an error of that size, or it is not sensitive enough.
+
+**Weakest point of the plan.** On convex shapes every rule is exact by construction, so they test the comparison, not the idea.
+
 ## Open questions
 **(Claude to user)**
 
