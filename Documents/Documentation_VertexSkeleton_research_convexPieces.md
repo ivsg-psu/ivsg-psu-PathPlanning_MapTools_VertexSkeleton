@@ -3,7 +3,7 @@
 Card W047 (G5, draft), 2026-12-16. Written by Claude for Sean Brennan during the unattended run of 2026-12-16 (D062).
 
 ## Review now
-**(Claude to user)** The short answer, the two figures, and the gluing rule of section 3. Q150 is at the end.
+**(Claude to user)** New on 2026-12-26: section 6.2, the verdict on clipping pieces by their neighbours' walls (**holds, with limits**), and section 6.8, what was built from it. Sections 1 to 5 are the first study, of 2026-12-16.
 
 **Sean's insight (2026-12-16 05:19):** the inward (reflex) corners of a non-convex shape draw a cut-like line in the skeleton, and that line seems to be where one would break the shape into convex pieces. Sean asked:
 - Does this hold on complex shapes?
@@ -90,10 +90,151 @@ The error at t = 25% of the final cut; bars at the bottom of the axis are exact 
 - **The real-walls rule is exact** (to 1e-10 of the area) on 10 shapes and on every cut tried, which checks the half-plane code and the comparison together. The L shape, cut along its single bisector, gives two rectangles, worked by hand.
 - **Scripts** (not committed; in `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\scratch\`): `claudeRun_convexW047.m` (cuts, gluing, figures), `claudeRun_convexTimeW047.m` with `fcn_convexW047_glue.m` (timing). Logs: `convexW047.txt`, `convexTimeW047.txt`.
 
-## Open questions
-**(Claude to user)**
+## 6. Follow-up study: pieces clipped by their neighbours' walls (card #3, W055, Q150 A)
 
-**Q150.** Follow up the real-walls gluing? (A) *Recommended:* try the neighbour-clip idea of section 3 (a piece also clipped by neighbours' moved walls that can reach it) on the drawn shapes, as a scratch study, to see if the errors vanish; (B) build the single-cut offset as a library function now, documented as exact only for rooms and arms; (C) leave it here.
+### 6.1 Question, method, and what would show the idea is wrong
+*Written 2026-12-26, 4:30 AM, before the study script was run.*
+
+**Question.** Section 3 left errors of up to 11% on the drawn shapes, because a wall in one convex piece should sweep into the next. If each piece is also clipped by its neighbours' moved walls that can reach it, do the errors vanish: same event times and same corner positions as the library's skeleton?
+
+**What "can reach" has to mean.** A moved wall is a segment, not an endless line. A wall's **reach** is taken as the strip it sweeps straight inward. At an outward corner the strip's side is square to the wall. At an inward corner the side follows that corner's cut to the cut's end, then runs square to the wall. This is the "slab" of Cheng and Vigneron (2007) and of Huber and Held (from memory, not re-read here); they state it for cuts that stop **in order of time** (the motorcycle graph), not for the cuts of section 1, which were made in order of corner number.
+
+**Rules compared.** Each gives a height at every point: the cut at which the point is swept.
+
+| Rule | Cuts stop | Walls that clip a piece |
+|---|---|---|
+| R1 | in corner order (section 1) | its own (rule (b) of section 3) |
+| R2 | in corner order | its own, and the whole lines of the walls of pieces across a cut |
+| R3 | in corner order | its own, and the walls of pieces across a cut, within reach |
+| R4 | in corner order | its own, and every wall of the shape, within reach |
+| R5 | in order of time | its own, and the walls of pieces across a cut, within reach |
+| R6 | in order of time | every wall of the shape, within reach |
+
+**Shapes.** Every shape of `fcn_VSkel_loadTestShape` except the single point and the single line, the five random kinds with seeds 1 to 40, and one shape built for a known weak point: two inward tips that meet at the same moment and leave a new inward corner.
+
+**Comparison with the library's skeleton,** in lengths divided by the shape's size:
+1. **Corners at events:** the rule's height at every corner position of the library's skeleton, at the start and end of each of its depths, against the library's cut there. Agreement: 1e-9.
+2. **Events found without the library** (R6 only): every point at equal distance from three walls that the rule says is on the front, matched one to one with the library's event points, in place and in time. Agreement: 1e-7 in place (a sharp tip's place is less certain than its time), 1e-9 in time.
+3. **Heights between events:** 1000 random points per shape. Agreement: 1e-9.
+
+Parts with no area are left out: the library lets the line left by two parallel walls shrink to its middle (a convention, BUG case 90001), which no wall's motion decides.
+
+**What would show the idea is wrong.**
+- *Neighbours are enough* is wrong if R5 misses on any shape: a wall can then sweep right through a neighbour into a third piece.
+- *The simple bisector cuts will do* is wrong if R4 misses on any shape.
+- *The idea as a whole* is wrong if R6 misses on shapes that are not special cases (random shapes, drawn shapes). If it misses only where several corners meet at one moment, it holds with limits.
+
+**Controls that must fail.** (a) R2 on the L shape. (b) R6 with the cuts stopped in order of length instead of time, on some shape. (c) R6 with one wall moved by 1e-6 of the size: comparison 3 must show an error of that size, or it is not sensitive enough.
+
+**Weakest point of the plan.** On convex shapes every rule is exact by construction, so they test the comparison, not the idea.
+
+### 6.2 Verdict (2026-12-26, 4:38 AM): holds, with limits
+**The errors vanish, but only with two changes to the idea as it was proposed:**
+1. **Neighbours are not enough.** A piece must be clipped by *every* wall that can reach it. A wall can sweep right through a neighbour into a third piece.
+2. **The cuts must stop in order of time.** Each cut moves at its corner's own speed and stops where another cut got there first. The cuts of section 1, made in corner order, stop in the wrong places.
+
+With both (rule R6), the pieces give the library's skeleton: same events, same places, same times, on all 266 shapes of the plan (210 of them with inward corners, 56 without) and on the 66 named shapes turned by 20°.
+
+**What follows from change 1:** once every wall in reach counts, the pieces are no longer needed to get the answer. R6 is "the starting shape, less the strip each wall sweeps within its reach". What the cuts supply is each wall's reach. So this is not a way to solve small pieces separately and glue them.
+
+### 6.3 Evidence
+
+![Error of each rule](../Images/VSkel_research_convex_neighbourErrors.png)
+
+Each dot is a shape; dots on the bottom row are 1e-17 or less.
+
+| Rule | Exact, of 271 shapes with inward corners | Largest error, share of the size |
+|---|---|---|
+| R1 own walls only (section 3) | 94 | 0.44 |
+| R2 + neighbours' whole lines (must fail) | 0 | 0.99 |
+| R3 + neighbours within reach, corner order | 146 | 0.35 |
+| R4 + every wall within reach, corner order | 146 | 0.35 |
+| R5 + neighbours within reach, time order | 196 | 0.11 |
+| **R6 every wall within reach, time order** | **269** | **4.5e-9** |
+
+The 271 are the 210 above, 50 of the turned shapes, and 11 near misses (section 6.4).
+
+- **Size of the comparison:** 343 shapes; 155,458 corner positions; 4,712 events, found from R6 without the library and matched one to one on 341 shapes; 343,000 random points.
+- **On those 341 shapes** the worst differences are 6.4e-10 (corner heights), 8.5e-10 (event places) and 6.6e-10 (event times). Outside the near misses, corner heights agree to 1.7e-10 or better, most of them to 1e-15.
+- **Where R5 fails:** on ordinary shapes, not special cases: 26 of 40 random stars, 38 of 40 random bushes, and the horse, pedestrian, dog and single bush. By area it is up to 1.1% wrong at half the final cut, against 14.5% for R1.
+- **The shape at one cut, built with no skeleton,** matches the library's at 1/4, 1/2 and 3/4 of the final cut on all 343 shapes, to 2.4e-13 of the size squared. (This was a first version, which used `polyshape`; section 6.8 has the one that replaced it, and why.)
+- **All pieces are convex** on all 343 shapes, and their areas add up to the whole.
+
+![Convex pieces, cuts stopped in order of time](../Images/VSkel_research_convex_neighbourPieces.png)
+
+**The controls.**
+- (a) R2 fails on every shape with an inward corner, the L included.
+- (b) Cuts stopped by length instead of time fail on 46 shapes.
+- (c) A wall moved by 1e-6 is seen on 341 of 343 shapes. The other two are the thin spike and its turned copy, where the wall moved is the spike's own side, which sweeps almost nothing.
+
+### 6.4 Limits
+1. **Cuts that meet at one moment and leave a new inward corner need one more cut from there.** Without it, the "leaning tips" shape is wrong by up to 0.2 of its size. Only this built shape and its variants needed it; no shape in the library's list did.
+2. **Near misses at 1e-5 to 1e-7.** Eleven copies of the leaning tips have one tip moved by 1e-3 down to 1e-13 (shape size 12). Three differ from the library by slightly more than the 1e-9 limit.
+
+   | Tip moved by | Rule against library: height, event time | Library's corners off their own walls |
+   |---|---|---|
+   | 1e-5 | 1.5e-9, 6.6e-10 | 7.8e-10 |
+   | 1e-6 | 4.5e-9, 2.6e-9 | 3.1e-9 |
+   | 1e-7 | 6.4e-10, 1.1e-9 | 8.7e-11 |
+
+   In the first two, much of the difference is the library's own drift: a wall only about 1e-9 to 1e-8 of the size long is left for a moment, and its direction is lost to rounding. The third is more likely this study's own tolerance for "the same moment" (a guess). This is rounding, not a wrong skeleton, so it is noted here and not reported as a bug.
+3. **Lines without area are left out.** What the library does after two parallel walls meet is its own convention, and R6 does not reproduce it.
+4. **R6 gives events, not a stored skeleton.** Joining them into the library's depths and pieces is not built.
+
+### 6.5 Rough times
+One run, medians of 5, with other MATLAB runs on the computer: compare orders of size only. **These are against the skeleton before its speed-up;** section 6.8 has the newer times.
+
+| Shape | Walls | Library skeleton | Cuts and reach | Then: shape at one cut | Then: all events |
+|---|---|---|---|---|---|
+| showcase floor plan | 23 | 40 ms | 1.8 ms | 7.2 ms | 1.9 ms |
+| horse | 49 | 333 ms | 24 ms | 12 ms | 16 ms |
+| single bush | 56 | 469 ms | 24 ms | 14 ms | 36 ms |
+
+The events come from trying every triple of walls, so that part grows with at least the cube of the number of walls. The gain at these sizes says nothing about hundreds of walls.
+
+### 6.6 How this was checked, and what is not verified
+**Checked.** The plan of 6.1 was committed before the first run (commit 3af1c22). `Studies/script_study_VSkel_neighbourClipW055.m` gives every number above, in `neighbourClipW055.txt`; it was run twice in its final form of the rules, with the same results apart from times.
+
+**Changed after the first run** (4:33 AM), in the study's own code. R6 was exact on 265 of 266 shapes and wrong on the thin spike:
+- **The extra cut of limit 1** was also started where the spike closed on itself. It now starts only where the meeting cuts leave more than half a turn between them, since no inward corner fits in less.
+- **Some pieces were not convex** where cuts met (the T, the comb, the two rooms), so R5 could not be judged there. A dividing line was added; it changes no reach and no R6 result.
+- **Added:** the turned shapes, the near misses, the check of the shape at one cut, and the library's drift.
+
+**Not verified.**
+- No proof was worked out, and the papers named in 6.1 were not re-read; the match with their result is from memory.
+- Not tried: walls with different weights, shapes with more than 56 walls, growing outward, or two or more extra cuts in a chain.
+- Where the library and R6 could both be wrong in the same way, this comparison would not show it. They share only the clean-up of the input loops.
+
+### 6.7 What this suggests
+1. **An independent check for the speed-up (card #2).** R6 finds events by a different route from the library's, so it can test a rewritten core without trusting the old one.
+2. **A shape at one cut with no skeleton,** now exact on the shapes tried, unlike the offset proposed in section 4. How useful it is depends on how fast the skeleton is after card #2.
+3. **Not the glued pieces themselves.** They add work and no accuracy.
+
+### 6.8 Built after the study (Q197, A and B, 2026-12-26)
+
+**A. The event finder as a check of the speed-up: it passes.** The sped-up skeleton (branch `claude/2026-12-26-VertexSkeleton-afterRelease`, commit cd6ff36) was compared with rule R6 on the same 343 shapes. It gives the same counts and the same worst differences as the old skeleton: events match one to one on 341 shapes, and the same three near misses are left. The speed-up neither added an error nor removed the drift of section 6.4.
+- To repeat it on any version of the skeleton: set the environment variable `VSKEL_STUDY_FUNCTIONS` to that version's `Functions` folder, then run the study. The log is `neighbourClipW055_check.txt`; no figure is redrawn.
+
+**B. `fcn_VSkel_shapeAtCutDirect(loops, thisCut)`: the shape at one cut, with no skeleton.** Its outline has the form `fcn_VSkel_shapeAtCut` gives, without the lines that have no area.
+- **Checked** on all 343 shapes at 5,149 cuts, the cut of every event included: the area agrees with the skeleton's to 7.3e-10 of the size squared. Its test script also compares corner by corner, at 312 cuts. All 23 test sections pass, with the old skeleton and with the sped-up one.
+- **A fault found on the way.** The study's version subtracted the strips with `polyshape`. At the one cut where a hole's corner exactly touches a wall (test shape `hole with a sharp corner`, cut 0.309), `polyshape` lost the whole hole, 12.5 square units, with only a warning about a "tiny boundary". The study had missed it, since it only tried 1/4, 1/2 and 3/4. The function now finds the outline wall by wall, without `polyshape`, and stops with an error if the outline does not close.
+- **Speed: the advantage is now smaller.** The skeleton itself became 10 to 20 times faster on the large shapes.
+
+   | Shape | Walls | Sped-up skeleton | One cut, direct |
+   |---|---|---|---|
+   | showcase floor plan | 23 | 7.4 ms | 1.8 ms |
+   | horse | 49 | 27 ms | 4.0 ms |
+   | single bush | 56 | 24 ms | 4.0 ms |
+
+   (Medians of 5 in one run, rough.) So it pays for a few cuts of a shape, about 4 to 6 by these times; beyond that, storing the skeleton once is faster. Its other use is as a second method to test the skeleton against.
+- **Not tried:** more than 56 walls. Weighted walls are not handled.
+
+## Open questions
+- (none)
 
 ## Change log
+- 2026-12-26 05:33: section 6.8 added: the check of the speed-up, and the new function.
+- 2026-12-26 05:20: Q197 answered by Sean: "A and B". It asked: "What should be built from the clipping study of section 6, in which each wall's strip, clipped by its reach, gives the library's skeleton exactly? (A) *Recommended:* nothing in the library now. Use the study's event finder as an independent check of the skeleton's speed-up (card #2), then decide on B once the new speed is known. (B) Build 'the shape at one cut, with no skeleton' as a library function now. It would be useful at once for single offsets, but the speed-up may make it unnecessary. (C) Leave it here, as a finished study."
+- 2026-12-26 04:38: section 6 added (Claude, card #3, W055): plan at 4:30 AM, results at 4:38 AM. Q197 asked.
+- 2026-12-17 01:06: Q150 answered A by Sean (D070). It asked: "Follow up the real-walls gluing? (A) *Recommended:* try the neighbour-clip idea of section 3 (a piece also clipped by neighbours' moved walls that can reach it) on the drawn shapes, as a scratch study, to see if the errors vanish; (B) build the single-cut offset as a library function now, documented as exact only for rooms and arms; (C) leave it here."
 - 2026-12-16 05:52: first version (Claude, card W047, unattended run).

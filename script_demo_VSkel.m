@@ -124,6 +124,12 @@
 %   % (200 corners in 0.2 s instead of 16 s): fcn_VSkel_findCornerWallHits
 %   % tests every corner against every wall at once, and each corner's next
 %   % landing is kept between events (VertexSkeleton W054, Q206 B)
+% - Release in progress, continued: the weighted skeleton takes shapes with
+%   % holes (W042; menu demo 6, two new examples);
+%   % fcn_VSkel_findHallwayRoute, a route for a round robot along the
+%   % hallways of a skeleton, and menu demo 11, the main results of the
+%   % potential-field study (W057, Q203 A); fcn_VSkel_shapeAtCutDirect, the
+%   % shape at one cut without a skeleton (W055, Q197 B)
 
 % TO-DO:
 %
@@ -229,11 +235,12 @@ demoList = {
 	'script_demo_VSkel_holes',           'Shapes with holes: holes grow, join the walls, split the shape', 'plays about 75 s';
 	'script_demo_VSkel_cleanup',         'Fixing poorly drawn outlines and holes', 'plays about 60 s';
 	'script_demo_VSkel_walkway',         'Finding the walkway by pruning the skeleton: three cases', 'plays about 40 s';
-	'script_demo_VSkel_weighted',        'The weighted skeleton: walls that move in at different speeds', 'plays about 95 s';
+	'script_demo_VSkel_weighted',        'The weighted skeleton: walls that move in at different speeds', 'plays about 115 s';
 	'script_demo_VSkel_timing',          'Timing: a robot probing bushes; find the skeletons again, or reuse them?', 'plays about 60 s';
 	'script_demo_VSkel_methods',         'Skeleton, polybuffer or an eroded image: same shape? faster? the split?', 'plays about 75 s';
 	'script_demo_VSkel_labels',          'Labels: which corner is which, the cut and expansion line, growing outward', 'plays about 50 s';
 	'script_demo_VSkel_fields',          'A field of shapes: one cut for all, one expansion for all, where shapes meet', 'plays about 50 s';
+	'script_demo_VSkel_potentialFields', 'A robot''s way: a potential field gets stuck, the skeleton''s hallways do not', 'plays about 50 s';
 	};
 
 if flagShowDemoMenu
