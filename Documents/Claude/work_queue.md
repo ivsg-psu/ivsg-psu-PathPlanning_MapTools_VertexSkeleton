@@ -21,28 +21,9 @@ Next IDs: Q192 · S001 · W059 · D076 · T016 · B039 · L009 · R002 (Q179-Q18
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-26 03:42. The card number is the priority (L005). Card #1 is the release VSkel_2026_12_26; cards #2 to #6 are large and wait until after it (Q186, D073).*
+*As of: 2026-12-26 03:51. The card number is the priority (L005). VSkel_2026_12_26 is released; every card left is large.*
 
-### #1 Release VSkel_2026_12_26 is out, with every small open item in it
-*MapGenClassLibrary's bug (almost symmetric shapes hung or came out wrong) and, at Sean's word of 1:34 AM, every quick card are built and tested on one branch. MapGen waits for this release.*
-- **Status:** Waiting (built)
-- **Goal:** G3
-- **What:** the fixes B034, B036, B037 and B038; the new outputs `clearances` and `flatCut`; growth through the open space and pruning by whole branches (D074), with menu demo 10 rebuilt on them; the quiet head-on warning; the README's release notes.
-- **Why:** MapGen's shrinking functions call this library, and Sean wants no small item left open at a release.
-- **How:** branch `claude/2026-12-26-VertexSkeleton-nearSymmetric`, one merge; every test script, all menu demos and the random shapes pass.
-- **Then:** Claude adds Done, with the release name, to MapGenClassLibrary's receipt.
-- **Next by:** Sean
-- **Next:** Sean merges the branch and makes the release from the notes Claude gives.
-- **Sean's part:** Light: one merge, one release, about 10 min
-- **Duration:** Claude 5 min, Sean 10 min
-- **Can start:** now
-- **Waits on:** Sean's merge, then the release
-- **As of:** 2026-12-26 03:42
-- **ID:** W058
-
-*After this release:*
-
-### #2 The weighted skeleton works on shapes with holes
+### #1 The weighted skeleton works on shapes with holes
 *Split from W017 (Q130 A, 2026-12-15 11:14): holes are still refused (`VSkel:weightedHoles`). Design draft queued for tonight (Q139 D).*
 - **Status:** Waiting (design drafted 2026-12-16 05:57)
 - **Result so far:** `Documents/Documentation_VertexSkeleton_weightedLimits.md` section 6: what the literature allows, the new join event (a corner reaching another loop's wall), walls in several pieces, output and zone, tests planned (weights 1 equal the library; a ring worked by hand; random weights; a split face).
@@ -60,7 +41,7 @@ Next IDs: Q192 · S001 · W059 · D076 · T016 · B039 · L009 · R002 (Q179-Q18
 - **As of:** 2026-12-16 06:02
 - **ID:** W042
 
-### #3 The skeleton's speed-up: reflex-corner split and an event queue together
+### #2 The skeleton's speed-up: reflex-corner split and an event queue together
 *Q155 B (D070); details `Documents/Documentation_VertexSkeleton_research_speed.md`; checked by the 165-skeleton snapshot.*
 - **Status:** Ready (needs a short plan agreed with Sean first: it touches the core)
 - **Goal:** G1
@@ -68,7 +49,7 @@ Next IDs: Q192 · S001 · W059 · D076 · T016 · B039 · L009 · R002 (Q179-Q18
 - **As of:** 2026-12-17 01:06
 - **ID:** W054
 
-### #4 Convex pieces clipped by their neighbours' walls (scratch study)
+### #3 Convex pieces clipped by their neighbours' walls (scratch study)
 *Q150 A (D070); `Documents/Documentation_VertexSkeleton_research_convexPieces.md`.*
 - **Status:** Ready
 - **Goal:** G5 (draft)
@@ -76,7 +57,7 @@ Next IDs: Q192 · S001 · W059 · D076 · T016 · B039 · L009 · R002 (Q179-Q18
 - **As of:** 2026-12-17 01:06
 - **ID:** W055
 
-### #5 Local skeleton update prototype (scratch study, larger edits)
+### #4 Local skeleton update prototype (scratch study, larger edits)
 *Q151 A (D070); `Documents/Documentation_VertexSkeleton_research_locality.md`.*
 - **Status:** Ready
 - **Goal:** G5 (draft)
@@ -84,7 +65,7 @@ Next IDs: Q192 · S001 · W059 · D076 · T016 · B039 · L009 · R002 (Q179-Q18
 - **As of:** 2026-12-17 01:06
 - **ID:** W056
 
-### #6 Skeleton and potential fields: the warehouse study, and an attended read of the papers
+### #5 Skeleton and potential fields: the warehouse study, and an attended read of the papers
 *Q154: "A, but B must happen as well" (D070); `Documents/Documentation_VertexSkeleton_research_potentialFields.md`. B034 is fixed, so the study can start; the read needs Sean present.*
 - **Status:** Ready (the study); Waiting (on Sean, for the read)
 - **Goal:** G5 (draft)
@@ -332,6 +313,7 @@ Next IDs: Q192 · S001 · W059 · D076 · T016 · B039 · L009 · R002 (Q179-Q18
 
 ## Finished cards
 *Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
+- **W058 Release VSkel_2026_12_26** (G3, was card #1), 2026-12-26 03:51. MRG17 (#17, 450b8c1); released and marked Latest; MapGenClassLibrary's receipt W024 marked Done.
 - **W035 Fields of shapes: one cut for all, or one expansion for all** (G2, was card #2), 2026-12-26 03:42. Built and merged (#15); menu demo 10 rebuilt on Sean's three reviews (growth through open space, whole-branch pruning, a visual summary; D073-D075). T014c passed: "Approve."
 - **W052 The true clearance and the cut at which a shape is flat are outputs** (G1, was card #5), 2026-12-26 01:49. `clearances` (fourth output of `fcn_VSkel_pruneVertexSkeleton`, B034) and `flatCut` (third output of `fcn_VSkel_polytopeFindVertexSkeleton`, fourth of `..._2DConvex`; Q178 A). Tests 20010 and 20027, BUG case 90002.
 - **W053 The head-on squeeze warning is quiet in the test DEMO cases** (G2, was card #6), 2026-12-26 01:49. Three DEMO cases; menu demo 6 still prints it (Q144 C).
