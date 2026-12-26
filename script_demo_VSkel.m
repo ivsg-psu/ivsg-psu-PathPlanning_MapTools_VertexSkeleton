@@ -135,6 +135,10 @@
 % - Release in progress, continued: almost symmetric shapes (B039, B045), the
 %   % weighted skeleton on rooms with several pillars (B044), and its warning
 %   % far from the origin (B042) fixed
+% - Release in progress, continued: the skeleton checks its own area at every
+%   % event, and where rounding spoiled it, finds it again with the corners
+%   % moved a little (B046); menu demo 12, the shape at one cut without a
+%   % skeleton (W060)
 
 % TO-DO:
 %
@@ -246,6 +250,7 @@ demoList = {
 	'script_demo_VSkel_labels',          'Labels: which corner is which, the cut and expansion line, growing outward', 'plays about 50 s';
 	'script_demo_VSkel_fields',          'A field of shapes: one cut for all, one expansion for all, where shapes meet', 'plays about 50 s';
 	'script_demo_VSkel_potentialFields', 'A robot''s way: a potential field gets stuck, the skeleton''s hallways do not', 'plays about 50 s';
+	'script_demo_VSkel_directCut',       'The shape at one cut, straight from its walls, with no skeleton', 'plays about 45 s';
 	};
 
 if flagShowDemoMenu

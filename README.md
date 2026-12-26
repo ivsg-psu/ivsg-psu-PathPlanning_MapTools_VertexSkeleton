@@ -360,7 +360,7 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
    script_demo_VSkel
    ```
 
-   It opens a menu of eleven demos, in its own figure: click a demo, or press Enter to run the next one not yet shown. The demos are a short course, in order. Each plays by itself, then waits; the buttons along the bottom of its figure step back and forward, pause, play slower or faster, jump along the progress bar, and close the demo, and the text at the top says where you are ("Panel 3 of 11, step 42 of 51"). Each has an explanation of what to notice, panel by panel:
+   It opens a menu of twelve demos, in its own figure: click a demo, or press Enter to run the next one not yet shown. The demos are a short course, in order. Each plays by itself, then waits; the buttons along the bottom of its figure step back and forward, pause, play slower or faster, jump along the progress bar, and close the demo, and the text at the top says where you are ("Panel 3 of 11, step 42 of 51"). Each has an explanation of what to notice, panel by panel:
 
    1. What the skeleton is, on a convex shape: [explanation](Documents/Documentation_VSkel_DemoExplanation_convex.md)
    2. Non-convex shapes: inward corners, splits and lines: [explanation](Documents/Documentation_VSkel_DemoExplanation_nonconvex.md)
@@ -373,6 +373,7 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
    9. Labels: which corner is which, the cut and expansion line, growing outward: [explanation](Documents/Documentation_VSkel_DemoExplanation_labels.md)
    10. A field of shapes, cut or grown by one distance together, and where they meet: [explanation](Documents/Documentation_VSkel_DemoExplanation_fields.md)
    11. A robot's way through a building: a potential field gets stuck, the skeleton's hallways do not: [explanation](Documents/Documentation_VSkel_DemoExplanation_potentialFields.md)
+   12. The shape at one cut, straight from its walls, with no skeleton: how, and when it is faster: [explanation](Documents/Documentation_VSkel_DemoExplanation_directCut.md)
 
    To open a demo at the panel an explanation names, after `script_demo_VSkel` has run once:
 
@@ -439,10 +440,10 @@ This code is still in development (alpha testing).
 * Fixed (B044): the weighted skeleton stopped with `VSkel:weightedNoEvent` on some rooms with several pillars
 * Fixed (B042): the weighted skeleton of one loop very far from the origin (past 20,000 times its size) could be wrong with no message; it now warns, as it does for several loops. Move such a shape near the origin first
 * Fixed (B045): about 1 in 400 plus shapes with corners off by a billionth to a millionth of the size stopped with an error, or gave a flat cut that was too large with no message; some rooms with needle-like holes lost up to 1 percent of their area at one event. A piece narrower than 1e-8 of the shape's size is now given as the line segments it has shrunk to, as for the exact shape, so the last cut of an almost symmetric shape can be larger than before
-* Known issue (B046): about 1 in 900 rooms with needle-like holes that all point at one place, with corners off by about a billionth of the size, still stop with the error `VSkel:holeWithoutOuter`
+* New check (B046): the skeleton now checks that the area just before and just after every event is the same. Where rounding has spoiled it (seen only in rooms with needle-like holes that all point at one place), it is found again with every corner moved by about a billionth of the shape's size, with the warning `VSkel:cornersMoved`. The result is then that of a shape this close to the one given
 * The weighted skeleton takes shapes with holes: `fcn_VSkel_polytopeFindWeightedSkeleton` with a cell array of loops, and one list of weights per loop. One-loop results are unchanged; the error `VSkel:weightedHoles` is gone. Menu demo 6 shows two examples with pillars
 * New `fcn_VSkel_findHallwayRoute`: a route for a round robot along the hallways of a skeleton; menu demo 11 shows it against a potential field, which gets stuck
-* New `fcn_VSkel_shapeAtCutDirect`: the shape at one cut without finding the skeleton
+* New `fcn_VSkel_shapeAtCutDirect`: the shape at one cut without finding the skeleton; menu demo 12 shows how, and when it is faster
 * Three studies in `Studies/`: convex pieces, updating a skeleton after an edit, and potential fields
 
 ### VSkel_2026_12_26
