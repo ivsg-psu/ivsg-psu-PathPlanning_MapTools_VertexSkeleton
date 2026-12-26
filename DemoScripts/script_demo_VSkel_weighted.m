@@ -20,7 +20,7 @@
 % It shows its work in one figure of panels, with buttons along the bottom
 % to go back and forward, and to play slower or faster
 % (fcn_VSkel_demoPanels); the text at the top narrates each panel and gives
-% "Panel 3 of 13, step 7 of 52". It prints nothing to the Command Window.
+% "Panel 4 of 18, step 7 of 52". It prints nothing to the Command Window.
 % It plays by itself, then waits until the figure is closed. Colours: the
 % original shape's area light gray, the shape at the present time pale
 % blue; walls, edges and paths by weight (light to dark blue); the
@@ -52,6 +52,10 @@
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - panel 12 shows a weighted shape with a hole, which the function now
 %   % takes, in place of the error it used to give (VertexSkeleton W042)
+% - shapes with holes are now two examples of their own, each with a setup,
+%   % an animation and a result like the first three (Sean, 2026-12-26 5:22
+%   % AM): a room with one pillar, and a room with two pillars of different
+%   % weights. Panels 12 to 17; the summary is panel 18 and shows all five
 
 % TO-DO:
 %
@@ -91,23 +95,34 @@ else
 end
 goalText = sprintf('%s: the weighted skeleton: walls that move inward at different speeds', demoLabel);
 
-%% The three weighted shapes
+%% The five weighted shapes
 % 1. A 10 x 5 rectangle; edge 1 (the bottom wall) gets weight 3.
 % 2. The library's 'two rooms' test shape: two 4 x 4 rooms joined by a
 %    corridor 1 m wide; edge 3 (the corridor's bottom wall) gets weight 3.
 % 3. The library's 'showcase floor plan': the corridor's bottom wall (edge
 %    3) gets weight 3; the room's left wall (edge 22) and the wing's right
 %    wall (edge 11) get weight 2; the rest keep weight 1.
+% 4. The library's 'ring', a shape with a hole: a 10 x 5 room with a pillar
+%    in the middle. The pillar's four walls get weight 3, the room's 1.
+% 5. A 16 x 9 room with two pillars: a square one whose walls get weight 3,
+%    and a diamond whose walls keep weight 1, like the room's.
+% Each shape is a cell array of loops: the outline counter-clockwise, then
+% any holes, clockwise. Its weights are one list per loop, in the same
+% order, with one weight per edge.
 rectangle = [0 0; 10 0; 10 5; 0 5; 0 0];
-twoRoomsLoops = fcn_VSkel_loadTestShape('two rooms');
-floorLoops = fcn_VSkel_loadTestShape('showcase floor plan');
-allShapes = {rectangle, twoRoomsLoops{1}, floorLoops{1}};
-allWeights = {[3; 1; 1; 1], [], []};
-allWeights{2} = ones(size(allShapes{2},1)-1,1);
-allWeights{2}(3) = 3;
-allWeights{3} = ones(size(allShapes{3},1)-1,1);
-allWeights{3}(3) = 3;
-allWeights{3}([11 22]) = 2;
+twoPillarRoom = {[0 0; 16 0; 16 9; 0 9; 0 0], [3 3.5; 3 5.5; 5 5.5; 5 3.5; 3 3.5], [9.5 4.5; 10.5 5.5; 11.5 4.5; 10.5 3.5; 9.5 4.5]};
+allShapes = {{rectangle}, fcn_VSkel_loadTestShape('two rooms'), fcn_VSkel_loadTestShape('showcase floor plan'), ...
+	fcn_VSkel_loadTestShape('ring'), twoPillarRoom};
+allWeights = cell(1,numel(allShapes));
+for ith_shape = 1:numel(allShapes)
+	allWeights{ith_shape} = cellfun(@(oneLoop) ones(size(oneLoop,1)-1,1), allShapes{ith_shape}, 'UniformOutput', false);
+end
+allWeights{1}{1}(1) = 3;
+allWeights{2}{1}(3) = 3;
+allWeights{3}{1}(3) = 3;
+allWeights{3}{1}([11 22]) = 2;
+allWeights{4}{2}(:) = 3;
+allWeights{5}{2}(:) = 3;
 
 %% The skeletons, weighted and with every weight 1, and the animations' timing
 % Each skeleton is found once; every panel below draws from it.
@@ -117,12 +132,13 @@ for ith_shape = 1:numel(allShapes)
 	% A demo runs in the base workspace, where another demo may have left
 	% a variable of the same name: start each structure fresh
 	thisShape = struct();
-	thisShape.Loops = allShapes(ith_shape);
+	thisShape.Loops = allShapes{ith_shape};
 	thisShape.Weights = allWeights{ith_shape};
-	thisShape.WallColors = fcn_INTERNAL_wallColors(thisShape.Weights, weightRange);
-	[thisShape.Cuts, thisShape.Skeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(allShapes{ith_shape}, Weights=thisShape.Weights, FigNum=-1);
-	[thisShape.EqualCuts, thisShape.EqualSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(allShapes{ith_shape}, ...
-		Weights=ones(size(thisShape.Weights)), FigNum=-1);
+	% One colour per wall, the walls counted on from loop to loop, as the
+	% skeleton's field wallIndex counts them
+	thisShape.WallColors = fcn_INTERNAL_wallColors(vertcat(thisShape.Weights{:}), weightRange);
+	[thisShape.Cuts, thisShape.Skeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(thisShape.Loops, Weights=thisShape.Weights, FigNum=-1);
+	[thisShape.EqualCuts, thisShape.EqualSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(thisShape.Loops, FigNum=-1); % every weight 1
 	[thisShape.FrameCuts, thisShape.FrameDelays] = fcn_VSkel_animateVertexSkeleton(thisShape.Cuts, thisShape.Skeleton, ...
 		TotalSeconds=secondsPerAnimation, ShortPause=0.8, LongPause=1.7, EndHold=0.3, Nframes=50, FigNum=-1);
 	thisShape.EventLines = fcn_INTERNAL_describeEvents(thisShape.Cuts, thisShape.Skeleton);
@@ -132,15 +148,11 @@ end
 % The numbers the panels tell
 rectangleLineHeight = fcn_INTERNAL_heightOfFirstLine(shapeData(1).Cuts, shapeData(1).Skeleton);
 twoRoomsLineHeight = fcn_INTERNAL_heightOfFirstLine(shapeData(2).Cuts, shapeData(2).Skeleton);
-
-% A shape with a hole (a pillar): one list of weights per loop, in the same
-% order. The pillar's four walls get weight 3, the outline's keep weight 1
-ringShape = struct();
-ringShape.Loops = fcn_VSkel_loadTestShape('ring');
-ringWeights = {ones(4,1), 3*ones(4,1)};
-ringShape.WallColors = fcn_INTERNAL_wallColors(vertcat(ringWeights{:}), weightRange);
-[ringShape.Cuts, ringShape.Skeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(ringShape.Loops, Weights=ringWeights, FigNum=-1);
-[ringShape.EqualCuts, ringShape.EqualSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(ringShape.Loops, FigNum=-1);
+% Shapes 4 and 5: the first event is the gap between a pillar's wall (weight
+% 3) and the room's (weight 1) closing, at a distance of 3t from the pillar
+% and t from the room's wall
+ringGapTime = shapeData(4).Cuts(2);
+twoPillarGapTime = shapeData(5).Cuts(2);
 
 %% The panels
 % Each panel: its narration (Lines), its number of steps, how long each
@@ -149,17 +161,26 @@ setupLines = {
 	{'Step 1: the bottom wall (dark blue) gets weight 3: it moves in 3 m for every 1 m of the other walls';
 	'Each corner now moves in the direction that keeps it on both of its moving walls'};
 	{'Step 2: two 4 x 4 m rooms joined by a corridor 1 m wide; the corridor''s bottom wall gets weight 3'};
-	{'Step 3: a floor plan; the corridor''s bottom wall has weight 3, the room''s left wall and the wing''s right wall weight 2'}};
+	{'Step 3: a floor plan; the corridor''s bottom wall has weight 3, the room''s left wall and the wing''s right wall weight 2'};
+	{'Step 4: a shape with a hole: a 10 x 5 m room with a pillar in the middle; the pillar''s walls get weight 3';
+	'A hole''s walls move out from it, into the room, each at its own weight'};
+	{'Step 5: two holes with different weights: the square pillar is dangerous (weight 3), the diamond is not (weight 1)'}};
 animationLines = {'Step 1: shrinking with the bottom wall at weight 3';
 	'Step 2: shrinking with the corridor''s bottom wall at weight 3';
-	'Step 3: shrinking with three levels of weight'};
+	'Step 3: shrinking with three levels of weight';
+	'Step 4: shrinking with the pillar''s walls at weight 3';
+	'Step 5: shrinking with one pillar at weight 3 and one at weight 1'};
 afterLines = {
 	{sprintf('Step 1: the rectangle squeezed to a line at t = %.2f, at height %.2f m (2.5 m with all weights 1, gray):', shapeData(1).Cuts(2), rectangleLineHeight);
 	sprintf('%.2f m from the weight-3 wall and %.2f m from the top: three times as far from the dangerous wall', rectangleLineHeight, 5-rectangleLineHeight)};
 	{sprintf('Step 2: the corridor closed at t = %.2f (0.5 with all weights 1), on a line at y = %.2f m (2.00 with all weights 1, gray):', shapeData(2).Cuts(2), twoRoomsLineHeight);
 	'a robot following the middle line keeps 3 times as far from the weighted wall as from the other'};
 	{sprintf('Step 3: %.0f events, the last at t = %.2f. Each edge keeps its wall''s colour through every split,', numel(shapeData(3).Cuts)-1, shapeData(3).Cuts(end));
-	'and each path takes the colour of the walls that move its corner: the skeleton bends away from the heavy walls (gray: all weights 1)'}};
+	'and each path takes the colour of the walls that move its corner: the skeleton bends away from the heavy walls (gray: all weights 1)'};
+	{sprintf('Step 4: the gaps above and below the pillar closed at t = %.2f, %.2f m from the pillar and %.2f m from the walls', ringGapTime, 3*ringGapTime, ringGapTime);
+	'The skeleton is a loop round the pillar: a walkway, pushed away from it (0.50 m from both with all weights 1, gray)'};
+	{sprintf('Step 5: left of the square pillar, the line runs %.2f m from it and %.2f m from the room''s wall: 3 times as far', 3*twoPillarGapTime, twoPillarGapTime);
+	'On the far side of the diamond (weight 1, like the room) the path has not moved: it covers the gray one'}};
 
 panels = struct('Lines', {}, 'Nsteps', {}, 'Seconds', {}, 'DrawFcn', {});
 panels(end+1) = fcn_INTERNAL_panel( ...
@@ -179,12 +200,9 @@ for ith_shape = 1:numel(shapeData)
 		@(demoAxes, stepIndex) fcn_INTERNAL_drawFrame(demoAxes, thisShape, numel(thisShape.FrameCuts), originalGray, weightRange)); %#ok<SAGROW>
 end
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{'Step 4: a hole works too: this pillar''s walls have weight 3, so the lines beside it keep further away';
-	'(Two walls of different weights on one straight line are merged into one wall: option ParallelWeightRule)'}, ...
-	1, secondsPerPanel+1, @(demoAxes, stepIndex) fcn_INTERNAL_drawRing(demoAxes, ringShape, originalGray, weightRange));
-panels(end+1) = fcn_INTERNAL_panel( ...
-	{'Summary: a wall''s weight is its inward speed; heavier walls push the shrunk shape and its middle line away.';
-	'The same output form as the ordinary skeleton, so plotting, animation and pruning work unchanged. That is all six demos.'}, ...
+	{'Summary: a wall''s weight is its inward speed; heavier walls, a hole''s too, push the shape and its middle line away.';
+	'The same output form as the ordinary skeleton, so plotting, animation and pruning work unchanged.';
+	'(Two walls of different weights that come onto one straight line are merged into one: option ParallelWeightRule)'}, ...
 	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawSummary(demoAxes, shapeData, originalGray, weightRange));
 
 %% Show the panels
@@ -239,7 +257,7 @@ fcn_INTERNAL_fillLoops(demoAxes, thisShape.Loops, originalGray, 'Original shape'
 equalHandles = fcn_INTERNAL_drawSkeleton(demoAxes, thisShape.EqualCuts, thisShape.EqualSkeleton, thisShape.EqualCuts(end), [0.72 0.72 0.72], []);
 set(equalHandles, 'LineStyle', '--');
 set(equalHandles(1), 'HandleVisibility', 'on', 'DisplayName', 'Skeleton, all weights 1');
-fcn_INTERNAL_drawWeightedWalls(demoAxes, thisShape.Loops{1}, thisShape.WallColors);
+fcn_INTERNAL_drawWeightedWalls(demoAxes, thisShape.Loops, thisShape.WallColors);
 fcn_INTERNAL_drawSkeleton(demoAxes, thisShape.Cuts, thisShape.Skeleton, thisTime, [], thisShape.WallColors);
 plot(demoAxes, NaN, NaN, '-', 'Color', [0.26 0.57 0.78], 'LineWidth', 1.5, 'DisplayName', 'Weighted skeleton (by weight)');
 fcn_INTERNAL_drawShapeAtCut(demoAxes, thisShape.Cuts, thisShape.Skeleton, thisTime, thisShape.WallColors);
@@ -259,41 +277,18 @@ end
 stepLines = {sprintf('Now at time t = %.2f.   %s', thisTime, latestEvent)};
 end % Ends fcn_INTERNAL_drawFrame
 
-%% fcn_INTERNAL_drawRing
-function stepLines = fcn_INTERNAL_drawRing(demoAxes, ringShape, originalGray, weightRange)
-% A shape with a hole: its walls and its whole weighted skeleton in the
-% colours of the weights, over the skeleton with every weight 1. The walls
-% are counted on from loop to loop, as wallIndex counts them
-fcn_INTERNAL_fillLoops(demoAxes, ringShape.Loops, originalGray, 'A shape with a hole');
-equalHandles = fcn_INTERNAL_drawSkeleton(demoAxes, ringShape.EqualCuts, ringShape.EqualSkeleton, ringShape.EqualCuts(end), [0.72 0.72 0.72], []);
-set(equalHandles, 'LineStyle', '--');
-set(equalHandles(1), 'HandleVisibility', 'on', 'DisplayName', 'Skeleton, all weights 1');
-NwallsBefore = 0;
-for ith_loop = 1:numel(ringShape.Loops)
-	NwallsHere = size(ringShape.Loops{ith_loop},1) - 1;
-	fcn_INTERNAL_drawWeightedWalls(demoAxes, ringShape.Loops{ith_loop}, ringShape.WallColors(NwallsBefore+(1:NwallsHere),:));
-	NwallsBefore = NwallsBefore + NwallsHere;
-end
-fcn_INTERNAL_drawSkeleton(demoAxes, ringShape.Cuts, ringShape.Skeleton, ringShape.Cuts(end), [], ringShape.WallColors);
-plot(demoAxes, NaN, NaN, '-', 'Color', [0.26 0.57 0.78], 'LineWidth', 1.5, 'DisplayName', 'Weighted skeleton (by weight)');
-fcn_INTERNAL_setLimits(demoAxes, ringShape.Loops);
-fcn_INTERNAL_addColorBar(demoAxes, weightRange);
-legend(demoAxes, 'Location', 'southoutside', 'Orientation', 'horizontal');
-fcn_INTERNAL_noteBelow(demoAxes, ringShape.Loops, 'Dashed light gray: the skeleton with every weight 1, for comparison');
-stepLines = {};
-end % Ends fcn_INTERNAL_drawRing
-
 %% fcn_INTERNAL_drawSummary
 function stepLines = fcn_INTERNAL_drawSummary(demoAxes, shapeData, originalGray, weightRange)
-% The three weighted shapes side by side, each with its whole weighted
-% skeleton and, dashed light gray, its all-weights-1 skeleton
-summaryOffsets = [0 4; 12 4.5; 26 0];
+% The five weighted shapes side by side (those with holes on the lower
+% row), each with its whole weighted skeleton and, dashed light gray, its
+% all-weights-1 skeleton
+summaryOffsets = [0 14.5; 12 15; 26 11.5; 5 2; 23 0];
 for ith_shape = 1:numel(shapeData)
 	thisShape = fcn_INTERNAL_shiftShape(shapeData(ith_shape), summaryOffsets(ith_shape,:));
 	fillHandle = fcn_INTERNAL_fillLoops(demoAxes, thisShape.Loops, originalGray, 'The shapes');
 	equalHandles = fcn_INTERNAL_drawSkeleton(demoAxes, thisShape.EqualCuts, thisShape.EqualSkeleton, thisShape.EqualCuts(end), [0.72 0.72 0.72], []);
 	set(equalHandles, 'LineStyle', '--');
-	fcn_INTERNAL_drawWeightedWalls(demoAxes, thisShape.Loops{1}, thisShape.WallColors);
+	fcn_INTERNAL_drawWeightedWalls(demoAxes, thisShape.Loops, thisShape.WallColors);
 	fcn_INTERNAL_drawSkeleton(demoAxes, thisShape.Cuts, thisShape.Skeleton, thisShape.Cuts(end), [], thisShape.WallColors);
 	if 1==ith_shape
 		set(equalHandles(1), 'HandleVisibility', 'on', 'DisplayName', 'Skeleton, all weights 1');
@@ -303,13 +298,13 @@ for ith_shape = 1:numel(shapeData)
 	end
 end
 axis(demoAxes, 'equal');
-axis(demoAxes, [-1 47 -2 15]);
+axis(demoAxes, [-1 47 -3.5 26.5]);
 grid(demoAxes, 'on');
 xlabel(demoAxes, 'x (m)');
 ylabel(demoAxes, 'y (m)');
 fcn_INTERNAL_addColorBar(demoAxes, weightRange);
 legend(demoAxes, 'Location', 'southoutside', 'Orientation', 'horizontal');
-text(demoAxes, 23, -1.2, 'Dashed light gray: each shape''s skeleton with every weight 1, for comparison', ...
+text(demoAxes, 23, -2,'Dashed light gray: each shape''s skeleton with every weight 1, for comparison', ...
 	'HorizontalAlignment', 'center', 'FontAngle', 'italic', 'Color', [0.35 0.35 0.35]);
 stepLines = {};
 end % Ends fcn_INTERNAL_drawSummary
@@ -331,12 +326,18 @@ end
 end % Ends fcn_INTERNAL_shiftShape
 
 %% fcn_INTERNAL_drawWeightedWalls
-function fcn_INTERNAL_drawWeightedWalls(demoAxes, closedLoop, wallColors)
-% The original walls, each thick (4 points) in its weight's colour, out
-% of the legend (the colour bar explains them)
-for ith_wall = 1:size(closedLoop,1)-1
-	plot(demoAxes, closedLoop(ith_wall:ith_wall+1,1), closedLoop(ith_wall:ith_wall+1,2), '-', 'Color', wallColors(ith_wall,:), ...
-		'LineWidth', 4, 'HandleVisibility', 'off');
+function fcn_INTERNAL_drawWeightedWalls(demoAxes, shapeLoops, wallColors)
+% The original walls of every loop, each thick (4 points) in its weight's
+% colour, out of the legend (the colour bar explains them). wallColors has
+% one row per wall, counted on from loop to loop
+wallNumber = 0;
+for ith_loop = 1:numel(shapeLoops)
+	closedLoop = shapeLoops{ith_loop};
+	for ith_wall = 1:size(closedLoop,1)-1
+		wallNumber = wallNumber + 1;
+		plot(demoAxes, closedLoop(ith_wall:ith_wall+1,1), closedLoop(ith_wall:ith_wall+1,2), '-', 'Color', wallColors(wallNumber,:), ...
+			'LineWidth', 4, 'HandleVisibility', 'off');
+	end
 end
 end % Ends fcn_INTERNAL_drawWeightedWalls
 
@@ -517,7 +518,10 @@ for ith_piece = 1:numel(vertexSkeleton(thisDepth).polytope)
 	else
 		faceWidth = collapsedWidth; % a line segment: two walls together
 	end
-	for ith_face = 1:size(thisPiece.Faces,1)
+	% The heaviest (darkest) walls last: in a line segment the two walls lie
+	% on top of each other, and the heavier one is then the one seen
+	[~, drawOrder] = sort(sum(wallColors(thisPiece.wallIndex,:),2), 'descend');
+	for ith_face = drawOrder'
 		faceEnds = movedVertices(thisPiece.Faces(ith_face,:),:);
 		plot(demoAxes, faceEnds(:,1), faceEnds(:,2), '-', ...
 			'Color', wallColors(thisPiece.wallIndex(ith_face),:), 'LineWidth', faceWidth, 'HandleVisibility', 'off');
