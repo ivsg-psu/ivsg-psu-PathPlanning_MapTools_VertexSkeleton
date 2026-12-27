@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q226 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were set aside for the four sessions of 2026-12-26 04:27; Q230-Q239, T023 and B047 are set aside for the session of cards #1 and #2, Q240-Q249, T024 and B048 for card #4's) · S001 · W074 · D093 · T025 · B049 · L010 · R002 (Q179-Q185, D072 and T015 are skipped: a student's session used them in December 2026, and its records were never kept here)
+Next IDs: Q226 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were set aside for the four sessions of 2026-12-26 04:27; Q230-Q239, T023 and B047 are set aside for the session of cards #1 and #2, Q240-Q249, T024 and B048 for card #4's) · S001 · W074 · D094 · T025 · B049 · L010 · R002 (Q179-Q185, D072 and T015 are skipped: a student's session used them in December 2026, and its records were never kept here)
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -21,71 +21,7 @@ Next IDs: Q226 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were s
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-27 01:19. These four cards are the next release (Q218, Q220; D089), all built and on the records branch: 1,195 tests pass, and all 15 demos ran before card #3's new functions were added (no demo uses them). Left: Sean's looks (T023, T024), then the release check. The cards keep their numbers until the release, since the chat uses them. Then: one merge and one release (Claude's default; Q219 was not answered).*
-
-### #1 A single shape grown outward is drawn correctly, however far it grows
-*Today the animator and the labels move the original corners outward and warn once the outline would cross itself; past that point the drawing is wrong.*
-- **Status:** Now
-- **Goal:** G2
-- **What:** `fcn_VSkel_animateVertexSkeleton` and `fcn_VSkel_plotLabels` draw negative cuts of a single shape with `fcn_VSkel_openSpaceSkeleton`, as the fields already do.
-- **Why:** it is the one place where a user can still get a wrong picture from the library.
-- **How:** a small trial first: can the open-space skeleton carry the corner and wall numbers through its events? If not, stop and propose a new plan.
-- **Then:** joined with card #4's branch, tested together, released.
-- **Next by:** Sean
-- **Next:** T023. Joined; built on `claude/outward-growth-c99c0b`, commit 32bde2c (new `fcn_VSkel_outwardSkeleton`). Limit: weighted shapes are still exact only up to their first outward event, and warn past it.
-- **Sean's part:** Light: look at one picture (T023)
-- **Duration:** Claude: built; Sean: about 2 min
-- **Can start:** now
-- **As of:** 2026-12-27 00:27
-- **W-items:**
-  - W070 (Claude, done and tested): the drawing is right past the first outward event; next: the release
-  - T023 (Sean, light): the picture of the grown horse and two rooms
-
-### #2 A merged weighted wall is coloured by its merged weight
-*When two walls merge, the output names only the first wall, so a plot shows that wall's weight. Same session as card #1.*
-- **Status:** Now
-- **Goal:** G2
-- **What:** the weighted skeleton gives each wall's weight at each depth, and the animator colours by it. Also: the speed-up notes in `fcn_VSkel_findEdgePermutations` and `fcn_VSkel_polytopeFindEnclosedSpheres` go, since W054 settled them.
-- **Why:** the colour shown can be the wrong weight.
-- **Next by:** Claude
-- **Next:** the release. Built on `claude/outward-growth-c99c0b`, commit 0216c5c (new field `wallWeight`).
-- **Sean's part:** Unattended: nothing
-- **Duration:** Claude: built
-- **Can start:** now
-- **As of:** 2026-12-27 00:27
-- **W-items:**
-  - W071 (Claude, done and tested): merged walls show their merged weight; next: the release
-
-### #3 Long maps are faster in every function
-*The skeleton from convex pieces is much faster on long maps, but came in its own output form. It was measured, then built (Q224).*
-- **Status:** Now
-- **Goal:** G1
-- **What:** measure how much of the gain is left after conversion to the library's depth-by-depth form (sections 7 and 9 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`).
-- **Why:** the conversion may use up the gain.
-- **Next by:** Claude
-- **Next:** the release. Built in two layers (Q224 A, D092): a compact list of moving corners with the outline at any one cut, and the full skeleton from it; the same skeleton event for event on 123 shapes, 3.5, 7 and 10 times faster at 178, 560 and 1,104 corners. Section 10.6 of the convex-pieces document.
-- **Sean's part:** Unattended: nothing
-- **Duration:** Claude: built
-- **Can start:** now
-- **As of:** 2026-12-27 01:15
-- **W-items:**
-  - W068 (Claude, done and tested): long maps are faster in every function; next: the release
-
-### #4 The demos play in the current navigator and menu
-*This repo has the navigator of template v1.6; when the work was listed, the Templates repo was at v1.10.*
-- **Status:** Now
-- **Goal:** G3
-- **What:** take `fcn_Templates_demoPanels`, `fcn_Templates_demoMenu` and what they need from the Templates repo, renamed, with their test scripts.
-- **Why:** the demos stay on the same tools as the other IVSG repos.
-- **Next by:** Sean
-- **Next:** T024. Done: shorter menu titles (all 15 now fit their row), demo 10's axis label, the change request to Templates for B048 (REQ_VertexSkeleton_W069). Built on `claude/demo-navigator-d00d06`, commit aec110b.
-- **Sean's part:** Light: look at the new menu and player (T024), after the joining
-- **Duration:** Claude: built; Sean: about 5 min
-- **Can start:** now
-- **As of:** 2026-12-27 00:27
-- **W-items:**
-  - W069 (Claude, done and tested): the newer navigator is in; next: the release
-  - T024 (Sean, light): the look of the menu and player in MATLAB
+*As of: 2026-12-27 01:57. No cards are open: the last four are closed by the release VSkel_2026_12_27 (Finished cards). Sean picks the next topic (Q225).*
 
 ## Waiting on other repos
 - (none; W037 is under Finished cards.)
@@ -108,13 +44,12 @@ Next IDs: Q226 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were s
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- T023 (2026-12-26 23:15, card #1) Look at `Images/VSkel_labels_outwardGrowth_W070.png` (Figure 11 of the label options file). Does the grown horse still read as the same horse, and is it clear why V₂ and V₈ sit in the middle of the long walls (corners that merged when the gaps closed)?
-- T024 (2026-12-26 23:15, card #4; ready) In MATLAB, from the repo's folder on branch `claude/2026-12-26-VertexSkeleton-records`: run `script_demo_VSkel`, then demo 3 from the menu. Judge the look of the menu and the player, and where the demo's window opens beside the menu (a hidden run cannot show either).
+- (none)
 
 
 ### Sean's own tasks
 - Run the kit's `update_repo_kit.ps1` on this repo, first with `-WhatIf` (TE1 in `Documents/TransferErrors.md`): the repo still has its own old start-up hooks, so the handoff is loaded twice each session.
-- Delete four old study branches on GitHub, whose work is in the release: `claude/study-convex-pieces-adf696`, `claude/study-local-update-b35bc3`, `claude/study-potential-fields-c89dd8`, `claude/weighted-holes-42efd6`. (Claude may not delete branches.)
+- After the merge, delete three branches on GitHub whose work is in the release: `claude/outward-growth-c99c0b`, `claude/demo-navigator-d00d06`, `claude/long-map-timing-b7396b`. (Claude may not delete branches.)
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
@@ -172,8 +107,8 @@ Next IDs: Q226 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were s
 - Old `## Now` note (stale: W025 and W020 are finished): Next release (2026-12-14 13:14): branch `claude/2026-12-14-VertexSkeleton-W025-timing` from origin/main 21a5ed7. First W025 (timing demo, design first), then W020 (label options), W026 (demo panels to DebugTools). Releases so far: VSkel_2026_12_14 (8d2b582) and hotfix VSkel_2026_12_14b (21a5ed7, merged as #3 and released by Sean, tag checked 13:14).
 
 ## Closed bugs
-- B048 The demo player of Templates v1.10 gets slower at every step in demos that hide or show the plot's toolbar (found and fixed 2026-12-26 by card #4's session; not yet joined or released). Each step's reset left a hidden toolbar behind: demo 9 took 218 s instead of 35 s. Fix: the reset deletes it (`fcn_VSkel_demoPanels`). Guard: BUG case 90006 of its test script. Templates still has it: a change request is to be sent.
-- B047 A shape whose outline touches itself at a point grew wrongly from a cut of 0, with no warning (test shape 'hole touching outline, point'; found and fixed 2026-12-26 by card #1's session; not yet joined or released). Guard: TEST 20001 of `script_test_fcn_VSkel_outwardSkeleton.m`, worked out by hand.
+- B048 The demo player of Templates v1.10 gets slower at every step in demos that hide or show the plot's toolbar (found and fixed 2026-12-26 by card #4's session; in the release VSkel_2026_12_27). Each step's reset left a hidden toolbar behind: demo 9 took 218 s instead of 35 s. Fix: the reset deletes it (`fcn_VSkel_demoPanels`). Guard: BUG case 90006 of its test script. Sent to Templates as REQ_VertexSkeleton_W069: until it has the fix, a new copy of its player brings the slowdown back.
+- B047 A shape whose outline touches itself at a point grew wrongly from a cut of 0, with no warning (test shape 'hole touching outline, point'; found and fixed 2026-12-26 by card #1's session; in the release VSkel_2026_12_27). Guard: TEST 20001 of `script_test_fcn_VSkel_outwardSkeleton.m`, worked out by hand.
 *Closed B-items, moved here unchanged from "Bugs (open)" on 2026-12-15 02:22 (Sean, Q089), so the start-up text, which stops at Item notes, is not cut for length.*
 - B046 A few rooms with needle-like holes that all point at one place stop with an error (found 2026-12-26 about 12:00 by Claude; closed 2026-12-26 12:57, commit 0fc7688, not yet released, D084). About 1 in 900 rooms with 3 to 6 thin diamonds, corners off by 1e-10 to 1e-8 of the size: `VSkel:holeWithoutOuter`, and once (seed 8001580) a silent area jump.
   Cause (likely, from two traces): a wall's direction is worked out again from its corners at each event, and for a wall about 1e-8 long that is mostly rounding.
@@ -356,8 +291,12 @@ Next IDs: Q226 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were s
 
 ## Finished cards
 *Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
+- **W070 A single shape grown outward is drawn right, however far it grows** (G2, was card #1), closed by the release VSkel_2026_12_27. New `fcn_VSkel_outwardSkeleton`, used by the animator and the labels; found and fixed B047. T023 passed (Sean, 2026-12-27 01:26). Limit: weighted shapes only up to their first outward event. Section 8 of `Documents/Documentation_VertexSkeleton_labelOptions.md`.
+- **W071 A merged weighted wall is coloured by its merged weight** (G2, was card #2), closed by the release VSkel_2026_12_27. New field `wallWeight`; two settled speed-up notes removed.
+- **W068 Long maps are faster in every function** (G1, was card #3), closed by the release VSkel_2026_12_27. Three functions, `fcn_VSkel_movingCornersFromLoops`, `..AtCut` and `..ToSkeleton` (Q224 A, D092): 3.5, 7 and 10 times faster at 178, 560 and 1,104 corners; the same skeleton event for event on 123 shapes and 163 random maps. Section 10 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`.
+- **W069 The demos play in the current navigator and menu** (G3, was card #4), closed by the release VSkel_2026_12_27. Templates' v1.10, with B048 fixed and menu titles that fit their row. T024 passed (Sean, 2026-12-27 01:27: "looks right, and good placement").
 - **T022 and T011** closed 2026-12-26 22:19 (D089). T022: the release downloaded from GitHub runs in a fresh hidden MATLAB on this computer (R2025b), main demo and menu demo 1, twice, with no error or warning; only demo 8 needs more than MATLAB (the Image Processing Toolbox). Not covered: another MATLAB release. T011: Sean has read the weighted-limits design and asked for no changes.
-- **W067 Stale notes, questions and pictures are cleared** (G2, was card #1), 2026-12-26 22:03. The 2025_10_02 to-do notes and the leftover code they pointed to are out (in `fcn_VSkel_polytopeFillStructureFromVertices` a loop that did nothing); seven settled questions moved to their files' change logs, and two files that still read as unbuilt designs (`standalone`, `timingDemo`) say DONE; TE8 marked resolved; 16 unused pictures removed (Q216 A, D088: 13 were listed, 3 more were found). Both functions' test scripts pass, 76 of 76. On branch `claude/2026-12-26-VertexSkeleton-records`, not merged.
+- **W067 Stale notes, questions and pictures are cleared** (G2, was card #1), 2026-12-26 22:03. The 2025_10_02 to-do notes and the leftover code they pointed to are out (in `fcn_VSkel_polytopeFillStructureFromVertices` a loop that did nothing); seven settled questions moved to their files' change logs, and two files that still read as unbuilt designs (`standalone`, `timingDemo`) say DONE; TE8 marked resolved; 16 unused pictures removed (Q216 A, D088: 13 were listed, 3 more were found). Both functions' test scripts pass, 76 of 76. In the release VSkel_2026_12_27.
 - **W066 Release VSkel_2026_12_26b** (G3, was card #1), 2026-12-26 21:24. MRG19 (#19, ebe614f; its files the same as the tested branch's); released by Sean and marked Latest. It holds the fixes B039 to B046 that the records call "not yet released". MapGenClassLibrary's receipt W026 marked Done (W059).
 - **W063, W061, W064, W062, W060 Menu demos 11 to 14** (G2, were cards #1 to #4), 2026-12-26 20:41. Sean: "Demos 11 to 14 all pass" (T020, T019b, T021b, T018b; D087). The sessions convex-pieces and local-update are archived.
 - **W065 The skeleton by combining the convex pieces' own skeletons** (G5; Sean, 18:53 and 20:34), 2026-12-26 21:09. It works on all 6,729 shapes tried, but is never the fastest way, so nothing was built. Section 9 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`.

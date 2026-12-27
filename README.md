@@ -291,7 +291,7 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 * `fcn_VSkel_pruneVertexSkeleton` - removes dead-end branches of a skeleton, leaving its middle corridors, for example the walkway around the pillars of a warehouse; a fourth output, `clearances`, gives how far each path is from the nearest wall.
 * `fcn_VSkel_findHallwayRoute` - a route for a round robot from a start to a goal, along the hallways of a skeleton: only through hallways it fits, at least its radius from every wall. If there is no route, it says why. Options: `RobotRadius`, `LeaveWhenGoalSeen`. Menu demo 15.
 * `fcn_VSkel_loadTestShape` - named test shapes, each made to cause particular events, and random shapes from a seed. `fcn_VSkel_loadTestShape('list')` lists them. `'rooms and hallways'` is a map of any length (`NumRooms`).
-* `fcn_VSkel_demoPanels` - shows a demo as panels in one figure: it plays by itself, with buttons (and keys) to step back and forward, pause, play slower or faster, jump along a progress bar and close, and a "Panel 3 of 9, step 7 of 52" count so a reader can be pointed to an exact place (used by the menu demos). It comes from the IVSG Templates repo (release Templates_2026_12_16), as do `fcn_VSkel_demoMenu` (the menu of demos, in its own figure) and `fcn_VSkel_demoIcon` (the buttons' drawn icons).
+* `fcn_VSkel_demoPanels` - shows a demo as panels in one figure: it plays by itself, with buttons (and keys) to step back and forward, pause, play slower or faster, jump along a progress bar and close, and a "Panel 3 of 9, step 7 of 52" count so a reader can be pointed to an exact place (used by the menu demos). It comes from the IVSG Templates repo (template v1.10), as do `fcn_VSkel_demoMenu` (the menu of demos, in its own figure) and `fcn_VSkel_demoIcon` (the buttons' drawn icons).
 
 **The steps of the skeleton** (called by `fcn_VSkel_polytopeFindVertexSkeleton`; useful for understanding or debugging it)
 * `fcn_VSkel_polytopeFindUnitDirectionVectors` - the inward direction of each wall, and how each corner moves per meter of cut.
@@ -428,6 +428,7 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 This code is still in development (alpha testing).
 
+* **VSkel_2026_12_27** - skeletons of long maps 3 to 10 times faster, from a compact list of moving corners; a shape grown outward is drawn right however far it grows; merged weighted walls show their merged weight; the demos' newer player and menu.
 * **VSkel_2026_12_26b** - much faster skeletons on detailed shapes; rooms with several pillars and almost symmetric shapes no longer stop with an error; weighted skeletons with holes; convex pieces, hallway routes, the shape at one cut and the reach of a change as new functions; menu demos 11 to 15.
 * **VSkel_2026_12_26** - almost symmetric shapes no longer hang or give wrong skeletons; fields of shapes (menu demo 10); the demos' new navigator and menu figure; the true clearance and the cut at which a shape is flat as outputs.
 * **VSkel_2026_12_16b** - standalone: needs nothing but MATLAB (no DebugTools, PathClass or GeometryClass; the demo sets itself up); 2D only, the 3D code set aside in `Archive3D/`; inputs checked by `fcn_VSkel_checkInput`; skeletons about a third faster; label numbers of walls on one line fixed.
@@ -441,6 +442,17 @@ This code is still in development (alpha testing).
 ***
 
 ## Release notes
+
+### VSkel_2026_12_27
+
+**2026_12_27, by Sean Brennan (drafted with Claude)**
+* Skeletons of long shapes, such as the map of a building or a warehouse, are much faster: about 3 times at 200 corners, 7 at 550 and 10 at 1100. New `fcn_VSkel_movingCornersFromLoops` gives the skeleton as a compact list of moving corners (about 1 MB for a map of 10,000 corners); `fcn_VSkel_movingCornersAtCut` gives the outline at any one cut from it; `fcn_VSkel_movingCornersToSkeleton` turns it into the usual skeleton, the same event for event, for routes, pruning, storing and plots. On compact shapes, such as a star or a bush, they are slower than `fcn_VSkel_polytopeFindVertexSkeleton`: use that one there (section 10 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`)
+* A single shape grown outward (a negative cut) is drawn and labelled right however far it grows, in `fcn_VSkel_animateVertexSkeleton` and `fcn_VSkel_plotLabels`. Before, its outline crossed itself past the first outward event, with a warning. New `fcn_VSkel_outwardSkeleton` gives this growth in the form of a skeleton
+* What looks different when growing outward: exactly at an event, the shape is drawn as it is just after it; separate pieces that grow into each other join
+* Fixed (B047): a shape whose outline touches itself at a point grew wrongly from the start, with no warning
+* Weighted skeletons: each piece now gives the weight every edge moves at (`wallWeight`), and `WeightColors` uses it. Before, two parallel walls merged into one were coloured by the first wall's weight
+* The demos' player and menu are those of the IVSG Templates repo's v1.10: the menu's Close button works while a demo runs, a demo opens beside the menu, and every step starts with a clean plot. One slowdown in it is fixed here (B048). Menu titles are shorter, so each fits its row
+* Known limits: a weighted shape grown outward is exact only up to its first outward event, and warns past it; the new functions for long shapes take no weights, and stop with an error on the rare, almost symmetric shapes that rounding spoils
 
 ### VSkel_2026_12_26b
 

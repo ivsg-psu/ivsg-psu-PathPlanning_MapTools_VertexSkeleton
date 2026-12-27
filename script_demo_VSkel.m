@@ -148,23 +148,10 @@
 %   % _predictChange, _findFirstStep, _findInwardPaths, _wallHeights (W062).
 %   % No dashed or dotted lines in the demos (L009)
 %
-% 2026_12_26c by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
-% - Release in progress: the to-do notes of 2025_10_02 are settled and
-%   % removed, with the leftover comments they pointed to in
-%   % fcn_VSkel_polytopeFindVertexSkeleton and
-%   % fcn_VSkel_polytopeFillStructureFromVertices; no result changes
-%   % (VertexSkeleton W067)
-% - Release in progress, continued: a single shape grown outward is drawn and
-%   % labelled right however far it grows (new fcn_VSkel_outwardSkeleton,
-%   % W070), also where its outline touches itself (B047); a merged weighted
-%   % wall is coloured by its merged weight (new field wallWeight, W071)
-% - Release in progress, continued: the demo player and menu of Templates
-%   % v1.10, with one slowdown fixed (B048); menu titles short enough for
-%   % their row (W069)
-% - Release in progress, continued: much faster skeletons of long shapes,
-%   % such as maps of buildings: fcn_VSkel_movingCornersFromLoops (a compact
-%   % list), fcn_VSkel_movingCornersAtCut (the outline at one cut) and
-%   % fcn_VSkel_movingCornersToSkeleton (the usual skeleton) (W068, Q224)
+% 2026_12_27 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Much faster skeletons of long maps, growing outward by any amount, merged
+%   % wall colours, the newer demo player and menu (W067 to W071; release
+%   % VSkel_2026_12_27; details in README.md, "Release notes")
 
 % TO-DO:
 %

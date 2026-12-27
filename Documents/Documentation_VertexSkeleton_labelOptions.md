@@ -5,7 +5,7 @@
 **Status:** DONE, 2026-12-15 02:02: T010b passed (D045). First built 01:19 (section 6); changed after T010 (D044, section 7). Designed 2026-12-14 23:58 to 2026-12-15 01:03 with Sean (D040-D043). Started on Sean's word at 11:57 PM ("let's get the plotting tool updated before doing the merge request"), on branch `claude/2026-12-14-VertexSkeleton-W025-timing`.
 
 ## Review now
-- **(Claude to user)** T023: Figure 11 in section 8, a shape grown far outward, before and now.
+- Nothing: T023 passed (2026-12-27 1:26 AM).
 
 ## 1. The request
 
@@ -222,9 +222,7 @@ What Claude sees in them:
 4. ~~The T010 edits, the new figures, full check, commit (section 7); then T010b.~~ T010b passed, Sean 2026-12-15 2:01 AM: "use 7 point minimum ... The inheritance of vertices is intuitive and seems to work well." (D045)
 
 ## Tests for the user
-- **T023** (2026-12-26, W070) Look at Figure 11 in section 8 (no MATLAB needed). Code has checked that the outline and the numbers are right. Please judge:
-  - Top right: does the horse read as the same horse, grown?
-  - Bottom right: is it clear why V₂ and V₈ sit in the middle of the long walls, or would a reader expect no label there?
+- (none open; T010b, below, passed on 2026-12-15, D045)
 - **T010b** (2026-12-15, W020, retest of T010) Look at Figures 5 to 10 in section 7 (no MATLAB needed; they are made by the library's own functions). Code has already checked the c and e line's place, font and fixed width, `LabelShrink`'s sizes, and the plot's line widths and legend (the test scripts). Please judge:
   - The c and e line below the drawing (Figures 6 to 10): is it easy to read, and do its words stay still?
   - Figure 5: are the thinner paths and the dashed event outlines clear now?
@@ -237,6 +235,7 @@ What Claude sees in them:
 - (none open)
 
 ## Change log
+- 2026-12-27 1:26 AM, Sean: "T023 passes." (Figure 11: does the grown horse read as the same horse? Yes. Is it clear why V₂ and V₈ sit in the middle of the long walls? Yes.)
 - 2026-12-26, Claude (W070): section 8 added; negative cuts are right for any amount (D089). T023 posted.
 - 2026-12-26 22:00, Claude (card #1, W067): Q081 (what Side='inside' does for vertex labels; replaced Q080 after sheet 4) was still listed as open. Sean answered it A on 2026-12-15 (D042): `Side` moves edge labels only, and vertex labels are always outside. Also answered then: Q076 A (help text and a README line) and Q079 A (matched colours, no box); Q077 and Q078 were replaced after the mock-ups. Q082 and Q083 (section 5): D043.
 - 2026-12-14 06:13, Claude: recorded Sean's request (W020), unanswered on purpose.

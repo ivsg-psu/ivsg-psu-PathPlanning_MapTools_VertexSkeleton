@@ -517,3 +517,9 @@ Claude measured before building (W072) and asks again, since the conversion cann
 - Q224 A (two layers, in this release), with this context: "Sean regularly works in warehouse robotics, and it is often true where there are situations where small changes are usually highly localized (doors closed, a pallet moved into a path somewhere, etc.) ... there will be many use cases where hundreds to a few thousand vertices are more than enough for real-world project cases."
 - For later (W073): "tools that fix/prune the original polytope definition to reduce vertex counts, round sharp cuts, etc. We've already implicitly done this with the bushes, for example."
 ← Q223, Q224. Affects: W068 (built), W072, W073, W056 (local changes are the usual case in a warehouse).
+
+## D093 · 2026-12-27 01:26 and 01:27 ET · Sean Brennan
+- "T023 passes. 1. Yes, 2. Yes": the grown horse reads as the same horse, and it is clear why V₂ and V₈ sit in the middle of the long walls.
+- "T024: looks right, and good placement": the new demo menu and player.
+So nothing holds the release VSkel_2026_12_27.
+← T023, T024. Affects: W068 to W071.
