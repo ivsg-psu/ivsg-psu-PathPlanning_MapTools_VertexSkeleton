@@ -279,6 +279,7 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 * `fcn_VSkel_shapeAtCutDirect` - the shape at one cut, straight from its loops, without finding the skeleton. Faster for up to about five cuts of a shape; for more, find and store the skeleton once. Menu demo 14.
 * `fcn_VSkel_decomposeToConvex` - cuts a non-convex shape, holes included, into convex pieces that touch each other. The cuts start at the inward corners and need only the skeleton's first step. `CutStyle` chooses among four ways, all valid: `'paths'`, `'bisectors'`, `'walls'`, `'pairs'` (usually the fewest pieces). Menu demo 13.
 * `fcn_VSkel_skeletonOfPieces` - the skeleton of the whole shape, as a list of paths, from its convex pieces, each solved by itself. About 10 times faster than all at once on a long map of 600 corners, but slower on a compact shape such as a star. `GlueStyle` chooses which walls each piece counts; only the default, `'reach'`, gives the whole shape's skeleton on every shape.
+* `fcn_VSkel_movingCornersFromLoops`, `fcn_VSkel_movingCornersAtCut`, `fcn_VSkel_movingCornersToSkeleton` - the skeleton of a long shape, such as a building's or a warehouse's map, much faster (about 3 times at 200 corners, 10 times at 1100). `FromLoops` gives a compact list of moving corners, about 1 MB for a map of 10,000 corners; `AtCut` gives the outline at any one cut from it; `ToSkeleton` turns it into the usual skeleton, for routes, pruning and plots. On compact shapes, such as a star or a bush, they are slower: use `fcn_VSkel_polytopeFindVertexSkeleton` there.
 * `fcn_VSkel_predictChange` - where an edit to a shape can change its skeleton, without finding either skeleton. Menu demo 12.
 * `fcn_VSkel_fieldBuild`, `fcn_VSkel_fieldAtValue` - a field of separate shapes, each with its own skeleton found once (`fieldBuild`), then the whole field at one value (`fieldAtValue`): every shape cut by the same amount (`Alignment='cut'`, thin shapes vanish first), or every shape grown from its own seed by the same amount (`Alignment='expansion'`). Where shapes meet, `Contact` lets them overlap (the default), merge, merge into one new skeleton, or stop the whole field; outputs list which shapes touch. Past its original outline a shape grows through the open space around it, for any amount. Menu demo 10.
 * `fcn_VSkel_animateField` - a field at many values, one frame each, in a figure or saved as a GIF.
@@ -407,7 +408,7 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
 
 ## Future Work
 
-* **The skeleton from convex pieces in the library's own output form,** so that long shapes gain its speed everywhere.
+* **Very large outlines** (100,000 corners and more, such as a bush with every leaf): skeletons found region by region, only as deep as a robot can push.
 * **3D and higher dimensions:** in a separate repository; its starting code is set aside in `Archive3D/`. The output form (`Vertices` + `Faces`) is chosen so that the same fields carry over to polyhedra.
 
 <a href="#pathplanning_maptools_vertexskeleton">Back to top</a>

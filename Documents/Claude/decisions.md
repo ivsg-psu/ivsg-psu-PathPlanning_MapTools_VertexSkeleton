@@ -511,3 +511,9 @@ Q222: "Build it now" (the faster skeleton for long maps, converted to the depth-
 - "the number of 600 as corners is, in Sean's view, still an "easy" problem, and to encourage us to "think big", including how to, for example, ONLY process regions of large polytope boundaries such that we are always ONLY doing local (not global) vertex skeleton calculations."
 Claude measured before building (W072) and asks again, since the conversion cannot serve that size (Q223). Nothing is built yet.
 ← Q222. Affects: W068, W072, W056, Q146 (pruning), G5.
+
+## D092 · 2026-12-27 00:53 to about 1:00 ET · Sean Brennan
+- 00:53, why to build it now: "the context of the idea is fresh right now. And that won't be true again possibly for a long time."
+- Q224 A (two layers, in this release), with this context: "Sean regularly works in warehouse robotics, and it is often true where there are situations where small changes are usually highly localized (doors closed, a pallet moved into a path somewhere, etc.) ... there will be many use cases where hundreds to a few thousand vertices are more than enough for real-world project cases."
+- For later (W073): "tools that fix/prune the original polytope definition to reduce vertex counts, round sharp cuts, etc. We've already implicitly done this with the bushes, for example."
+← Q223, Q224. Affects: W068 (built), W072, W073, W056 (local changes are the usual case in a warehouse).

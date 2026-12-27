@@ -68,7 +68,8 @@ function skeletonPaths = fcn_VSkel_skeletonOfPieces(decomposition, options)
 %
 %      This is a list of paths, not the depth-by-depth structure of
 %      fcn_VSkel_polytopeFindVertexSkeleton. Where two parallel walls meet,
-%      the line they leave is one path at one cut.
+%      the line they leave is one path at one cut. For that structure, use
+%      fcn_VSkel_movingCornersFromLoops and fcn_VSkel_movingCornersToSkeleton.
 %
 % DEPENDENCIES:
 %
@@ -94,12 +95,14 @@ function skeletonPaths = fcn_VSkel_skeletonOfPieces(decomposition, options)
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write (VertexSkeleton W062, Q207), from the study W055 (its rule
 %   % R6)
+%
+% 2026_12_27 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the to-do note is done, in fcn_VSkel_movingCornersFromLoops and
+%   % fcn_VSkel_movingCornersToSkeleton; no code changed (VertexSkeleton W068)
 
 % TO-DO:
 %
-% 2026_12_26 by Sean Brennan, sbrennan@psu.edu
-% - join the paths into the depth-by-depth form of
-%   % fcn_VSkel_polytopeFindVertexSkeleton, if a use needs it
+% (none)
 
 
 % Declare the inputs; the checks are in the gated section below

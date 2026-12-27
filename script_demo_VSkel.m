@@ -161,6 +161,10 @@
 % - Release in progress, continued: the demo player and menu of Templates
 %   % v1.10, with one slowdown fixed (B048); menu titles short enough for
 %   % their row (W069)
+% - Release in progress, continued: much faster skeletons of long shapes,
+%   % such as maps of buildings: fcn_VSkel_movingCornersFromLoops (a compact
+%   % list), fcn_VSkel_movingCornersAtCut (the outline at one cut) and
+%   % fcn_VSkel_movingCornersToSkeleton (the usual skeleton) (W068, Q224)
 
 % TO-DO:
 %
