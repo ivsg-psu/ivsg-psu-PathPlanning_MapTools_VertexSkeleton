@@ -318,10 +318,61 @@ Milliseconds, a snapshot, with other MATLAB runs on the computer. *Whole* is `fc
 - The time could change if zones were solved without trying every pair of walls. On maps the combining would still have to beat 10 walls per piece, which leaves little to gain.
 - Scripts, not committed, in `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\scratch\`: `fcn_combineSkeletons.m` (the method), `fcn_combineCheck.m`, `claudeRun_combineLook.m`, `claudeRun_combineSliver.m`, `claudeRun_combineTime.m`, `claudeRun_combineTime400.m`.
 
+## 10. Long maps in the form the other functions need: how much of the gain is left? (2026-12-27, W068)
+
+### 10.1 Question and answer
+On long maps, cutting into pieces and solving each (section 7) is much faster than `fcn_VSkel_polytopeFindVertexSkeleton`, but it gives a list of paths. The library's other functions need the depth-by-depth form: every piece at every event. How much of the gain is left once the paths are converted?
+
+**Nearly all of it: about 8 times faster at 600 corners, 4 times at 200, 2 times at 100. On compact shapes the chain is slower than the ordinary skeleton, converted or not.**
+
+### 10.2 Times
+Milliseconds, medians of 5 calls (7 for the smallest map) after a warm-up, with no other MATLAB batch running. *Chain* is cut + pieces + convert. *Writing only* writes the depth-by-depth form of a skeleton already known.
+
+| Shape | Corners | Ordinary skeleton | Cut | Pieces | Convert | Chain | **Gain** | Gain without converting | Writing only |
+|---|---|---|---|---|---|---|---|---|---|
+| map, 7 rooms | 92 | 47 | 5 | 15 | 3 | 23 | **2.1** | 2.4 | 2 |
+| map, 14 rooms | 178 | 186 | 10 | 31 | 6 | 47 | **4.0** | 4.5 | 6 |
+| map, 29 rooms | 418 | 896 | 40 | 65 | 17 | 120 | **7.4** | 8.6 | 38 |
+| map, 43 rooms | 622 | 1777 | 85 | 108 | 30 | 221 | **8.1** | 9.2 | 70 |
+| star | 200 | 341 | 14 | 1363 | 14 | 1393 | **0.2** | 0.2 | 6 |
+| smooth outline | 200 | 121 | 9 | 190 | 11 | 210 | **0.6** | 0.6 | 1 |
+
+- **The form itself is not the obstacle.** It does grow about as corners squared (25,233 pieces over all events on the longest map), but writing it takes 4% of the ordinary skeleton's time there. *Writing only* is a guide, not a strict lower limit: it copies every array, which the conversion does not, and it has the ordinary skeleton's extra events (10.3).
+- **How much the repeats vary** (largest less smallest, over the median): the chain 5% to 19%, and 38% on the smallest map; the ordinary skeleton 8% to 15%, and 37% on the star. An earlier run on a busy computer gave gains of 4, 5, 9 and 11 on the maps, so the order of size holds.
+
+### 10.3 Is it the same skeleton?
+**In everything that has area, yes,** on all 195 shapes tried: the 6 above, 69 named test shapes, and 30 each of random maps, stars, bushes and shapes with holes. For the 6 above the worst differences, over the size, are 1.6e-14 in the cuts of events and 2.1e-12 in the places of corners between events, and 3.5e-16 of the size squared in the area just before and after every event. The other 189 pass a limit of 1e-8 on each, with the same number of corners at every depth.
+
+**Two conventions differ, both on maps,** so the conversion as written is not an exact stand-in:
+1. **Corners on a straight wall.** Where a hallway closes to a line, the ordinary skeleton keeps a corner on the room's wall, though that wall is now straight. It gives events at which the shape does not change (290 cuts against 227 on the longest map), and paths that no real corner follows: 7% of the length of all its paths on the two shorter maps. The converted skeleton has neither. The extra length is, to ten digits, what those corners travel.
+2. **Lines without area.** The ordinary skeleton also splits a line at such a corner, so its parts shrink separately. The last cuts can then differ (the test shape `comb` ends at 2.75, and at 4.5 converted).
+
+`fcn_VSkel_storeSkeleton`, `fcn_VSkel_shapeAtCut` and `fcn_VSkel_pruneVertexSkeleton` accept the converted skeleton. The area at 40 cuts agrees to 4e-16 of the size squared; the network of paths is shorter on maps, by item 1.
+
+### 10.4 Recommendation
+**Build it, as a separate function that the user chooses for long maps;** do not put it inside `fcn_VSkel_polytopeFindVertexSkeleton`. The conversion exists and is about 140 lines, before the library's header, checks and tests.
+
+**Weakest point: the need.** It saves about 1.6 s, once, on a map of 600 corners; a stored skeleton is found only once. If no one finds skeletons of maps over about 200 corners often, it is not worth a second way to the same result, with its own tests. What would show this recommendation wrong: no such use is named.
+
+**To settle first:** whether item 1 of 10.3 is wanted. If the ordinary skeleton dropped those corners, it would have about a fifth fewer events on maps, so some of the gain might come without any conversion (a guess, not measured).
+
+### 10.5 How this was checked, and what was not
+**The method.** Each path is one corner of the moving outline, from its first cut to its last. An event is a cut where paths begin or end. Only pieces that lose a corner there are joined up again: along each wall, the corners in order are start, end, start, end. The others just move.
+
+**Not checked:**
+- One map per size, one computer, and nothing over 622 corners.
+- The time on shapes with holes (the result was checked on 30 or more), and weighted walls (not handled).
+- Almost symmetric shapes that rounding spoils. The ordinary skeleton checks itself and tries again; the conversion only stops with an error if corners do not pair up.
+- The debugging fields are not written. Of these the library's other functions read only `min_cut`, which is. (Found by searching the code; only the three functions named above were run.)
+- A rule for choosing the faster way by itself. On compact shapes the chain took up to 4 times longer.
+
+**Scripts,** not committed, in `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\scratch\`: `fcn_w068_convert.m` (the conversion), `claudeRun_w068_time.m` (the table), `claudeRun_w068_checkA.m` and `claudeRun_w068_checkB.m` with `fcn_w068_compare.m` (the comparison), `claudeRun_w068_use.m`, `claudeRun_w068_extra.m`.
+
 ## Open questions
 - (none)
 
 ## Change log
+- 2026-12-27 12:05 AM: section 10 added (Claude, W068).
 - 2026-12-26 21:09: section 9 added (Claude, W065), and section 8's two exceptions corrected.
 - 2026-12-26 19:06: section 8 added (Claude, T021).
 - 2026-12-26 16:30: section 7 added (Claude, W062).
