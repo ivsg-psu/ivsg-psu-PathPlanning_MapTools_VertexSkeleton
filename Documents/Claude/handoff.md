@@ -1,10 +1,10 @@
-# Handoff — 2026-12-27 01:57 ET
-Was doing: nothing left open. The release VSkel_2026_12_27 (MRG20) holds W067 to W071. Check once that it exists (`gh release list --limit 3`); if not, the merge or the release did not happen, and the branch is `claude/2026-12-26-VertexSkeleton-records`.
+# Handoff — 2026-12-27 02:04 ET
+Was doing: nothing left open. VSkel_2026_12_27 (MRG20, #20, 1f91af0; W067 to W071) is released and marked Latest; its files are the same as the tested branch's.
 Running now: nothing.
-Next step: start a new branch from the new `origin/main`, and take the topic Sean picks (Q225). Sean's sizes: warehouse maps of hundreds to a few thousand corners with small local changes (D092), and trees and bushes of 100,000 and more (D091): read both before any speed work.
+Next step: work on `claude/2026-12-27-VertexSkeleton-records` (from main 1f91af0; records only, no merge needed). Ask Sean which topic comes next (Q225). Local updates (W056): start with a measurement; the new fast way already does a whole map of 1,104 corners in about 0.6 s, so an update may pay only on larger maps. Very large outlines (W072): a `THINK:` discussion first, no code. Sean's sizes: warehouse maps of hundreds to a few thousand corners with small local changes (D092), and trees and bushes of 100,000 and more (D091): read both before any speed work.
 Joining branches here: `git merge` is denied to Claude, so on Sean's yes the finished files are copied from each branch's worktree (`scratch\claudeRun_joinW069W071.m` stops if a file changed on both sides).
 Open questions: Q225 (the next topic after the release: local updates or very large outlines), Q143 (G5 wording, no words yet), Q146 (parked).
-Waiting on the user: the questions above; two small tasks under "Sean's own tasks" in `work_queue.md`.
+Waiting on the user: the questions above; the small tasks under "Sean's own tasks" in `work_queue.md`.
 Waiting on other repos: nothing. MapGenClassLibrary's receipt W026 is marked Done.
 Bugs open: none known. B046's cause is not cured, only caught (Someday list). Known limit: weighted shapes grown outward are exact only up to their first outward event, and warn past it.
 Cards left: none.

@@ -21,13 +21,13 @@ Next IDs: Q226 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were s
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-27 01:57. No cards are open: the last four are closed by the release VSkel_2026_12_27 (Finished cards). Sean picks the next topic (Q225).*
+*As of: 2026-12-27 02:04. No cards are open: VSkel_2026_12_27 is released, with the last four in it (Finished cards). Sean picks the next topic (Q225).*
 
 ## Waiting on other repos
 - (none; W037 is under Finished cards.)
 
 ## Someday (no goal yet)
-- W072 Local skeletons of very large outlines (100,000 corners and more, such as a bush with every leaf; Sean, D091). Measured 2026-12-27 00:50 (`scratch\claudeRun_scaleGrowth.m`; one run each, for the growth only): on a leafy outline the ordinary skeleton takes 2.1 s and 54 MB at 1,000 corners, 8.2 s and 208 MB at 2,000, both about 4 times more per doubling, so roughly 6 hours and 500 GB at 100,000 (E); the skeleton from convex pieces is slower there (14 s at 500 corners against 0.7 s), since ever more walls reach each piece. Its list of paths stays small (0.7 MB at 4,444 corners of a map). First idea to try: stop at the robot's push depth and work region by region, since a shallow cut depends mostly on walls nearby. Weakest point: sharp corners move much faster than the walls, so "nearby" has to be proved, not assumed.
+- W072 Local skeletons of very large outlines (100,000 corners and more, such as a bush with every leaf; Sean, D091). Measured 2026-12-27 00:50 (`scratch\claudeRun_scaleGrowth.m`; one run each, for the growth only): on a leafy outline the ordinary skeleton takes 2.1 s and 54 MB at 1,000 corners, 8.2 s and 208 MB at 2,000, both about 4 times more per doubling, so roughly 6 hours and 500 GB at 100,000 (E); the skeleton from convex pieces is slower there (14 s at 500 corners against 0.7 s), since ever more walls reach each piece. Its list of paths stays small (0.7 MB at 4,444 corners of a map). First idea to try: stop at the robot's push depth and work region by region, since a shallow cut depends mostly on walls nearby. Weakest point: sharp corners move much faster than the walls, so "nearby" has to be proved, not assumed. First trial: region by region against the full skeleton at about 2,000 corners. Second idea, from Sean's "branch depth": finish the leaf-sized branches first, drop them, and pass a much smaller outline to the next, deeper level. The results could go into the compact list of `fcn_VSkel_movingCornersFromLoops` (a design guess). Asked of Sean, no answer yet: a real leaf-level outline, or how one is made.
 - W056 The local update as a library function (Q200 A, D078: "after card #2", the speed-up, which is done). The study is finished and shown in menu demo 12, panel 6. Moved here by Claude 2026-12-26 13:03, for Sean to confirm: it needs a rule for parallel walls that meet, and first a measurement of whether it still pays against the faster skeleton.
 - W073 Simpler outlines before the skeleton: tools that fix or prune a shape's own corners to have fewer of them, and round off sharp cuts (Sean, 2026-12-27, D092: "add as a small W item, for future work"). Already done by hand for the bushes (menu demo 7: notches closed, then simplified). It would also help W072, since sharp corners are what makes a local method hard.
 - W057 Reading the potential-field papers together (Q154: "A, but B must happen as well", D070). The card is closed (D084); the reading list, with a question for each paper, is section 6.8 of `Documents/Documentation_VertexSkeleton_research_potentialFields.md`.
@@ -49,7 +49,9 @@ Next IDs: Q226 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were s
 
 ### Sean's own tasks
 - Run the kit's `update_repo_kit.ps1` on this repo, first with `-WhatIf` (TE1 in `Documents/TransferErrors.md`): the repo still has its own old start-up hooks, so the handoff is loaded twice each session.
-- After the merge, delete three branches on GitHub whose work is in the release: `claude/outward-growth-c99c0b`, `claude/demo-navigator-d00d06`, `claude/long-map-timing-b7396b`. (Claude may not delete branches.)
+- Review the delete list `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\delete_ready.txt` (two lines, leftovers of the release).
+- Archive the three finished side sessions in the app (Outward growth, Newer demo navigator, Long-map timing); Claude may do it on Sean's word.
+- Delete three branches on GitHub whose work is in the release: `claude/outward-growth-c99c0b`, `claude/demo-navigator-d00d06`, `claude/long-map-timing-b7396b`. (Claude may not delete branches.)
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
