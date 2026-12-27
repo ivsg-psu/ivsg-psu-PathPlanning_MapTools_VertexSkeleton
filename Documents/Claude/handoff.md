@@ -1,9 +1,9 @@
-# Handoff — 2026-12-26 22:19 ET
-Was doing: starting the next release (four cards, D089) in separate sessions. VSkel_2026_12_26b is the released version (MRG19, #19, ebe614f); its download from GitHub passed T022.
-Running now: two sessions, each in its own worktree and branch, cut from `claude/2026-12-26-VertexSkeleton-records`: "Outward growth and wall colours" (cards #1 and #2, W070, W071) and "Newer demo navigator" (card #4, W069). They do not edit `Documents/Claude/`; their reports come back to the main session, which keeps the records.
-Next step: when both have finished, check their diffs, ask Sean before joining the branches, start card #3's timing (W068) with no other MATLAB running, then the full tests and all 15 demos on fresh copies, one merge, one release. The records branch also holds W067.
-Open questions: Q212 (local update), Q143 (G5 wording, no words yet), Q146 (parked).
-Waiting on the user: the questions above; three small tasks under "Sean's own tasks" in `work_queue.md`.
+# Handoff — 2026-12-26 23:15 ET
+Was doing: the next release (four cards, D089) in separate sessions. Cards #1 and #2 are built on `claude/outward-growth-c99c0b` (32bde2c, 0216c5c) and card #4 on `claude/demo-navigator-d00d06` (aec110b); the main session has read their diffs' file lists, the new outward function and the pictures, not every line. VSkel_2026_12_26b is the released version (MRG19, #19, ebe614f).
+Running now: one session, "Long-map timing" (card #3, W068), which measures only. No other MATLAB may run until it ends.
+Next step: on Sean's yes (Q221), join the two branches into `claude/2026-12-26-VertexSkeleton-records` (no file in common); then the small repairs: menu titles short enough for their row, `xlabel(demoAxes, 'x (m)');` in panel 7 of `script_demo_VSkel_fields.m`, the README's weighted section (line 224, holes), a history line in `script_demo_VSkel.m`, a change request to Templates for B048; then all tests and all 15 demos on fresh copies, one merge, one release. The records branch also holds W067.
+Open questions: Q221 (join the branches), Q212 (local update), Q143 (G5 wording, no words yet), Q146 (parked).
+Waiting on the user: the questions above; T023, T024 (after the joining); three small tasks under "Sean's own tasks" in `work_queue.md`.
 Waiting on other repos: nothing. MapGenClassLibrary's receipt W026 is marked Done.
 Bugs open: none known. B046's cause is not cured, only caught (Someday list). Known limit: the animator and the labels, given negative cuts for a single shape, still move the original corners and warn past the first outward event; `fcn_VSkel_openSpaceSkeleton` could replace that.
 Cards left: #1 to #4.
