@@ -54,7 +54,8 @@ Findings are labelled TE1, TE2, … so they can be named from the chat without c
 - What: `Documents/Claude/claude_app_project_instructions.md` is meant to be pasted into a Claude app project. Projects belong to the account, so a project made on the personal account is not on the organization account (E: inferred, not checked from here).
 - Fix: create the "VertexSkeleton" project on the organization account and paste the instructions, replacing `<REPO PATH>` with `C:\Users\snb10\Desktop\GitHubRepos\IVSG\PathPlanning\MapTools\VertexSkeleton`.
 
-### TE6 The folders the rules send Claude to are not on the approved list (medium)
+### TE6 The folders the rules send Claude to are not on the approved list (medium): SETTLED
+- **Settled** (Sean, 2026-12-26, Q213, D089): none of them is added. They collect data for another agent, and other agents should not see the results or change their behaviour because of them.
 - What: `CLAUDE.local.md` approves only the repo, the work folder, the requests folder and two read-only repos. The rules also send Claude to:
   - `C:\Users\snb10\.claude\` (`settings.json`, `settings_explained.json`, hooks, skills; settings allow `Read(~/.claude/skills/**)` only);
   - `C:\Users\snb10\Desktop\Claude\Metrics\` (the hooks write there; settings allow reading it);

@@ -167,7 +167,7 @@ The walkway around weighted pillars: heavier pillar walls ("keep further from th
 7. Sean reviews section 6 with T011.
 
 ## Tests for the user
-- **T011** (2026-12-15, W017) Read sections 3 to 5 (no MATLAB needed). Judge: are the three zones drawn where you want them, now that parallel walls are merged by a rule (4.2, 4.3)? Is anything you know to work (or fail) missing from 4.1 or 4.2? Is the weighted demo's new warning (section 5 item 6) what you want users to see?
+- **T011** (closed 2026-12-26: Sean has read it and asked for no changes, D089) (2026-12-15, W017) Read sections 3 to 5 (no MATLAB needed). Judge: are the three zones drawn where you want them, now that parallel walls are merged by a rule (4.2, 4.3)? Is anything you know to work (or fail) missing from 4.1 or 4.2? Is the weighted demo's new warning (section 5 item 6) what you want users to see?
 
 ## Open questions
 - (none open; Q152 and Q153 are in the Change log, taken as defaults)

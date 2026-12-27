@@ -487,3 +487,14 @@ Answers:
 - 21:55: "Let's close out Card #1" (W067, the clean-up of stale notes, questions and pictures).
 - Q216 A (by click): remove all 16 demo pictures that nothing shows. It replaced Q215, whose list held 13; Claude found 3 more in the check before removing them.
 ← Q215, Q216. Affects: W067; `Images/`.
+
+## D089 · 2026-12-26 22:09 to about 22:18 ET · Sean Brennan
+The next release, and the small open items.
+- Q218, picked on the card before a chat message closed it: the outward growth fix, the small code fixes, the newer demo navigator. The long-map measurement was not picked there, but came in with Q220 A.
+- Q220 A (by click): two sessions now (cards #1 and #2 together; card #4), and card #3's timing last, so that it runs alone.
+- Q219 (when to release) was not answered; Claude goes by its recommendation, one release when the cards are done.
+- T022: "let's test it on a hidden session here. It's highly unlikely to fail on another machine if it works on this one."
+- T011: "Sean already read T011". Closed; no changes asked for.
+- Q214 B: the student has no unpushed work; the names Q185, D072 and T015 come out of demo 9's explanation.
+- Q213: "None, because the folder references are only for data collection by another agent to test how kit installs are working in different situations. There's no need for agents to see these results, and as well, we don't want agents changing behaviors because they have seen the results." So Claude reads neither `Metrics\` nor `Project_Kit\` nor `.claude\` (beyond what the kit itself allows).
+← Q213, Q214, Q217, Q218, Q219, Q220, T011, T022. Affects: W068 to W071; `Documents/TransferErrors.md` (TE6).
