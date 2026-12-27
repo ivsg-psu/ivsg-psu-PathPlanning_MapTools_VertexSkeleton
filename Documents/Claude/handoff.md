@@ -3,8 +3,9 @@ Was doing: the next release (four cards, D089) in separate sessions. Cards #1 an
 Card #3 (W068) is measured on `claude/long-map-timing-b7396b` (77ee7c0, one document, not joined yet).
 Running now: nothing.
 Joined 23:21 on Sean's yes, by copying each branch's files (`git merge` is denied to Claude; `scratch\claudeRun_joinW069W071.m`), with the small repairs (menu titles, demo 10's axis label, README line on weighted holes, history, the request to Templates). The joined code passes 1,142 tests and runs all 15 demos (2026-12-27 00:26; `claudeRun_fullA` to `claudeRun_fullC`, `claudeRun_demosP1` to `claudeRun_demosP5` side by side, `claudeRun_menuWidths`).
-Next step: Sean's T023, T024 and Q222; then take in card #3's document, write the release notes (README, and one line in `script_demo_VSkel.m`), the release check on fresh copies, one merge, one release (skill merge-and-release). The records branch also holds W067.
-Open questions: Q222 (build the faster long maps?), Q212 (local update), Q143 (G5 wording, no words yet), Q146 (parked).
+Sean's real sizes are 100,000 corners and more (D091, 00:46): read that before any speed work. The conversion of card #3 is not built (Q223, W072).
+Next step: Sean's T023, T024 and Q223; then take in card #3's document, write the release notes (README, and one line in `script_demo_VSkel.m`), the release check on fresh copies, one merge, one release (skill merge-and-release). The records branch also holds W067.
+Open questions: Q223 (what to build for very large outlines), Q212 (local update), Q143 (G5 wording, no words yet), Q146 (parked).
 Waiting on the user: the questions above; T023, T024; two small tasks under "Sean's own tasks" in `work_queue.md`.
 Waiting on other repos: nothing. MapGenClassLibrary's receipt W026 is marked Done.
 Bugs open: none known. B046's cause is not cured, only caught (Someday list). Known limit: weighted shapes grown outward are exact only up to their first outward event, and warn past it.

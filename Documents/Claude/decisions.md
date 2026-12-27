@@ -502,3 +502,12 @@ The next release, and the small open items.
 ## D090 · 2026-12-26 23:18 ET · Sean Brennan
 Q221: "Yes, join them": the branches `claude/outward-growth-c99c0b` (cards #1 and #2) and `claude/demo-navigator-d00d06` (card #4) go into the records branch. Claude copied the finished files, as in D081, since `git merge` is not allowed to Claude here.
 ← Q221. Affects: W069, W070, W071.
+
+## D091 · 2026-12-27 00:46 ET · Sean Brennan
+Q222: "Build it now" (the faster skeleton for long maps, converted to the depth-by-depth form), followed at once by context on what it is for:
+- "Some of the polytopes that Sean works with have very large numbers of vertices, 100,000+ in some cases."
+- "A good example of this is a polytope definition of a tree or bush that a robot is encountering that includes, quite literally, the outlines of every leaf and twig. Of course, this resolution is almost NEVER needed for the robot, but it brings a very large question of deciding beforehand or even in the field how to compress this vertex representation very quickly into simplified forms that are useful to the robot. And generally useful means identifying how far inward an outline can be pressed such that the robot can squeeze through obstacles".
+- "The ideas of the vertex skeleton are simple enough that they allow this data compression to reside, intrinsically, within the "branch depth" of the skeleton - and for natural objects such as trees/bushes - the location of the skeleton itself is, generally, a good estimate of the location of true branches."
+- "the number of 600 as corners is, in Sean's view, still an "easy" problem, and to encourage us to "think big", including how to, for example, ONLY process regions of large polytope boundaries such that we are always ONLY doing local (not global) vertex skeleton calculations."
+Claude measured before building (W072) and asks again, since the conversion cannot serve that size (Q223). Nothing is built yet.
+← Q222. Affects: W068, W072, W056, Q146 (pruning), G5.

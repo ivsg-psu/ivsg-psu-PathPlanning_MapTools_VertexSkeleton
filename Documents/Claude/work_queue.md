@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q223 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were set aside for the four sessions of 2026-12-26 04:27; Q230-Q239, T023 and B047 are set aside for the session of cards #1 and #2, Q240-Q249, T024 and B048 for card #4's) · S001 · W072 · D091 · T025 · B049 · L010 · R002 (Q179-Q185, D072 and T015 are skipped: a student's session used them in December 2026, and its records were never kept here)
+Next IDs: Q224 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were set aside for the four sessions of 2026-12-26 04:27; Q230-Q239, T023 and B047 are set aside for the session of cards #1 and #2, Q240-Q249, T024 and B048 for card #4's) · S001 · W073 · D092 · T025 · B049 · L010 · R002 (Q179-Q185, D072 and T015 are skipped: a student's session used them in December 2026, and its records were never kept here)
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -21,7 +21,7 @@ Next IDs: Q223 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were s
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-27 00:27. These four cards are the next release (Q218, Q220; D089). Cards #1, #2 and #4 are built and joined on the records branch (D090); the joined code passes all 1,142 tests and runs all 15 demos. Card #3 is measured. Left: Sean's looks (T023, T024) and Q222. The cards keep their numbers until the release, since the chat uses them. Then: one merge and one release (Claude's default; Q219 was not answered).*
+*As of: 2026-12-27 00:27. These four cards are the next release (Q218, Q220; D089). Cards #1, #2 and #4 are built and joined on the records branch (D090); the joined code passes all 1,142 tests and runs all 15 demos. Card #3 is measured. Left: Sean's looks (T023, T024) and Q223. The cards keep their numbers until the release, since the chat uses them. Then: one merge and one release (Claude's default; Q219 was not answered).*
 
 ### #1 A single shape grown outward is drawn correctly, however far it grows
 *Today the animator and the labels move the original corners outward and warn once the outline would cross itself; past that point the drawing is wrong.*
@@ -63,7 +63,7 @@ Next IDs: Q223 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were s
 - **What:** measure how much of the gain is left after conversion to the library's depth-by-depth form (sections 7 and 9 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`).
 - **Why:** the conversion may use up the gain.
 - **Next by:** Sean
-- **Next:** Q222. Measured: nearly all of the gain is left (2, 4 and 8 times faster at about 100, 200 and 600 corners; 1.8 s becomes 0.2 s at 622), but compact shapes get slower. Section 10 of the convex-pieces document, on `claude/long-map-timing-b7396b`, commit 77ee7c0, not joined yet.
+- **Next:** Q223: the conversion is not built, since its form cannot serve Sean's 100,000 corners. Measured: nearly all of the gain is left (2, 4 and 8 times faster at about 100, 200 and 600 corners; 1.8 s becomes 0.2 s at 622), but compact shapes get slower. Section 10 of the convex-pieces document, on `claude/long-map-timing-b7396b`, commit 77ee7c0, not joined yet.
 - **Sean's part:** Light: decide from the number whether to build it
 - **Duration:** Claude: measured
 - **Can start:** now
@@ -91,6 +91,7 @@ Next IDs: Q223 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were s
 - (none; W037 is under Finished cards.)
 
 ## Someday (no goal yet)
+- W072 Local skeletons of very large outlines (100,000 corners and more, such as a bush with every leaf; Sean, D091). Measured 2026-12-27 00:50 (`scratch\claudeRun_scaleGrowth.m`; one run each, for the growth only): on a leafy outline the ordinary skeleton takes 2.1 s and 54 MB at 1,000 corners, 8.2 s and 208 MB at 2,000, both about 4 times more per doubling, so roughly 6 hours and 500 GB at 100,000 (E); the skeleton from convex pieces is slower there (14 s at 500 corners against 0.7 s), since ever more walls reach each piece. Its list of paths stays small (0.7 MB at 4,444 corners of a map). First idea to try: stop at the robot's push depth and work region by region, since a shallow cut depends mostly on walls nearby. Weakest point: sharp corners move much faster than the walls, so "nearby" has to be proved, not assumed.
 - W056 The local update as a library function (Q200 A, D078: "after card #2", the speed-up, which is done). The study is finished and shown in menu demo 12, panel 6. Moved here by Claude 2026-12-26 13:03, for Sean to confirm: it needs a rule for parallel walls that meet, and first a measurement of whether it still pays against the faster skeleton.
 - W057 Reading the potential-field papers together (Q154: "A, but B must happen as well", D070). The card is closed (D084); the reading list, with a question for each paper, is section 6.8 of `Documents/Documentation_VertexSkeleton_research_potentialFields.md`.
 - B046's root cure: carry each wall's direction through the events instead of working it out again from its corners. The retry covers the known failures.
@@ -103,7 +104,7 @@ Next IDs: Q223 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were s
 - Q143 (2026-12-16 05:22; answered B "reword" 2026-12-17 01:05, D070, no wording yet) The words for G5: Sean gives them (open text). Until then G5 stays as drafted.
 - Q146 (2026-12-16 05:45; parked 2026-12-17, D070: "significance" unclear) Asked again only after `Documents/Documentation_VertexSkeleton_research_pruning.md` explains significance pruning plainly, with a picture.
 - Q212 (2026-12-26 21:29) What should happen to the local update of a skeleton after an edit, as a library function (W056)? (A) *Recommended:* leave it under Someday: the ordinary skeleton is now so fast that the gain may be gone, and nobody has measured it. (B) Measure it as the next card, then decide. (C) Drop it; the study and menu demo 12 stay.
-- Q222 (2026-12-27 00:27) Should the faster skeleton for long maps be built (card #3)? It is about 8 times faster at 600 corners (0.2 s instead of 1.8 s), once per map, and slower on compact shapes. (A) *Recommended:* not in this release: take in the measurement's document, and keep the building under Someday until someone often needs maps of over about 200 corners. (B) Build it before this release, as a separate function (about 140 lines, plus checks and tests). (C) Take in the document and drop the idea.
+- Q223 (2026-12-27 00:55; follows Q222, answered "Build it now" with context that changes what is useful, D091) What should be built for very large outlines? (A) *Recommended:* leave out the conversion (it needs hundreds of gigabytes at 100,000 corners), release what is finished, and make "local skeletons of very large outlines" the next topic, starting with a discussion and one trial (W072). (B) Build the conversion anyway, for maps up to a few thousand corners, before this release; then the same topic. (C) Hold the release until the local trial is done.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
