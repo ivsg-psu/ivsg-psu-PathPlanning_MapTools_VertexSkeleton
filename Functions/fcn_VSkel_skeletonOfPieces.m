@@ -28,7 +28,9 @@ function skeletonPaths = fcn_VSkel_skeletonOfPieces(decomposition, options)
 %
 %      The pieces do not wait for each other, so on a long shape, where only
 %      a few walls reach each piece, the time grows with the number of
-%      pieces. For the evidence and limits: section 6 of
+%      pieces. On a compact shape with many corners, such as a star, many
+%      walls reach each piece, and fcn_VSkel_polytopeFindVertexSkeleton is
+%      the faster one. For the evidence and limits: sections 6, 7 and 9 of
 %      Documents/Documentation_VertexSkeleton_research_convexPieces.md.
 %
 % FORMAT:

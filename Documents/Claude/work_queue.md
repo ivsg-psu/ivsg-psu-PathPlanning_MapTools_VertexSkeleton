@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q210 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W066 · D087 · T022 · B047 · L010 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
+Next IDs: Q212 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W067 · D088 · T022 · B047 · L010 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -21,51 +21,19 @@ Next IDs: Q210 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-26 19:06. The card number is the priority (L005). All the work is on one branch, `claude/2026-12-26-VertexSkeleton-combined`. Sean, 15:37 (D085): the last menu demos in a new order, each preparing the next; the release waits for them (Q208 B). All four are built; Sean's look at each is what is left before the next merge.*
+*As of: 2026-12-26 21:09. The card number is the priority (L005). All the work is on one branch, `claude/2026-12-26-VertexSkeleton-combined`.*
 
-### #1 Menu demo 11: how a skeleton's time grows with corners and convexity
-*Sean, 15:37: "how does the Vertex skeleton scale with respect to vertices and convexity?"*
-- **Status:** Waiting (built, tested; on `claude/2026-12-26-VertexSkeleton-combined`)
-- **Goal:** G2
-- **What:** `DemoScripts/script_demo_VSkel_scaling.m`, five panels.
+### #1 Release VSkel_2026_12_26b
+*The release people have now stops on some rooms with several pillars (B043); Q208 B: this release waited for the demos, which all passed at 20:41.*
+- **Status:** Waiting (checked; merge request MRG19 posted)
+- **Goal:** G3
+- **What:** one merge of the branch, then the release. The notes are in the README, "Release notes".
 - **Next by:** Sean
-- **Next:** T020; on a pass the card closes.
-- **Sean's part:** Light: about 3 min
-- **As of:** 2026-12-26 16:57
-- **ID:** W063
-
-### #2 Menu demo 12: a local change stays local, and its extent is predicted
-*The old demo 13, on a long map; Sean: "whether we can *predict* the extent(s) of change".*
-- **Status:** Waiting (built, tested; on `claude/2026-12-26-VertexSkeleton-combined`)
-- **Goal:** G2
-- **What:** `DemoScripts/script_demo_VSkel_locality.m`, seven panels; new `fcn_VSkel_predictChange`.
-- **Next by:** Sean
-- **Next:** T019b; on a pass the card and the session local-update close.
-- **Sean's part:** Light: about 3 min
-- **As of:** 2026-12-26 16:57
-- **ID:** W061
-
-### #3 Menu demo 13: non-convex shapes cut into convex pieces
-*Sean, Q207 A: simple shapes first, then the fix, coded as functions with a choice of cut and glue.*
-- **Status:** Waiting (T021 not passed; each piece's own skeleton added after D086, tested; on `claude/2026-12-26-VertexSkeleton-combined`)
-- **Goal:** G2
-- **What:** `DemoScripts/script_demo_VSkel_convexPieces.m`, eleven panels; new `fcn_VSkel_decomposeToConvex`, `fcn_VSkel_skeletonOfPieces`, and the first-step helpers `fcn_VSkel_findFirstStep`, `fcn_VSkel_findInwardPaths`, `fcn_VSkel_wallHeights` (W062).
-- **Next by:** Sean
-- **Next:** T021b; on a pass the card closes.
-- **Sean's part:** Light: about 3 min
-- **As of:** 2026-12-26 19:06
-- **ID:** W064, W062
-
-### #4 Menu demo 14: the shape at one cut, straight from its walls
-*The old demo 12, reworded to follow from demo 13.*
-- **Status:** Waiting (built, tested; on `claude/2026-12-26-VertexSkeleton-combined`)
-- **Goal:** G2
-- **What:** `DemoScripts/script_demo_VSkel_directCut.m`, eight panels.
-- **Next by:** Sean
-- **Next:** T018b, after T021b; on a pass the card and the session convex-pieces close.
-- **Sean's part:** Light: about 3 min
-- **As of:** 2026-12-26 16:57
-- **ID:** W060
+- **Next:** merge MRG19; Claude then checks `main` and posts the release text.
+- **Then:** Claude adds Done to MapGenClassLibrary's receipt (W059) and closes the card.
+- **Sean's part:** Light: about 5 min
+- **As of:** 2026-12-26 21:09
+- **ID:** W066
 
 ## Waiting on other repos
 - (none; W037 is under Finished cards. This repo owes MapGenClassLibrary a Done receipt for REQ_MapGenClassLibrary_W026, W059, at the next release)
@@ -73,7 +41,6 @@ Next IDs: Q210 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 ## Someday (no goal yet)
 - W056 The local update as a library function (Q200 A, D078: "after card #2", the speed-up, which is done). The study is finished and shown in menu demo 12, panel 6. Moved here by Claude 2026-12-26 13:03, for Sean to confirm: it needs a rule for parallel walls that meet, and first a measurement of whether it still pays against the faster skeleton.
 - W057 Reading the potential-field papers together (Q154: "A, but B must happen as well", D070). The card is closed (D084); the reading list, with a question for each paper, is section 6.8 of `Documents/Documentation_VertexSkeleton_research_potentialFields.md`.
-- W065 The skeleton of a non-convex shape by combining the skeletons of its convex pieces (Sean, 2026-12-26 18:53, D086: "That work remains, but this demo might guide us to a solution"). First finding: with `CutStyle='paths'`, a piece's paths between two real walls are the original's in all 9,983 shapes tried; only the zones round the cuts are left to solve (section 8 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`).
 - The skeleton from convex pieces in the library's own depth-by-depth form, so that long shapes gain its speed (about 10 times at 600 corners) in every function. Noted by Claude, 2026-12-26 16:57 (section 7 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`).
 - B046's root cure: carry each wall's direction through the events instead of working it out again from its corners. The retry covers the known failures.
 - W005 Extend the vertex skeleton to 3D and perhaps higher dimensions, possibly in a new repository. Not a card: its goal G4 was removed (Sean, 2026-12-15 02:20: "The 2D work that remains is extensive, and other goals (5 more) will be added soon that are intensively 2D, once G1 to G3 are done"). Old text under Item notes.
@@ -87,10 +54,6 @@ Next IDs: Q210 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- T020 (2026-12-26 16:57, card #1) Menu demo 11: in MATLAB (restarted), from the repo's folder on `claude/2026-12-26-VertexSkeleton-combined`, run `script_demo_VSkel` and choose demo 11. Does panel 2 make clear why the time grows as corners squared (pass or fail)?
-- T019b (2026-12-26 16:57, card #2) Menu demo 12, the same way. Is it clear that the change stays in one room, and that the pale red region is known before any skeleton (pass or fail)?
-- T021b (2026-12-26 19:06, card #3) Menu demo 13, the same way. Do panels 2 to 5 show how much of the original each piece's own skeleton holds, does panel 4, step 2, let Sean compare the four cuts, and is it clear in panel 7 which paths can be kept (pass or fail)?
-- T018b (2026-12-26 16:57, card #4) Menu demo 14, right after 13. Is its purpose clear now, and that panel 3 is a wrong way shown on purpose (pass or fail)?
 - T011 (2026-12-15 03:33, W017) Read sections 3-4 of `Documents/Documentation_VertexSkeleton_weightedLimits.md` and section 6, holes (no MATLAB): are the zones (known to work, known to fail, uncertain) drawn where Sean wants them; anything missing? (Q092-Q094 answered A, D050; Claude builds the gating before this review, Q095 A.)
 
 
@@ -336,6 +299,8 @@ Next IDs: Q210 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 
 ## Finished cards
 *Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
+- **W063, W061, W064, W062, W060 Menu demos 11 to 14** (G2, were cards #1 to #4), 2026-12-26 20:41. Sean: "Demos 11 to 14 all pass" (T020, T019b, T021b, T018b; D087). The sessions convex-pieces and local-update are archived.
+- **W065 The skeleton by combining the convex pieces' own skeletons** (G5; Sean, 18:53 and 20:34), 2026-12-26 21:09. It works on all 6,729 shapes tried, but is never the fastest way, so nothing was built. Section 9 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`.
 - **B043 rooms with pillars that meet each other first** (also in release VSkel_2026_12_26), fixed 2026-12-26 06:09. Cause: loops that meet at one event were joined two at a time, and the shared point got a second number, so a third loop at the same place was not recognized. Fix: the loops are built from the walls (`fcn_INTERNAL_traceLoops` in `fcn_VSkel_polytopeMergeIntersectingVertices`). Guard: BUG case 90008 of `script_test_fcn_VSkel_polytopeFindVertexSkeleton.m` (four pillars by hand, 60 random rooms). Also checked: 600 random rooms, no error; 483 earlier skeletons have the same walls (three list them in another order).
 - **W042 The weighted skeleton works on shapes with holes** (G1, was card #1), 2026-12-26 12:49. Holes with positive weights in `fcn_VSkel_polytopeFindWeightedSkeleton`; menu demo 6, panels 12 to 18. T016 passed by Sean ("both pass and look good"); its session is archived. T011, reading the design, still stands on its own.
 - **W057 Skeleton and potential fields** (G5, was card #3), 2026-12-26 12:49. `fcn_VSkel_findHallwayRoute` and menu demo 11. T017 passed by Sean; its session is archived. The papers to read together are under Someday.

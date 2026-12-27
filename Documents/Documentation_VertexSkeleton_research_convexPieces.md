@@ -271,16 +271,58 @@ So `'walls'` matches the most on every kind but bushes.
 - **`'paths'`: the rule held on every shape tried,** 9,983 (the 71 named test shapes and random ones of the five kinds). TEST 20006 of `script_test_fcn_VSkel_skeletonOfPieces.m` keeps a part of this check.
 - **The other styles break it.** In the 1,156 shapes of the table, `'walls'` gave wrong paths between real walls in 1,035, `'pairs'` in 171 (169 of them right-angled), `'bisectors'` in 2. The likely reason, not proven: only a cut along the inward corner's own path is a line that the corner's two walls reach together, so that neither sweeps across it there.
 
-**Where the skeleton must be found again:** where a cut edge, moving in, arrives before any wall of the piece. On 9,981 of the 9,983 shapes, everything the pieces lack lay there. On 2 bushes (`'random bush'`, seeds 22616 and 44681, by up to 2.5% of the size) some lay outside it, so this half is a good guide, not a rule.
+**Where the skeleton must be found again:** where a cut edge, moving in, arrives before any wall of the piece. On 9,981 of the 9,983 shapes, everything the pieces lack lay there. On 2 bushes (`'random bush'`, seeds 22616 and 44681) a bit of a path, 2 millionths of the size long, seemed to lie outside it. *Corrected 2026-12-26 21:09: that bit is rounding* (section 9.3), so no exception to this half is known either.
 
 **What this suggests, not built:** cut with `'paths'`, find each piece's skeleton by itself, keep the paths between real walls, and solve again only in the zones round the cuts. How much is left to solve decides whether it pays: with `'paths'`, 25% of the horse is kept, and 37% to 59% on average for the kinds of random shape above. `GlueStyle='reach'` already gives the whole skeleton from the pieces, but from their walls, not from their skeletons.
 
 **Limits.** Lengths only: a match says nothing about how many events are right. No proof. Every shape was compared with `GlueStyle='reach'`, which section 7 checked against the library.
 
+## 9. Combining the pieces' own skeletons into the whole one (2026-12-26, W065)
+
+### 9.1 Verdict: it works, and it saves no time
+The skeletons of the convex pieces can be combined into the skeleton of the whole shape, on every shape tried. But it is never the fastest way: on long maps `GlueStyle='reach'` is faster, and on compact shapes the library's ordinary skeleton is. So nothing was built into the library.
+
+### 9.2 The method
+1. Cut the shape with `CutStyle='paths'`, and find each piece's own skeleton.
+2. Keep every path between two real walls.
+3. A cut's *zone* is the part of the piece that the cut edge reaches first. Zones that touch, across a cut or inside a piece, form a group.
+4. Solve each zone again, with only the walls whose own regions **border the group**. The pieces' skeletons already name those walls.
+5. Check the result from itself: where a zone meets the region of a real wall, that wall must still be the lowest there.
+
+**Why step 4 can be enough** (an argument, not a proof): the region a wall sweeps is connected and starts at the wall, so a wall that counts inside a group must come in through its border. The argument needs the paths outside the zones to be right, which sections 8 and 9.3 only tested.
+
+### 9.3 Evidence
+- **6,729 shapes** (the 71 named test shapes, and random ones of the five kinds, two thirds of them turned), compared with `GlueStyle='reach'` both ways round: no extra path, and nothing missing but the bits below.
+- **The bits:** on four bushes (seeds 22616, 44681, 32946, 62336) paths end up to 6 millionths of the size early. In each place three walls are level to within about a billionth, so where the path ends is decided by rounding.
+- **Controls that must fail,** the same method on 406 shapes with another cut: `'walls'` wrong on 399, `'pairs'` on 147, `'bisectors'` on 9. So the comparison does see errors, and the method needs `'paths'`.
+- **Step 5 is not a full check.** It caught 298 of the 399, 23 of the 147, and all 9.
+
+### 9.4 Time
+Milliseconds, a snapshot, with other MATLAB runs on the computer. *Whole* is `fcn_VSkel_polytopeFindVertexSkeleton`. The other two exclude the cutting, which took 3 to 42 ms. The combining is a study script, not tuned.
+
+| Shape | Corners | Whole | `'reach'` | Combined | Walls per piece, `'reach'` | Walls per zone, combined |
+|---|---|---|---|---|---|---|
+| map | 240 | 348 | **56** | 95 | 9.4 | 5.2 |
+| map | 422 | 834 to 1053 | **73** | 143 | 10.1 | 5.6 |
+| star | 200 | **430** | 1291 | 540 | 36 | 19 |
+| star | 400 | **2023 to 2794** | 10392 | 3274 | 60 | 29 |
+| smooth outline | 200 | **126** | 192 | 184 | 16 | 10 |
+| smooth outline | 400 | **362 to 393** | 5187 | 2810 | 28 | 16 |
+
+- **The combining does what it should:** about half the walls per zone, and 2 to 3 times faster than `'reach'` on compact shapes of 400 corners.
+- **It is not enough,** because on a compact shape the cuts all meet near the middle. Their zones then form one group (80% to 100% of all zones, against 4% on the longest map), so little stays separate.
+- **`'reach'` is slower than the ordinary skeleton on compact shapes,** up to 13 times at 400 corners. Section 7 had not timed these. The README and the function's help now say so.
+
+### 9.5 Limits, and what could change the verdict
+- No proof. Not tried: shapes over 422 corners, or weighted walls.
+- The time could change if zones were solved without trying every pair of walls. On maps the combining would still have to beat 10 walls per piece, which leaves little to gain.
+- Scripts, not committed, in `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\scratch\`: `fcn_combineSkeletons.m` (the method), `fcn_combineCheck.m`, `claudeRun_combineLook.m`, `claudeRun_combineSliver.m`, `claudeRun_combineTime.m`, `claudeRun_combineTime400.m`.
+
 ## Open questions
 - (none)
 
 ## Change log
+- 2026-12-26 21:09: section 9 added (Claude, W065), and section 8's two exceptions corrected.
 - 2026-12-26 19:06: section 8 added (Claude, T021).
 - 2026-12-26 16:30: section 7 added (Claude, W062).
 - 2026-12-26 05:33: section 6.8 added: the check of the speed-up, and the new function.

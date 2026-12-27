@@ -278,7 +278,7 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 * `fcn_VSkel_storeSkeleton`, `fcn_VSkel_shapeAtCut` - a skeleton found once, stored with each stretch's outlines chained (`storeSkeleton`), then the shape at any cut in one multiply-add (`shapeAtCut`): closed loops with a NaN row between them, ready for `plot` or `fill`. This is the fast reuse of a mapped site's skeleton (menu demos 7 and 8).
 * `fcn_VSkel_shapeAtCutDirect` - the shape at one cut, straight from its loops, without finding the skeleton. Faster for up to about five cuts of a shape; for more, find and store the skeleton once. Menu demo 14.
 * `fcn_VSkel_decomposeToConvex` - cuts a non-convex shape, holes included, into convex pieces that touch each other. The cuts start at the inward corners and need only the skeleton's first step. `CutStyle` chooses among four ways, all valid: `'paths'`, `'bisectors'`, `'walls'`, `'pairs'` (usually the fewest pieces). Menu demo 13.
-* `fcn_VSkel_skeletonOfPieces` - the skeleton of the whole shape, as a list of paths, from its convex pieces, each solved by itself. About 10 times faster than all at once on a long map of 600 corners. `GlueStyle` chooses which walls each piece counts; only the default, `'reach'`, gives the whole shape's skeleton on every shape.
+* `fcn_VSkel_skeletonOfPieces` - the skeleton of the whole shape, as a list of paths, from its convex pieces, each solved by itself. About 10 times faster than all at once on a long map of 600 corners, but slower on a compact shape such as a star. `GlueStyle` chooses which walls each piece counts; only the default, `'reach'`, gives the whole shape's skeleton on every shape.
 * `fcn_VSkel_predictChange` - where an edit to a shape can change its skeleton, without finding either skeleton. Menu demo 12.
 * `fcn_VSkel_fieldBuild`, `fcn_VSkel_fieldAtValue` - a field of separate shapes, each with its own skeleton found once (`fieldBuild`), then the whole field at one value (`fieldAtValue`): every shape cut by the same amount (`Alignment='cut'`, thin shapes vanish first), or every shape grown from its own seed by the same amount (`Alignment='expansion'`). Where shapes meet, `Contact` lets them overlap (the default), merge, merge into one new skeleton, or stop the whole field; outputs list which shapes touch. Past its original outline a shape grows through the open space around it, for any amount. Menu demo 10.
 * `fcn_VSkel_animateField` - a field at many values, one frame each, in a figure or saved as a GIF.
@@ -426,6 +426,7 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 This code is still in development (alpha testing).
 
+* **VSkel_2026_12_26b** - much faster skeletons on detailed shapes; rooms with several pillars and almost symmetric shapes no longer stop with an error; weighted skeletons with holes; convex pieces, hallway routes, the shape at one cut and the reach of a change as new functions; menu demos 11 to 15.
 * **VSkel_2026_12_26** - almost symmetric shapes no longer hang or give wrong skeletons; fields of shapes (menu demo 10); the demos' new navigator and menu figure; the true clearance and the cut at which a shape is flat as outputs.
 * **VSkel_2026_12_16b** - standalone: needs nothing but MATLAB (no DebugTools, PathClass or GeometryClass; the demo sets itself up); 2D only, the 3D code set aside in `Archive3D/`; inputs checked by `fcn_VSkel_checkInput`; skeletons about a third faster; label numbers of walls on one line fixed.
 * **VSkel_2026_12_16** - the weighted skeleton's known-to-work zone (parallel walls merged by a rule, `skeletonInfo`), stored skeletons as library functions, menu demo 9 (labels), a faster edge cut without PathClass, four small fixes.
@@ -439,9 +440,9 @@ This code is still in development (alpha testing).
 
 ## Release notes
 
-### Next release (in progress)
+### VSkel_2026_12_26b
 
-**2026_12_26, by Sean Brennan (drafted with Claude)**
+**2026_12_26b, by Sean Brennan (drafted with Claude)**
 * Much faster on detailed shapes: an outline of 200 corners takes about 0.2 s instead of 16 s, and one of 1000 corners about 2 s. Every corner is tested against every wall at once (`fcn_VSkel_findCornerWallHits`), and each corner's next landing is kept between events. New option `ReuseHitsFrom` (section 3b of `Documents/Documentation_VertexSkeleton_research_speed.md`)
 * Fixed (B040): a corner far from a wall that has just shrunk to nothing no longer counts as landing on it
 * Fixed (B041): the output `clearances` of `fcn_VSkel_pruneVertexSkeleton` was too small near inward corners, such as those of pillars (never too large). It is now the distance to the nearest wall at each end of a path
@@ -454,7 +455,7 @@ This code is still in development (alpha testing).
 * The weighted skeleton takes shapes with holes: `fcn_VSkel_polytopeFindWeightedSkeleton` with a cell array of loops, and one list of weights per loop. One-loop results are unchanged; the error `VSkel:weightedHoles` is gone. Menu demo 6 shows two examples with pillars
 * New `fcn_VSkel_findHallwayRoute`: a route for a round robot along the hallways of a skeleton; menu demo 15 shows it against a potential field, which gets stuck
 * New `fcn_VSkel_shapeAtCutDirect`: the shape at one cut without finding the skeleton; menu demo 14 shows how, and when it is faster
-* New `fcn_VSkel_decomposeToConvex`: a non-convex shape as convex pieces, cut in one of four ways; and `fcn_VSkel_skeletonOfPieces`: the whole skeleton from the pieces, much faster than all at once on long shapes (menu demo 13)
+* New `fcn_VSkel_decomposeToConvex`: a non-convex shape as convex pieces, cut in one of four ways; and `fcn_VSkel_skeletonOfPieces`: the whole skeleton from the pieces, much faster than all at once on long shapes, slower on compact ones (menu demo 13)
 * New `fcn_VSkel_predictChange`: where an edit can change the skeleton, known without finding it (menu demo 12)
 * New `fcn_VSkel_findFirstStep`, `fcn_VSkel_findInwardPaths`, `fcn_VSkel_wallHeights`: the skeleton's first step only, which the functions above are built on
 * New test shape `'rooms and hallways'`, a map of any length

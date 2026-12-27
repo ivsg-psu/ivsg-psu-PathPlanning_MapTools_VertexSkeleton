@@ -460,6 +460,11 @@ Q203 A (given in card W057's session, which reported it at 05:38): the route alo
 - 12:49: the weighted walls with holes (T016) and the potential-field work (T017) "both pass and look good. So those cards (and sub-sessions) can close out."
 ← Affects: B046, W042, W057 (closed), W060, W061 (menu demos 12 and 13).
 
+## D087 · 2026-12-26 20:34 and 20:41 ET · Sean Brennan
+- 20:34: "Yes, study it", to: study combining the convex pieces' own skeletons (W065).
+- 20:41: "Demos 11 to 14 all pass." Closes T018b, T019b, T020, T021b, and with them the sub-sessions convex-pieces and local-update (D084). The release that waited for them (Q208 B) can go ahead.
+Affects: W060 to W066.
+
 ## D086 · 2026-12-26 18:49 and 18:53 ET · Sean Brennan
 Menu demos 11 to 14: "Need work". What is asked for is in menu demo 13: "it would be good to show the vertex skeleton of the subsequent convex polytopes after the cuts are made", to show "how much of the original vertex skeleton matches", above all in panel 4, to compare the ways of cutting. The aim: "calculate vertex skeletons of non-convex objects by somehow combining the skeletons of the convex constituents. That work remains, but this demo might guide us to a solution." Nothing was said about demos 11, 12 and 14; their tests stay open. Affects T021 (now T021b), W064, W065.
 

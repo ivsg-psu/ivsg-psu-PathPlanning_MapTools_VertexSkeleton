@@ -120,7 +120,9 @@
 %   % fcn_VSkel_shapeFromPrunedSkeleton prunes whole branches (Q190 A).
 %   % Demo 10 after Sean's reviews (T014, T014b). Release VSkel_2026_12_26 (details in README.md, "Release
 %   % notes").
-% - After VSkel_2026_12_26: the skeleton is much faster on detailed shapes
+%
+% 2026_12_26b by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Release VSkel_2026_12_26b (details in README.md, "Release notes"): the skeleton is much faster on detailed shapes
 %   % (200 corners in 0.2 s instead of 16 s): fcn_VSkel_findCornerWallHits
 %   % tests every corner against every wall at once, and each corner's next
 %   % landing is kept between events (VertexSkeleton W054, Q206 B)

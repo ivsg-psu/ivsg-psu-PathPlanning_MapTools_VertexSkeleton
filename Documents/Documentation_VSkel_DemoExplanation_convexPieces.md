@@ -77,7 +77,7 @@
 ## 3. Design choices
 1. **Why show a way of gluing that fails?** Sean, Q207 A: simple shapes first, then where it fails and why, then the fix. The obvious way, each piece's own skeleton with its cuts moving like walls (`GlueStyle='separate'`), is wrong near every cut, even on the L. It was left out at first; Sean asked for it (T021), since what it does get right may show how to combine the pieces' skeletons: panels 2 to 5 and 7.
 2. **What is compared in panel 10.** `fcn_VSkel_polytopeFindVertexSkeleton` gives the skeleton depth by depth, ready for the shape at any cut; `fcn_VSkel_skeletonOfPieces` gives a list of paths. The paths are the same, but the two outputs are not, and turning the list into the depths would take some of the time saved. That is not built.
-3. **What the time saving depends on.** On a long map few walls reach each piece. On a compact shape with many corners, more do, so the gain is smaller; the demo does not measure it.
+3. **What the time saving depends on.** On a long map few walls reach each piece. On a compact shape with many corners, such as a star, many more do, and finding the skeleton all at once is then faster; the demo does not show this (section 9 of `Documentation_VertexSkeleton_research_convexPieces.md`).
 
 ## Plan
 1. ~~The demo, menu item 13, and this file.~~ 2026-12-26.
