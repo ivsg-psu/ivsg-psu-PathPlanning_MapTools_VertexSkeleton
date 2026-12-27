@@ -46,6 +46,9 @@
 %
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - DEMO case 10003 no longer prints that expected warning (Q144 C)
+% - 20013: no warning past the first outward event, except for a weighted
+%   % skeleton; new 20018, a shape grown past its outward events
+%   % (VertexSkeleton W070)
 
 % TO-DO:
 %
@@ -541,11 +544,18 @@ assert(isempty(findall(figHandle,'Type','patch')) && isempty(findall(figHandle,'
 % ...unless its leftovers are to stay (the rectangle ends as a segment)
 fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 cut_distance(end)+0.5], ShowLeftovers=true, FigNum=figNum);
 assert(~isempty(findall(figHandle,'Type','line','Color',[0 0.25 0.6])));
-% A U-shape grown past its first outward event (-0.5): one warning
-[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 3 0; 3 3; 2 3; 2 1; 1 1; 1 3; 0 3; 0 0], FigNum=-1);
-warningState = warning('off','VSkel:animate:pastFirstOutwardEvent');
+% A U-shape grown past its first outward event (-0.5): no warning (W070; TEST
+% case 20018 checks the outline)...
+vertices = [0 0; 3 0; 3 3; 2 3; 2 1; 1 1; 1 3; 0 3; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
 lastwarn('');
 fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 -0.6]);
+assert(isempty(lastwarn));
+% ...but one for a weighted skeleton, which is exact only up to that event
+[weightedCuts, weightedSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=2*ones(1,8), FigNum=-1);
+warningState = warning('off','VSkel:animate:pastFirstOutwardEvent');
+lastwarn('');
+fcn_VSkel_animateVertexSkeleton(weightedCuts, weightedSkeleton, FrameCuts=[0 -0.6]);
 [~, warningID] = lastwarn;
 warning(warningState);
 assert(strcmp(warningID, 'VSkel:animate:pastFirstOutwardEvent'));
@@ -679,6 +689,42 @@ filledShapes = findall(figHandle,'Type','polygon');
 assert(isscalar(filledShapes));
 assert(filledShapes.Shape.NumHoles==1);
 assert(abs(area(filledShapes.Shape) - (9.5*4.5 - 2.5*3.5))<1E-10);
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: A shape grown past its outward events
+% (VertexSkeleton W070)
+figNum = 20018;
+titleString = sprintf('TEST case: A shape grown past its outward events');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The U of TEST case 20013, by hand: at -0.4 it still has all 8 corners,
+% each moved out along its own unit-cut vector; its gap closes at -0.5, so at
+% -1 it is a square from -1 to 4, with one more corner in the middle of its
+% top, and the axis has room for all of it
+vertices = [0 0; 3 0; 3 3; 2 3; 2 1; 1 1; 1 3; 0 3; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 -0.4], FigNum=figNum);
+drawnShape = findall(figHandle,'Type','patch');
+grownCorners = vertexSkeleton(1).polytope(1).Vertices - 0.4*vertexSkeleton(1).polytope(1).vector_direction_of_unit_cut;
+assert(isequal(unique([drawnShape.XData drawnShape.YData],'rows'), unique(grownCorners,'rows')));
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 -1], VertexLabels=true, EdgeLabels=true, LabelTracking='inherit', FigNum=figNum);
+drawnShape = findall(figHandle,'Type','patch');
+assert(max(max(abs(unique([drawnShape.XData drawnShape.YData],'rows') - [-1 -1; -1 4; 1.5 4; 4 -1; 4 4]))) < 1E-9);
+assert(isequal(sort([findall(figHandle,'Tag','VSkel_vertexLabel').UserData]), [1 2 3 4 8]));
+assert(isequal(sort([findall(figHandle,'Tag','VSkel_edgeLabel').UserData]), [1 2 3 7 8]));
+axesHandle = findall(figHandle,'Type','axes');
+assert(axesHandle.XLim(1) < -1 && axesHandle.XLim(2) > 4 && axesHandle.YLim(1) < -1 && axesHandle.YLim(2) > 4);
+
+% With Weights, all 1: past the event every edge still has a wall (all of
+% them light blue, the low end)
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, FigNum=-1);
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 -1], Weights=ones(1,8), FigNum=figNum);
+edgeLines = findall(figHandle,'Type','line','LineWidth',2.5);
+assert(numel(edgeLines)==5);
+assert(max(max(abs(vertcat(edgeLines.Color) - [0.62 0.79 0.88]))) < 1E-12);
 
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));

@@ -22,7 +22,7 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 %           (CutLabel=cutLabel), (CutLabelFormat=cutLabelFormat), ...
 %           (ExpansionZeroCut=expansionZeroCut), (CutLabelRange=cutLabelRange), ...
 %           (LabelTracking=labelTracking), (LabelShrink=labelShrink), ...
-%           (Axes=axesHandle), (FigNum=figNum))
+%           (OutwardSkeleton=outwardSkeleton), (Axes=axesHandle), (FigNum=figNum))
 %
 %      Optional inputs are given as Name=Value pairs after the required
 %      inputs, in any order. Any option not given takes its default.
@@ -40,10 +40,11 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 %
 %      thisCut: the cut at which the shape is drawn, any number. From 0 to
 %      the last event, the shape's corners are found from the skeleton.
-%      Below 0, the original corners are moved outward by thisCut times
-%      their unit-cut vectors (exact up to the shape's first outward event,
-%      fcn_VSkel_polytopeFirstOutwardCut; past it the outline crosses
-%      itself, and a warning says so once per call). Past the last event,
+%      Below 0, the shape grows outward, by any amount: its corners are
+%      found from fcn_VSkel_outwardSkeleton. For a weighted skeleton (walls
+%      at different speeds) they are exact only up to the shape's first
+%      outward event (fcn_VSkel_polytopeFirstOutwardCut); a warning says so
+%      once per call past it. Past the last event,
 %      the shape is gone and only the cut label is drawn.
 %
 %     (OPTIONAL INPUTS, given as Name=Value pairs)
@@ -105,7 +106,9 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 %                  lies on (the smallest, if two walls come to lie on one
 %                  line and cover the same stretch of it; walls on one
 %                  line but in different places keep their own numbers).
-%                  (Sean's rule, D043; the stretch, Q124 B, B032.)
+%                  (Sean's rule, D043; the stretch, Q124 B, B032.) The
+%                  same rule holds as the shape grows outward (a cut below
+%                  0), where corners also merge and walls vanish.
 %      Corners and walls are numbered in the order of the skeleton's first
 %      depth (the input shape after its clean-up), piece by piece.
 %
@@ -117,6 +120,12 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 %      is hard to read in a GIF frame); or a number, the
 %      smallest font size to use. Labels on the original shape
 %      ('original') never shrink.
+%
+%      OutwardSkeleton: only to save time when one shape is labelled at many
+%      cuts below 0: a structure with the fields Cuts and Skeleton, the
+%      first two outputs of fcn_VSkel_outwardSkeleton for this shape, grown
+%      at least as far as thisCut needs. No warning is given with it. Default
+%      is [] (found here when it is needed).
 %
 %      Axes: the axes to draw in. Default is [] (the axes of FigNum, or
 %      the current axes).
@@ -138,7 +147,7 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 % DEPENDENCIES:
 %
 %      fcn_VSkel_checkInput
-%      fcn_VSkel_polytopeFirstOutwardCut
+%      fcn_VSkel_outwardSkeleton
 %
 % EXAMPLES:
 %
@@ -171,6 +180,10 @@ function textHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCu
 % - cut_distance is checked in the arguments block by fcn_VSkel_checkInput
 %   % (always), not by DebugTools; the library needs no other repo
 %   % (VertexSkeleton W041, D053)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 'inherit' labels follow a shape grown outward by any amount, with
+%   % fcn_VSkel_outwardSkeleton (new option OutwardSkeleton); only a weighted
+%   % skeleton still warns past its first outward event (VertexSkeleton W070)
 
 % TO-DO:
 %
@@ -197,6 +210,7 @@ arguments
     options.CutLabelRange = []            % [smallest largest] values the cut label must fit; [] for this plot's
     options.LabelTracking = 'original'    % 'original' or 'inherit'
     options.LabelShrink = false           % 'inherit' only: false, true (smallest 7 pt) or the smallest font size
+    options.OutwardSkeleton = []          % Cuts and Skeleton from fcn_VSkel_outwardSkeleton; [] to find them here
     options.Axes = []                     % Axes to draw in; [] for FigNum's or the current axes
     options.FigNum = []                   % Figure to draw in; [] current, -1 for fast mode
 end
@@ -286,6 +300,11 @@ if 0==flag_max_speed
             error('VSkel:plotLabels:badOption', 'The LabelShrink option must be false, true, or the smallest font size (a number).');
         end
 
+        % Check the OutwardSkeleton option
+        if ~isempty(options.OutwardSkeleton) && (~isstruct(options.OutwardSkeleton) || ~isscalar(options.OutwardSkeleton) || ~all(isfield(options.OutwardSkeleton,{'Cuts','Skeleton'})))
+            error('VSkel:plotLabels:badOption', 'The OutwardSkeleton option must be a structure with the fields Cuts and Skeleton (from fcn_VSkel_outwardSkeleton), or [].');
+        end
+
         % Check the ExpansionZeroCut and Axes options
         if ~isempty(options.ExpansionZeroCut) && (~isnumeric(options.ExpansionZeroCut) || ~isscalar(options.ExpansionZeroCut) || ~isfinite(options.ExpansionZeroCut))
             error('VSkel:plotLabels:badOption', 'The ExpansionZeroCut option must be one number, or [] for the last event.');
@@ -341,24 +360,36 @@ tolerance = 1E-9*max(1,shapeSize);
 % The pieces to label, with their corners where they are drawn, each
 % corner's number and each edge's number
 if vertexStyle.Show || edgeStyle.Show
+    labelSkeleton = vertexSkeleton;
     if strcmp(string(options.LabelTracking), "original")
         labelDepth = 1;
         moveBy = 0;
         [vertexNumbers, edgeNumbers] = fcn_INTERNAL_originalNumbers(vertexSkeleton);
     else
-        [allVertexNumbers, allEdgeNumbers] = fcn_INTERNAL_inheritNumbers(cut_distance, vertexSkeleton, 1E-6*shapeSize);
+        labelCuts = cut_distance;
+        if thisCut < 0
+            % Grown outward: the outward skeleton, whose cuts run down from 0
+            if ~isempty(options.OutwardSkeleton)
+                labelCuts = options.OutwardSkeleton.Cuts;
+                labelSkeleton = options.OutwardSkeleton.Skeleton;
+            else
+                [labelCuts, labelSkeleton, exactToCut] = fcn_VSkel_outwardSkeleton(vertexSkeleton, -thisCut, FigNum=-1);
+                if thisCut < exactToCut
+                    warning('VSkel:plotLabels:pastFirstOutwardEvent', ...
+                        ['The cut %.4g is past the first outward event (%.4g) of a shape whose walls do not all move at a speed of 1, or that has a piece with no area: ' ...
+                        'the corners grown outward no longer give the exact outline (it crosses itself).'], thisCut, exactToCut);
+                end
+            end
+        end
+        [allVertexNumbers, allEdgeNumbers] = fcn_INTERNAL_inheritNumbers(labelCuts, labelSkeleton, 1E-6*shapeSize);
         if thisCut > lastCut + tolerance
             labelDepth = [];      % the shape is gone: no corner or edge labels
         elseif thisCut < 0
-            labelDepth = 1;
-            moveBy = thisCut;     % grown outward from the original corners
-            if thisCut < fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, FigNum=-1)
-                warning('VSkel:plotLabels:pastFirstOutwardEvent', ...
-                    'The cut %.4g is past this shape''s first outward event: the corners grown outward no longer give the exact outline (it crosses itself).', thisCut);
-            end
+            labelDepth = find(labelCuts >= thisCut - tolerance, 1, 'last');
+            moveBy = thisCut - labelCuts(labelDepth);
         else
-            labelDepth = find(cut_distance <= thisCut + tolerance, 1, 'last');
-            moveBy = thisCut - cut_distance(labelDepth);
+            labelDepth = find(labelCuts <= thisCut + tolerance, 1, 'last');
+            moveBy = thisCut - labelCuts(labelDepth);
         end
         if ~isempty(labelDepth)
             vertexNumbers = allVertexNumbers{labelDepth};
@@ -377,8 +408,8 @@ if vertexStyle.Show || edgeStyle.Show
     end
 
     if ~isempty(labelDepth)
-        for ith_piece = 1:numel(vertexSkeleton(labelDepth).polytope)
-            thisPiece = vertexSkeleton(labelDepth).polytope(ith_piece);
+        for ith_piece = 1:numel(labelSkeleton(labelDepth).polytope)
+            thisPiece = labelSkeleton(labelDepth).polytope(ith_piece);
             pieceCorners = thisPiece.Vertices + thisPiece.vector_direction_of_unit_cut*moveBy;
             % This piece's size against the original shape's, for LabelShrink
             sizeRatio = 1;
@@ -525,6 +556,8 @@ end % Ends fcn_INTERNAL_originalNumbers
 %% fcn_INTERNAL_inheritNumbers
 function [allVertexNumbers, allEdgeNumbers] = fcn_INTERNAL_inheritNumbers(cut_distance, vertexSkeleton, matchDistance)
 % The numbers of every depth's corners and edges by Sean's rule (D043).
+% cut_distance may also run down from 0 (an outward skeleton, W070): the
+% steps are then below 0 and the corners move outward.
 % At each event, every corner of the next depth sits where one or more
 % corners of this depth arrive: it takes the smallest of their numbers
 % (merged corners), or the number of the one that arrives there (a corner

@@ -272,7 +272,7 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 * `fcn_VSkel_polytopeFindVertexSkeleton` - finds the vertex skeleton: the cut distance of every event, and the pieces at every depth; a third output, `flatCut`, is the cut at which no area is left. A detailed outline of 1000 corners takes about 2 s.
 * `fcn_VSkel_polytopeShrinkFromEdges` (and `_fast`) - the shape after a given cut, one polytope per piece; reuses a skeleton found earlier.
 * `fcn_VSkel_polytopeCleanLoops` - cleans up the input (section 4).
-* `fcn_VSkel_animateVertexSkeleton` - an animated GIF of the shrinking (the animations above). Options: `FrameCuts` (any list of cuts; a negative cut grows the shape outward), `ShowLeftovers`, and the label options below.
+* `fcn_VSkel_animateVertexSkeleton` - an animated GIF of the shrinking (the animations above). Options: `FrameCuts` (any list of cuts; a negative cut grows the shape outward, by any amount), `ShowLeftovers`, and the label options below.
 * `fcn_VSkel_plotVertexSkeleton` - plots a skeleton. Options: `VertexLabels`, `EdgeLabels` (labels on the original shape).
 * `fcn_VSkel_plotLabels` - labels a shape drawn at a cut: corners V₁, V₂, ... (`VertexLabels`), edges E₁, E₂, ... (`EdgeLabels`), each `true` or a style structure, and the cut c and expansion e (`CutLabel`, `CutLabelFormat`, `ExpansionZeroCut`); `LabelTracking` keeps the labels on the original shape or lets them ride on the shrinking one, and `LabelShrink` makes riding labels smaller as the shape shrinks. See its help for every option.
 * `fcn_VSkel_storeSkeleton`, `fcn_VSkel_shapeAtCut` - a skeleton found once, stored with each stretch's outlines chained (`storeSkeleton`), then the shape at any cut in one multiply-add (`shapeAtCut`): closed loops with a NaN row between them, ready for `plot` or `fill`. This is the fast reuse of a mapped site's skeleton (menu demos 7 and 8).
@@ -285,6 +285,7 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 * `fcn_VSkel_shapeAtExpansion` - one shape grown from its seed by an expansion e; with `PruneDepths=N`, from its skeleton without its first N stretches of cut (used in a study; to prune whole branches, use the next function).
 * `fcn_VSkel_shapeFromPrunedSkeleton` - a simpler shape: the outer branches of the skeleton are pruned `Levels` times (one level is every branch from a corner to the first junction), and the shape is rebuilt from the rest, with sharp corners and flat ends.
 * `fcn_VSkel_openSpaceSkeleton` - how a shape grows outward, for any amount: the skeleton of the open space around it, stored so that `fcn_VSkel_shapeAtCut` reads the grown shape from it.
+* `fcn_VSkel_outwardSkeleton` - the same growth in the form of a skeleton, for cuts below 0; the animation and the labels use it to draw and number a grown shape.
 * `fcn_VSkel_polytopeFindWeightedSkeleton` - the weighted straight skeleton: each wall moves at its own speed (section 5), also for shapes with holes (a cell array of loops, with one list of weights per loop). Options: `Weights`, `ParallelWeightRule`; a third output, `skeletonInfo`, says whether the run stayed in the cases known to work.
 * `fcn_VSkel_pruneVertexSkeleton` - removes dead-end branches of a skeleton, leaving its middle corridors, for example the walkway around the pillars of a warehouse; a fourth output, `clearances`, gives how far each path is from the nearest wall.
 * `fcn_VSkel_findHallwayRoute` - a route for a round robot from a start to a goal, along the hallways of a skeleton: only through hallways it fits, at least its radius from every wall. If there is no route, it says why. Options: `RobotRadius`, `LeaveWhenGoalSeen`. Menu demo 15.
@@ -308,7 +309,7 @@ Every function takes its optional inputs as Name=Value pairs, with `FigNum` last
 * `fcn_VSkel_polytopeFacesFromLoops`, `fcn_VSkel_polytopeLoopsFromFaces` - convert between closed loops and `Vertices` + `Faces`.
 * `fcn_VSkel_fillPolytopeFieldsFromVertices`, `fcn_VSkel_polytopeFillStructureFromVertices` - fill polytope structures from their corners.
 * `fcn_VSkel_polytopeCentroidAndArea`, `fcn_VSkel_polytopeFindVertexAngles` - centroid, area and corner angles.
-* `fcn_VSkel_polytopeFirstOutwardCut` - how far a shape can be grown outward (a negative cut) before its outline would cross itself: a wall shrinks to nothing, or two parts of the outline meet.
+* `fcn_VSkel_polytopeFirstOutwardCut` - how far a shape can be grown outward (a negative cut) before its corners change: a wall shrinks to nothing, or two parts of the outline meet.
 * `fcn_VSkel_plotPolytopes`, `fcn_VSkel_plotPolytopeDetails` - plotting.
 * `fcn_VSkel_checkInput` - the input check every function uses, written to sit in an `arguments` block (for example `vertices {fcn_VSkel_checkInput(vertices,'2column_of_numbers')}`); about a microsecond a call.
 * `fcn_VSkel_polytopeFindVertexSkeleton_2DConvex`, `fcn_VSkel_plotVertexSkeleton_2DConvex` - an older, faster method for convex shapes only.

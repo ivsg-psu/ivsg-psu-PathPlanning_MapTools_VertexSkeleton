@@ -108,10 +108,12 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 %
 %      FrameCuts: the cuts to show, one frame each, in the order given: a
 %      range with a step (FrameCuts=0:0.01:2), or any list, evenly spaced
-%      or not. Any number is allowed. Below 0, the original corners move
-%      outward by the cut times their unit-cut vectors (exact up to the
-%      shape's first outward event, fcn_VSkel_polytopeFirstOutwardCut; a
-%      warning says so once if a frame goes past it). Past the last event
+%      or not. Any number is allowed. Below 0, the shape grows outward, by
+%      any amount: walls vanish, gaps close and holes fill as it grows
+%      (fcn_VSkel_outwardSkeleton). For a weighted skeleton (walls at
+%      different speeds) this is exact only up to the shape's first outward
+%      event (fcn_VSkel_polytopeFirstOutwardCut); a warning says so once if
+%      a frame goes past it. Past the last event
 %      the shape is gone (see ShowLeftovers). A frame exactly at an event
 %      pauses there as usual. Default is [] (Nframes steady steps from 0 to
 %      the last event, plus each event).
@@ -153,7 +155,7 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 %      fcn_VSkel_checkInput
 %      fcn_VSkel_polytopeLoopsFromFaces
 %      fcn_VSkel_plotLabels
-%      fcn_VSkel_polytopeFirstOutwardCut
+%      fcn_VSkel_outwardSkeleton
 %
 % EXAMPLES:
 %
@@ -213,6 +215,11 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 % - cut_distance is checked in the arguments block by fcn_VSkel_checkInput
 %   % (always), not by DebugTools; the library needs no other repo
 %   % (VertexSkeleton W041, D053)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - negative FrameCuts are drawn right however far the shape grows, with
+%   % fcn_VSkel_outwardSkeleton; only a weighted skeleton still warns past
+%   % its first outward event (VertexSkeleton W070)
 
 % TO-DO:
 %
@@ -431,12 +438,18 @@ else
 end
 Nframes = length(frameCuts);
 
-% Frames grown outward past the shape's first outward event: the outline
-% drawn there is the simple rule's, not the exact one (D041)
-if any(frameCuts < 0) && min(frameCuts) < fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, FigNum=-1)
-    warning('VSkel:animate:pastFirstOutwardEvent', ...
-        'FrameCuts go down to %.4g, past this shape''s first outward event (%.4g): beyond it, the outline grown outward crosses itself.', ...
-        min(frameCuts), fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, FigNum=-1));
+% Frames grown outward (cuts below 0) are drawn from the outward skeleton,
+% found once here (W070). A weighted skeleton has only its first stretch:
+% past it, the outline drawn is not exact
+outwardCuts = [];
+outwardSkeleton = [];
+if min(frameCuts) < 0
+    [outwardCuts, outwardSkeleton, exactToCut] = fcn_VSkel_outwardSkeleton(vertexSkeleton, -min(frameCuts), FigNum=-1);
+    if min(frameCuts) < exactToCut
+        warning('VSkel:animate:pastFirstOutwardEvent', ...
+            'FrameCuts go down to %.4g, past the first outward event (%.4g) of a shape whose walls do not all move at a speed of 1, or that has a piece with no area: beyond it, the outline grown outward crosses itself.', ...
+            min(frameCuts), exactToCut);
+    end
 end
 flag_has_labels = ~isequal(options.VertexLabels,false) || ~isequal(options.EdgeLabels,false) || ~strcmp(string(options.CutLabel),"none");
 
@@ -487,8 +500,9 @@ if flag_save_gif || flag_do_plots
     % larger when labels sit outside the shape
     allVertices = vertcat(vertexSkeleton(1).polytope.Vertices);
     if min(frameCuts) < 0
-        allDirections = vertcat(vertexSkeleton(1).polytope.vector_direction_of_unit_cut);
-        allVertices = [allVertices; allVertices + min(frameCuts)*allDirections];
+        largestPieces = outwardSkeleton(end).polytope;
+        allVertices = [allVertices; vertcat(largestPieces.Vertices) + ...
+            (min(frameCuts) - outwardCuts(end))*vertcat(largestPieces.vector_direction_of_unit_cut)];
     end
     marginFraction = 0.05;
     if flag_has_labels
@@ -559,8 +573,11 @@ if flag_save_gif || flag_do_plots
         end
 
         % The shape at this cut: past the last event it is gone, unless
-        % its leftover points and segments are to stay
-        if thisCut <= maxCut + 1E-9
+        % its leftover points and segments are to stay; below 0 it is grown
+        % outward
+        if thisCut < 0
+            fcn_INTERNAL_drawShape(axesHandle, outwardSkeleton, outwardCuts, thisCut, shapeEdgeColor, shapeFaceColor, 2, weightInfo);
+        elseif thisCut <= maxCut + 1E-9
             fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, thisCut, shapeEdgeColor, shapeFaceColor, 2, weightInfo);
         elseif options.ShowLeftovers
             fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, maxCut, shapeEdgeColor, shapeFaceColor, 2, weightInfo);
@@ -583,6 +600,7 @@ if flag_save_gif || flag_do_plots
                 EdgeLabels=options.EdgeLabels, CutLabel=options.CutLabel, CutLabelFormat=options.CutLabelFormat, ...
                 ExpansionZeroCut=options.ExpansionZeroCut, CutLabelRange=cutLabelRange, ...
                 LabelTracking=options.LabelTracking, LabelShrink=options.LabelShrink, ...
+                OutwardSkeleton=struct('Cuts',{outwardCuts},'Skeleton',{outwardSkeleton}), ...
                 Axes=axesHandle, FigNum=labelFigNum);
             warning(warningState);
         end
@@ -688,11 +706,13 @@ function fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, thisCu
 % area are filled with faceColor (unless it is 'none'); line segments and
 % points are drawn as lines and dots. With weightInfo (not empty), each
 % edge is drawn in the colour of its wall's weight instead
-% (fcn_INTERNAL_drawWeightedPiece). A cut below 0 grows the original
-% shape outward: its corners move by the cut times their unit-cut vectors.
-thisDepth = find(cut_distance<=thisCut+1E-9,1,'last');
-if isempty(thisDepth)
-    thisDepth = 1;
+% (fcn_INTERNAL_drawWeightedPiece). For a cut below 0, vertexSkeleton and
+% cut_distance are the outward ones (fcn_VSkel_outwardSkeleton), whose cuts
+% run down from 0.
+if thisCut<0
+    thisDepth = find(cut_distance>=thisCut-1E-9,1,'last');
+else
+    thisDepth = find(cut_distance<=thisCut+1E-9,1,'last');
 end
 for ith_polytope = 1:length(vertexSkeleton(thisDepth).polytope)
     thisPolytope = vertexSkeleton(thisDepth).polytope(ith_polytope);
