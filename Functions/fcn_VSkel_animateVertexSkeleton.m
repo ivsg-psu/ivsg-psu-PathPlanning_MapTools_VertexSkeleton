@@ -90,9 +90,12 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 %        - the fill is light grey, so the colours show, and a colour bar,
 %          "Wall weight, low to high", gives the smallest and largest
 %          weights.
+%      A wall merged from two of different weights has the colour of its
+%      merged weight from then on (the skeleton's field wallWeight).
 %      The skeleton must have the field wallIndex in every piece, as
 %      fcn_VSkel_polytopeFindWeightedSkeleton gives (an error says so if
-%      not). Default is [] (no weights: the usual blue shape with orange
+%      not; without wallWeight, the colours are those of
+%      Weights(wallIndex)). Default is [] (no weights: the usual blue shape with orange
 %      paths).
 %
 %      WeightColors: the colour range used with Weights, from the
@@ -220,6 +223,8 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 % - negative FrameCuts are drawn right however far the shape grows, with
 %   % fcn_VSkel_outwardSkeleton; only a weighted skeleton still warns past
 %   % its first outward event (VertexSkeleton W070)
+% - Weights: a merged wall is coloured by its merged weight, from the
+%   % skeleton's new field wallWeight (VertexSkeleton W071)
 
 % TO-DO:
 %
@@ -556,9 +561,10 @@ if flag_save_gif || flag_do_plots
                     plot(axesHandle,originalLoops{ith_loop}(:,1),originalLoops{ith_loop}(:,2),'-','Color',ghostColor,'LineWidth',1);
                 end
             else
+                faceWeights = fcn_INTERNAL_scaledFaceWeights(weightInfo, originalPiece);
                 for ith_face = 1:size(originalPiece.Faces,1)
                     faceEnds = originalPiece.Vertices(originalPiece.Faces(ith_face,:),:);
-                    wallColor = fcn_INTERNAL_colorsAt(weightInfo.colorStops, weightInfo.scaledWeights(originalPiece.wallIndex(ith_face)));
+                    wallColor = fcn_INTERNAL_colorsAt(weightInfo.colorStops, faceWeights(ith_face));
                     plot(axesHandle,faceEnds(:,1),faceEnds(:,2),'-','Color',wallColor,'LineWidth',1);
                 end
             end
@@ -787,6 +793,9 @@ for ith_depth = 1:length(cut_distance)-1
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
         thisPolytope = vertexSkeleton(ith_depth).polytope(ith_polytope);
         pathEnds = thisPolytope.Vertices + thisPolytope.vector_direction_of_unit_cut*stepThisDepth;
+        if ~isempty(weightInfo)
+            faceWeights = fcn_INTERNAL_scaledFaceWeights(weightInfo, thisPolytope);
+        end
         for ith_vertex = 1:length(thisPolytope.Vertices(:,1))
             if isempty(weightInfo)
                 pathColor = [0.9 0.4 0.1];
@@ -794,11 +803,10 @@ for ith_depth = 1:length(cut_distance)-1
             else
                 % The walls of the faces meeting at this vertex
                 flagFaceAtVertex = any(thisPolytope.Faces==ith_vertex,2);
-                wallsAtVertex = unique(thisPolytope.wallIndex(flagFaceAtVertex));
-                if isempty(wallsAtVertex)
+                if ~any(flagFaceAtVertex)
                     pathColor = [0.3 0.3 0.3];   % a finished point: no walls
                 else
-                    pathColor = fcn_INTERNAL_colorsAt(weightInfo.colorStops, mean(weightInfo.scaledWeights(wallsAtVertex)));
+                    pathColor = fcn_INTERNAL_colorsAt(weightInfo.colorStops, mean(faceWeights(flagFaceAtVertex)));
                 end
                 pathWidth = 1.5;
             end
@@ -834,9 +842,10 @@ end
 
 % The edges, each in its wall's colour
 flagIsSegment = 2==size(thisPolytope.Vertices,1);
+faceWeights = fcn_INTERNAL_scaledFaceWeights(weightInfo, thisPolytope);
 for ith_face = 1:Nfaces
     faceEnds = movedVertices(thisPolytope.Faces(ith_face,:),:);
-    faceColorByWeight = fcn_INTERNAL_colorsAt(weightInfo.colorStops, weightInfo.scaledWeights(thisPolytope.wallIndex(ith_face)));
+    faceColorByWeight = fcn_INTERNAL_colorsAt(weightInfo.colorStops, faceWeights(ith_face));
     thisWidth = 1.25*lineWidth;
     if flagIsSegment && 1==ith_face
         thisWidth = 2.5*lineWidth;
@@ -853,11 +862,7 @@ function weightInfo = fcn_INTERNAL_weightInfo(weights, weightColors)
 weights = weights(:);
 weightInfo.minWeight = min(weights);
 weightInfo.maxWeight = max(weights);
-if weightInfo.maxWeight > weightInfo.minWeight
-    weightInfo.scaledWeights = (weights - weightInfo.minWeight)/(weightInfo.maxWeight - weightInfo.minWeight);
-else
-    weightInfo.scaledWeights = zeros(size(weights));
-end
+weightInfo.scaledWeights = fcn_INTERNAL_scaleWeights(weightInfo, weights);
 switch lower(char(weightColors))
     case 'blues'
         % Light blue, middle blue, dark blue
@@ -869,6 +874,29 @@ switch lower(char(weightColors))
         error('The WeightColors option must be ''blues'' or ''greenred''.');
 end
 end % Ends fcn_INTERNAL_weightInfo
+
+%% fcn_INTERNAL_scaleWeights
+function scaledWeights = fcn_INTERNAL_scaleWeights(weightInfo, weights)
+% Weights scaled to 0..1 between the smallest and the largest weight given (all
+% 0 if those are equal)
+if weightInfo.maxWeight > weightInfo.minWeight
+    scaledWeights = (weights - weightInfo.minWeight)/(weightInfo.maxWeight - weightInfo.minWeight);
+else
+    scaledWeights = zeros(size(weights));
+end
+end % Ends fcn_INTERNAL_scaleWeights
+
+%% fcn_INTERNAL_scaledFaceWeights
+function faceWeights = fcn_INTERNAL_scaledFaceWeights(weightInfo, thisPolytope)
+% The scaled weight of each face of a piece: from its wallWeight, which for a
+% wall merged from two is the merged weight (W071); in a skeleton without that
+% field, from the weight given to the wall its wallIndex names
+if isfield(thisPolytope,'wallWeight')
+    faceWeights = fcn_INTERNAL_scaleWeights(weightInfo, thisPolytope.wallWeight(:));
+else
+    faceWeights = weightInfo.scaledWeights(thisPolytope.wallIndex);
+end
+end % Ends fcn_INTERNAL_scaledFaceWeights
 
 %% fcn_INTERNAL_colorsAt
 function colors = fcn_INTERNAL_colorsAt(colorStops, scaledValues)

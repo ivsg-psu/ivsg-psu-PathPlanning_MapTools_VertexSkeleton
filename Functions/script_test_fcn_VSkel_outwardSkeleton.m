@@ -219,6 +219,7 @@ assert(isequal(outwardCuts, 0) && isscalar(outwardSkeleton) && abs(exactToCut + 
 [~, outwardSkeleton] = fcn_VSkel_outwardSkeleton(vertexSkeleton, 1);
 closedShape = outwardSkeleton(2).polytope;
 assert(isequal(sort(closedShape.wallIndex), [1; 2; 3; 7; 8]));
+assert(isequal(closedShape.wallWeight, ones(5,1)));
 bottomEnds = closedShape.Vertices(closedShape.Faces(closedShape.wallIndex==1,:),:);
 assert(max(abs(bottomEnds(:,2) + 0.5)) < 1E-9);
 leftTopEnds = closedShape.Vertices(closedShape.Faces(closedShape.wallIndex==7,:),:);

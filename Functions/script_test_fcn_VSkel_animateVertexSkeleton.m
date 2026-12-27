@@ -49,6 +49,8 @@
 % - 20013: no warning past the first outward event, except for a weighted
 %   % skeleton; new 20018, a shape grown past its outward events
 %   % (VertexSkeleton W070)
+% - new TEST case 20019: a merged wall is coloured by its merged weight
+%   % (VertexSkeleton W071)
 
 % TO-DO:
 %
@@ -725,6 +727,48 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 -1], 
 edgeLines = findall(figHandle,'Type','line','LineWidth',2.5);
 assert(numel(edgeLines)==5);
 assert(max(max(abs(vertcat(edgeLines.Color) - [0.62 0.79 0.88]))) < 1E-12);
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+
+%% TEST case: A merged wall is coloured by its merged weight
+% (VertexSkeleton W071)
+figNum = 20019;
+titleString = sprintf('TEST case: A merged wall is coloured by its merged weight');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% A step whose two right walls, of weights 3 and 1, are merged at t = 0.5 at
+% x = 8.5 into one of weight 2, halfway between the smallest weight and the
+% largest: the middle blue. At t = 1 it is at x = 7.5. (By Weights(wallIndex)
+% it was dark blue, the colour of weight 3.) The paths its two corners make
+% after 0.5, between it (0.5, scaled) and a wall of weight 1 (0), are the
+% colour at 0.25
+warningState = warning('off','VSkel:weightedParallelMerged'); % expected: this case is about a merge
+stepWeights = [1 3 1 1 1 1];
+[cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 4; 9 4; 9 8; 0 8; 0 0], Weights=stepWeights, FigNum=-1));
+warning(warningState);
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 1], Weights=stepWeights, FigNum=figNum);
+sgtitle(figHandle, titleString, 'Interpreter','none');
+edgeLines = findall(figHandle,'Type','line','LineWidth',2.5);
+flagRight = arrayfun(@(oneLine) all(abs(oneLine.XData - 7.5)<1E-9), edgeLines);
+assert(numel(edgeLines)==4 && sum(flagRight)==1);
+assert(max(abs(edgeLines(flagRight).Color - [0.26 0.57 0.78]))<1E-12);
+assert(max(max(abs(vertcat(edgeLines(~flagRight).Color) - [0.62 0.79 0.88])))<1E-12);
+pathLines = findall(figHandle,'Type','line','LineWidth',1.5);
+flagFromMerged = arrayfun(@(oneLine) abs(oneLine.XData(1) - 8.5)<1E-9 && abs(oneLine.XData(2) - 7.5)<1E-9, pathLines);
+assert(sum(flagFromMerged)==2);
+assert(max(max(abs(vertcat(pathLines(flagFromMerged).Color) - [0.44 0.68 0.83])))<1E-12);
+% A skeleton without wallWeight (saved before the field was added) is
+% coloured by Weights(wallIndex), as before
+for ith_depth = 1:numel(vertexSkeleton)
+    vertexSkeleton(ith_depth).polytope = rmfield(vertexSkeleton(ith_depth).polytope,'wallWeight');
+end
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 1], Weights=stepWeights, FigNum=figNum);
+edgeLines = findall(figHandle,'Type','line','LineWidth',2.5);
+flagRight = arrayfun(@(oneLine) all(abs(oneLine.XData - 7.5)<1E-9), edgeLines);
+assert(max(abs(edgeLines(flagRight).Color - [0.03 0.19 0.42]))<1E-12);
 
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));

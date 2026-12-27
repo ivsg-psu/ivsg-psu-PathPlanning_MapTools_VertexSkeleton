@@ -24,7 +24,7 @@ function [outwardCuts, outwardSkeleton, exactToCut] = fcn_VSkel_outwardSkeleton(
 %      fcn_VSkel_polytopeFindVertexSkeleton. Only its first depth (the
 %      original shape) is used: vertexSkeleton(1).polytope(k) with the
 %      fields Vertices, Faces and vector_direction_of_unit_cut, and
-%      wallIndex if it has one.
+%      wallIndex and wallWeight if it has them.
 %
 %      maxGrowth: how far the shape is to be grown, one number above 0 (to
 %      draw it at a cut of -2, give 2).
@@ -232,6 +232,11 @@ if flagNeedsOpenSpace && flagHasArea && flagUnitSpeeds
         thesePieces = fcn_INTERNAL_piecesFromOutline(storedGrowth.Base{thisDepth}, -storedGrowth.Direction{thisDepth});
         if isfield(startPieces,'wallIndex')
             thesePieces = fcn_INTERNAL_addWallIndex(thesePieces, outwardCuts(ith_event+1), wallStarts, wallEnds, wallNormals, vertcat(startPieces.wallIndex));
+            if isfield(startPieces,'wallWeight')
+                for ith_piece = 1:numel(thesePieces)
+                    thesePieces(ith_piece).wallWeight = ones(size(thesePieces(ith_piece).wallIndex)); % every wall moves at a speed of 1 here
+                end
+            end
         end
         outwardSkeleton(ith_event+1).polytope = thesePieces;
     end
