@@ -124,7 +124,7 @@ What Claude sees in them:
 
 ## 5. Function spec (draft, 2026-12-15 00:50; D040-D042)
 
-**(Claude to user)** Written before any code, as Sean asked. Two points still open: Q082 and Q083, at the end.
+**(Claude to user)** Written before any code, as Sean asked. Its last two open points, Q082 and Q083, were answered on 2026-12-15 (D043; "Numbering" below).
 
 **New: `fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCut, ...)`**, which draws the labels for the shape at the cut `thisCut` into the current axes (or `Axes=`) and returns the text handles. It is used by both plotters and can be called on its own by field tools later (Sean, 00:09).
 - `thisCut`: any number (D041). From 0 to the last event, it uses the skeleton's depths. Past the last event, there are no corners to label (or the leftover points and segments, by option). Below 0, it moves the original corners outward by `thisCut` times their unit-cut vectors, with one warning past the shape's first outward event.
@@ -216,9 +216,10 @@ What Claude sees in them:
 ## Open questions
 
 ### Question list
-- Q081 (what Side='inside' does for vertex labels; replaces Q080, whose recommendation changed after sheet 4): open (section 4). Answered so far: Q076 A (help text and a README line), Q079 A (matched colours, no box); Q077 and Q078 were replaced after the mock-ups.
+- (none open)
 
 ## Change log
+- 2026-12-26 22:00, Claude (card #1, W067): Q081 (what Side='inside' does for vertex labels; replaced Q080 after sheet 4) was still listed as open. Sean answered it A on 2026-12-15 (D042): `Side` moves edge labels only, and vertex labels are always outside. Also answered then: Q076 A (help text and a README line) and Q079 A (matched colours, no box); Q077 and Q078 were replaced after the mock-ups. Q082 and Q083 (section 5): D043.
 - 2026-12-14 06:13, Claude: recorded Sean's request (W020), unanswered on purpose.
 - 2026-12-14 11:58 PM, Claude: section 3, suggestions; Q071-Q073 asked.
 - 2026-12-15 about 12:01 AM, Sean (clickable): Q071 A (both plotters, one shared helper), Q073 A (one option each, flag or structure); Q072 open for discussion. D040.

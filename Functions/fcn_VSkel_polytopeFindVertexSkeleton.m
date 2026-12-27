@@ -255,6 +255,9 @@ function [cut_distance, vertexSkeleton, flatCut] = ...
 %   % 1e-9 of the size, with a warning (new fcn_INTERNAL_findAndCheckSkeleton
 %   % and fcn_INTERNAL_moveCorners; the loop itself is now
 %   % fcn_INTERNAL_findSkeleton) (VertexSkeleton B046, Sean's idea)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - removed a leftover comment about replacing the unit vector calculation,
+%   % from the time of the 3D code; no code changed (VertexSkeleton W067)
 
 
 % TO DO
@@ -628,7 +631,6 @@ while 0 == flag_stop_loop
         %%%%%%
         % Find the unit vectors that point inward from each vertex point.
         vertices = thisPolytope;
-        % error('replace the function below');
         [unit_normal_vectors, unit_vertex_projection_vectors, vector_direction_of_unit_cut, flag_vertexIsNonConvex]  = fcn_VSkel_polytopeFindUnitDirectionVectors(vertices,debug_fig_num);
 
         % Save this piece as vertices and faces (Q025 A): each vertex

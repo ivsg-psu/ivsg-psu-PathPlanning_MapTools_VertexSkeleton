@@ -2,10 +2,10 @@
 
 *How the timing demo will show the cost of finding the vertex skeleton once against the cost of the other ways to get the shape at many cuts, with the numbers measured before any design choice. Laid out from `Documentation_VertexSkeleton_template.md`.*
 
-**Status:** DESIGN, 2026-12-14 13:42, Claude (for the next release, Q044 A, D029). Q054-Q056 answered (section 1); nothing built yet.
+**Status:** DONE. Menu demos 7 and 8 are built, passed by Sean (T008, T009c; 2026-12-14) and released in VSkel_2026_12_15.
 
 ## Review now
-- **(Claude to user)** Section 4: the demo as a robot probing a field of bushes; Q057-Q059 below.
+- Nothing.
 
 ## 1. What it is for
 
@@ -130,7 +130,7 @@ The image (E) needs the Image Processing Toolbox; without it, panel 2 shows (S) 
 4. ~~Build demo 7 (the bush scenario: seeded bushes, A3's look, and the traced real bush) and its explanation.~~ Done 2026-12-14 4:15 PM: `script_demo_VSkel_timing.m` and `Documentation_VSkel_DemoExplanation_timing.md`, with test shape `'random bush'`; B026 fixed and B025's sliver set aside (W029) first. ~~Then demo 8 (the three-way comparison, Q059 B).~~ Done 2026-12-14 5:54 PM: `script_demo_VSkel_methods.m` and `Documentation_VSkel_DemoExplanation_methods.md` (T009).
 4. Run hidden, pictures, full check; commit on `claude/2026-12-14-VertexSkeleton-W025-timing`.
 5. ~~Rebuild demo 8 as section 5 (T009 changes needed, D038), its explanation file and pictures; full check; then T009b.~~ Done 8:15 PM (9aa25f3); T009b changes needed 9:37 PM.
-6. The T009b changes (section 5, D039); full check; then T009c.
+6. ~~The T009b changes (section 5, D039); full check; then T009c.~~ Done; T009c passed 2026-12-14.
 
 ## Tests for the user
 - T008 (demo 7): passed, Sean 2026-12-14 5:41 PM ("The demo of the timing test looked really good").
@@ -140,9 +140,7 @@ The image (E) needs the Image Processing Toolbox; without it, panel 2 shows (S) 
 
 ### Question list
 
-- Q057. How are the bushes made? (A) *Recommended:* lobed outlines from a seed, as in the probe (6-9 lobes, 1-2 m across, deep notches), added to `fcn_VSkel_loadTestShape` as `'bush'` with a Seed option, so tests use them too. (B) Traced by hand from an aerial picture of real bushes (Sean supplies the picture or the outlines). (C) Both: seeded bushes in the demo, a traced field later.
-
-- (none open; Q057 answered, see the change log)
+- (none open)
 
 ## Change log
 - 2026-12-14 13:27, Claude: first write, from Sean's 06:49 request and two timing probes (section 2); Q054-Q056 posted.
@@ -157,6 +155,8 @@ The image (E) needs the Image Processing Toolbox; without it, panel 2 shows (S) 
 - 2026-12-14 3:59-4:01 PM: the bush profile (D037). Sean (3:57 PM): the B025 sliver only if fast, else its own W-item (now W029); the goal is a bush profile to test against. Claude: the photo's outline smoothed by closing (grow by r with round corners, shrink back by r) and simplified at 2 cm, shown on the photo for r = 5, 10, 15 cm (`scratch\smoothBushW025.png`). Sean, Q064 A: r = 10 cm (56 corners, skeleton 0.6 s, sharpest notch 117 degrees, matches polybuffer to 1e-8 m^2). Added as the test shape `'single bush'`; the test-shape script passes 25 of 25.
 - 2026-12-14 4:15 PM, Claude: demo 7 built (Sean, 4:03 PM: "go ahead with building the timing demo"): the field of eight seeded lobed bushes (new test shape `'random bush'`, scaled to 1.2-2.8 m across) round the real bush; the probe; ways (A) and (B) timed live. Way (B) in the demo also builds each piece's loops, so the ratio is 7,700-16,000 in three runs, not the probe's 100,000 (the probe moved corners only).
 - 2026-12-14 5:54 PM, Claude: demo 8 built (Sean, 5:41 PM: "go ahead with demo 8"; T008 passed). Found while building it: on this floor plan, tracing the reused corners into closed loops costs as much as or more than moving them, so reuse with loops is only 1.5-3 times quicker per cut than polybuffer (once, in an early run, slower), and (S) passes (P) only after hundreds to about 1,600 cuts. The eroded image is the rounded offset: part of its error is the corner shape, not the pixels. Both are shown in the demo, as section 3 item 2 foresaw.
+- 2026-12-26 22:00, Claude (card #1, W067): the status and "Review now" still said that nothing was built; corrected. Q057, answered on 2026-12-14 about 1:50 PM (above), moved here. As asked:
+  - **Q057.** How are the bushes made? (A) *Recommended:* lobed outlines from a seed, as in the probe (6-9 lobes, 1-2 m across, deep notches), added to `fcn_VSkel_loadTestShape` as `'bush'` with a Seed option, so tests use them too. (B) Traced by hand from an aerial picture of real bushes (Sean supplies the picture or the outlines). (C) Both: seeded bushes in the demo, a traced field later.
 
 ## Sources
 - Sean's chat message of 2026-12-14 06:49 (W025); Q044 A and D029 (next release).

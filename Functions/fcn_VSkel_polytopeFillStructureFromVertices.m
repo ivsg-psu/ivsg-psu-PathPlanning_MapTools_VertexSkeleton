@@ -101,9 +101,13 @@ function polytopeStructure = fcn_VSkel_polytopeFillStructureFromVertices(vertice
 % - 2D only: the 3D branches are cut out (whole copies of the file as it was
 %   % are in Archive3D/Functions/); 3-column input stops with VSkel:only2D
 %   % (VertexSkeleton W043, D060)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - removed an unfinished check (is a vertex of one face inside another
+%   % face?): its loop ran but did nothing, so the output is the same
+%   % (VertexSkeleton W067)
 
 % TO DO
-% - Not run by any test (coverage 2026-12-15, W014): lines 154-156, 193-195, 449 (debug printing and debug figure); left as they are
+% - Not run by any test (coverage 2026-12-15, W014): lines 158-160, 197-199, 439 (debug printing and debug figure); left as they are
 
 
 % Declare the inputs. This block only names the inputs and sets the
@@ -284,20 +288,6 @@ for ith_cell = 1:Npolytopes
     thisFaceVertices = cell_array_unique_vertices_in_faces{ith_cell}';
     Nvertices = length(thisFaceVertices);
     array_vertices_in_faces(ith_cell, 1:Nvertices) = thisFaceVertices; % Which vertices define a face
-end
-
-%%%%%
-% Check if any vertices from one face are embedded within another face
-for ith_vertex = 1:length(unique_vertex_positions)
-    indicesFaceContainsVertex = array_vertices_in_faces == ith_vertex;
-    flag_facesWithoutThisVertex = sum(indicesFaceContainsVertex,2)==0;
-    facesToTest = find(flag_facesWithoutThisVertex);
-    for ith_test = 1:length(facesToTest)
-        faceToTest = facesToTest(ith_test); %#ok<NASGU> % for the unfinished check below
-
-        % URHERE
-        % flag_containsVertex = fcn_INTERNAL_checkFaceContainsVertex(array_vertices_in_faces, unique_vertex_positions, ith_vertex, faceToTest);
-    end
 end
 
 

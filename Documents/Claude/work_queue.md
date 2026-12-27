@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q216 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W070 · D088 · T023 · B047 · L010 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
+Next IDs: Q218 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W070 · D089 · T023 · B047 · L010 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -14,26 +14,14 @@ Next IDs: Q216 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 - **Cut**: how far every wall has moved inward, in metres; an **event** is a cut where corners merge or the shape splits.
 - **polybuffer (mitered)**: MATLAB's polygon offset with sharp corners (`JointType miter`), the outside check the skeleton is compared against.
 - **B2 stand-in, B1/B3**: seeded outlines with edges of a few mm, made to imitate a hand tracing of a bush (bug B025).
-- **Bootstrap block**: the `IVSG BOOTSTRAP` code at the top of `script_demo_VSkel.m`, copied word for word from the Templates repo; it installs the libraries.
+- **Bootstrap block**: the Templates repo's `IVSG BOOTSTRAP` code, which installs other libraries. This repo's demo had it until 2026-12-15 (W041) and now sets up its own path; the name is left only in older records.
 - **Templates repo**: `ivsg-psu/Errata_MATLAB_Templates`, the source of every IVSG file layout and of the bootstrap block.
 - **Outside computer**: a computer other than this one, where Sean tests a fresh clone (T007).
 - **Demo navigator**: `fcn_VSkel_demoPanels`, the panel player with back, forward and speed buttons that every menu demo uses.
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-26 21:29. VSkel_2026_12_26b is released. The one card left is a small clean-up, found in the review of all open items that Sean asked for at 21:25. The order of the larger work under Someday is Sean's to pick; Claude suggests W068 first.*
-
-### #1 Stale notes, questions and pictures are cleared
-*Found in the review: nothing here is a bug, but each item makes a reader think that work is missing.*
-- **Status:** Waiting (offered 21:26, not answered)
-- **Goal:** G2
-- **What:** (1) the two to-do notes of 2025_10_02 in the header of `script_demo_VSkel.m`, with the leftover comments they point to (`fcn_VSkel_polytopeFindVertexSkeleton.m` line 631, `fcn_VSkel_polytopeFillStructureFromVertices.m` line 299); (2) settled questions still listed as open: Q081 (`labelOptions`), Q128 (`standalone`), Q145 (`research_pruning`), Q155 and Q206 (`research_speed`), Q057 (`timingDemo`), and the drawn outlines in `research_lastEdge`; (3) `Documents/TransferErrors.md`: TE8 is out of date; (4) the Names entry "Bootstrap block" above, since the demo no longer has one; (5) the 13 unused pictures, if Q215 is yes.
-- **Next by:** Sean
-- **Next:** a yes; then Claude does it in one commit, and runs the test scripts of the two functions.
-- **Sean's part:** Light: one answer
-- **Duration:** Claude, about 5 min
-- **As of:** 2026-12-26 21:29
-- **ID:** W067
+*As of: 2026-12-26 22:03. No cards are open: the last one (W067, the clean-up) is finished. Sean picks the next card from Someday (Q217); Claude suggests W068.*
 
 ## Waiting on other repos
 - (none; W037 is under Finished cards.)
@@ -56,7 +44,7 @@ Next IDs: Q216 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 - Q212 (2026-12-26 21:29) What should happen to the local update of a skeleton after an edit, as a library function (W056)? (A) *Recommended:* leave it under Someday: the ordinary skeleton is now so fast that the gain may be gone, and nobody has measured it. (B) Measure it as the next card, then decide. (C) Drop it; the study and menu demo 12 stay.
 - Q213 (2026-12-26 21:29) May Claude read, and only read, `C:\Users\snb10\.claude\`, `C:\Users\snb10\Desktop\Claude\Metrics\` and `C:\Users\snb10\Desktop\Claude\Project_Kit\`? The kit's rules point to files there (TE6 in `Documents/TransferErrors.md`). (A) *Recommended:* only the last two, and single named files in the first, since it also holds the sign-in file. (B) All three. (C) None. Sean adds the lines to `CLAUDE.local.md`.
 - Q214 (2026-12-26 21:29) Does Sean's student have work on this repo that was never pushed? Menu demo 9's explanation names a question, a decision and a test (Q185, D072, T015) that the records here do not have. (A) Yes: the student pushes it. (B) No: Claude takes the three names out of the explanation.
-- Q215 (2026-12-26 21:29) May Claude remove 13 pictures in `Images/` that no document shows (part of card #1)? They are `VSkel_demo_localUpdate_*` (6) and `VSkel_demo_fields_` panel2_step7, panel3_step8, panel3_step16, panel4_step16, panel6_step1, panel6_step4, panel6_step6 (7). (A) *Recommended:* yes; git keeps them in its history. (B) No.
+- Q217 (2026-12-26 22:03) Which larger work becomes the next card? (A) *Recommended:* W068, long maps faster in every function; its first step is only a measurement of how much of the 10-times gain is left. (B) W069, the newer demo navigator of the Templates repo. (C) None for now.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
@@ -308,6 +296,7 @@ Next IDs: Q216 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 
 ## Finished cards
 *Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
+- **W067 Stale notes, questions and pictures are cleared** (G2, was card #1), 2026-12-26 22:03. The 2025_10_02 to-do notes and the leftover code they pointed to are out (in `fcn_VSkel_polytopeFillStructureFromVertices` a loop that did nothing); seven settled questions moved to their files' change logs, and two files that still read as unbuilt designs (`standalone`, `timingDemo`) say DONE; TE8 marked resolved; 16 unused pictures removed (Q216 A, D088: 13 were listed, 3 more were found). Both functions' test scripts pass, 76 of 76. On branch `claude/2026-12-26-VertexSkeleton-records`, not merged.
 - **W066 Release VSkel_2026_12_26b** (G3, was card #1), 2026-12-26 21:24. MRG19 (#19, ebe614f; its files the same as the tested branch's); released by Sean and marked Latest. It holds the fixes B039 to B046 that the records call "not yet released". MapGenClassLibrary's receipt W026 marked Done (W059).
 - **W063, W061, W064, W062, W060 Menu demos 11 to 14** (G2, were cards #1 to #4), 2026-12-26 20:41. Sean: "Demos 11 to 14 all pass" (T020, T019b, T021b, T018b; D087). The sessions convex-pieces and local-update are archived.
 - **W065 The skeleton by combining the convex pieces' own skeletons** (G5; Sean, 18:53 and 20:34), 2026-12-26 21:09. It works on all 6,729 shapes tried, but is never the fastest way, so nothing was built. Section 9 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`.

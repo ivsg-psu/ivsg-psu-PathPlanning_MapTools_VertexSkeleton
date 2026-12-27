@@ -147,19 +147,18 @@
 %   % New functions fcn_VSkel_decomposeToConvex, _skeletonOfPieces,
 %   % _predictChange, _findFirstStep, _findInwardPaths, _wallHeights (W062).
 %   % No dashed or dotted lines in the demos (L009)
+%
+% 2026_12_26c by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Release in progress: the to-do notes of 2025_10_02 are settled and
+%   % removed, with the leftover comments they pointed to in
+%   % fcn_VSkel_polytopeFindVertexSkeleton and
+%   % fcn_VSkel_polytopeFillStructureFromVertices; no result changes
+%   % (VertexSkeleton W067)
 
 % TO-DO:
 %
-% 2025_10_02 by Sean Brennan, sbrennan@psu.edu
-% - (Done 2026-12-15, VertexSkeleton W033: fcn_VSkel_polytopeFindMaxEdgeCut
-%   % now solves every edge at once, with the same results, and no
-%   % longer calls the path library. W038 and W054 then made the rest fast.)
-% - There's a warning in fcn_VSkel_polytopeFindVertexSkeleton (look for
-%   % error) that discourages the use of unit vector calculations, or that
-%   % this needs to be fixed. Suspect this is for the 3D case. Need to
-%   % check this!
-% - See fcn_VSkel_polytopeFillStructureFromVertices. There's a call to
-%   % fcn_INTERNAL_checkFaceContainsVertex that is not done.
+% (none open; ideas for later are under "Someday" in
+% Documents/Claude/work_queue.md)
 
 
 %% Make sure we are running out of root directory

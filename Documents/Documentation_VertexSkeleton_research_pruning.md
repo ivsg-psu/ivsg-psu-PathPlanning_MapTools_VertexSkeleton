@@ -3,7 +3,7 @@
 Card W046 (G5, draft), 2026-12-16. Written by Claude for Sean Brennan during the unattended run of 2026-12-16 (D062).
 
 ## Review now
-**(Claude to user)** The short answer and the tradeoff figure (section 4) carry the result. Section 3 reports a fault found on the way: B034, the cut is not the clearance after parallel walls meet. Two questions are at the end, Q145 and Q146.
+**(Claude to user)** The short answer and the tradeoff figure (section 4) carry the result. Section 3 reports a fault found on the way: B034, the cut is not the clearance after parallel walls meet (fixed since). One question is at the end, Q146.
 
 **Sean's idea (2026-12-16 05:19):** compare a complex shape with the same shape rebuilt from a pruned skeleton, expanded to the same distances as the original. Sean's expectations:
 - the more the skeleton is pruned, the more abstract and simple the shape;
@@ -74,7 +74,7 @@ The pedestrian at level 2 (bottom) against the full outline (top), at 10, 40 and
   - The header of `fcn_VSkel_pruneVertexSkeleton` says the cuts at an edge's ends "are also the clearances: how far each end is from the nearest wall". For line-segment stretches this is not true.
   - The walkway use (the clearance around pillars) reads these numbers as clearances.
 - **What this study did:** used min(cut, true distance) as the radius. With it, the full skeleton rebuilds every shape exactly (area ratio 1.000, 0.00% outside).
-- **Not fixed in the library:** Q145 asks how.
+- **Fixed in the library since** (2026-12-26, Q145 A): `fcn_VSkel_pruneVertexSkeleton` gives the true clearance as its fourth output, `clearances`. It is the distance to the walls alone: min(cut, distance), as used in this study, was too small near inward corners (B041).
 
 ## 4. Part 2: pruning by significance, against simplifying the outline
 
@@ -111,8 +111,9 @@ Pedestrian, for example (`pruneLadderW046.txt`):
 
 ## 7. Open questions
 **(Claude to user)**
-- **Q145 (B034):** how should the clearance of line-segment stretches be fixed? (A) `fcn_VSkel_pruneVertexSkeleton` reports the true clearance, min(cut, distance to the outline), as a new output, and its header is corrected; the cut stays as it is. (B) Only the header is corrected. (C) The skeleton itself stops the cut growing once two parallel walls meet: a larger change, which affects every caller.
 - **Q146:** should a significance-pruning option (τ) go into `fcn_VSkel_pruneVertexSkeleton`, given that it is not better than `reducepoly` for drawing but gives parts and a safe inner shape? (A) yes, as an option with the "extended distance" rule; (B) not now, keep it in the study; (C) only after card #4 (fields design) decides what fields need.
 
 ## Change log
 - 2026-12-16 05:45: first version (Claude, card W046, unattended run).
+- 2026-12-26 22:00, Claude (card #1, W067): Q145 moved here, answered and built. As asked:
+  - **Q145 (B034):** how should the clearance of line-segment stretches be fixed? (A) `fcn_VSkel_pruneVertexSkeleton` reports the true clearance, min(cut, distance to the outline), as a new output, and its header is corrected; the cut stays as it is. (B) Only the header is corrected. (C) The skeleton itself stops the cut growing once two parallel walls meet: a larger change, which affects every caller. **Answer: A** (2026-12-17, D070); built 2026-12-26 (W052), then corrected to the distance alone (B041).

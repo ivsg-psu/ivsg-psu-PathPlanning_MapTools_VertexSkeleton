@@ -66,7 +66,8 @@ Findings are labelled TE1, TE2, … so they can be named from the chat without c
 - `CLAUDE.local.md`: the MATLAB line still reads `<version, e.g. R2025b>; installed at <path>`, and the related-repos line still reads `<related repos named in CLAUDE.md, each with its full path>`.
 - `CLAUDE.md` (Git section): "`LargeData/` is backed up by the repo owner, by hand: `<where>`".
 
-### TE8 The handoff is out of date (low; records, not the transfer)
+### TE8 The handoff is out of date (low; records, not the transfer): RESOLVED
+- **Resolved** (noted by Claude, 2026-12-26 22:00): the handoff has been rewritten at each session's end since, and lists none of the items below. They describe 2026-12-16.
 - MRG10 is done: `main` (3a65497, "Claude/2026 12 15 vertex skeleton records2 (#9)") holds the records branch, but `handoff.md` and its "Waiting on the user" still list MRG10.
 - "Local branches of merged work remain in this checkout" is no longer true in this clone.
 - The Templates receipt for REQ_VertexSkeleton_W026 has arrived (status Taken); the handoff still lists it as awaited.

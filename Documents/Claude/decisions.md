@@ -482,3 +482,8 @@ Answers:
 - Q208 B: the next release waits for these demos; one merge holds everything.
 - Q209 A: the map is generated from a seed and a number of rooms.
 ← Q207, Q208, Q209. Affects: W060, W061, W062, W063, W064.
+
+## D088 · 2026-12-26 21:55 to about 21:59 ET · Sean Brennan
+- 21:55: "Let's close out Card #1" (W067, the clean-up of stale notes, questions and pictures).
+- Q216 A (by click): remove all 16 demo pictures that nothing shows. It replaced Q215, whose list held 13; Claude found 3 more in the check before removing them.
+← Q215, Q216. Affects: W067; `Images/`.
