@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q212 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W067 · D088 · T022 · B047 · L010 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
+Next IDs: Q216 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W070 · D088 · T023 · B047 · L010 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -21,7 +21,19 @@ Next IDs: Q212 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-26 21:24. No open cards: VSkel_2026_12_26b is released. Candidates for the next ones are under Someday.*
+*As of: 2026-12-26 21:29. VSkel_2026_12_26b is released. The one card left is a small clean-up, found in the review of all open items that Sean asked for at 21:25. The order of the larger work under Someday is Sean's to pick; Claude suggests W068 first.*
+
+### #1 Stale notes, questions and pictures are cleared
+*Found in the review: nothing here is a bug, but each item makes a reader think that work is missing.*
+- **Status:** Waiting (offered 21:26, not answered)
+- **Goal:** G2
+- **What:** (1) the two to-do notes of 2025_10_02 in the header of `script_demo_VSkel.m`, with the leftover comments they point to (`fcn_VSkel_polytopeFindVertexSkeleton.m` line 631, `fcn_VSkel_polytopeFillStructureFromVertices.m` line 299); (2) settled questions still listed as open: Q081 (`labelOptions`), Q128 (`standalone`), Q145 (`research_pruning`), Q155 and Q206 (`research_speed`), Q057 (`timingDemo`), and the drawn outlines in `research_lastEdge`; (3) `Documents/TransferErrors.md`: TE8 is out of date; (4) the Names entry "Bootstrap block" above, since the demo no longer has one; (5) the 13 unused pictures, if Q215 is yes.
+- **Next by:** Sean
+- **Next:** a yes; then Claude does it in one commit, and runs the test scripts of the two functions.
+- **Sean's part:** Light: one answer
+- **Duration:** Claude, about 5 min
+- **As of:** 2026-12-26 21:29
+- **ID:** W067
 
 ## Waiting on other repos
 - (none; W037 is under Finished cards.)
@@ -29,7 +41,9 @@ Next IDs: Q212 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 ## Someday (no goal yet)
 - W056 The local update as a library function (Q200 A, D078: "after card #2", the speed-up, which is done). The study is finished and shown in menu demo 12, panel 6. Moved here by Claude 2026-12-26 13:03, for Sean to confirm: it needs a rule for parallel walls that meet, and first a measurement of whether it still pays against the faster skeleton.
 - W057 Reading the potential-field papers together (Q154: "A, but B must happen as well", D070). The card is closed (D084); the reading list, with a question for each paper, is section 6.8 of `Documents/Documentation_VertexSkeleton_research_potentialFields.md`.
-- The skeleton from convex pieces in the library's own depth-by-depth form, so that long shapes gain its speed (about 10 times at 600 corners) in every function. Noted by Claude, 2026-12-26 16:57 (section 7 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`).
+- W068 (Claude's suggestion for the next card) The skeleton from convex pieces in the library's own depth-by-depth form, so that long maps gain its speed (about 10 times at 600 corners) in every function. First measure how much of the gain is left after the conversion; on compact shapes the ordinary skeleton is faster (sections 7 and 9 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`).
+- W069 The newer demo navigator of the Templates repo (this repo has template v1.6's, the current one is v1.10): copy `fcn_Templates_demoPanels` and `fcn_Templates_demoMenu` with their test scripts, renamed; then check all 15 demos again. Steps: the Templates README, "Updating an existing repo".
+- The animator and the labels, given negative cuts for a single shape, are wrong once its outline would cross itself (they warn); `fcn_VSkel_openSpaceSkeleton` could replace that part.
 - B046's root cure: carry each wall's direction through the events instead of working it out again from its corners. The retry covers the known failures.
 - W005 Extend the vertex skeleton to 3D and perhaps higher dimensions, possibly in a new repository. Not a card: its goal G4 was removed (Sean, 2026-12-15 02:20: "The 2D work that remains is extensive, and other goals (5 more) will be added soon that are intensively 2D, once G1 to G3 are done"). Old text under Item notes.
 
@@ -39,15 +53,22 @@ Next IDs: Q212 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 *Self-contained: files, items, options (recommended first), what each leads to.*
 - Q143 (2026-12-16 05:22; answered B "reword" 2026-12-17 01:05, D070, no wording yet) The words for G5: Sean gives them (open text). Until then G5 stays as drafted.
 - Q146 (2026-12-16 05:45; parked 2026-12-17, D070: "significance" unclear) Asked again only after `Documents/Documentation_VertexSkeleton_research_pruning.md` explains significance pruning plainly, with a picture.
+- Q212 (2026-12-26 21:29) What should happen to the local update of a skeleton after an edit, as a library function (W056)? (A) *Recommended:* leave it under Someday: the ordinary skeleton is now so fast that the gain may be gone, and nobody has measured it. (B) Measure it as the next card, then decide. (C) Drop it; the study and menu demo 12 stay.
+- Q213 (2026-12-26 21:29) May Claude read, and only read, `C:\Users\snb10\.claude\`, `C:\Users\snb10\Desktop\Claude\Metrics\` and `C:\Users\snb10\Desktop\Claude\Project_Kit\`? The kit's rules point to files there (TE6 in `Documents/TransferErrors.md`). (A) *Recommended:* only the last two, and single named files in the first, since it also holds the sign-in file. (B) All three. (C) None. Sean adds the lines to `CLAUDE.local.md`.
+- Q214 (2026-12-26 21:29) Does Sean's student have work on this repo that was never pushed? Menu demo 9's explanation names a question, a decision and a test (Q185, D072, T015) that the records here do not have. (A) Yes: the student pushes it. (B) No: Claude takes the three names out of the explanation.
+- Q215 (2026-12-26 21:29) May Claude remove 13 pictures in `Images/` that no document shows (part of card #1)? They are `VSkel_demo_localUpdate_*` (6) and `VSkel_demo_fields_` panel2_step7, panel3_step8, panel3_step16, panel4_step16, panel6_step1, panel6_step4, panel6_step6 (7). (A) *Recommended:* yes; git keeps them in its history. (B) No.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
+- T022 (2026-12-26 21:29) On the outside computer: download release VSkel_2026_12_26b from GitHub, restart MATLAB, run `script_demo_VSkel`, and run any one demo from the menu. Claude checked only copies of the folder on this computer. Does it start without an error (pass or fail)?
 - T011 (2026-12-15 03:33, W017) Read sections 3-4 of `Documents/Documentation_VertexSkeleton_weightedLimits.md` and section 6, holes (no MATLAB): are the zones (known to work, known to fail, uncertain) drawn where Sean wants them; anything missing? (Q092-Q094 answered A, D050; Claude builds the gating before this review, Q095 A.)
 
 
 
 ### Sean's own tasks
-- (none)
+- Run the kit's `update_repo_kit.ps1` on this repo, first with `-WhatIf` (TE1 in `Documents/TransferErrors.md`): the repo still has its own old start-up hooks, so the handoff is loaded twice each session.
+- Review the delete list `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\delete_ready.txt` (one line: the release check's four test copies).
+- Delete four old study branches on GitHub, whose work is in the release: `claude/study-convex-pieces-adf696`, `claude/study-local-update-b35bc3`, `claude/study-potential-fields-c89dd8`, `claude/weighted-holes-42efd6`. (Claude may not delete branches.)
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
