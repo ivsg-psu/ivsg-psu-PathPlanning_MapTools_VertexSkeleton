@@ -1,7 +1,8 @@
 % script_demo_VSkel_convexPieces.m
 % Demo: a non-convex shape cut into convex pieces that touch each other
 % (fcn_VSkel_decomposeToConvex), guided by the first step of its vertex
-% skeleton only; the many ways one shape can be cut; how the pieces'
+% skeleton only; the many ways one shape can be cut; how much of the
+% original skeleton each piece's own skeleton already holds; how the pieces'
 % skeletons are put together into the skeleton of the whole shape
 % (fcn_VSkel_skeletonOfPieces); and whether that saves time.
 %
@@ -20,7 +21,9 @@
 % Window. Everything is worked out, and timed, as the demo starts.
 % Colours: the outline dark; inward corners, their first moves and the cuts
 % red; each convex piece in a pale colour of its own; skeletons blue, and the
-% library's own skeleton, to compare with, wide and light gray.
+% library's own skeleton, to compare with, wide and light gray. Where the
+% pieces' own skeletons are shown: blue where they are the original's, orange
+% where they are not.
 % Explanation: Documents/Documentation_VSkel_DemoExplanation_convexPieces.md
 %
 % This script was written on 2026_12_26 by S. Brennan
@@ -33,6 +36,9 @@
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write: menu demo 13, non-convex shapes as convex pieces
 %   % (VertexSkeleton W064, D085)
+% - each piece's own skeleton, and how much of the original it holds: panel 2
+%   % step 2, panel 3 step 4, panel 4 step 2, panel 5 step 3, and the new
+%   % panel 7 (T021)
 
 % TO-DO:
 %
@@ -43,7 +49,7 @@
 %% Settings for this demo
 secondsPerPanel = 6;                 % how long a still panel shows while playing
 secondsPerStep = 2.5;                % how long each step of a panel with steps shows
-roomCounts = [3 6 12 24 48];         % rooms of the maps timed in panel 9
+roomCounts = [3 6 12 24 48];         % rooms of the maps timed in panel 10
 
 %% Check that this repo is set up
 if ~exist('fcn_VSkel_demoPanels','file')
@@ -83,35 +89,39 @@ panels(end+1) = fcn_INTERNAL_panel( ...
 	'Step 2: that corner''s first move, as the walls move in. Step 3: carried straight on, it cuts the L into two'}, ...
 	3, secondsPerStep, @(demoAxes, stepIndex) fcn_INTERNAL_drawFirstCut(demoAxes, ell, stepIndex));
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{'Panel 2: the skeleton (blue) starts along the same line at the inward corner: it predicts the cut';
-	'But finding all of it is not needed: only its first step, the direction in which each inward corner moves'}, ...
-	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawCutsOnSkeleton(demoAxes, ell));
+	{'Panel 2: the skeleton (blue) starts along the same line at the inward corner; its first step is enough to cut';
+	'Step 2: each piece''s own skeleton: blue where it is the original''s (gray), orange where it is not'}, ...
+	2, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawCutsOnSkeleton(demoAxes, ell, stepIndex));
 panels(end+1) = fcn_INTERNAL_panel( ...
 	{'Panel 3: a shape with four inward corners. Step 1: their first moves. Step 2: each runs on to a wall,';
-	'or to where another corner''s cut got there first. Step 3: every piece is convex'}, ...
-	3, secondsPerStep, @(demoAxes, stepIndex) fcn_INTERNAL_drawFirstCut(demoAxes, house, stepIndex));
+	'or to where another corner''s cut got there first. Step 3: every piece is convex. Step 4: their own skeletons'}, ...
+	4, secondsPerStep, @(demoAxes, stepIndex) fcn_INTERNAL_drawFirstCut(demoAxes, house, stepIndex));
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{'Panel 4: there is not one right way to cut. The same shape, cut in four ways, all of them valid';
-	'Any cut works that leaves no inward angle on either side of its corner. CutStyle chooses'}, ...
-	1, secondsPerPanel+1, @(demoAxes, stepIndex) fcn_INTERNAL_drawStyles(demoAxes, bay, styleTexts));
+	{'Panel 4: there is not one right way to cut. Step 1: the same shape, cut in four ways, all of them valid';
+	'Step 2: the pieces'' own skeletons, blue as the original''s (gray), orange not. Which cut matches the most?'}, ...
+	2, secondsPerPanel+1, @(demoAxes, stepIndex) fcn_INTERNAL_drawStyles(demoAxes, bay, styleTexts, stepIndex));
 panels(end+1) = fcn_INTERNAL_panel( ...
 	{sprintf('Panel 5: a complicated shape: a horse, %d walls. One call each: fcn_VSkel_decomposeToConvex', numel(horse.FirstStep.Length));
-	'Cutting from corner to corner gives the fewest pieces, and here they look like the parts of a horse'}, ...
-	2, secondsPerPanel/2, @(demoAxes, stepIndex) fcn_INTERNAL_drawPiecesOf(demoAxes, horse, fcn_INTERNAL_pick(stepIndex,{'paths','pairs'})));
+	'Step 2: from corner to corner gives the fewest pieces, much like the parts of a horse. Step 3: their skeletons'}, ...
+	3, secondsPerPanel/2, @(demoAxes, stepIndex) fcn_INTERNAL_drawPiecesOf(demoAxes, horse, fcn_INTERNAL_pick(stepIndex,{'paths','pairs','pairs'}), stepIndex==3));
 panels(end+1) = fcn_INTERNAL_panel( ...
 	{sprintf('Panel 6: a long map, %d walls. The pieces come out as rooms and hallways, each touching the next', numel(map.FirstStep.Length));
 	'Can the skeleton now be found in each piece separately, and the results combined?'}, ...
 	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawMap(demoAxes, map));
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{'Panel 7: on simple shapes, yes. A cut is no wall, so it stays; each piece uses only its own walls (blue)';
+	{'Panel 7: which paths may be kept? Those between two real walls (blue): in every shape tried, the original''s';
+	'Shaded: where a cut moved in before any wall. The skeleton there must be found again: panels 8 and 9'}, ...
+	1, secondsPerPanel+2, @(demoAxes, stepIndex) fcn_INTERNAL_drawKept(demoAxes, bay, horse));
+panels(end+1) = fcn_INTERNAL_panel( ...
+	{'Panel 8, simple shapes: a cut is no wall, so now it stays, and each piece uses only its own walls (blue)';
 	'The library''s skeleton of the whole shape is under it, wide and gray: the two agree'}, ...
 	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawGlueSimple(demoAxes, ell, house));
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{'Panel 8: on the horse, a piece''s own walls are not enough (left): a wall can sweep across a cut';
+	{'Panel 9: on the horse, a piece''s own walls are not enough (left): a wall can sweep across a cut';
 	'Right: each piece also counts the walls outside it that can reach in. Now it agrees everywhere'}, ...
 	1, secondsPerPanel+2, @(demoAxes, stepIndex) fcn_INTERNAL_drawGlueHorse(demoAxes, horse));
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{sprintf('Panel 9: does it save time? On long maps, yes: with %d corners, %.0f times faster than all at once', timing.Ncorners(end), timing.SecondsWhole(end)/timing.SecondsPieces(end));
+	{sprintf('Panel 10: does it save time? On long maps, yes: with %d corners, %.0f times faster than all at once', timing.Ncorners(end), timing.SecondsWhole(end)/timing.SecondsPieces(end));
 	sprintf('Right, the reason: however long the map, only about %.0f walls can reach into a piece', timing.WallsPerPiece(end))}, ...
 	1, secondsPerPanel+1, @(demoAxes, stepIndex) fcn_INTERNAL_drawTimes(demoAxes, timing));
 panels(end+1) = fcn_INTERNAL_panel( ...
@@ -155,6 +165,8 @@ colors.Outline  = 0.25*[1 1 1];
 colors.Cut      = [0.88 0.08 0.12];
 colors.Skeleton = [0.05 0.35 0.90];
 colors.Library  = 0.72*[1 1 1];
+colors.Differs  = [0.95 0.45 0.00];
+colors.Zone     = [1.00 0.84 0.66];
 colors.Pieces   = [0.99 0.87 0.62; 0.78 0.90 0.72; 0.76 0.87 0.98; 0.95 0.80 0.90; 0.86 0.82 0.96; 0.72 0.92 0.90; 0.98 0.80 0.70; 0.90 0.92 0.65];
 end % Ends fcn_INTERNAL_colors
 
@@ -175,11 +187,78 @@ for cutStyle = {'paths','bisectors','walls','pairs'}
 end
 [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(loops, FigNum=-1);
 shape.LibraryPaths = fcn_INTERNAL_libraryPaths(cut_distance, vertexSkeleton);
+for cutStyle = {'paths','bisectors','walls','pairs'}
+	shape.Own.(cutStyle{1}) = fcn_INTERNAL_matchPieces(shape.(cutStyle{1}), shape.LibraryPaths);
+end
 ownWalls = fcn_VSkel_skeletonOfPieces(shape.paths, GlueStyle='walls');
 allWalls = fcn_VSkel_skeletonOfPieces(shape.paths, GlueStyle='reach');
 shape.PathsOwnWalls = [ownWalls.Start ownWalls.End];
 shape.PathsAllWalls = [allWalls.Start allWalls.End];
 end % Ends fcn_INTERNAL_solve
+
+%% fcn_INTERNAL_matchPieces
+function own = fcn_INTERNAL_matchPieces(decomposition, libraryPaths)
+% Each piece's own skeleton, its cuts moving in like walls, compared with the
+% original's. Same and Extra are the parts on the original and off it; Kept
+% the parts between two real walls, and KeptWrong what of those is not the
+% original's. The shares are lengths, as part of the original's length
+tolerance = 1E-7*decomposition.FirstStep.Size;
+ownSkeletons = fcn_VSkel_skeletonOfPieces(decomposition, GlueStyle='separate');
+ownPaths = fcn_INTERNAL_withoutRepeats([ownSkeletons.Start ownSkeletons.End], tolerance);
+isKept = all(ownSkeletons.Walls>0, 2);
+own.Kept = [ownSkeletons.Start(isKept,:) ownSkeletons.End(isKept,:)];
+original = fcn_INTERNAL_withoutRepeats(libraryPaths, tolerance);
+[own.Same, own.Extra] = fcn_INTERNAL_splitPaths(ownPaths, original, tolerance);
+[~, own.KeptWrong] = fcn_INTERNAL_splitPaths(own.Kept, original, tolerance);
+totalLength = @(paths) sum(vecnorm(paths(:,3:4) - paths(:,1:2),2,2));
+own.SameShare  = totalLength(fcn_INTERNAL_splitPaths(original, ownPaths, tolerance))/totalLength(original);
+own.KeptShare  = totalLength(fcn_INTERNAL_splitPaths(original, own.Kept, tolerance))/totalLength(original);
+own.ExtraShare = totalLength(own.Extra)/totalLength(original);
+end % Ends fcn_INTERNAL_matchPieces
+
+%% fcn_INTERNAL_splitPaths
+function [same, different] = fcn_INTERNAL_splitPaths(paths, otherPaths, tolerance)
+% The parts of these paths that lie on the other paths, and the parts that do
+% not. Paths that only cross do not count as the same
+same = zeros(0,4);
+different = zeros(0,4);
+for ith_path = 1:size(paths,1)
+	pathStart = paths(ith_path,1:2);
+	pathLength = norm(paths(ith_path,3:4) - pathStart);
+	if pathLength <= 10*tolerance
+		continue
+	end
+	direction = (paths(ith_path,3:4) - pathStart)/pathLength;
+	sideways = [-direction(2) direction(1)];
+	offLine = max(abs([(otherPaths(:,1:2) - pathStart)*sideways' (otherPaths(:,3:4) - pathStart)*sideways']),[],2);
+	along = sort([(otherPaths(:,1:2) - pathStart)*direction' (otherPaths(:,3:4) - pathStart)*direction'],2);
+	isOnLine = offLine <= tolerance & diff(along,1,2) > 10*tolerance & along(:,2) > 0 & along(:,1) < pathLength;
+	covered = [sortrows(along(isOnLine,:)); pathLength pathLength];
+	doneUpTo = 0;
+	for ith_part = 1:size(covered,1)
+		partStart = max(doneUpTo, covered(ith_part,1));
+		partEnd = min(pathLength, covered(ith_part,2));
+		if partStart - doneUpTo > 10*tolerance
+			different(end+1,:) = [pathStart+doneUpTo*direction pathStart+partStart*direction]; %#ok<AGROW>
+		end
+		if partEnd > partStart
+			same(end+1,:) = [pathStart+partStart*direction pathStart+partEnd*direction]; %#ok<AGROW>
+		end
+		doneUpTo = max(doneUpTo, partEnd);
+	end
+end
+end % Ends fcn_INTERNAL_splitPaths
+
+%% fcn_INTERNAL_withoutRepeats
+function uniquePaths = fcn_INTERNAL_withoutRepeats(paths, tolerance)
+% The paths with every stretch counted once: two pieces can both have a path
+% that lies on the cut between them
+uniquePaths = zeros(0,4);
+for ith_path = 1:size(paths,1)
+	[~, newParts] = fcn_INTERNAL_splitPaths(paths(ith_path,:), uniquePaths, tolerance);
+	uniquePaths = [uniquePaths; newParts]; %#ok<AGROW>
+end
+end % Ends fcn_INTERNAL_withoutRepeats
 
 %% fcn_INTERNAL_libraryPaths
 function paths = fcn_INTERNAL_libraryPaths(cut_distance, vertexSkeleton)
@@ -290,6 +369,59 @@ fcn_INTERNAL_plotSegments(anyAxes, shape.(cutStyle).Cuts, colors.Cut, lineWidth)
 fcn_INTERNAL_plotOutline(anyAxes, shape, lineWidth);
 end % Ends fcn_INTERNAL_plotPieces
 
+%% fcn_INTERNAL_plotOwn
+function fcn_INTERNAL_plotOwn(anyAxes, shape, cutStyle, widths)
+% The pieces with their own skeletons, on the original's in wide light gray:
+% blue where the two are the same, orange where they are not
+colors = fcn_INTERNAL_colors();
+fcn_INTERNAL_plotPieces(anyAxes, shape, cutStyle, widths(1));
+fcn_INTERNAL_plotSegments(anyAxes, shape.LibraryPaths, colors.Library, widths(2));
+fcn_INTERNAL_plotSegments(anyAxes, shape.Own.(cutStyle).Extra, colors.Differs, widths(3));
+fcn_INTERNAL_plotSegments(anyAxes, shape.Own.(cutStyle).Same, colors.Skeleton, widths(3));
+end % Ends fcn_INTERNAL_plotOwn
+
+%% fcn_INTERNAL_ownText
+function sentence = fcn_INTERNAL_ownText(own)
+% How much of the original the pieces' own skeletons hold, in words
+sentence = sprintf('%.0f%% of the original found (blue); %.0f%% extra (orange)', 100*own.SameShare, 100*own.ExtraShare);
+end % Ends fcn_INTERNAL_ownText
+
+%% fcn_INTERNAL_cutZones
+function zones = fcn_INTERNAL_cutZones(decomposition)
+% The parts of the pieces that a cut edge, moving in like a wall, reaches
+% before any wall of the piece does: one polygon per cut edge
+zones = {};
+for thisPiece = decomposition.Pieces(:)'
+	vertices = thisPiece.Vertices;
+	edgeSteps = diff(vertices,1,1);
+	edgeSteps = edgeSteps./vecnorm(edgeSteps,2,2);
+	normals = [-edgeSteps(:,2) edgeSteps(:,1)];
+	offsets = sum(vertices(1:end-1,:).*normals,2);
+	for ith_edge = find(thisPiece.EdgeWall(:)'==0)
+		zone = vertices(1:end-1,:);
+		for jth_edge = setdiff(1:numel(offsets), ith_edge)
+			% Keep the side where the cut edge is nearer than this edge
+			nearer = (zone*normals(jth_edge,:)' - offsets(jth_edge)) - (zone*normals(ith_edge,:)' - offsets(ith_edge));
+			clipped = zeros(0,2);
+			for ith_corner = 1:size(zone,1)
+				next = 1 + mod(ith_corner, size(zone,1));
+				if nearer(ith_corner) >= 0
+					clipped(end+1,:) = zone(ith_corner,:); %#ok<AGROW>
+				end
+				if nearer(ith_corner)*nearer(next) < 0
+					share = nearer(ith_corner)/(nearer(ith_corner) - nearer(next));
+					clipped(end+1,:) = zone(ith_corner,:) + share*(zone(next,:) - zone(ith_corner,:)); %#ok<AGROW>
+				end
+			end
+			zone = clipped;
+		end
+		if size(zone,1) > 2
+			zones{end+1} = zone; %#ok<AGROW>
+		end
+	end
+end
+end % Ends fcn_INTERNAL_cutZones
+
 %% fcn_INTERNAL_viewOf
 function viewLimits = fcn_INTERNAL_viewOf(shape)
 % [xmin xmax ymin ymax] round a shape, with a little room
@@ -332,6 +464,8 @@ isSingle = nnz(shape.FirstStep.IsInward)==1;
 colors = fcn_INTERNAL_colors();
 if stepIndex==3
 	fcn_INTERNAL_plotPieces(demoAxes, shape, 'paths', 3);
+elseif stepIndex==4
+	fcn_INTERNAL_plotOwn(demoAxes, shape, 'paths', [2 10 3]);
 else
 	fill(demoAxes, shape.Loops{1}(:,1), shape.Loops{1}(:,2), colors.Floor, 'EdgeColor', 'none');
 	fcn_INTERNAL_plotOutline(demoAxes, shape, 3);
@@ -345,40 +479,70 @@ fcn_INTERNAL_finishMain(demoAxes, shape);
 stepLines = {};
 if stepIndex==3
 	stepLines = {sprintf('inward corners: %d; convex pieces: %d', nnz(shape.FirstStep.IsInward), numel(shape.paths.Pieces))};
+elseif stepIndex==4
+	stepLines = {fcn_INTERNAL_ownText(shape.Own.paths)};
 end
 end % Ends fcn_INTERNAL_drawFirstCut
 
 %% fcn_INTERNAL_drawCutsOnSkeleton
-function stepLines = fcn_INTERNAL_drawCutsOnSkeleton(demoAxes, shape)
-% The cut beside the skeleton of the whole shape
+function stepLines = fcn_INTERNAL_drawCutsOnSkeleton(demoAxes, shape, stepIndex)
+% The cut beside the skeleton of the whole shape, then the skeleton each
+% piece has by itself
 colors = fcn_INTERNAL_colors();
-fcn_INTERNAL_plotPieces(demoAxes, shape, 'paths', 6);
-fcn_INTERNAL_plotSegments(demoAxes, shape.LibraryPaths, colors.Skeleton, 2.5);
+if stepIndex==1
+	fcn_INTERNAL_plotPieces(demoAxes, shape, 'paths', 6);
+	fcn_INTERNAL_plotSegments(demoAxes, shape.LibraryPaths, colors.Skeleton, 2.5);
+	stepLines = {};
+else
+	fcn_INTERNAL_plotOwn(demoAxes, shape, 'paths', [3 10 3]);
+	stepLines = {fcn_INTERNAL_ownText(shape.Own.paths)};
+end
 fcn_INTERNAL_plotFirstMoves(demoAxes, shape, 0, [3 36]);
 fcn_INTERNAL_finishMain(demoAxes, shape);
-stepLines = {};
 end % Ends fcn_INTERNAL_drawCutsOnSkeleton
 
 %% fcn_INTERNAL_drawStyles
-function stepLines = fcn_INTERNAL_drawStyles(demoAxes, shape, styleTexts)
-% One shape in the four styles
+function stepLines = fcn_INTERNAL_drawStyles(demoAxes, shape, styleTexts, stepIndex)
+% One shape in the four styles: the pieces, then their own skeletons
 [demoFigure, slotOf] = fcn_INTERNAL_slots(demoAxes, 40);
 for ith_style = 1:4
 	tileAxes = fcn_INTERNAL_tileAxes(demoFigure, slotOf(ith_style));
-	fcn_INTERNAL_plotPieces(tileAxes, shape, styleTexts{ith_style,1}, 2.25);
-	fcn_INTERNAL_plotFirstMoves(tileAxes, shape, 0, [2 18]);
+	thisStyle = styleTexts{ith_style,1};
+	evidence = styleTexts{ith_style,2};
+	if stepIndex==1
+		fcn_INTERNAL_plotPieces(tileAxes, shape, thisStyle, 2.25);
+		fcn_INTERNAL_plotFirstMoves(tileAxes, shape, 0, [2 18]);
+	else
+		fcn_INTERNAL_plotOwn(tileAxes, shape, thisStyle, [1.25 7 2.25]);
+		evidence = fcn_INTERNAL_ownText(shape.Own.(thisStyle));
+	end
 	fcn_INTERNAL_tileView(tileAxes, fcn_INTERNAL_viewOf(shape));
-	fcn_INTERNAL_tileTitle(tileAxes, sprintf('CutStyle=''%s'': %d pieces', styleTexts{ith_style,1}, numel(shape.(styleTexts{ith_style,1}).Pieces)), styleTexts{ith_style,2});
+	fcn_INTERNAL_tileTitle(tileAxes, sprintf('CutStyle=''%s'': %d pieces', thisStyle, numel(shape.(thisStyle).Pieces)), evidence);
 end
 stepLines = {};
+if stepIndex==2
+	allShares = cellfun(@(thisStyle) shape.Own.(thisStyle).SameShare, styleTexts(:,1));
+	[~, bestStyle] = max(allShares);
+	bestStyle = styleTexts{bestStyle,1};
+	stepLines = {sprintf('Here ''%s'' matches the most.', bestStyle)};
+	if ~isempty(shape.Own.(bestStyle).KeptWrong) && isempty(shape.Own.paths.KeptWrong)
+		stepLines = {sprintf('Here ''%s'' matches the most, but some of its paths between real walls are wrong; ''paths'' avoids that (panel 7)', bestStyle)};
+	end
+end
 end % Ends fcn_INTERNAL_drawStyles
 
 %% fcn_INTERNAL_drawPiecesOf
-function stepLines = fcn_INTERNAL_drawPiecesOf(demoAxes, shape, cutStyle)
-% One shape in one style, in the main axes
-fcn_INTERNAL_plotPieces(demoAxes, shape, cutStyle, 2);
+function stepLines = fcn_INTERNAL_drawPiecesOf(demoAxes, shape, cutStyle, withSkeletons)
+% One shape in one style, in the main axes, and if asked for with the
+% skeleton each piece has by itself
+if withSkeletons
+	fcn_INTERNAL_plotOwn(demoAxes, shape, cutStyle, [1.25 5 1.75]);
+	stepLines = {['Each piece by itself: ' fcn_INTERNAL_ownText(shape.Own.(cutStyle))]};
+else
+	fcn_INTERNAL_plotPieces(demoAxes, shape, cutStyle, 2);
+	stepLines = {sprintf('CutStyle=''%s'': %d inward corners, %d convex pieces', cutStyle, nnz(shape.FirstStep.IsInward), numel(shape.(cutStyle).Pieces))};
+end
 fcn_INTERNAL_finishMain(demoAxes, shape);
-stepLines = {sprintf('CutStyle=''%s'': %d inward corners, %d convex pieces', cutStyle, nnz(shape.FirstStep.IsInward), numel(shape.(cutStyle).Pieces))};
 end % Ends fcn_INTERNAL_drawPiecesOf
 
 %% fcn_INTERNAL_drawMap
@@ -395,6 +559,36 @@ fcn_INTERNAL_tileView(wholeAxes, [viewLimits(1:2) min(map.Loops{1}(:,2))-1 max(m
 fcn_INTERNAL_tileView(detailAxes, [22 68 min(map.Loops{1}(:,2))-1 max(map.Loops{1}(:,2))+1]);
 stepLines = {sprintf('CutStyle=''pairs'': %d convex pieces', numel(map.pairs.Pieces))};
 end % Ends fcn_INTERNAL_drawMap
+
+%% fcn_INTERNAL_drawKept
+function stepLines = fcn_INTERNAL_drawKept(demoAxes, firstShape, secondShape)
+% Two shapes with the paths that may be kept, those between two real walls,
+% and the parts where the skeleton must be found again shaded
+colors = fcn_INTERNAL_colors();
+[demoFigure, ~, areaBox] = fcn_INTERNAL_slots(demoAxes, 0);
+halfWidth = areaBox(3)/2;
+shapes = {firstShape, secondShape};
+names = {'Four pieces', 'The horse'};
+for ith_shape = 1:2
+	tileAxes = fcn_INTERNAL_tileAxes(demoFigure, [areaBox(1)+(ith_shape-1)*halfWidth+6 areaBox(2)+10 halfWidth-12 areaBox(4)-65]);
+	thisShape = shapes{ith_shape};
+	for thisZone = fcn_INTERNAL_cutZones(thisShape.paths)
+		fill(tileAxes, thisZone{1}(:,1), thisZone{1}(:,2), colors.Zone, 'EdgeColor', 'none');
+	end
+	fcn_INTERNAL_plotSegments(tileAxes, thisShape.LibraryPaths, colors.Library, 6/ith_shape);
+	fcn_INTERNAL_plotSegments(tileAxes, thisShape.Own.paths.Kept, colors.Skeleton, 2.25);
+	fcn_INTERNAL_plotSegments(tileAxes, thisShape.paths.Cuts, colors.Cut, 1.25);
+	fcn_INTERNAL_plotOutline(tileAxes, thisShape, 1.75);
+	fcn_INTERNAL_tileView(tileAxes, fcn_INTERNAL_viewOf(thisShape));
+	if isempty(thisShape.Own.paths.KeptWrong)
+		evidence = sprintf('kept: %.0f%% of the original, all of it right', 100*thisShape.Own.paths.KeptShare);
+	else
+		evidence = sprintf('kept: %.0f%% of the original, but not all kept paths are right', 100*thisShape.Own.paths.KeptShare);
+	end
+	fcn_INTERNAL_tileTitle(tileAxes, sprintf('%s, cut along the corners'' paths', names{ith_shape}), evidence);
+end
+stepLines = {};
+end % Ends fcn_INTERNAL_drawKept
 
 %% fcn_INTERNAL_plotGlued
 function fcn_INTERNAL_plotGlued(anyAxes, shape, paths, widths)
@@ -498,17 +692,18 @@ fcn_INTERNAL_tileView(tileAxes, fcn_INTERNAL_viewOf(ell));
 fcn_INTERNAL_tileTitle(tileAxes, 'Inward corners say where to cut', 'only the skeleton''s first step is needed (panels 1 to 3)');
 
 tileAxes = fcn_INTERNAL_tileAxes(demoFigure, slotOf(2));
-fcn_INTERNAL_plotPieces(tileAxes, bay, 'pairs', 2.25);
+fcn_INTERNAL_plotOwn(tileAxes, bay, 'walls', [1.25 6 2]);
 fcn_INTERNAL_tileView(tileAxes, fcn_INTERNAL_viewOf(bay));
-fcn_INTERNAL_tileTitle(tileAxes, 'There are many valid ways', sprintf('here %d pieces instead of %d (panel 4)', numel(bay.pairs.Pieces), numel(bay.paths.Pieces)));
+allShares = 100*[bay.Own.paths.SameShare bay.Own.bisectors.SameShare bay.Own.walls.SameShare bay.Own.pairs.SameShare];
+fcn_INTERNAL_tileTitle(tileAxes, 'Each piece holds part of the original skeleton', sprintf('%.0f%% to %.0f%% here (blue), depending on the cuts (panel 4)', min(allShares), max(allShares)));
 
 tileAxes = fcn_INTERNAL_tileAxes(demoFigure, slotOf(3));
 fcn_INTERNAL_plotGlued(tileAxes, horse, horse.PathsAllWalls, [4 1.25]);
-fcn_INTERNAL_tileTitle(tileAxes, 'The pieces give the whole skeleton', 'if each counts the walls that can reach in (panels 7, 8)');
+fcn_INTERNAL_tileTitle(tileAxes, 'The pieces give the whole skeleton', 'if each counts the walls that can reach in (panels 7 to 9)');
 
 tileAxes = fcn_INTERNAL_tileAxes(demoFigure, slotOf(4) + [55 40 -60 -40]);
 fcn_INTERNAL_plotTimes(tileAxes, timing, 9);
-fcn_INTERNAL_tileTitle(tileAxes, 'Long shapes save time', sprintf('%.0f times faster at %d corners (panel 9)', timing.SecondsWhole(end)/timing.SecondsPieces(end), timing.Ncorners(end)));
+fcn_INTERNAL_tileTitle(tileAxes, 'Long shapes save time', sprintf('%.0f times faster at %d corners (panel 10)', timing.SecondsWhole(end)/timing.SecondsPieces(end), timing.Ncorners(end)));
 stepLines = {};
 end % Ends fcn_INTERNAL_drawSummary
 
@@ -589,10 +784,15 @@ callLines = {
 	'     decomposition = fcn_VSkel_decomposeToConvex(loops, CutStyle=''pairs'', FigNum=2);';
 	'     firstPiece = decomposition.Pieces(1).Vertices;';
 	'';
-	'The skeleton of the whole shape, from the pieces (panel 8):';
-	'     skeletonPaths = fcn_VSkel_skeletonOfPieces(decomposition, FigNum=3);';
+	'The skeleton each piece has by itself (panels 2 to 5):';
+	'     ownPaths = fcn_VSkel_skeletonOfPieces(decomposition, GlueStyle=''separate'', FigNum=3);';
+	'Its paths between two real walls, those to keep; use CutStyle=''paths'' for this (panel 7):';
+	'     isKept = all(ownPaths.Walls>0, 2);';
 	'';
-	'The study behind it: Documents/Documentation_VertexSkeleton_research_convexPieces.md, sections 6 and 7'};
+	'The skeleton of the whole shape, from the pieces (panel 9):';
+	'     skeletonPaths = fcn_VSkel_skeletonOfPieces(decomposition, FigNum=4);';
+	'';
+	'The study behind it: Documents/Documentation_VertexSkeleton_research_convexPieces.md, sections 6 to 8'};
 fprintf(1, '\n');
 fprintf(1, '%s\n', callLines{:});
 fprintf(1, '\n');

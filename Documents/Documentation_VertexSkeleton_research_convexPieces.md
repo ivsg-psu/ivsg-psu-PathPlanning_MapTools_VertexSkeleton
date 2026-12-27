@@ -249,10 +249,39 @@ The events come from trying every triple of walls, so that part grows with at le
 
 **Limits.** The result is a list of paths, not the library's depth-by-depth structure; joining them is not built, and would take back some of the time. Compact shapes with many corners, where more walls reach each piece, were not timed. `'pairs'` takes the shortest cuts first and does not search for the fewest pieces possible. No proof was worked out.
 
+## 8. How much of the original the pieces' own skeletons hold (2026-12-26, T021)
+
+Sean, 2026-12-26 18:53: "it would be good if we could calculate vertex skeletons of non-convex objects by somehow combining the skeletons of the convex constituents. That work remains, but this demo might guide us to a solution."
+
+**Method.** Each piece's own skeleton (`GlueStyle='separate'`: its cuts move in like walls) is laid on the skeleton of the whole shape. *Found:* the share of the original's length that lies on a piece's path. *Extra:* the length of the pieces' paths that are not on the original, as a share of the original's length.
+
+**Which cut matches the most** (mean over 231 or 232 random shapes of each kind; found / extra, in %):
+
+| Shapes | `'paths'` | `'bisectors'` | `'walls'` | `'pairs'` |
+|---|---|---|---|---|
+| star | 59 / 49 | 59 / 50 | **63 / 35** | 61 / 40 |
+| bush | **37** / 78 | 34 / 76 | 28 / 65 | 35 / **61** |
+| with holes | 37 / 96 | 36 / 96 | **52 / 62** | 37 / 92 |
+| right-angled | 48 / 76 | 48 / 74 | **67 / 30** | 58 / 43 |
+| rooms and hallways | 45 / 81 | 49 / 76 | **79 / 15** | 76 / 20 |
+
+So `'walls'` matches the most on every kind but bushes.
+
+**Which parts can be trusted without knowing the original.** The candidate rule: keep a piece's path if it lies between two real walls of the piece.
+- **`'paths'`: the rule held on every shape tried,** 9,983 (the 71 named test shapes and random ones of the five kinds). TEST 20006 of `script_test_fcn_VSkel_skeletonOfPieces.m` keeps a part of this check.
+- **The other styles break it.** In the 1,156 shapes of the table, `'walls'` gave wrong paths between real walls in 1,035, `'pairs'` in 171 (169 of them right-angled), `'bisectors'` in 2. The likely reason, not proven: only a cut along the inward corner's own path is a line that the corner's two walls reach together, so that neither sweeps across it there.
+
+**Where the skeleton must be found again:** where a cut edge, moving in, arrives before any wall of the piece. On 9,981 of the 9,983 shapes, everything the pieces lack lay there. On 2 bushes (`'random bush'`, seeds 22616 and 44681, by up to 2.5% of the size) some lay outside it, so this half is a good guide, not a rule.
+
+**What this suggests, not built:** cut with `'paths'`, find each piece's skeleton by itself, keep the paths between real walls, and solve again only in the zones round the cuts. How much is left to solve decides whether it pays: with `'paths'`, 25% of the horse is kept, and 37% to 59% on average for the kinds of random shape above. `GlueStyle='reach'` already gives the whole skeleton from the pieces, but from their walls, not from their skeletons.
+
+**Limits.** Lengths only: a match says nothing about how many events are right. No proof. Every shape was compared with `GlueStyle='reach'`, which section 7 checked against the library.
+
 ## Open questions
 - (none)
 
 ## Change log
+- 2026-12-26 19:06: section 8 added (Claude, T021).
 - 2026-12-26 16:30: section 7 added (Claude, W062).
 - 2026-12-26 05:33: section 6.8 added: the check of the speed-up, and the new function.
 - 2026-12-26 05:20: Q197 answered by Sean: "A and B". It asked: "What should be built from the clipping study of section 6, in which each wall's strip, clipped by its reach, gives the library's skeleton exactly? (A) *Recommended:* nothing in the library now. Use the study's event finder as an independent check of the skeleton's speed-up (card #2), then decide on B once the new speed is known. (B) Build 'the shape at one cut, with no skeleton' as a library function now. It would be useful at once for single offsets, but the speed-up may make it unnecessary. (C) Leave it here, as a finished study."

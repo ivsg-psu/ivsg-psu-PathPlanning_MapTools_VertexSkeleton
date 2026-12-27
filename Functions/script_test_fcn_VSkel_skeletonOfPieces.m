@@ -7,6 +7,8 @@
 %
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - first write (VertexSkeleton W062, Q207)
+% - TEST 20006: which paths of the pieces' own skeletons may be kept
+%   % (VertexSkeleton W064, T021)
 
 % TO-DO:
 %
@@ -210,6 +212,36 @@ end
 figHandles = get(groot, 'Children');
 assert(~any(figHandles==figNum));
 
+%% TEST case: Which paths of the pieces' own skeletons may be kept
+figNum = 20006;
+titleString = sprintf('TEST case: Which paths of the pieces'' own skeletons may be kept');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% Cut along the corners' paths, a piece's own path between two real walls is
+% a path of the whole shape too. Cut along the walls, that is not so: the L
+% cut that way has such a path that is wrong
+shapeNames = fcn_VSkel_loadTestShape('list');
+Nkept = 0;
+warningState = warning('off','all'); % some shapes are cleaned up, with a warning
+for ith_shape = 1:numel(shapeNames)
+    if any(strcmp(shapeNames{ith_shape}, {'single point','single line'}))
+        continue
+    end
+    decomposition = fcn_VSkel_decomposeToConvex(fcn_VSkel_loadTestShape(shapeNames{ith_shape}, Seed=2), CutStyle='paths', FigNum=-1);
+    offBy = fcn_INTERNAL_keptOffBy(decomposition);
+    assert(offBy < 1E-7, '%s: a kept path is off by %g of the size', shapeNames{ith_shape}, offBy);
+    Nkept = Nkept + 1;
+end
+warning(warningState);
+assert(Nkept > 50);
+ell = [0 0; 6 0; 6 2.5; 3 2.5; 3 6; 0 6; 0 0];
+assert(fcn_INTERNAL_keptOffBy(fcn_VSkel_decomposeToConvex(ell, CutStyle='walls')) > 1E-2);
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
@@ -324,6 +356,18 @@ end
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_keptOffBy
+function offBy = fcn_INTERNAL_keptOffBy(decomposition)
+% How far the pieces' own paths between two real walls lie from the skeleton
+% of the whole shape, as a share of its size
+wholePaths = fcn_VSkel_skeletonOfPieces(decomposition, GlueStyle='reach');
+ownPaths = fcn_VSkel_skeletonOfPieces(decomposition, GlueStyle='separate');
+isKept = all(ownPaths.Walls>0,2);
+keptRows  = [ownPaths.Start(isKept,:) ownPaths.StartCut(isKept) ownPaths.End(isKept,:) ownPaths.EndCut(isKept)];
+wholeRows = [wholePaths.Start wholePaths.StartCut wholePaths.End wholePaths.EndCut];
+offBy = fcn_INTERNAL_farthest(keptRows, wholeRows)/decomposition.FirstStep.Size;
+end % Ends fcn_INTERNAL_keptOffBy
 
 %% fcn_INTERNAL_difference
 function difference = fcn_INTERNAL_difference(loops, skeletonPaths)

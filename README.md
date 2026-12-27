@@ -382,7 +382,7 @@ fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, GifFile='ring.gif'
    10. A field of shapes, cut or grown by one distance together, and where they meet: [explanation](Documents/Documentation_VSkel_DemoExplanation_fields.md)
    11. How a skeleton's time grows with corners and convexity, predicted and measured: [explanation](Documents/Documentation_VSkel_DemoExplanation_scaling.md)
    12. A local change to a shape changes its skeleton only nearby, and where is known beforehand, on a long map of rooms and hallways: [explanation](Documents/Documentation_VSkel_DemoExplanation_locality.md)
-   13. Non-convex shapes cut into convex pieces, guided by the inward corners; the whole skeleton from the pieces, and the time it saves: [explanation](Documents/Documentation_VSkel_DemoExplanation_convexPieces.md)
+   13. Non-convex shapes cut into convex pieces, guided by the inward corners; how much of the original skeleton each piece's own skeleton holds; the whole skeleton from the pieces, and the time it saves: [explanation](Documents/Documentation_VSkel_DemoExplanation_convexPieces.md)
    14. The shape at one cut, straight from its walls, with no skeleton: how, and when it is faster: [explanation](Documents/Documentation_VSkel_DemoExplanation_directCut.md)
    15. A robot's way through a building: a potential field gets stuck, the skeleton's hallways do not: [explanation](Documents/Documentation_VSkel_DemoExplanation_potentialFields.md)
 

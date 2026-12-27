@@ -257,7 +257,7 @@ demoList = {
 	'script_demo_VSkel_fields',          'A field of shapes: one cut for all, one expansion for all, where shapes meet', 'plays about 50 s';
 	'script_demo_VSkel_scaling',         'How a skeleton''s time grows with corners and convexity', 'plays about 40 s';
 	'script_demo_VSkel_locality',        'A local change to a shape changes its skeleton only nearby, and where is known first', 'plays about 45 s';
-	'script_demo_VSkel_convexPieces',    'Non-convex shapes cut into convex pieces, and the whole skeleton from the pieces', 'plays about 75 s';
+	'script_demo_VSkel_convexPieces',    'Non-convex shapes cut into convex pieces, and the whole skeleton from the pieces', 'plays about 100 s';
 	'script_demo_VSkel_directCut',       'The shape at one cut, straight from its walls, with no skeleton', 'plays about 45 s';
 	'script_demo_VSkel_potentialFields', 'A robot''s way: a potential field gets stuck, the skeleton''s hallways do not', 'plays about 50 s';
 	};
