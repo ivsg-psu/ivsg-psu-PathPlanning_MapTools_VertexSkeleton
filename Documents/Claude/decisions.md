@@ -437,3 +437,48 @@ Q200 A, "After card #2" (given in card W056's session, recorded there in commit 
 ## D079 · 2026-12-26 05:20 ET · Sean Brennan
 Q197 "A and B" (given in card W055's session, which reported it and recorded it in section 6.8 of the convex-pieces document, commit c94944e): the study's event finder checks the speed-up from outside, and "the shape at one cut, with no skeleton" becomes a library function, `fcn_VSkel_shapeAtCutDirect`. That session did both on its branch.
 ← Q197. Affects: W054, W055.
+
+## D080 · 2026-12-26 05:25 ET · Sean Brennan
+Q203 A (given in card W057's session, which reported it at 05:38): the route along the hallways for a round robot becomes a library function, `fcn_VSkel_findHallwayRoute`; and the study's results become menu demo 11. That session built both.
+← Q203. Affects: W057.
+
+## D081 · 2026-12-26 05:54 ET · Sean Brennan
+"Yes, do both", to: combine the four card branches into one and fix B043 there. Claude copied the finished files from each branch's own folder, since `git merge` is not allowed to Claude here; the four branches stay as they are.
+← Affects: W042, W055, W056, W057, B043.
+
+## D082 · 2026-12-26 06:12 ET · Sean Brennan
+"Yes, go on", to: fix the three remaining known bugs (B044, B039, B042, in that order) on the combined branch.
+← Affects: B039, B042, B044, W042.
+
+## D083 · 2026-12-26 11:38 ET · Sean Brennan
+"Yes, fix B045", to: work on the rare leftover of B039 before the next release.
+← Affects: B045 (closed), B046 (what is left).
+
+## D084 · 2026-12-26 12:42 to 12:49 ET · Sean Brennan
+- 12:42 and 12:46, B046: catch the bug where it shows, change the shape and redo the calculation; then "Build the retry". Sean proposed scaling up by 1,000; a test showed that it cured none of 44 rooms and that moving the corners by 1e-9 of the size cured all, and that is what was built.
+- 12:47: "for sub-sessions that have working and approved demos into the menu system, let's close these out. For those that do not have demos yet, let's stage that work and get this done, namely the creation of demos so that their work is exposed clearly for users in the future."
+- 12:49: the weighted walls with holes (T016) and the potential-field work (T017) "both pass and look good. So those cards (and sub-sessions) can close out."
+← Affects: B046, W042, W057 (closed), W060, W061 (menu demos 12 and 13).
+
+## D087 · 2026-12-26 20:34 and 20:41 ET · Sean Brennan
+- 20:34: "Yes, study it", to: study combining the convex pieces' own skeletons (W065).
+- 20:41: "Demos 11 to 14 all pass." Closes T018b, T019b, T020, T021b, and with them the sub-sessions convex-pieces and local-update (D084). The release that waited for them (Q208 B) can go ahead.
+Affects: W060 to W066.
+
+## D086 · 2026-12-26 18:49 and 18:53 ET · Sean Brennan
+Menu demos 11 to 14: "Need work". What is asked for is in menu demo 13: "it would be good to show the vertex skeleton of the subsequent convex polytopes after the cuts are made", to show "how much of the original vertex skeleton matches", above all in panel 4, to compare the ways of cutting. The aim: "calculate vertex skeletons of non-convex objects by somehow combining the skeletons of the convex constituents. That work remains, but this demo might guide us to a solution." Nothing was said about demos 11, 12 and 14; their tests stay open. Affects T021 (now T021b), W064, W065.
+
+## D085 · 2026-12-26 15:37 to about 15:42 ET · Sean Brennan
+After looking at menu demos 12 and 13 (T018, T019: neither passes yet), a new order for the last demos, so that each prepares the next:
+- 11 scaling (new): how the skeleton's time grows with corners and convexity, five panels: measured, predicted from the code, 5 to 10 random convex shapes against the prediction, convex against non-convex, summary.
+- 12 locality: the old demo 13, with a long map of rooms and hallways ("Dungeons and Dragons"), and "whether we can *predict* the extent(s) of change of the skeleton, given the type and location of a geometric change".
+- 13 convex pieces (new): inward corners give natural cuts; only the skeleton's first step is needed; several cuts are possible; a complicated shape; then whether time is saved.
+- 14 the old demo 12 (the direct cut), which "requires a demo to exist beforehand that focuses primarily on the decomposition".
+- 15 potential fields (the old 11), moved to the end by Claude, not asked for by Sean.
+- All demos: "avoid dotted lines" (L009). In the locality demo: "the cut be red or reddish", "the modified branches of the skeleton be blue", and "in light grey, the original vertex skeleton alongside the changes".
+
+Answers:
+- Q207 A: simple shapes first, then the fix for the horse; "but let's code the fix within a function call also. Namely, we want a function that does this decomposition automatically for the user. If necessary, expose input options to the function to allow different cut / glue types that yield different convex obstacle representations (all would be valid) for the same non-convex input polytope. As well, this function might also benefit from a helper function that does the skeleton calculation ONLY on the first step, so that this process is fast."
+- Q208 B: the next release waits for these demos; one merge holds everything.
+- Q209 A: the map is generated from a seed and a number of rooms.
+← Q207, Q208, Q209. Affects: W060, W061, W062, W063, W064.

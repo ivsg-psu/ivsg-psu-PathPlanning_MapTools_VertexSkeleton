@@ -19,7 +19,7 @@ A convex shape is the simplest place to see all of this: it never splits, so eve
 
 **How to follow along:** the demo is a list of 11 panels, with buttons along the bottom of its figure (`<< panel`, `< step`, `slower`, `Play`, `faster`, `step >`, `panel >>`; or the arrow keys, space, minus and plus). The bold line at the top says where you are: "Panel 10 of 11, step 45 of 54". To open it at a panel, run `script_demo_VSkel` once, then for example `demoStartPanel = 7; script_demo_VSkel_convex`.
 
-**Colours:** the original shape's area is light gray with black walls; the shape at a cut is blue (light blue inside, dark-blue edges); the skeleton is orange; the event circles are dashed green.
+**Colours:** the original shape's area is light gray with black walls; the shape at a cut is blue (light blue inside, dark-blue edges); the skeleton is orange; the event circles are green.
 
 The shape is the library's test shape `'goofy polytope'`: six corners, walls of very different lengths.
 
@@ -38,7 +38,7 @@ The shape is the library's test shape `'goofy polytope'`: six corners, walls of 
 
 ![Panel 10, step 45: the shape at cut 3.52 m, a small blue triangle, with the orange skeleton so far running from every original corner.](../Images/VSkel_demo_convex_panel10_step45.png)
 
-![Panel 11: the six-sided shape, its vertex skeleton (orange), each corner's speed (orange numbers), and a dashed green circle at each event, each touching three walls.](../Images/VSkel_demo_convex.png)
+![Panel 11: the six-sided shape, its vertex skeleton (orange), each corner's speed (orange numbers), and a green circle at each event, each touching three walls.](../Images/VSkel_demo_convex.png)
 
 **What to take away:** the vertex skeleton is the exact path of every corner as the walls are eroded. It is found once, from a few linear equations per event, and from then on gives the shape at any cut almost for free.
 

@@ -22,7 +22,7 @@
 % "Panel 3 of 13, step 7 of 52". It prints nothing to the Command Window
 % (the clean-up's warnings are switched off while it runs, and named in
 % the narration instead). It plays by itself, then waits until the figure
-% is closed. Colours: the input as drawn is dashed red (with arrows where
+% is closed. Colours: the input as drawn is thin red (with arrows where
 % its direction matters); the cleaned shape is light gray with black
 % walls; the shape at the present cut blue, the skeleton orange; white is
 % everything that is not the shape.
@@ -39,9 +39,14 @@
 % - wrote the demo (VertexSkeleton W019, item 4 of Sean's list)
 % - rebuilt on fcn_VSkel_demoPanels in the style of the demo 3 pilot
 %   % (W021, W024, D026, D027): panels with back and forward buttons; the
-%   % cleaned shape light gray with black walls, the input as drawn dashed
+%   % cleaned shape light gray with black walls, the input as drawn in thin
 %   % red (holes no longer filled), arrows where direction matters;
 %   % collapsed pieces as thick as the walls that made them; shorter pauses
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - no dashed or dotted lines (they look like road stripes):
+%   % the input as given is a thin solid red line on wide black walls
+%   % (VertexSkeleton L009)
 
 % TO-DO:
 %
@@ -141,7 +146,7 @@ showcase.EventLines = fcn_INTERNAL_describeEvents(showcase.Cuts, showcase.Skelet
 % step shows while playing, and the function that draws it from scratch.
 panels = struct('Lines', {}, 'Nsteps', {}, 'Seconds', {}, 'DrawFcn', {});
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{'Goal: see how badly drawn input (dashed red) is turned into a clean shape (light gray, black walls) before the skeleton is found'}, ...
+	{'Goal: see how badly drawn input (thin red) is turned into a clean shape (light gray, black walls) before the skeleton is found'}, ...
 	1, secondsPerPanel, @(demoAxes, stepIndex) fcn_INTERNAL_drawCase(demoAxes, showcase, originalGray));
 for ith_case = 1:Ncases
 	thisCase = caseData(ith_case);
@@ -158,7 +163,7 @@ panels(end+1) = fcn_INTERNAL_panel( ...
 	sprintf('The clean-up made A a notch and kept B as a hole (%s); the skeleton is then found on the clean shape', showcaseWarning)}, ...
 	1, secondsPerPanel+1, @(demoAxes, stepIndex) fcn_INTERNAL_drawCase(demoAxes, showcase, originalGray));
 panels(end+1) = fcn_INTERNAL_panel( ...
-	{sprintf('Step %.0f: the cleaned shape shrinking (the dashed red loops are the input as given)', lastStep)}, ...
+	{sprintf('Step %.0f: the cleaned shape shrinking (the thin red loops are the input as given)', lastStep)}, ...
 	numel(showcase.FrameCuts), showcase.FrameDelays, ...
 	@(demoAxes, stepIndex) fcn_INTERNAL_drawFrame(demoAxes, showcase, stepIndex, originalGray));
 panels(end+1) = fcn_INTERNAL_panel( ...
@@ -221,7 +226,7 @@ end % Ends fcn_INTERNAL_skeletonQuietly
 %% fcn_INTERNAL_drawCase
 function stepLines = fcn_INTERNAL_drawCase(demoAxes, thisCase, originalGray)
 % One case: the cleaned shape (light gray, black walls, corners as open
-% circles) under the input as given (dashed red)
+% circles) under the input as given (thin red)
 fcn_INTERNAL_drawCleanLoops(demoAxes, thisCase.CleanLoops, thisCase.LoopInfo, originalGray);
 fcn_INTERNAL_drawGivenLoops(demoAxes, thisCase.GivenLoops, thisCase.FlagArrows);
 fcn_INTERNAL_setLimits(demoAxes, thisCase.GivenLoops);
@@ -242,7 +247,7 @@ end % Ends fcn_INTERNAL_drawWrong
 function stepLines = fcn_INTERNAL_drawFrame(demoAxes, thisShape, stepIndex, originalGray)
 % One frame of the shrinking: the cleaned shape's area light gray, the
 % skeleton so far orange, the shape at this cut blue, the cleaned walls
-% black, the input as given dashed red on top. The step line gives the cut
+% black, the input as given thin red on top. The step line gives the cut
 % and the latest event.
 thisCut = thisShape.FrameCuts(stepIndex);
 fcn_INTERNAL_fillLoops(demoAxes, thisShape.CleanLoops, originalGray, 'Cleaned shape');
@@ -255,7 +260,7 @@ plot(demoAxes, NaN, NaN, 's', 'MarkerSize', 10, 'MarkerFaceColor', [0.7 0.82 0.9
 	'DisplayName', 'Shape at this cut'); % a legend entry for the blue pieces
 for ith_loop = 1:numel(thisShape.CleanLoops)
 	plot(demoAxes, thisShape.CleanLoops{ith_loop}(:,1), thisShape.CleanLoops{ith_loop}(:,2), '-', 'Color', [0 0 0], ...
-		'LineWidth', 2, 'HandleVisibility', 'off');
+		'LineWidth', 4.5, 'HandleVisibility', 'off');
 end
 fcn_INTERNAL_drawGivenLoops(demoAxes, thisShape.GivenLoops, false);
 fcn_INTERNAL_setLimits(demoAxes, thisShape.GivenLoops);
@@ -283,13 +288,13 @@ end % Ends fcn_INTERNAL_setLimits
 
 %% fcn_INTERNAL_drawGivenLoops
 function fcn_INTERNAL_drawGivenLoops(demoAxes, givenLoops, flagArrows)
-% The input as given: every loop dashed red, not filled, with its corners
+% The input as given: every loop thin red, not filled, with its corners
 % as dots (red marks input as drawn, before any fixing); with flagArrows,
 % an arrow along each edge shows the loop's direction
 givenColor = [0.8 0 0];
 for ith_loop = 1:numel(givenLoops)
 	thisLoop = givenLoops{ith_loop};
-	loopHandle = plot(demoAxes, thisLoop(:,1), thisLoop(:,2), '--.', 'Color', givenColor, 'LineWidth', 1.5, ...
+	loopHandle = plot(demoAxes, thisLoop(:,1), thisLoop(:,2), '.-', 'Color', givenColor, 'LineWidth', 1.25, ...
 		'MarkerSize', 14, 'DisplayName', 'Input as given (outline and holes)');
 	if ith_loop > 1
 		set(loopHandle, 'HandleVisibility', 'off');
@@ -336,8 +341,10 @@ for ith_piece = 1:max(loopInfo.PieceOfLoop)
 		set(fillHandle, 'HandleVisibility', 'on', 'DisplayName', 'Cleaned shape');
 	end
 	for ith_loop = 1:numel(pieceLoops)
-		loopHandle = plot(demoAxes, pieceLoops{ith_loop}(:,1), pieceLoops{ith_loop}(:,2), '-o', 'Color', [0 0 0], ...
-			'LineWidth', 2, 'MarkerSize', 8, 'HandleVisibility', 'off');
+		loopHandle = plot(demoAxes, pieceLoops{ith_loop}(:,1), pieceLoops{ith_loop}(:,2), '-', 'Color', [0 0 0], ...
+			'LineWidth', 4.5, 'HandleVisibility', 'off');
+		plot(demoAxes, pieceLoops{ith_loop}(:,1), pieceLoops{ith_loop}(:,2), 'o', 'Color', [0 0 0], ...
+			'LineWidth', 1.5, 'MarkerSize', 13, 'HandleVisibility', 'off');
 		if 1==ith_piece && 1==ith_loop
 			set(loopHandle, 'HandleVisibility', 'on', 'DisplayName', 'Cleaned walls and corners');
 		end

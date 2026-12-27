@@ -46,6 +46,11 @@
 %
 % 2026_12_14 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - wrote the demo (VertexSkeleton W025; Sean's bush scenario, D034-D037)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - no dashed or dotted lines (they look like road stripes):
+%   % the robot's way and way (A)'s time are solid lines
+%   % (VertexSkeleton L009)
 
 % TO-DO:
 %
@@ -350,7 +355,7 @@ set(skeletonHandle, 'HandleVisibility', 'on', 'DisplayName', 'Vertex skeleton');
 if thisDepth > 0
 	fcn_INTERNAL_drawShrunk(demoAxes, bushData(probedIndex), thisDepth, true);
 end
-plot(demoAxes, [robotX robotX], [limits(3) robotStartY+thisDepth], ':', 'Color', [0.75 0.1 0.1], 'LineWidth', 1.5, 'HandleVisibility', 'off');
+plot(demoAxes, [robotX robotX], [limits(3) robotStartY+thisDepth], '-', 'Color', [0.75 0.1 0.1], 'LineWidth', 1.5, 'HandleVisibility', 'off');
 fcn_INTERNAL_drawRobot(demoAxes, [robotX robotStartY+thisDepth-0.12]);
 fcn_INTERNAL_mapAxes(demoAxes, limits);
 legend(demoAxes, 'Location', 'southoutside', 'NumColumns', 3);
@@ -378,13 +383,13 @@ end % Ends fcn_INTERNAL_drawUpdate
 %% fcn_INTERNAL_drawCumulative
 function stepLines = fcn_INTERNAL_drawCumulative(demoAxes, stepIndex, wayASeconds, probeSeconds)
 % The total time after each update, both ways, on a log scale: way (A)
-% dashed (the one measured update, times the number of updates), way (B)
-% solid (measured at every update), up to update stepIndex
+% red (the one measured update, times the number of updates), way (B)
+% blue (measured at every update), up to update stepIndex
 Nprobes = numel(probeSeconds);
 updates = 1:stepIndex;
 totalA = updates*wayASeconds;
 totalB = cumsum(probeSeconds(updates))';
-plot(demoAxes, updates, totalA, '--o', 'Color', [0.75 0.1 0.1], 'LineWidth', 2, 'MarkerFaceColor', [0.75 0.1 0.1], ...
+plot(demoAxes, updates, totalA, '-o', 'Color', [0.75 0.1 0.1], 'LineWidth', 2, 'MarkerFaceColor', [0.75 0.1 0.1], ...
 	'DisplayName', '(A) find each skeleton again, then shrink (one measured update, times n)');
 plot(demoAxes, updates, totalB, '-o', 'Color', [0 0.25 0.6], 'LineWidth', 2, 'MarkerFaceColor', [0 0.25 0.6], ...
 	'DisplayName', '(B) reuse the map''s skeletons (measured at each update)');

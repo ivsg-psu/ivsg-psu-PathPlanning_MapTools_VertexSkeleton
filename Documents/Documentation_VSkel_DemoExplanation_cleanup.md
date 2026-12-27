@@ -17,7 +17,7 @@ Users rarely give perfect input. `fcn_VSkel_polytopeCleanLoops` runs at the star
 
 **How to follow along:** the demo is a list of 13 panels, with buttons along the bottom of its figure (`<< panel`, `< step`, `slower`, `Play`, `faster`, `step >`, `panel >>`; or the arrow keys, space, minus and plus). The bold line at the top says where you are. To open it at a panel, run `script_demo_VSkel` once, then for example `demoStartPanel = 11; script_demo_VSkel_cleanup`.
 
-**Colours:** the input as given is dashed **red**, not filled, with its corners as dots: red marks input as drawn, before any fixing. The cleaned shape is the object: light gray, with solid black walls and its corners as open circles; holes and the outside are white (D026). Where the direction of a loop is the point (panels 3 and 10), large red arrows on its edges show it. The second line of narration gives the result: pieces, holes, corners, and the warning given.
+**Colours:** the input as given is thin **red**, not filled, with its corners as dots: red marks input as drawn, before any fixing. The cleaned shape is the object: light gray, with solid black walls and its corners as open circles; holes and the outside are white (D026). Where the direction of a loop is the point (panels 3 and 10), large red arrows on its edges show it. The second line of narration gives the result: pieces, holes, corners, and the warning given.
 
 - **Panel 1:** the goal, over the two-problem shape of panel 11.
 - **Panel 2, corners on a straight wall (`'three in a line'`).** Three extra corners on the bottom wall are removed: 7 corners given, 4 kept, no warning. A straight wall is then one edge, so no false events appear where the extra corners were.
@@ -28,12 +28,12 @@ Users rarely give perfect input. `fcn_VSkel_polytopeCleanLoops` runs at the star
 - **Panel 7, overlapping holes.** They become one hole.
 - **Panels 8 and 9, a hole touching the outline along an edge, or at a point.** Each becomes a notch.
 - **Panel 10, a loop inside the outline drawn counter-clockwise.** The arrows show both loops running counter-clockwise. The inner one is neither a hole (holes run clockwise) nor a separate shape (it lies inside another), so the clean-up stops with the error `VSkel:holeWrongDirection` rather than guess.
-- **Panels 11 and 12, two problems at once, then the skeleton (`'showcase cleanup'`).** An L-shaped outline with hole A crossing the top wall and hole B inside the lower arm. A becomes a notch, B stays a hole (panel 11). Panel 12 plays the cleaned shape shrinking (52 steps), with the input still drawn dashed red: B joins the bottom wall at **step 9** (cut 0.75 m), the lower arm's east end is cut off at **step 12** (1 m), and the last piece ends at 5 m (step 52).
+- **Panels 11 and 12, two problems at once, then the skeleton (`'showcase cleanup'`).** An L-shaped outline with hole A crossing the top wall and hole B inside the lower arm. A becomes a notch, B stays a hole (panel 11). Panel 12 plays the cleaned shape shrinking (52 steps), with the input still drawn thin red: B joins the bottom wall at **step 9** (cut 0.75 m), the lower arm's east end is cut off at **step 12** (1 m), and the last piece ends at 5 m (step 52).
 - **Panel 13:** the summary, over the finished skeleton.
 
-![Panel 3, step 1: the clockwise outline as given, dashed red with red arrows running clockwise, over the cleaned shape in light gray with black walls and corner circles.](../Images/VSkel_demo_cleanup_panel3_step1.png)
+![Panel 3, step 1: the clockwise outline as given, thin red with red arrows running clockwise, over the cleaned shape in light gray with black walls and corner circles.](../Images/VSkel_demo_cleanup_panel3_step1.png)
 
-![Panel 12, step 30: the cleaned L-shaped outline shrinking at cut 2.80 m: one blue piece, thick blue lines and dots (pieces squeezed to lines and points) on the light gray cleaned shape, with the input as given dashed red.](../Images/VSkel_demo_cleanup_panel12_step30.png)
+![Panel 12, step 30: the cleaned L-shaped outline shrinking at cut 2.80 m: one blue piece, thick blue lines and dots (pieces squeezed to lines and points) on the light gray cleaned shape, with the input as given thin red.](../Images/VSkel_demo_cleanup_panel12_step30.png)
 
 **What to take away:** the clean-up fixes what it can decide without guessing, says so with a warning, and stops with an error where it would have to guess.
 

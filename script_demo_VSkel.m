@@ -120,10 +120,33 @@
 %   % fcn_VSkel_shapeFromPrunedSkeleton prunes whole branches (Q190 A).
 %   % Demo 10 after Sean's reviews (T014, T014b). Release VSkel_2026_12_26 (details in README.md, "Release
 %   % notes").
-% - After VSkel_2026_12_26: the skeleton is much faster on detailed shapes
+%
+% 2026_12_26b by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Release VSkel_2026_12_26b (details in README.md, "Release notes"): the skeleton is much faster on detailed shapes
 %   % (200 corners in 0.2 s instead of 16 s): fcn_VSkel_findCornerWallHits
 %   % tests every corner against every wall at once, and each corner's next
 %   % landing is kept between events (VertexSkeleton W054, Q206 B)
+% - Release in progress, continued: the weighted skeleton takes shapes with
+%   % holes (W042; menu demo 6, two new examples);
+%   % fcn_VSkel_findHallwayRoute, a route for a round robot along the
+%   % hallways of a skeleton, and menu demo 11, the main results of the
+%   % potential-field study (W057, Q203 A); fcn_VSkel_shapeAtCutDirect, the
+%   % shape at one cut without a skeleton (W055, Q197 B)
+% - Release in progress, continued: rooms with three or more pillars that
+%   % meet each other first no longer stop with an error (VertexSkeleton B043)
+% - Release in progress, continued: almost symmetric shapes (B039, B045), the
+%   % weighted skeleton on rooms with several pillars (B044), and its warning
+%   % far from the origin (B042) fixed
+% - Release in progress, continued: the skeleton checks its own area at every
+%   % event, and where rounding spoiled it, finds it again with the corners
+%   % moved a little (B046); the shape at one cut without a
+%   % skeleton (W060) and the local-update study (W061) as menu demos
+% - Release in progress, continued: menu demos 11 to 15 in a new order
+%   % (Sean, D085): 11 scaling (new, W063), 12 locality (W061), 13 convex
+%   % pieces (new, W064), 14 the direct cut (W060), 15 potential fields.
+%   % New functions fcn_VSkel_decomposeToConvex, _skeletonOfPieces,
+%   % _predictChange, _findFirstStep, _findInwardPaths, _wallHeights (W062).
+%   % No dashed or dotted lines in the demos (L009)
 
 % TO-DO:
 %
@@ -229,11 +252,16 @@ demoList = {
 	'script_demo_VSkel_holes',           'Shapes with holes: holes grow, join the walls, split the shape', 'plays about 75 s';
 	'script_demo_VSkel_cleanup',         'Fixing poorly drawn outlines and holes', 'plays about 60 s';
 	'script_demo_VSkel_walkway',         'Finding the walkway by pruning the skeleton: three cases', 'plays about 40 s';
-	'script_demo_VSkel_weighted',        'The weighted skeleton: walls that move in at different speeds', 'plays about 95 s';
+	'script_demo_VSkel_weighted',        'The weighted skeleton: walls that move in at different speeds', 'plays about 115 s';
 	'script_demo_VSkel_timing',          'Timing: a robot probing bushes; find the skeletons again, or reuse them?', 'plays about 60 s';
 	'script_demo_VSkel_methods',         'Skeleton, polybuffer or an eroded image: same shape? faster? the split?', 'plays about 75 s';
 	'script_demo_VSkel_labels',          'Labels: which corner is which, the cut and expansion line, growing outward', 'plays about 50 s';
 	'script_demo_VSkel_fields',          'A field of shapes: one cut for all, one expansion for all, where shapes meet', 'plays about 50 s';
+	'script_demo_VSkel_scaling',         'How a skeleton''s time grows with corners and convexity', 'plays about 40 s';
+	'script_demo_VSkel_locality',        'A local change to a shape changes its skeleton only nearby, and where is known first', 'plays about 45 s';
+	'script_demo_VSkel_convexPieces',    'Non-convex shapes cut into convex pieces, and the whole skeleton from the pieces', 'plays about 100 s';
+	'script_demo_VSkel_directCut',       'The shape at one cut, straight from its walls, with no skeleton', 'plays about 45 s';
+	'script_demo_VSkel_potentialFields', 'A robot''s way: a potential field gets stuck, the skeleton''s hallways do not', 'plays about 50 s';
 	};
 
 if flagShowDemoMenu

@@ -253,7 +253,7 @@ titleString = sprintf('TEST case: Random shapes repeat for one seed and differ b
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 figure(figNum); close(figNum);
 
-randomNames = {'random convex','random right-angled','random star','random with holes','random bush'};
+randomNames = {'random convex','random right-angled','random star','random with holes','random bush','rooms and hallways'};
 
 % MATLAB's own random numbers must not be changed by the function
 rngBefore = rng;
@@ -310,7 +310,21 @@ for seed = 1:25
     assert(size(vertices{1},1)==49, 'random bush, seed %.0f, does not have 48 corners', seed);
     distances = sqrt(sum(vertices{1}.^2,2));
     assert(all(distances>=0.6 & distances<=1.44), 'random bush, seed %.0f, is out of its size range', seed);
+
+    % Rooms and hallways: one outline, counter-clockwise, that does not
+    % cross itself, much longer in x than in y, with no very short wall
+    vertices = fcn_VSkel_loadTestShape('rooms and hallways', Seed=seed, NumRooms=8);
+    assert(isscalar(vertices) && fcn_INTERNAL_loopDirections(vertices)==1);
+    assert(issimplified(polyshape(vertices{1}(1:end-1,:), 'Simplify', false)), 'rooms and hallways, seed %.0f, crosses itself', seed);
+    extents = max(vertices{1}) - min(vertices{1});
+    assert(extents(1) > 3*extents(2));
+    assert(min(vecnorm(diff(vertices{1}),2,2)) > 0.15, 'rooms and hallways, seed %.0f, has a very short wall', seed);
 end
+
+% A longer map starts like a shorter one, and has more corners
+shortMap = fcn_VSkel_loadTestShape('rooms and hallways', Seed=2, NumRooms=3);
+longMap  = fcn_VSkel_loadTestShape('rooms and hallways', Seed=2, NumRooms=9);
+assert(isequal(shortMap{1}(1:5,:), longMap{1}(1:5,:)) && size(longMap{1},1) > 2*size(shortMap{1},1));
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');
@@ -458,6 +472,7 @@ figure(figNum); close(figNum);
 badCases = {
     {5},                                  'VSkel:loadTestShape:badName';      % not text
     {'ring', 'Seed', -1},                 'VSkel:loadTestShape:badSeed';      % below 0
+    {'ring', 'NumRooms', 0},              'VSkel:loadTestShape:badNumRooms';  % below 1
     {'ring', 'FigNum', 0.5},              'VSkel:loadTestShape:badFigNum';    % not a whole number
     {'no such shape'},                    'VSkel:loadTestShape:unknownName'};
 for ith_case = 1:size(badCases,1)
