@@ -46,6 +46,11 @@
 %
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - DEMO case 10003 no longer prints that expected warning (Q144 C)
+% - 20013: no warning past the first outward event, except for a weighted
+%   % skeleton; new 20018, a shape grown past its outward events
+%   % (VertexSkeleton W070)
+% - new TEST case 20019: a merged wall is coloured by its merged weight
+%   % (VertexSkeleton W071)
 
 % TO-DO:
 %
@@ -541,11 +546,18 @@ assert(isempty(findall(figHandle,'Type','patch')) && isempty(findall(figHandle,'
 % ...unless its leftovers are to stay (the rectangle ends as a segment)
 fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 cut_distance(end)+0.5], ShowLeftovers=true, FigNum=figNum);
 assert(~isempty(findall(figHandle,'Type','line','Color',[0 0.25 0.6])));
-% A U-shape grown past its first outward event (-0.5): one warning
-[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton([0 0; 3 0; 3 3; 2 3; 2 1; 1 1; 1 3; 0 3; 0 0], FigNum=-1);
-warningState = warning('off','VSkel:animate:pastFirstOutwardEvent');
+% A U-shape grown past its first outward event (-0.5): no warning (W070; TEST
+% case 20018 checks the outline)...
+vertices = [0 0; 3 0; 3 3; 2 3; 2 1; 1 1; 1 3; 0 3; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
 lastwarn('');
 fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 -0.6]);
+assert(isempty(lastwarn));
+% ...but one for a weighted skeleton, which is exact only up to that event
+[weightedCuts, weightedSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=2*ones(1,8), FigNum=-1);
+warningState = warning('off','VSkel:animate:pastFirstOutwardEvent');
+lastwarn('');
+fcn_VSkel_animateVertexSkeleton(weightedCuts, weightedSkeleton, FrameCuts=[0 -0.6]);
 [~, warningID] = lastwarn;
 warning(warningState);
 assert(strcmp(warningID, 'VSkel:animate:pastFirstOutwardEvent'));
@@ -679,6 +691,84 @@ filledShapes = findall(figHandle,'Type','polygon');
 assert(isscalar(filledShapes));
 assert(filledShapes.Shape.NumHoles==1);
 assert(abs(area(filledShapes.Shape) - (9.5*4.5 - 2.5*3.5))<1E-10);
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: A shape grown past its outward events
+% (VertexSkeleton W070)
+figNum = 20018;
+titleString = sprintf('TEST case: A shape grown past its outward events');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% The U of TEST case 20013, by hand: at -0.4 it still has all 8 corners,
+% each moved out along its own unit-cut vector; its gap closes at -0.5, so at
+% -1 it is a square from -1 to 4, with one more corner in the middle of its
+% top, and the axis has room for all of it
+vertices = [0 0; 3 0; 3 3; 2 3; 2 1; 1 1; 1 3; 0 3; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 -0.4], FigNum=figNum);
+drawnShape = findall(figHandle,'Type','patch');
+grownCorners = vertexSkeleton(1).polytope(1).Vertices - 0.4*vertexSkeleton(1).polytope(1).vector_direction_of_unit_cut;
+assert(isequal(unique([drawnShape.XData drawnShape.YData],'rows'), unique(grownCorners,'rows')));
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 -1], VertexLabels=true, EdgeLabels=true, LabelTracking='inherit', FigNum=figNum);
+drawnShape = findall(figHandle,'Type','patch');
+assert(max(max(abs(unique([drawnShape.XData drawnShape.YData],'rows') - [-1 -1; -1 4; 1.5 4; 4 -1; 4 4]))) < 1E-9);
+assert(isequal(sort([findall(figHandle,'Tag','VSkel_vertexLabel').UserData]), [1 2 3 4 8]));
+assert(isequal(sort([findall(figHandle,'Tag','VSkel_edgeLabel').UserData]), [1 2 3 7 8]));
+axesHandle = findall(figHandle,'Type','axes');
+assert(axesHandle.XLim(1) < -1 && axesHandle.XLim(2) > 4 && axesHandle.YLim(1) < -1 && axesHandle.YLim(2) > 4);
+
+% With Weights, all 1: past the event every edge still has a wall (all of
+% them light blue, the low end)
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, FigNum=-1);
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 -1], Weights=ones(1,8), FigNum=figNum);
+edgeLines = findall(figHandle,'Type','line','LineWidth',2.5);
+assert(numel(edgeLines)==5);
+assert(max(max(abs(vertcat(edgeLines.Color) - [0.62 0.79 0.88]))) < 1E-12);
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+
+%% TEST case: A merged wall is coloured by its merged weight
+% (VertexSkeleton W071)
+figNum = 20019;
+titleString = sprintf('TEST case: A merged wall is coloured by its merged weight');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+
+% A step whose two right walls, of weights 3 and 1, are merged at t = 0.5 at
+% x = 8.5 into one of weight 2, halfway between the smallest weight and the
+% largest: the middle blue. At t = 1 it is at x = 7.5. (By Weights(wallIndex)
+% it was dark blue, the colour of weight 3.) The paths its two corners make
+% after 0.5, between it (0.5, scaled) and a wall of weight 1 (0), are the
+% colour at 0.25
+warningState = warning('off','VSkel:weightedParallelMerged'); % expected: this case is about a merge
+stepWeights = [1 3 1 1 1 1];
+[cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 4; 9 4; 9 8; 0 8; 0 0], Weights=stepWeights, FigNum=-1));
+warning(warningState);
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 1], Weights=stepWeights, FigNum=figNum);
+sgtitle(figHandle, titleString, 'Interpreter','none');
+edgeLines = findall(figHandle,'Type','line','LineWidth',2.5);
+flagRight = arrayfun(@(oneLine) all(abs(oneLine.XData - 7.5)<1E-9), edgeLines);
+assert(numel(edgeLines)==4 && sum(flagRight)==1);
+assert(max(abs(edgeLines(flagRight).Color - [0.26 0.57 0.78]))<1E-12);
+assert(max(max(abs(vertcat(edgeLines(~flagRight).Color) - [0.62 0.79 0.88])))<1E-12);
+pathLines = findall(figHandle,'Type','line','LineWidth',1.5);
+flagFromMerged = arrayfun(@(oneLine) abs(oneLine.XData(1) - 8.5)<1E-9 && abs(oneLine.XData(2) - 7.5)<1E-9, pathLines);
+assert(sum(flagFromMerged)==2);
+assert(max(max(abs(vertcat(pathLines(flagFromMerged).Color) - [0.44 0.68 0.83])))<1E-12);
+% A skeleton without wallWeight (saved before the field was added) is
+% coloured by Weights(wallIndex), as before
+for ith_depth = 1:numel(vertexSkeleton)
+    vertexSkeleton(ith_depth).polytope = rmfield(vertexSkeleton(ith_depth).polytope,'wallWeight');
+end
+fcn_VSkel_animateVertexSkeleton(cut_distance, vertexSkeleton, FrameCuts=[0 1], Weights=stepWeights, FigNum=figNum);
+edgeLines = findall(figHandle,'Type','line','LineWidth',2.5);
+flagRight = arrayfun(@(oneLine) all(abs(oneLine.XData - 7.5)<1E-9), edgeLines);
+assert(max(abs(edgeLines(flagRight).Color - [0.03 0.19 0.42]))<1E-12);
 
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));

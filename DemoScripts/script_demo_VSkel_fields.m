@@ -45,6 +45,8 @@
 % - the last panel is a visual summary, four claims each with its picture and
 %   % a number that shows it; the list of calls is printed in the Command
 %   % Window after the demo
+% - the pruning panel names its x axis itself; before, the name was left
+%   % over from the panel before it (VertexSkeleton W069)
 
 % TO-DO:
 %
@@ -368,6 +370,7 @@ axis(demoAxes, 'equal');
 axis(demoAxes, [min(originalPoints(:,1))-0.3 max(originalPoints(:,1))+rightShift(1)+0.3 min(originalPoints(:,2))-0.3 max(originalPoints(:,2))+0.3]);
 grid(demoAxes, 'on');
 ylabel(demoAxes, 'y (m)');
+xlabel(demoAxes, 'x (m)');
 legend(demoAxes, 'Location', 'southoutside', 'Orientation', 'horizontal', 'FontSize', 8);
 originalArea = area(fcn_INTERNAL_outlineShape(originalPoints));
 newArea = sum(cellfun(@(thisLoop) area(polyshape(thisLoop(1:end-1,:))), thisTree.Loops));

@@ -49,6 +49,8 @@
 %   % compares every test shape with holes with the library; new TEST cases
 %   % 20019 to 20029
 % - BUG cases 90001 (B044) and 90002 (B042)
+% - new TEST case 20030: the new field wallWeight gives each face's own
+%   % weight, also for a merged wall (VertexSkeleton W071)
 
 % TO-DO:
 %
@@ -1329,6 +1331,83 @@ for thisName = {'comb','two rooms','ring','off-center hole'}
         end
     end
 end
+
+% Make sure plot did NOT open up
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+
+%% TEST case: wallWeight gives each face the weight it moves at, merged walls too
+% (VertexSkeleton W071.) The field wallIndex gives a merged wall its first
+% input edge, so Weights(wallIndex) is not its weight; wallWeight is
+figNum = 20030;
+titleString = sprintf('TEST case: wallWeight gives each face the weight it moves at, merged walls too');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figure(figNum); close(figNum);
+
+% By hand, the step of TEST case 20013: its walls 2 and 4, of weights 3 and
+% 1, are merged at t = 0.5 into a wall of weight 2 (the average), 3 ('max')
+% or 1 ('min'), at x = 8.5. Before that, every face has its own weight
+stepVertices = [0 0; 10 0; 10 4; 9 4; 9 8; 0 8; 0 0];
+stepWeights = [1; 3; 1; 1; 1; 1];
+for ruleAndWeight = {'average', 2; 'max', 3; 'min', 1}'
+    [cut_distance, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(stepVertices, Weights=stepWeights, ParallelWeightRule=ruleAndWeight{1}));
+    assert(isequal(vertexSkeleton(1).polytope(1).wallWeight, stepWeights));
+    thisPiece = vertexSkeleton(abs(cut_distance - 0.5)<1E-10).polytope(1);
+    rightFace = all(reshape(abs(thisPiece.Vertices(thisPiece.Faces,1) - 8.5)<1E-10, [], 2),2);
+    assert(isequal(thisPiece.wallIndex(rightFace), 2));   % as before: the first of the two edges
+    assert(abs(thisPiece.wallWeight(rightFace) - ruleAndWeight{2})<1E-12);
+    assert(all(thisPiece.wallWeight(~rightFace)==1));
+end
+% Two edges on one line in the input, weights 3 and 1: merged from the start
+[~, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 4 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1 1]));
+assert(isequal(vertexSkeleton(1).polytope(1).wallWeight, [2; 1; 1; 1]));
+% A line segment gives the weights of its two walls; a point has none
+[~, vertexSkeleton] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton([0 0; 10 0; 10 5; 0 5; 0 0], Weights=[3 1 1 1]));
+assert(isequal(sortrows([vertexSkeleton(2).polytope(1).wallIndex vertexSkeleton(2).polytope(1).wallWeight]), [1 3; 3 1]));
+assert(isequal(size(vertexSkeleton(3).polytope(1).wallWeight), [0 1]));
+
+% Every test shape, holes too, with whole-number weights 1 to 3 (fixed seed;
+% two of these runs merge walls): at every depth, both ends of each face of a piece with
+% area move along the face's inward normal at its wallWeight. This is worked
+% out from the corners alone, so it does not depend on wallIndex or Merges
+fprintf(1,'Checking wallWeight on every test shape (about 10 s)...\n');
+[shapeNames, shapeInfo] = fcn_VSkel_loadTestShape('list');
+shapesLeftOut = {'single point','single line','vertex on a wall','three in a line'};
+randomWeights = RandStream('mt19937ar','Seed',71);
+Nchecked = 0;
+Nmerged = 0;
+NmergedFaces = 0;
+for ith_shape = 1:numel(shapeNames)
+    if shapeInfo(ith_shape).IsCleanupCase || any(strcmp(shapeNames{ith_shape},shapesLeftOut))
+        continue
+    end
+    loops = fcn_VSkel_loadTestShape(shapeNames{ith_shape});
+    weights = cellfun(@(oneLoop) randi(randomWeights, 3, size(oneLoop,1)-1, 1), loops, 'UniformOutput', false);
+    [~, vertexSkeleton, skeletonInfo] = fcn_INTERNAL_quiet(@() fcn_VSkel_polytopeFindWeightedSkeleton(loops, Weights=weights, FigNum=-1));
+    Nchecked = Nchecked + 1;
+    Nmerged = Nmerged + ~isempty(skeletonInfo.Merges);
+    allWeights = vertcat(weights{:});
+    for ith_depth = 1:numel(vertexSkeleton)
+        for onePiece = reshape(vertexSkeleton(ith_depth).polytope,1,[])
+            assert(isequal(size(onePiece.wallWeight), size(onePiece.wallIndex)));
+            if size(onePiece.Vertices,1)<3
+                continue
+            end
+            faceVectors = onePiece.Vertices(onePiece.Faces(:,2),:) - onePiece.Vertices(onePiece.Faces(:,1),:);
+            faceLengths = sqrt(sum(faceVectors.^2,2));
+            flagLong = faceLengths > 1E-5*max(faceLengths); % the direction of a very short face is not accurate
+            inwardNormals = [-faceVectors(:,2) faceVectors(:,1)]./faceLengths;
+            startSpeeds = sum(inwardNormals.*onePiece.vector_direction_of_unit_cut(onePiece.Faces(:,1),:),2);
+            endSpeeds = sum(inwardNormals.*onePiece.vector_direction_of_unit_cut(onePiece.Faces(:,2),:),2);
+            largestError = max(abs([startSpeeds(flagLong) endSpeeds(flagLong)] - onePiece.wallWeight(flagLong)),[],'all');
+            assert(largestError < 1E-6, 'Shape ''%s'', depth %.0f: a face moves at a speed %.3g away from its wallWeight', shapeNames{ith_shape}, ith_depth, largestError);
+            NmergedFaces = NmergedFaces + sum(abs(onePiece.wallWeight - allWeights(onePiece.wallIndex))>1E-9);
+        end
+    end
+end
+fprintf(1,'   wallWeight checked on %.0f weighted skeletons, %.0f of them with merged walls (%.0f faces)\n', Nchecked, Nmerged, NmergedFaces);
+assert(Nchecked>=45 && Nmerged>=2 && NmergedFaces>=100);
 
 % Make sure plot did NOT open up
 figHandles = get(groot, 'Children');

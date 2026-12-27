@@ -498,3 +498,7 @@ The next release, and the small open items.
 - Q214 B: the student has no unpushed work; the names Q185, D072 and T015 come out of demo 9's explanation.
 - Q213: "None, because the folder references are only for data collection by another agent to test how kit installs are working in different situations. There's no need for agents to see these results, and as well, we don't want agents changing behaviors because they have seen the results." So Claude reads neither `Metrics\` nor `Project_Kit\` nor `.claude\` (beyond what the kit itself allows).
 ← Q213, Q214, Q217, Q218, Q219, Q220, T011, T022. Affects: W068 to W071; `Documents/TransferErrors.md` (TE6).
+
+## D090 · 2026-12-26 23:18 ET · Sean Brennan
+Q221: "Yes, join them": the branches `claude/outward-growth-c99c0b` (cards #1 and #2) and `claude/demo-navigator-d00d06` (card #4) go into the records branch. Claude copied the finished files, as in D081, since `git merge` is not allowed to Claude here.
+← Q221. Affects: W069, W070, W071.

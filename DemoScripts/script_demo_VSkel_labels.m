@@ -40,6 +40,8 @@
 % - no dashed or dotted lines (they look like road stripes):
 %   % the paths when growing outward are solid purple
 %   % (VertexSkeleton L009)
+% - panel 5 says that the shape can grow past its first outward event
+%   % (VertexSkeleton W070)
 
 % TO-DO:
 %
@@ -93,8 +95,9 @@ twoRooms = shapeData(1);
 randomConvex = shapeData(2);
 shapeU = shapeData(3);
 
-% The U's first outward event: below it, growing by the skeleton's paths
-% is no longer exact (the arms of the U would cross)
+% The U's first outward event, where its gap closes. This demo draws the
+% grown shape by moving its own corners, which is right up to there; past it,
+% fcn_VSkel_outwardSkeleton gives the shape
 firstOutwardCut = fcn_VSkel_polytopeFirstOutwardCut(shapeU.Skeleton, FigNum=-1);
 if ~isfinite(firstOutwardCut)
 	firstOutwardCut = -0.5; % not expected for the U; a safe start
@@ -130,7 +133,7 @@ panels(end+1) = fcn_INTERNAL_panel( ...
 	{'VertexLabels', true, 'EdgeLabels', true, 'LabelTracking', 'inherit', 'LabelShrink', true, 'CutLabel', 'both', 'CutLabelRange', cutsSplit([1 end])}));
 panels(end+1) = fcn_INTERNAL_panel( ...
 	{sprintf('Panel 5: growing outward. A negative cut grows the shape: its corners run backward along their paths. From c = %.2f m to +0.3 m', firstOutwardCut);
-	sprintf('Below %.2f m, the U''s first outward event (fcn_VSkel_polytopeFirstOutwardCut), the gap closes and the grown outline would cross itself, so the demo stops there', firstOutwardCut)}, ...
+	sprintf('At %.2f m, its first outward event, the gap of the U closes; the demo starts there. The shape can grow on: fcn_VSkel_outwardSkeleton', firstOutwardCut)}, ...
 	numel(cutsOutward), secondsPerStep+0.2, @(demoAxes, stepIndex) fcn_INTERNAL_drawStep(demoAxes, shapeU, cutsOutward(stepIndex), originalGray, ...
 	{'VertexLabels', true, 'LabelTracking', 'original', 'CutLabel', 'both', 'CutLabelRange', cutsOutward([1 end])}));
 % Panel 6, the summary: one tile per behaviour of panels 2-5, each on the

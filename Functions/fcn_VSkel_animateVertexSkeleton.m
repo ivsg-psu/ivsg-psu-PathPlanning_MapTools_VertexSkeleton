@@ -90,9 +90,12 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 %        - the fill is light grey, so the colours show, and a colour bar,
 %          "Wall weight, low to high", gives the smallest and largest
 %          weights.
+%      A wall merged from two of different weights has the colour of its
+%      merged weight from then on (the skeleton's field wallWeight).
 %      The skeleton must have the field wallIndex in every piece, as
 %      fcn_VSkel_polytopeFindWeightedSkeleton gives (an error says so if
-%      not). Default is [] (no weights: the usual blue shape with orange
+%      not; without wallWeight, the colours are those of
+%      Weights(wallIndex)). Default is [] (no weights: the usual blue shape with orange
 %      paths).
 %
 %      WeightColors: the colour range used with Weights, from the
@@ -108,10 +111,12 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 %
 %      FrameCuts: the cuts to show, one frame each, in the order given: a
 %      range with a step (FrameCuts=0:0.01:2), or any list, evenly spaced
-%      or not. Any number is allowed. Below 0, the original corners move
-%      outward by the cut times their unit-cut vectors (exact up to the
-%      shape's first outward event, fcn_VSkel_polytopeFirstOutwardCut; a
-%      warning says so once if a frame goes past it). Past the last event
+%      or not. Any number is allowed. Below 0, the shape grows outward, by
+%      any amount: walls vanish, gaps close and holes fill as it grows
+%      (fcn_VSkel_outwardSkeleton). For a weighted skeleton (walls at
+%      different speeds) this is exact only up to the shape's first outward
+%      event (fcn_VSkel_polytopeFirstOutwardCut); a warning says so once if
+%      a frame goes past it. Past the last event
 %      the shape is gone (see ShowLeftovers). A frame exactly at an event
 %      pauses there as usual. Default is [] (Nframes steady steps from 0 to
 %      the last event, plus each event).
@@ -153,7 +158,7 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 %      fcn_VSkel_checkInput
 %      fcn_VSkel_polytopeLoopsFromFaces
 %      fcn_VSkel_plotLabels
-%      fcn_VSkel_polytopeFirstOutwardCut
+%      fcn_VSkel_outwardSkeleton
 %
 % EXAMPLES:
 %
@@ -213,6 +218,13 @@ function [frameCuts, frameDelays] = fcn_VSkel_animateVertexSkeleton(cut_distance
 % - cut_distance is checked in the arguments block by fcn_VSkel_checkInput
 %   % (always), not by DebugTools; the library needs no other repo
 %   % (VertexSkeleton W041, D053)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - negative FrameCuts are drawn right however far the shape grows, with
+%   % fcn_VSkel_outwardSkeleton; only a weighted skeleton still warns past
+%   % its first outward event (VertexSkeleton W070)
+% - Weights: a merged wall is coloured by its merged weight, from the
+%   % skeleton's new field wallWeight (VertexSkeleton W071)
 
 % TO-DO:
 %
@@ -431,12 +443,18 @@ else
 end
 Nframes = length(frameCuts);
 
-% Frames grown outward past the shape's first outward event: the outline
-% drawn there is the simple rule's, not the exact one (D041)
-if any(frameCuts < 0) && min(frameCuts) < fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, FigNum=-1)
-    warning('VSkel:animate:pastFirstOutwardEvent', ...
-        'FrameCuts go down to %.4g, past this shape''s first outward event (%.4g): beyond it, the outline grown outward crosses itself.', ...
-        min(frameCuts), fcn_VSkel_polytopeFirstOutwardCut(vertexSkeleton, FigNum=-1));
+% Frames grown outward (cuts below 0) are drawn from the outward skeleton,
+% found once here (W070). A weighted skeleton has only its first stretch:
+% past it, the outline drawn is not exact
+outwardCuts = [];
+outwardSkeleton = [];
+if min(frameCuts) < 0
+    [outwardCuts, outwardSkeleton, exactToCut] = fcn_VSkel_outwardSkeleton(vertexSkeleton, -min(frameCuts), FigNum=-1);
+    if min(frameCuts) < exactToCut
+        warning('VSkel:animate:pastFirstOutwardEvent', ...
+            'FrameCuts go down to %.4g, past the first outward event (%.4g) of a shape whose walls do not all move at a speed of 1, or that has a piece with no area: beyond it, the outline grown outward crosses itself.', ...
+            min(frameCuts), exactToCut);
+    end
 end
 flag_has_labels = ~isequal(options.VertexLabels,false) || ~isequal(options.EdgeLabels,false) || ~strcmp(string(options.CutLabel),"none");
 
@@ -487,8 +505,9 @@ if flag_save_gif || flag_do_plots
     % larger when labels sit outside the shape
     allVertices = vertcat(vertexSkeleton(1).polytope.Vertices);
     if min(frameCuts) < 0
-        allDirections = vertcat(vertexSkeleton(1).polytope.vector_direction_of_unit_cut);
-        allVertices = [allVertices; allVertices + min(frameCuts)*allDirections];
+        largestPieces = outwardSkeleton(end).polytope;
+        allVertices = [allVertices; vertcat(largestPieces.Vertices) + ...
+            (min(frameCuts) - outwardCuts(end))*vertcat(largestPieces.vector_direction_of_unit_cut)];
     end
     marginFraction = 0.05;
     if flag_has_labels
@@ -542,9 +561,10 @@ if flag_save_gif || flag_do_plots
                     plot(axesHandle,originalLoops{ith_loop}(:,1),originalLoops{ith_loop}(:,2),'-','Color',ghostColor,'LineWidth',1);
                 end
             else
+                faceWeights = fcn_INTERNAL_scaledFaceWeights(weightInfo, originalPiece);
                 for ith_face = 1:size(originalPiece.Faces,1)
                     faceEnds = originalPiece.Vertices(originalPiece.Faces(ith_face,:),:);
-                    wallColor = fcn_INTERNAL_colorsAt(weightInfo.colorStops, weightInfo.scaledWeights(originalPiece.wallIndex(ith_face)));
+                    wallColor = fcn_INTERNAL_colorsAt(weightInfo.colorStops, faceWeights(ith_face));
                     plot(axesHandle,faceEnds(:,1),faceEnds(:,2),'-','Color',wallColor,'LineWidth',1);
                 end
             end
@@ -559,8 +579,11 @@ if flag_save_gif || flag_do_plots
         end
 
         % The shape at this cut: past the last event it is gone, unless
-        % its leftover points and segments are to stay
-        if thisCut <= maxCut + 1E-9
+        % its leftover points and segments are to stay; below 0 it is grown
+        % outward
+        if thisCut < 0
+            fcn_INTERNAL_drawShape(axesHandle, outwardSkeleton, outwardCuts, thisCut, shapeEdgeColor, shapeFaceColor, 2, weightInfo);
+        elseif thisCut <= maxCut + 1E-9
             fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, thisCut, shapeEdgeColor, shapeFaceColor, 2, weightInfo);
         elseif options.ShowLeftovers
             fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, maxCut, shapeEdgeColor, shapeFaceColor, 2, weightInfo);
@@ -583,6 +606,7 @@ if flag_save_gif || flag_do_plots
                 EdgeLabels=options.EdgeLabels, CutLabel=options.CutLabel, CutLabelFormat=options.CutLabelFormat, ...
                 ExpansionZeroCut=options.ExpansionZeroCut, CutLabelRange=cutLabelRange, ...
                 LabelTracking=options.LabelTracking, LabelShrink=options.LabelShrink, ...
+                OutwardSkeleton=struct('Cuts',{outwardCuts},'Skeleton',{outwardSkeleton}), ...
                 Axes=axesHandle, FigNum=labelFigNum);
             warning(warningState);
         end
@@ -688,11 +712,13 @@ function fcn_INTERNAL_drawShape(axesHandle, vertexSkeleton, cut_distance, thisCu
 % area are filled with faceColor (unless it is 'none'); line segments and
 % points are drawn as lines and dots. With weightInfo (not empty), each
 % edge is drawn in the colour of its wall's weight instead
-% (fcn_INTERNAL_drawWeightedPiece). A cut below 0 grows the original
-% shape outward: its corners move by the cut times their unit-cut vectors.
-thisDepth = find(cut_distance<=thisCut+1E-9,1,'last');
-if isempty(thisDepth)
-    thisDepth = 1;
+% (fcn_INTERNAL_drawWeightedPiece). For a cut below 0, vertexSkeleton and
+% cut_distance are the outward ones (fcn_VSkel_outwardSkeleton), whose cuts
+% run down from 0.
+if thisCut<0
+    thisDepth = find(cut_distance>=thisCut-1E-9,1,'last');
+else
+    thisDepth = find(cut_distance<=thisCut+1E-9,1,'last');
 end
 for ith_polytope = 1:length(vertexSkeleton(thisDepth).polytope)
     thisPolytope = vertexSkeleton(thisDepth).polytope(ith_polytope);
@@ -767,6 +793,9 @@ for ith_depth = 1:length(cut_distance)-1
     for ith_polytope = 1:length(vertexSkeleton(ith_depth).polytope)
         thisPolytope = vertexSkeleton(ith_depth).polytope(ith_polytope);
         pathEnds = thisPolytope.Vertices + thisPolytope.vector_direction_of_unit_cut*stepThisDepth;
+        if ~isempty(weightInfo)
+            faceWeights = fcn_INTERNAL_scaledFaceWeights(weightInfo, thisPolytope);
+        end
         for ith_vertex = 1:length(thisPolytope.Vertices(:,1))
             if isempty(weightInfo)
                 pathColor = [0.9 0.4 0.1];
@@ -774,11 +803,10 @@ for ith_depth = 1:length(cut_distance)-1
             else
                 % The walls of the faces meeting at this vertex
                 flagFaceAtVertex = any(thisPolytope.Faces==ith_vertex,2);
-                wallsAtVertex = unique(thisPolytope.wallIndex(flagFaceAtVertex));
-                if isempty(wallsAtVertex)
+                if ~any(flagFaceAtVertex)
                     pathColor = [0.3 0.3 0.3];   % a finished point: no walls
                 else
-                    pathColor = fcn_INTERNAL_colorsAt(weightInfo.colorStops, mean(weightInfo.scaledWeights(wallsAtVertex)));
+                    pathColor = fcn_INTERNAL_colorsAt(weightInfo.colorStops, mean(faceWeights(flagFaceAtVertex)));
                 end
                 pathWidth = 1.5;
             end
@@ -814,9 +842,10 @@ end
 
 % The edges, each in its wall's colour
 flagIsSegment = 2==size(thisPolytope.Vertices,1);
+faceWeights = fcn_INTERNAL_scaledFaceWeights(weightInfo, thisPolytope);
 for ith_face = 1:Nfaces
     faceEnds = movedVertices(thisPolytope.Faces(ith_face,:),:);
-    faceColorByWeight = fcn_INTERNAL_colorsAt(weightInfo.colorStops, weightInfo.scaledWeights(thisPolytope.wallIndex(ith_face)));
+    faceColorByWeight = fcn_INTERNAL_colorsAt(weightInfo.colorStops, faceWeights(ith_face));
     thisWidth = 1.25*lineWidth;
     if flagIsSegment && 1==ith_face
         thisWidth = 2.5*lineWidth;
@@ -833,11 +862,7 @@ function weightInfo = fcn_INTERNAL_weightInfo(weights, weightColors)
 weights = weights(:);
 weightInfo.minWeight = min(weights);
 weightInfo.maxWeight = max(weights);
-if weightInfo.maxWeight > weightInfo.minWeight
-    weightInfo.scaledWeights = (weights - weightInfo.minWeight)/(weightInfo.maxWeight - weightInfo.minWeight);
-else
-    weightInfo.scaledWeights = zeros(size(weights));
-end
+weightInfo.scaledWeights = fcn_INTERNAL_scaleWeights(weightInfo, weights);
 switch lower(char(weightColors))
     case 'blues'
         % Light blue, middle blue, dark blue
@@ -849,6 +874,29 @@ switch lower(char(weightColors))
         error('The WeightColors option must be ''blues'' or ''greenred''.');
 end
 end % Ends fcn_INTERNAL_weightInfo
+
+%% fcn_INTERNAL_scaleWeights
+function scaledWeights = fcn_INTERNAL_scaleWeights(weightInfo, weights)
+% Weights scaled to 0..1 between the smallest and the largest weight given (all
+% 0 if those are equal)
+if weightInfo.maxWeight > weightInfo.minWeight
+    scaledWeights = (weights - weightInfo.minWeight)/(weightInfo.maxWeight - weightInfo.minWeight);
+else
+    scaledWeights = zeros(size(weights));
+end
+end % Ends fcn_INTERNAL_scaleWeights
+
+%% fcn_INTERNAL_scaledFaceWeights
+function faceWeights = fcn_INTERNAL_scaledFaceWeights(weightInfo, thisPolytope)
+% The scaled weight of each face of a piece: from its wallWeight, which for a
+% wall merged from two is the merged weight (W071); in a skeleton without that
+% field, from the weight given to the wall its wallIndex names
+if isfield(thisPolytope,'wallWeight')
+    faceWeights = fcn_INTERNAL_scaleWeights(weightInfo, thisPolytope.wallWeight(:));
+else
+    faceWeights = weightInfo.scaledWeights(thisPolytope.wallIndex);
+end
+end % Ends fcn_INTERNAL_scaledFaceWeights
 
 %% fcn_INTERNAL_colorsAt
 function colors = fcn_INTERNAL_colorsAt(colorStops, scaledValues)

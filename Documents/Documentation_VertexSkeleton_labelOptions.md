@@ -5,7 +5,7 @@
 **Status:** DONE, 2026-12-15 02:02: T010b passed (D045). First built 01:19 (section 6); changed after T010 (D044, section 7). Designed 2026-12-14 23:58 to 2026-12-15 01:03 with Sean (D040-D043). Started on Sean's word at 11:57 PM ("let's get the plotting tool updated before doing the merge request"), on branch `claude/2026-12-14-VertexSkeleton-W025-timing`.
 
 ## Review now
-- Nothing: T010b passed (2026-12-15 2:01 AM).
+- **(Claude to user)** T023: Figure 11 in section 8, a shape grown far outward, before and now.
 
 ## 1. The request
 
@@ -127,7 +127,7 @@ What Claude sees in them:
 **(Claude to user)** Written before any code, as Sean asked. Its last two open points, Q082 and Q083, were answered on 2026-12-15 (D043; "Numbering" below).
 
 **New: `fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, thisCut, ...)`**, which draws the labels for the shape at the cut `thisCut` into the current axes (or `Axes=`) and returns the text handles. It is used by both plotters and can be called on its own by field tools later (Sean, 00:09).
-- `thisCut`: any number (D041). From 0 to the last event, it uses the skeleton's depths. Past the last event, there are no corners to label (or the leftover points and segments, by option). Below 0, it moves the original corners outward by `thisCut` times their unit-cut vectors, with one warning past the shape's first outward event.
+- `thisCut`: any number (D041). From 0 to the last event, it uses the skeleton's depths. Past the last event, there are no corners to label (or the leftover points and segments, by option). Below 0, it moves the original corners outward by `thisCut` times their unit-cut vectors, with one warning past the shape's first outward event. (Since 2026-12-26 the shape can grow by any amount, with no warning: section 8.)
 - `CutLabel`: `'none'` (default), `'cut'`, `'expansion'` or `'both'`. `CutLabelFormat`: `'plain'` (`c = 0.40 m`) or `'worded'` (`cut = 0.40 m`). `ExpansionZeroCut`: the cut at which e = 0, by default the last event; e = `ExpansionZeroCut` − `thisCut`, so e may be negative. The label sits in the upper right corner of the axes, in a white box with a thin grey border (as on the sheets).
 - `VertexLabels`, `EdgeLabels`: `false` (default), `true` or a style structure (D040). Fields: `Form` (`'subscripted'`, the default, V₁ as `V_{1}`; or `'plain'`, 1); `Side` (edge labels only, `'outside'` default or `'inside'`; vertex labels are always outside, D042); any MATLAB text property, passed through. An unknown field is an error naming it. Defaults (D042): vertex labels `Color` the skeleton's orange [0.9 0.4 0.1], edge labels black, `FontSize` 9, no box.
 - `FigNum` last, as the template has it.
@@ -200,6 +200,21 @@ What Claude sees in them:
 2. **Figure 10:** the labels shrink smoothly. At the 480 × 360 GIF size, the first 5-point minimum was barely readable in the last frames, so the minimum is now 7 points (Sean, T010b).
 3. **Figure 8's random shape has two corners very close together** (top left, V₆ and V₇), so their labels touch from the start. That is the shape, not the labels.
 
+## 8. Growing outward past the first event (W070, 2026-12-26)
+
+**(Claude to user)** Until now, a negative cut moved the original corners outward. That is right only up to the first outward event, where a wall vanishes or a gap closes; past it the outline crossed itself, with a warning. Now the animation and the labels get the grown shape from the skeleton of the open space around it, as the fields do, so it is right however far it grows.
+
+![Two rows, before and now. Top: the horse grown by 0.3 m; before, its outline crosses itself between and below the legs; now, the legs are one block with a small closed-off gap under the belly. Bottom: the two rooms grown by 2.6 m; before, two white notches with labels piled up at them; now, a plain rectangle with labels V1, V2, V6, V7, V8, V12 and E1, E5, E6, E7, E11, E12.](../Images/VSkel_labels_outwardGrowth_W070.png)
+
+**Figure 11.** The drawn horse grown by 0.3 m, and the two rooms grown by 2.6 m (first outward events at 0.035 m and 2 m), with `LabelTracking='inherit'`. Black: the original shape.
+
+- **The numbers follow the same rule as when shrinking** (section 5). In Figure 11 the notches between the rooms close: corners V₂ and V₅ meet and the smaller number stays, as do V₈ and V₁₁; the walls of the notches go with their labels. The two halves of the top keep E₁₁ and E₇, since they are in different places on one line.
+- **New function `fcn_VSkel_outwardSkeleton`** gives the skeleton for cuts below 0 in the library's usual form. Both plotting functions use it. Its first stretch is the original shape itself, so nothing changes up to the first outward event, and nothing at all for a convex shape.
+- **Exactly at an event** the shape is now drawn as it is just after it (the U at -1.00 m is a plain block, without the slit), as it always was for cuts above 0.
+- **Separate pieces** that grow into each other now join; before, they were drawn on top of each other.
+- **Still limited:** a weighted skeleton (walls at different speeds) is exact only up to its first outward event, and still warns past it.
+- **Checked by code:** the areas agree with `polybuffer` in small steps (U, two rooms, horse, ring, tree, bush; to 3e-9 of the area). On all 69 stored shapes with an area, grown up to their own size, no event changes the area, and every edge lies on the line of the wall its number names, moved out by the growth.
+
 ## Plan
 1. ~~After T004: Claude's suggestions on section 2, as numbered questions.~~ Section 3, 2026-12-14 23:58; Q071-Q073.
 2. ~~After the answers: the documentation place and the default greys (section 2 items 2-3), then build, test (one test case per option value), pictures in this file, full check.~~ Built 2026-12-15 01:19 (section 6); full check and commit next.
@@ -207,6 +222,9 @@ What Claude sees in them:
 4. ~~The T010 edits, the new figures, full check, commit (section 7); then T010b.~~ T010b passed, Sean 2026-12-15 2:01 AM: "use 7 point minimum ... The inheritance of vertices is intuitive and seems to work well." (D045)
 
 ## Tests for the user
+- **T023** (2026-12-26, W070) Look at Figure 11 in section 8 (no MATLAB needed). Code has checked that the outline and the numbers are right. Please judge:
+  - Top right: does the horse read as the same horse, grown?
+  - Bottom right: is it clear why V₂ and V₈ sit in the middle of the long walls, or would a reader expect no label there?
 - **T010b** (2026-12-15, W020, retest of T010) Look at Figures 5 to 10 in section 7 (no MATLAB needed; they are made by the library's own functions). Code has already checked the c and e line's place, font and fixed width, `LabelShrink`'s sizes, and the plot's line widths and legend (the test scripts). Please judge:
   - The c and e line below the drawing (Figures 6 to 10): is it easy to read, and do its words stay still?
   - Figure 5: are the thinner paths and the dashed event outlines clear now?
@@ -219,6 +237,7 @@ What Claude sees in them:
 - (none open)
 
 ## Change log
+- 2026-12-26, Claude (W070): section 8 added; negative cuts are right for any amount (D089). T023 posted.
 - 2026-12-26 22:00, Claude (card #1, W067): Q081 (what Side='inside' does for vertex labels; replaced Q080 after sheet 4) was still listed as open. Sean answered it A on 2026-12-15 (D042): `Side` moves edge labels only, and vertex labels are always outside. Also answered then: Q076 A (help text and a README line) and Q079 A (matched colours, no box); Q077 and Q078 were replaced after the mock-ups. Q082 and Q083 (section 5): D043.
 - 2026-12-14 06:13, Claude: recorded Sean's request (W020), unanswered on purpose.
 - 2026-12-14 11:58 PM, Claude: section 3, suggestions; Q071-Q073 asked.

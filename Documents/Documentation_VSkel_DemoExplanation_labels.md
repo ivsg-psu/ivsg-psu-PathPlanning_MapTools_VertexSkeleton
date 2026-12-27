@@ -30,7 +30,7 @@
 
 ![Panel 4, step 6: at a cut of 1.36 m the two rooms are two pale blue squares joined by a dark blue line where the neck was; labels on them, smaller than in panel 1; the left room's walls read E11, E12, E1, E2 and E10, the right room's E7, E6, E5, E4 and E8.](../Images/VSkel_demo_labels_panel4_step6.png)
 
-- **Panel 5, growing outward (10 steps, from -1.00 m to +0.3 m).** The U, with its corner labels held on the original corners. At its first outward event, -1.00 m (`fcn_VSkel_polytopeFirstOutwardCut`), the gap of the U has closed to a slit; the line reads c = -1.00 m, e = 4.00 m. The demo starts there, since beyond it the grown outline would cross itself.
+- **Panel 5, growing outward (10 steps, from -1.00 m to +0.3 m).** The U, with its corner labels held on the original corners. At its first outward event, -1.00 m (`fcn_VSkel_polytopeFirstOutwardCut`), the gap of the U has closed to a slit; the line reads c = -1.00 m, e = 4.00 m. The demo starts there. The shape can grow further (`fcn_VSkel_outwardSkeleton`, `Documentation_VertexSkeleton_labelOptions.md` section 8); this demo draws it by moving its own corners, which is right only up to that event.
 
 ![Panel 5, step 1: the U grown outward by 1 m into a pale blue square from -1 to 7 in x and -1 to 6 in y, with a dark blue slit down from the top where the gap was; corner labels V1 to V8 on the original corners, inside; below, c = -1.00 m, e = 4.00 m.](../Images/VSkel_demo_labels_panel5_step1.png)
 
@@ -68,7 +68,7 @@ Built like demos 6-8: `fcn_VSkel_demoPanels` with its buttons, each panel drawn 
 
 ## 3. Design questions and choices
 1. **Why these three shapes?** Each shows one behaviour without the others in the way: the convex shape shows merges only; the two rooms a split and the neck's line; the U the outward event. The two rooms are the label design's worst case for crowding (four corners merge at once in each room, Figure 7 of the design file), which is why panel 4 turns on `LabelShrink`.
-2. **Why stop the U at -0.5 m?** Below its first outward event the shape grown by moving corners backward along their paths overlaps itself (the U's arms cross); the plotters warn there (D041). The demo shows only what is correct.
+2. **Why stop the U at -0.5 m?** Below its first outward event the shape grown by moving corners backward along their paths overlaps itself (the U's arms cross); the plotters warned there (D041). The demo shows only what is correct. (Since 2026-12-26 the plotters draw the shape right past the event too, W070; the demo was not extended.)
 3. **Why the steps, not an animation?** As in demos 1-8: the reader can stop, step back and read the labels.
 
 ## Plan
@@ -85,6 +85,7 @@ Built like demos 6-8: `fcn_VSkel_demoPanels` with its buttons, each panel drawn 
 (none open)
 
 ## Change log
+- 2026-12-26, Claude (W070): panel 5's second line now says that the shape can grow past -1.00 m, and with which function; before, it gave the crossing outline as the reason to stop there. Panel 5's pictures show the drawing only and the drawing is unchanged.
 - 2026-12-15 about 5:52 AM, Claude: first write, the panels planned (W034, Q104 A, D048).
 - 2026-12-15 about 6:03 AM, Claude: built; section 2 written from the run with seven snapshots; the plan kept as section 2a. The U's first outward event is at -1.00 m, not the -0.5 the plan guessed.
 - 2026-12-15 about 8:37 AM, Claude: B032 fixed (Q124 B, D052); panel 4's note and picture replaced from a new hidden run (54 s, no warnings); the other six pictures had the same pixels and were kept.

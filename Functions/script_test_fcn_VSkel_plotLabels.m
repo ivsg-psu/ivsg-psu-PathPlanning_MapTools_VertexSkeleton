@@ -16,6 +16,11 @@
 %   % 20009 (more wrong inputs are errors), 20010 (where the labels go
 %   % without the Axes option) and 20011 (a point, and edges of no length,
 %   % worked out by hand)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - 20004: no warning past the first outward event, except for a weighted
+%   % skeleton; new 20012, labels on a shape grown past its outward events
+%   % (VertexSkeleton W070)
 
 % TO-DO:
 %
@@ -266,10 +271,15 @@ grownPlaces = vertcat(grownLabels.Vertex.Position);
 startPlaces = vertcat(startLabels.Vertex.Position);
 firstPiece = vertexSkeleton(1).polytope(1);
 assert(max(max(abs(grownPlaces(:,1:2) - (startPlaces(:,1:2) - 0.3*firstPiece.vector_direction_of_unit_cut)))) < 1E-12);
-% ...and one warning past it
+% ...nor past it (W070; TEST case 20012 checks where they go then)
+fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, -0.6, VertexLabels=true, LabelTracking='inherit', Axes=axesHandle);
+assert(isempty(lastwarn));
+% A weighted skeleton is exact only up to its first outward event: one
+% warning past it
+[weightedCuts, weightedSkeleton] = fcn_VSkel_polytopeFindWeightedSkeleton(vertices, Weights=2*ones(1,8), FigNum=-1);
 warningState = warning('off','VSkel:plotLabels:pastFirstOutwardEvent');
 lastwarn('');
-fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, -0.6, VertexLabels=true, LabelTracking='inherit', Axes=axesHandle);
+fcn_VSkel_plotLabels(weightedCuts, weightedSkeleton, -0.6, VertexLabels=true, LabelTracking='inherit', Axes=axesHandle);
 [~, warningID] = lastwarn;
 warning(warningState);
 assert(strcmp(warningID, 'VSkel:plotLabels:pastFirstOutwardEvent'));
@@ -464,6 +474,76 @@ inheritedLabels = fcn_VSkel_plotLabels(squareCutDistance, squareSkeleton, 0.5, V
     LabelTracking='inherit', Axes=axesHandle);
 assert(isequal(sort([inheritedLabels.Edge.UserData]), [1 3 4 5]));
 assert(isequal(sort([inheritedLabels.Vertex.UserData]), [1 2 2 4 5]));
+
+% Make sure plot opened up
+assert(~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: Labels on a shape grown past its outward events
+% (VertexSkeleton W070)
+figNum = 20012;
+titleString = sprintf('TEST case: Labels on a shape grown past its outward events');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+figHandle = figure(figNum); clf(figHandle);
+axesHandle = axes(figHandle);
+
+% The U of TEST case 20004, by hand: its gap (corners 4 to 7, walls 4 to 6)
+% closes at -0.5. There corners 4 and 7 meet at (1.5, 3.5) and 5 and 6 at the
+% gap's bottom, which goes with it. At -1 the shape is the square from -1 to
+% 4, with corners 1, 2, 3 and 8, and corner 4 (the smaller of 4 and 7)
+% between the two parts of its top, which keep the numbers 3 and 7
+vertices = [0 0; 3 0; 3 3; 2 3; 2 1; 1 1; 1 3; 0 3; 0 0];
+[cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(vertices, FigNum=-1);
+noOffset = struct('Offset',0);   % each label right on its corner or wall
+labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, -1, VertexLabels=noOffset, EdgeLabels=noOffset, ...
+    LabelTracking='inherit', Axes=axesHandle);
+cornerTable = sortrows([vertcat(labelHandles.Vertex.UserData) vertcat(labelHandles.Vertex.Position)]);
+assert(max(max(abs(cornerTable(:,1:3) - [1 -1 -1; 2 4 -1; 3 4 4; 4 1.5 4; 8 -1 4]))) < 1E-9);
+wallTable = sortrows([vertcat(labelHandles.Edge.UserData) vertcat(labelHandles.Edge.Position)]);
+assert(max(max(abs(wallTable(:,1:3) - [1 1.5 -1; 2 4 1.5; 3 2.75 4; 7 0.25 4; 8 -1 1.5]))) < 1E-9);
+% Labels held on the original shape do not move or go
+labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, -1, VertexLabels=noOffset, EdgeLabels=true, ...
+    LabelTracking='original', Axes=axesHandle);
+heldPlaces = vertcat(labelHandles.Vertex.Position);
+assert(max(max(abs(heldPlaces(:,1:2) - vertexSkeleton(1).polytope(1).Vertices))) < 1E-12);
+assert(numel(labelHandles.Edge)==8);
+% The outward skeleton found once and passed in gives the same labels
+[outwardCuts, outwardSkeleton] = fcn_VSkel_outwardSkeleton(vertexSkeleton, 1);
+passedHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, -1, VertexLabels=noOffset, LabelTracking='inherit', ...
+    OutwardSkeleton=struct('Cuts',outwardCuts,'Skeleton',outwardSkeleton), Axes=axesHandle);
+assert(isequal(sortrows([vertcat(passedHandles.Vertex.UserData) vertcat(passedHandles.Vertex.Position)]), cornerTable));
+
+% The two rooms and the horse (31 outward events or fewer), at growths from a
+% little to 3 times their size. Every wall moves out by exactly the growth, so
+% the middle of the edge numbered k must lie on original wall k's line moved
+% out that far; and no corner has a number that is not an original one
+for shapeName = {'two rooms','drawn horse'}
+    [cut_distance, vertexSkeleton] = fcn_VSkel_polytopeFindVertexSkeleton(fcn_VSkel_loadTestShape(shapeName{1}, FigNum=-1), FigNum=-1);
+    firstPiece = vertexSkeleton(1).polytope(1);
+    wallStarts = firstPiece.Vertices(firstPiece.Faces(:,1),:);
+    wallVectors = firstPiece.Vertices(firstPiece.Faces(:,2),:) - wallStarts;
+    outwardNormals = [wallVectors(:,2) -wallVectors(:,1)]./sqrt(sum(wallVectors.^2,2));
+    shapeSize = max(max(firstPiece.Vertices) - min(firstPiece.Vertices));
+    for growth = shapeSize*[0.01 0.05 0.2 1 3]
+        cla(axesHandle);
+        labelHandles = fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, -growth, VertexLabels=noOffset, EdgeLabels=noOffset, ...
+            LabelTracking='inherit', Axes=axesHandle);
+        wallNumbers = vertcat(labelHandles.Edge.UserData);
+        edgeMiddles = vertcat(labelHandles.Edge.Position);
+        movedOut = sum((edgeMiddles(:,1:2) - wallStarts(wallNumbers,:)).*outwardNormals(wallNumbers,:),2);
+        assert(max(abs(movedOut - growth)) < 1E-9*shapeSize);
+        cornerNumbers = vertcat(labelHandles.Vertex.UserData);
+        assert(numel(cornerNumbers)==numel(wallNumbers) && all(ismember(cornerNumbers, 1:size(firstPiece.Vertices,1))));
+    end
+end
+
+% A wrong OutwardSkeleton is an error
+errorID = '';
+try
+    fcn_VSkel_plotLabels(cut_distance, vertexSkeleton, -1, OutwardSkeleton=5, Axes=axesHandle);
+catch ME
+    errorID = ME.identifier;
+end
+assert(strcmp(errorID, 'VSkel:plotLabels:badOption'));
 
 % Make sure plot opened up
 assert(~isempty(findobj(figHandle,'Type','axes')));

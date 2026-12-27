@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q222 (Q250-Q259 are set aside for card #3's session; Q193-Q205 were set aside for the four sessions of 2026-12-26 04:27; Q230-Q239, T023 and B047 are set aside for the session of cards #1 and #2, Q240-Q249, T024 and B048 for card #4's) · S001 · W072 · D090 · T025 · B049 · L010 · R002 (Q179-Q185, D072 and T015 are skipped: a student's session used them in December 2026, and its records were never kept here)
+Next IDs: Q223 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were set aside for the four sessions of 2026-12-26 04:27; Q230-Q239, T023 and B047 are set aside for the session of cards #1 and #2, Q240-Q249, T024 and B048 for card #4's) · S001 · W072 · D091 · T025 · B049 · L010 · R002 (Q179-Q185, D072 and T015 are skipped: a student's session used them in December 2026, and its records were never kept here)
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -21,7 +21,7 @@ Next IDs: Q222 (Q250-Q259 are set aside for card #3's session; Q193-Q205 were se
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-26 23:15. These four cards are the next release (Q218, Q220; D089). Cards #1, #2 and #4 are built, each on its session's branch, and wait to be joined (Q221); card #3's timing is running, alone, so no other MATLAB runs until it ends. When they are done: one merge and one release (Claude's default; Q219 was not answered).*
+*As of: 2026-12-27 00:27. These four cards are the next release (Q218, Q220; D089). Cards #1, #2 and #4 are built and joined on the records branch (D090); the joined code passes all 1,142 tests and runs all 15 demos. Card #3 is measured. Left: Sean's looks (T023, T024) and Q222. The cards keep their numbers until the release, since the chat uses them. Then: one merge and one release (Claude's default; Q219 was not answered).*
 
 ### #1 A single shape grown outward is drawn correctly, however far it grows
 *Today the animator and the labels move the original corners outward and warn once the outline would cross itself; past that point the drawing is wrong.*
@@ -32,13 +32,13 @@ Next IDs: Q222 (Q250-Q259 are set aside for card #3's session; Q193-Q205 were se
 - **How:** a small trial first: can the open-space skeleton carry the corner and wall numbers through its events? If not, stop and propose a new plan.
 - **Then:** joined with card #4's branch, tested together, released.
 - **Next by:** Sean
-- **Next:** T023, and the yes to join the branches (Q221). Built on `claude/outward-growth-c99c0b`, commit 32bde2c (new `fcn_VSkel_outwardSkeleton`). Limit: weighted shapes are still exact only up to their first outward event, and warn past it.
+- **Next:** T023. Joined; built on `claude/outward-growth-c99c0b`, commit 32bde2c (new `fcn_VSkel_outwardSkeleton`). Limit: weighted shapes are still exact only up to their first outward event, and warn past it.
 - **Sean's part:** Light: look at one picture (T023)
 - **Duration:** Claude: built; Sean: about 2 min
 - **Can start:** now
-- **As of:** 2026-12-26 23:15
+- **As of:** 2026-12-27 00:27
 - **W-items:**
-  - W070 (Claude, built): the drawing is right past the first outward event; next: join and test
+  - W070 (Claude, done and tested): the drawing is right past the first outward event; next: the release
   - T023 (Sean, light): the picture of the grown horse and two rooms
 
 ### #2 A merged weighted wall is coloured by its merged weight
@@ -48,13 +48,13 @@ Next IDs: Q222 (Q250-Q259 are set aside for card #3's session; Q193-Q205 were se
 - **What:** the weighted skeleton gives each wall's weight at each depth, and the animator colours by it. Also: the speed-up notes in `fcn_VSkel_findEdgePermutations` and `fcn_VSkel_polytopeFindEnclosedSpheres` go, since W054 settled them.
 - **Why:** the colour shown can be the wrong weight.
 - **Next by:** Claude
-- **Next:** join the branches (Q221). Built on `claude/outward-growth-c99c0b`, commit 0216c5c (new field `wallWeight`).
+- **Next:** the release. Built on `claude/outward-growth-c99c0b`, commit 0216c5c (new field `wallWeight`).
 - **Sean's part:** Unattended: nothing
 - **Duration:** Claude: built
 - **Can start:** now
-- **As of:** 2026-12-26 23:15
+- **As of:** 2026-12-27 00:27
 - **W-items:**
-  - W071 (Claude, built): merged walls show their merged weight; next: join and test
+  - W071 (Claude, done and tested): merged walls show their merged weight; next: the release
 
 ### #3 We know whether long maps can be faster in every function
 *The skeleton from convex pieces is about 10 times faster at 600 corners, but in its own output form. Only the measurement is in this release; building it is decided from the number.*
@@ -62,14 +62,14 @@ Next IDs: Q222 (Q250-Q259 are set aside for card #3's session; Q193-Q205 were se
 - **Goal:** G1
 - **What:** measure how much of the gain is left after conversion to the library's depth-by-depth form (sections 7 and 9 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`).
 - **Why:** the conversion may use up the gain.
-- **Next by:** Claude
-- **Next:** the measurement, running in its own session since about 11:14 PM.
+- **Next by:** Sean
+- **Next:** Q222. Measured: nearly all of the gain is left (2, 4 and 8 times faster at about 100, 200 and 600 corners; 1.8 s becomes 0.2 s at 622), but compact shapes get slower. Section 10 of the convex-pieces document, on `claude/long-map-timing-b7396b`, commit 77ee7c0, not joined yet.
 - **Sean's part:** Light: decide from the number whether to build it
-- **Duration:** not estimated
+- **Duration:** Claude: measured
 - **Can start:** now
-- **As of:** 2026-12-26 23:15
+- **As of:** 2026-12-27 00:27
 - **W-items:**
-  - W068 (Claude, now): the measurement; next: its report
+  - W068 (Claude, measured): the measurement; next: Sean's answer
 
 ### #4 The demos play in the current navigator and menu
 *This repo has the navigator of template v1.6; when the work was listed, the Templates repo was at v1.10.*
@@ -77,14 +77,14 @@ Next IDs: Q222 (Q250-Q259 are set aside for card #3's session; Q193-Q205 were se
 - **Goal:** G3
 - **What:** take `fcn_Templates_demoPanels`, `fcn_Templates_demoMenu` and what they need from the Templates repo, renamed, with their test scripts.
 - **Why:** the demos stay on the same tools as the other IVSG repos.
-- **Next by:** Claude
-- **Next:** join the branches (Q221), then three small repairs: shorter menu titles (nine of the 15 do not fit their row, as before the update), the lost 'x (m)' label of demo 10's panel 7, and a change request to Templates for B048. Built on `claude/demo-navigator-d00d06`, commit aec110b.
+- **Next by:** Sean
+- **Next:** T024. Done: shorter menu titles (all 15 now fit their row), demo 10's axis label, the change request to Templates for B048 (REQ_VertexSkeleton_W069). Built on `claude/demo-navigator-d00d06`, commit aec110b.
 - **Sean's part:** Light: look at the new menu and player (T024), after the joining
 - **Duration:** Claude: built; Sean: about 5 min
 - **Can start:** now
-- **As of:** 2026-12-26 23:15
+- **As of:** 2026-12-27 00:27
 - **W-items:**
-  - W069 (Claude, built): the newer navigator is in; next: join, the three repairs, test
+  - W069 (Claude, done and tested): the newer navigator is in; next: the release
   - T024 (Sean, light): the look of the menu and player in MATLAB
 
 ## Waiting on other repos
@@ -103,18 +103,16 @@ Next IDs: Q222 (Q250-Q259 are set aside for card #3's session; Q193-Q205 were se
 - Q143 (2026-12-16 05:22; answered B "reword" 2026-12-17 01:05, D070, no wording yet) The words for G5: Sean gives them (open text). Until then G5 stays as drafted.
 - Q146 (2026-12-16 05:45; parked 2026-12-17, D070: "significance" unclear) Asked again only after `Documents/Documentation_VertexSkeleton_research_pruning.md` explains significance pruning plainly, with a picture.
 - Q212 (2026-12-26 21:29) What should happen to the local update of a skeleton after an edit, as a library function (W056)? (A) *Recommended:* leave it under Someday: the ordinary skeleton is now so fast that the gain may be gone, and nobody has measured it. (B) Measure it as the next card, then decide. (C) Drop it; the study and menu demo 12 stay.
-
-- Q221 (2026-12-26 23:15) May Claude join the two finished branches, `refs/heads/claude/outward-growth-c99c0b` and `refs/heads/claude/demo-navigator-d00d06`, into `claude/2026-12-26-VertexSkeleton-records`? They change no file in common. (A) *Recommended:* yes; then all tests and all 15 demos run on the joined code. (B) Not yet.
+- Q222 (2026-12-27 00:27) Should the faster skeleton for long maps be built (card #3)? It is about 8 times faster at 600 corners (0.2 s instead of 1.8 s), once per map, and slower on compact shapes. (A) *Recommended:* not in this release: take in the measurement's document, and keep the building under Someday until someone often needs maps of over about 200 corners. (B) Build it before this release, as a separate function (about 140 lines, plus checks and tests). (C) Take in the document and drop the idea.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- T023 (2026-12-26 23:15, card #1) Look at `Images/VSkel_labels_outwardGrowth_W070.png` (on the branch `claude/outward-growth-c99c0b`; Figure 11 of the label options file). Does the grown horse still read as the same horse, and is it clear why V₂ and V₈ sit in the middle of the long walls (corners that merged when the gaps closed)?
-- T024 (2026-12-26 23:15, card #4; after Q221) Run `script_demo_VSkel` and one demo: judge the look of the new menu and player.
+- T023 (2026-12-26 23:15, card #1) Look at `Images/VSkel_labels_outwardGrowth_W070.png` (Figure 11 of the label options file). Does the grown horse still read as the same horse, and is it clear why V₂ and V₈ sit in the middle of the long walls (corners that merged when the gaps closed)?
+- T024 (2026-12-26 23:15, card #4; ready) In MATLAB, from the repo's folder on branch `claude/2026-12-26-VertexSkeleton-records`: run `script_demo_VSkel`, then demo 3 from the menu. Judge the look of the menu and the player, and where the demo's window opens beside the menu (a hidden run cannot show either).
 
 
 ### Sean's own tasks
 - Run the kit's `update_repo_kit.ps1` on this repo, first with `-WhatIf` (TE1 in `Documents/TransferErrors.md`): the repo still has its own old start-up hooks, so the handoff is loaded twice each session.
-- Review the delete list `C:\Users\snb10\Desktop\Claude\Project_VertexSkeleton\delete_ready.txt` (two lines: the release check's four test copies, and T022's download).
 - Delete four old study branches on GitHub, whose work is in the release: `claude/study-convex-pieces-adf696`, `claude/study-local-update-b35bc3`, `claude/study-potential-fields-c89dd8`, `claude/weighted-holes-42efd6`. (Claude may not delete branches.)
 
 ## Bugs (open)
