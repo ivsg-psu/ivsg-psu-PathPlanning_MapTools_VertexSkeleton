@@ -21,22 +21,10 @@ Next IDs: Q212 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-26 21:09. The card number is the priority (L005). All the work is on one branch, `claude/2026-12-26-VertexSkeleton-combined`.*
-
-### #1 Release VSkel_2026_12_26b
-*The release people have now stops on some rooms with several pillars (B043); Q208 B: this release waited for the demos, which all passed at 20:41.*
-- **Status:** Waiting (checked; merge request MRG19 posted)
-- **Goal:** G3
-- **What:** one merge of the branch, then the release. The notes are in the README, "Release notes".
-- **Next by:** Sean
-- **Next:** merge MRG19; Claude then checks `main` and posts the release text.
-- **Then:** Claude adds Done to MapGenClassLibrary's receipt (W059) and closes the card.
-- **Sean's part:** Light: about 5 min
-- **As of:** 2026-12-26 21:09
-- **ID:** W066
+*As of: 2026-12-26 21:24. No open cards: VSkel_2026_12_26b is released. Candidates for the next ones are under Someday.*
 
 ## Waiting on other repos
-- (none; W037 is under Finished cards. This repo owes MapGenClassLibrary a Done receipt for REQ_MapGenClassLibrary_W026, W059, at the next release)
+- (none; W037 is under Finished cards.)
 
 ## Someday (no goal yet)
 - W056 The local update as a library function (Q200 A, D078: "after card #2", the speed-up, which is done). The study is finished and shown in menu demo 12, panel 6. Moved here by Claude 2026-12-26 13:03, for Sean to confirm: it needs a rule for parallel walls that meet, and first a measurement of whether it still pays against the faster skeleton.
@@ -299,6 +287,7 @@ Next IDs: Q212 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 
 ## Finished cards
 *Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
+- **W066 Release VSkel_2026_12_26b** (G3, was card #1), 2026-12-26 21:24. MRG19 (#19, ebe614f; its files the same as the tested branch's); released by Sean and marked Latest. It holds the fixes B039 to B046 that the records call "not yet released". MapGenClassLibrary's receipt W026 marked Done (W059).
 - **W063, W061, W064, W062, W060 Menu demos 11 to 14** (G2, were cards #1 to #4), 2026-12-26 20:41. Sean: "Demos 11 to 14 all pass" (T020, T019b, T021b, T018b; D087). The sessions convex-pieces and local-update are archived.
 - **W065 The skeleton by combining the convex pieces' own skeletons** (G5; Sean, 18:53 and 20:34), 2026-12-26 21:09. It works on all 6,729 shapes tried, but is never the fastest way, so nothing was built. Section 9 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`.
 - **B043 rooms with pillars that meet each other first** (also in release VSkel_2026_12_26), fixed 2026-12-26 06:09. Cause: loops that meet at one event were joined two at a time, and the shared point got a second number, so a third loop at the same place was not recognized. Fix: the loops are built from the walls (`fcn_INTERNAL_traceLoops` in `fcn_VSkel_polytopeMergeIntersectingVertices`). Guard: BUG case 90008 of `script_test_fcn_VSkel_polytopeFindVertexSkeleton.m` (four pillars by hand, 60 random rooms). Also checked: 600 random rooms, no error; 483 earlier skeletons have the same walls (three list them in another order).
