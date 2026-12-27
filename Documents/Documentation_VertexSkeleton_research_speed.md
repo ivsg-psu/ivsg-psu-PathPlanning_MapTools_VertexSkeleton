@@ -6,7 +6,7 @@ Card W050 (G1), 2026-12-16. Written by Claude for Sean Brennan during the unatte
 - a reading of this library's code.
 
 ## Review now
-**(Claude to user)** The short answer, then the table in section 2 (methods by gain and effort). Q155 is at the end.
+**(Claude to user)** Nothing is waiting. The short answer and section 2 are the literature study as first written; section 3b is what was built from it.
 
 **Sean's request (2026-12-16 05:19):** "Before we spend a lot of time quite possibly reinventing all of that past work, Sean's suggestion is to review it and try to infer methodologies and ideas that we may be missing. This is medium to low priority because the repo currently works very well. Speed so far has not been a significant issue."
 
@@ -105,16 +105,15 @@ A scratch copy that checks all walls of a corner at once and skips the second ca
 - The gains in the table are estimates (E) from counting systems, not measurements.
 
 ## Open questions
-**(Claude to user)**
-
-**Q206** (answered B, all three steps, 2026-12-26 04:35). How far should the speed-up go now (section 3a)? (A) *Recommended:* steps 1 and 2, then stop and measure; the event queue waits until a use needs it; (B) all three steps, as Q155 B said; (C) step 1 only.
-
-**Q155** (answered B, 2026-12-17, D070; Q206 asks again with measurements). Build a speed-up? (A) *Recommended:* method 1 (split candidates only from reflex corners) as one small card, checked by the 165-skeleton snapshot and timed on the traced bushes; then decide on method 2; (B) methods 1 and 2 together as one card; (C) not now, since speed is not an issue (Sean, 05:19).
+- (none open)
 
 ## Change log
 - 2026-12-16 06:01: first version (Claude, card W050, unattended run).
 - 2026-12-26 04:30, Claude (card W054): section 3a, the plan after measuring; Q206.
 - 2026-12-26 05:04, Claude (card W054): all three steps built (Q206 B); section 3b.
+- 2026-12-26 22:00, Claude (card #1, W067): Q155 and Q206 moved here, both answered. As asked:
+  - **Q155** (answered B, 2026-12-17, D070; Q206 asked again with measurements). Build a speed-up? (A) *Recommended:* method 1 (split candidates only from reflex corners) as one small card, checked by the 165-skeleton snapshot and timed on the traced bushes; then decide on method 2; (B) methods 1 and 2 together as one card; (C) not now, since speed is not an issue (Sean, 05:19).
+  - **Q206** (answered B, all three steps, 2026-12-26 04:35, D077). How far should the speed-up go now (section 3a)? (A) *Recommended:* steps 1 and 2, then stop and measure; the event queue waits until a use needs it; (B) all three steps, as Q155 B said; (C) step 1 only.
 
 ## Sources
 - README "Background and Literature", items 6, 8, 9, 12-14 (checked 2026-12-13).

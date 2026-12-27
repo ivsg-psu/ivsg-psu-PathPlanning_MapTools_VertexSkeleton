@@ -2,10 +2,10 @@
 
 *Can this library run with nothing but MATLAB? Sean, 2026-12-15 09:26: "Let's replace the plot circle function from geometry with a local helper ... The idea is to try to eliminate the geometry library dependence. Also, MATLAB has a decent input checking system now that can verify input arguments. Can we investigate using that instead of debug tools for input verification? The idea would be to turn this into a standalone repo." (W040, W041)*
 
-**Status:** DESIGN, 2026-12-15 09:47, Claude. Section 2 is built (W040, verified 09:30); sections 3-5 are findings; Q125-Q127 answered (D053); section 6 is the build plan, for Sean to agree before the large edit starts (Q128).
+**Status:** DONE. Built as section 6 plans and released in VSkel_2026_12_16b (2026-12-15; W040, W041). One difference from the plan: `dependencies.json` was kept, as an empty list (D057).
 
 ## Review now
-- Section 6, the build plan (Q128).
+- Nothing.
 
 ## 1. What it is for
 After W040 the repo needs one IVSG library, DebugTools (`dependencies.json` is empty since W040). This file finds what DebugTools is still used for, whether MATLAB's own `arguments` validation can replace its input checks, and what else a standalone repo would need.
@@ -52,7 +52,7 @@ What this shows:
 2. **The demo:** the IVSG BOOTSTRAP block and `Installer/` are DebugTools. Without them, the demo would set its own path (`addpath` of `Functions/`, `Data/`, `DemoScripts/`) and run its own small menu. But the bootstrap is copied word for word from the Templates repo (MUST 6), so this leaves the IVSG template: a recorded exception, or a "standalone" variant of the bootstrap made in the Templates repo.
 3. **A middle way:** the library functions standalone (step 1), the demo still IVSG (bootstrap installs DebugTools for the demo only). Then someone can copy `Functions/` into any MATLAB project and it runs, while the repo keeps the IVSG demo and release tooling.
 
-## 6. Plan (the build, W041; for Sean to agree, Q128)
+## 6. Plan (the build, W041)
 Decided (D053): validators, the fastest form that still checks (Q125 "A, but faster if possible"); the demo leaves the IVSG bootstrap too (Q126 B); no change requests (Q127 C).
 
 1. ~~W040: GeometryClass out (section 2).~~ 2026-12-15 09:28; verified 09:30 (Change log).
@@ -68,7 +68,7 @@ Decided (D053): validators, the fastest form that still checks (Q125 "A, but fas
 - Step 2 done: `Documents/Claude/style_exceptions.md` (commit 5e95a0e).
 - Step 3 done (`scratch\claudeRun_validatorVariantsW041.m`, log `validatorVariantsW041.txt`, 10:04): every validator form cost within 0.1 µs of no check (0.88-1.01 µs a call), DebugTools 28 µs. So speed does not choose between them; what they refuse does. DebugTools also refuses NaN, an empty 0 x 2 and `[]`, which no built-in form does. Chosen: one function of this repo, `fcn_VSkel_checkInput(value, type, rowRange)`, used as the validator (`vertices {fcn_VSkel_checkInput(vertices,'2column_of_numbers')}`), with DebugTools' six type names and rules (NaN and empty refused, 'positive' meaning 0 or more, DebugTools' row rule), and one deliberate difference: complex numbers are refused. Its own messages, identifier `VSkel:badInput`. Measured inside its test script: 0.22 µs a call with the check, 0.06 µs without.
 - Step 4 done: the pilot `fcn_VSkel_polytopeCentroidAndArea` checks its vertices in the arguments block; the CHECK_INPUTS flag is no longer read there (only DO_DEBUG); new TEST 20005 (five bad inputs refused with `VSkel:badInput`, with and without fast mode). Tests: checkInput 19 of 19, CentroidAndArea 18 of 18, its one caller fillPolytopeFieldsFromVertices 18 of 18.
-- Waiting: Sean's look at the pilot (Q129) before steps 5-8.
+- Sean's look at the pilot: Q129 A, convert the rest the same way (D056, 10:47). Steps 5-8 followed.
 
 What is lost: DebugTools' release test (`fcn_DebugTools_testRepoForRelease`; this repo's own full-check script stands in), the shared IVSG menu and path cleaning, and automatic updates of the bootstrap from the Templates repo.
 
@@ -79,7 +79,7 @@ What is lost: DebugTools' release test (`fcn_DebugTools_testRepoForRelease`; thi
 
 ### Question list
 
-- **Q128.** Agree the build plan of section 6? (A) *Recommended:* yes, as written, with the pilot (step 4) shown to Sean before steps 5-8. (B) yes, without stopping at the pilot. (C) change it (say how).
+- (none open)
 
 ## Change log
 - 2026-12-15 09:29, Claude: first write, from Sean's request of 09:26 (W040 built, W041 investigated).
@@ -89,6 +89,8 @@ What is lost: DebugTools' release test (`fcn_DebugTools_testRepoForRelease`; thi
   - **Q126.** How far should "standalone" go? (A) *Recommended:* the library functions need nothing but MATLAB; the demo keeps the IVSG bootstrap (DebugTools installed for the demo and its menu only). (B) all of it, demo included: an own path setup and menu instead of the bootstrap, leaving the IVSG template (a recorded exception). (C) stop at W040: DebugTools stays for the checks. **Answer: B**.
   - **Q127.** Send the timing finding (validators about 40 times faster than DebugTools' checks; DebugTools' wrong error identifier `MyFunction:fileNotFound`) as change requests to the Templates repo and DebugTools? (A) *Recommended:* yes, both, with the timing script. (B) only DebugTools (the identifier). (C) no. **Answer: C**.
 - 2026-12-15 09:47, Claude: section 6, the build plan (Q128).
+- 2026-12-26 22:00, Claude (card #1, W067): the file still read as a design waiting for Q128; its status is now DONE. As asked:
+  - **Q128.** Agree the build plan of section 6? (A) *Recommended:* yes, as written, with the pilot (step 4) shown to Sean before steps 5-8. (B) yes, without stopping at the pilot. (C) change it (say how). **Answer:** none; Sean passed it over, and the build followed A (D055). The pilot was shown and accepted (Q129 A, D056).
 
 ## Sources
 - MATLAB documentation: function argument validation (`arguments` blocks, size and class declarations, validation functions `mustBe...`).

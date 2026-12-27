@@ -147,19 +147,16 @@
 %   % New functions fcn_VSkel_decomposeToConvex, _skeletonOfPieces,
 %   % _predictChange, _findFirstStep, _findInwardPaths, _wallHeights (W062).
 %   % No dashed or dotted lines in the demos (L009)
+%
+% 2026_12_27 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Much faster skeletons of long maps, growing outward by any amount, merged
+%   % wall colours, the newer demo player and menu (W067 to W071; release
+%   % VSkel_2026_12_27; details in README.md, "Release notes")
 
 % TO-DO:
 %
-% 2025_10_02 by Sean Brennan, sbrennan@psu.edu
-% - (Done 2026-12-15, VertexSkeleton W033: fcn_VSkel_polytopeFindMaxEdgeCut
-%   % now solves every edge at once, with the same results, and no
-%   % longer calls the path library. W038 and W054 then made the rest fast.)
-% - There's a warning in fcn_VSkel_polytopeFindVertexSkeleton (look for
-%   % error) that discourages the use of unit vector calculations, or that
-%   % this needs to be fixed. Suspect this is for the 3D case. Need to
-%   % check this!
-% - See fcn_VSkel_polytopeFillStructureFromVertices. There's a call to
-%   % fcn_INTERNAL_checkFaceContainsVertex that is not done.
+% (none open; ideas for later are under "Someday" in
+% Documents/Claude/work_queue.md)
 
 
 %% Make sure we are running out of root directory
@@ -242,26 +239,27 @@ flagShowDemoMenu = true;
 
 % EDIT HERE: the demos, one row each: the script's name (in DemoScripts),
 % its title, and about how long it takes. This is the only list of demos.
+% Keep titles under about 50 characters: a longer one does not fit its row.
 % Rows 1 to 6 are a course, in order; each has an explanation in
 % Documents/Documentation_VSkel_DemoExplanation_<name>.md, <name> being
 % the end of the script's name (VertexSkeleton W019). Each plays by itself
 % and then waits, with buttons to step back and forward (W024).
 demoList = {
 	'script_demo_VSkel_convex',          'What the vertex skeleton is, on a convex shape', 'plays about 65 s';
-	'script_demo_VSkel_nonconvex',       'Non-convex shapes: inward corners, splits and lines', 'plays about 80 s';
-	'script_demo_VSkel_holes',           'Shapes with holes: holes grow, join the walls, split the shape', 'plays about 75 s';
+	'script_demo_VSkel_nonconvex',       'Non-convex shapes: inward corners and splits', 'plays about 80 s';
+	'script_demo_VSkel_holes',           'Shapes with holes: they grow and join the walls', 'plays about 75 s';
 	'script_demo_VSkel_cleanup',         'Fixing poorly drawn outlines and holes', 'plays about 60 s';
-	'script_demo_VSkel_walkway',         'Finding the walkway by pruning the skeleton: three cases', 'plays about 40 s';
-	'script_demo_VSkel_weighted',        'The weighted skeleton: walls that move in at different speeds', 'plays about 115 s';
-	'script_demo_VSkel_timing',          'Timing: a robot probing bushes; find the skeletons again, or reuse them?', 'plays about 60 s';
-	'script_demo_VSkel_methods',         'Skeleton, polybuffer or an eroded image: same shape? faster? the split?', 'plays about 75 s';
-	'script_demo_VSkel_labels',          'Labels: which corner is which, the cut and expansion line, growing outward', 'plays about 50 s';
-	'script_demo_VSkel_fields',          'A field of shapes: one cut for all, one expansion for all, where shapes meet', 'plays about 50 s';
-	'script_demo_VSkel_scaling',         'How a skeleton''s time grows with corners and convexity', 'plays about 40 s';
-	'script_demo_VSkel_locality',        'A local change to a shape changes its skeleton only nearby, and where is known first', 'plays about 45 s';
-	'script_demo_VSkel_convexPieces',    'Non-convex shapes cut into convex pieces, and the whole skeleton from the pieces', 'plays about 100 s';
-	'script_demo_VSkel_directCut',       'The shape at one cut, straight from its walls, with no skeleton', 'plays about 45 s';
-	'script_demo_VSkel_potentialFields', 'A robot''s way: a potential field gets stuck, the skeleton''s hallways do not', 'plays about 50 s';
+	'script_demo_VSkel_walkway',         'Finding the walkway by pruning: three cases', 'plays about 40 s';
+	'script_demo_VSkel_weighted',        'The weighted skeleton: walls at their own speeds', 'plays about 115 s';
+	'script_demo_VSkel_timing',          'Timing: find the skeletons again, or reuse them?', 'plays about 60 s';
+	'script_demo_VSkel_methods',         'Skeleton, polybuffer and eroded image compared', 'plays about 75 s';
+	'script_demo_VSkel_labels',          'Labels: which corner is which as a shape moves', 'plays about 50 s';
+	'script_demo_VSkel_fields',          'A field of shapes, shrunk or grown together', 'plays about 50 s';
+	'script_demo_VSkel_scaling',         'How a skeleton''s time grows with its corners', 'plays about 40 s';
+	'script_demo_VSkel_locality',        'A local change affects the skeleton only nearby', 'plays about 45 s';
+	'script_demo_VSkel_convexPieces',    'The skeleton of a shape from its convex pieces', 'plays about 100 s';
+	'script_demo_VSkel_directCut',       'The shape at one cut, with no skeleton', 'plays about 45 s';
+	'script_demo_VSkel_potentialFields', 'A robot''s route: potential field or hallways?', 'plays about 50 s';
 	};
 
 if flagShowDemoMenu

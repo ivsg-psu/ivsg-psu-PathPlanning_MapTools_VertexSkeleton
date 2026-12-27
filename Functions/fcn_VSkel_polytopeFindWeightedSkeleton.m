@@ -124,28 +124,34 @@ function [cut_distance, vertexSkeleton, skeletonInfo] = fcn_VSkel_polytopeFindWe
 %         wallIndex: E-by-1, one entry per row of Faces: the number of the
 %            input edge (wall) that face lies on, counted as in the input
 %            (edge i runs from row i to row i+1 of vertices, also when the
-%            loop was given clockwise), so that Weights(wallIndex) is the
-%            weight of each face. With several loops, the edges are counted
+%            loop was given clockwise). Weights(wallIndex) is the weight of
+%            each face, except of a wall merged from two: wallWeight has it
+%            for every face. With several loops, the edges are counted
 %            on from loop to loop, in the order of the cell array given:
 %            loop 1's N1 edges are 1 to N1, loop 2's are N1+1 to N1+N2, and
 %            so on. So with
 %               allWeights = [Weights{1}(:); Weights{2}(:); ...]
-%            allWeights(wallIndex) is the weight of each face. After a join
+%            allWeights(wallIndex) is the weight given to that edge. After a join
 %            or a split, one edge can be on several faces. A line segment's two faces each give the
 %            wall they lie on: face [1 2] the wall pointing from vertex 1 to
 %            vertex 2, face [2 1] the wall facing it from the other side.
 %            Where the input had a point in the middle of a straight wall
 %            (two edges of the same weight), the two edges are one wall,
 %            and wallIndex gives the first of them. A point has
-%            zeros(0,1). fcn_VSkel_animateVertexSkeleton uses this field to
-%            colour the walls by weight.
+%            zeros(0,1).
+%         wallWeight: E-by-1, one entry per row of Faces: the weight of the
+%            wall that face lies on, at this depth: the speed the face moves
+%            in at (for a line segment, whose line no longer moves, the speed
+%            its two walls had). For a wall merged from two, it is the merged
+%            weight. A point has zeros(0,1). fcn_VSkel_animateVertexSkeleton
+%            uses this field to colour the walls by weight.
 %      As in the library, a piece that has become a point is listed once,
 %      at the time it became a point, and not after. Where a split leaves
 %      two walls on one straight line (the same weight), the vertex
 %      between them is kept and moves straight in, as the library does.
 %      A wall merged from two (see ParallelWeightRule) gives the first of
-%      the two input edges as its wallIndex, although its weight is the
-%      merged one (listed in skeletonInfo.Merges).
+%      the two input edges as its wallIndex, and the merged weight as its
+%      wallWeight (the merges are listed in skeletonInfo.Merges).
 %
 %      skeletonInfo: says whether the run stayed where the weighted
 %      skeleton is known to work (Documentation_VertexSkeleton_
@@ -263,13 +269,15 @@ function [cut_distance, vertexSkeleton, skeletonInfo] = fcn_VSkel_polytopeFindWe
 % - one loop very far from the origin is warned about too
 %   % (VSkel:weightedFarFromOrigin), and its area is checked at every event;
 %   % before, it could be wrong with no message (VertexSkeleton B042)
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - each piece now also has the field wallWeight: the weight each face moves
+%   % at, which for a merged wall is the merged one; the other fields are
+%   % unchanged (VertexSkeleton W071)
 
 % TO-DO:
 %
 % 2026_12_13 by Sean Brennan, sbrennan@psu.edu
-% - a merged wall gives the first of its two input edges as wallIndex,
-%   % so a plot that colours walls by Weights(wallIndex) shows that
-%   % edge's weight, not the merged one
 % - far from the origin (past about 10000 times the shape's size) results
 %   % can be wrong: the corners are rounded when they are stored. It warns
 % - how the ends of a line segment left by walls of different weights move
@@ -1984,7 +1992,8 @@ function pieces = fcn_INTERNAL_piecesForOutput(loops, finishedPoints, walls)
 % loop with its holes) or line segment as Vertices, Faces and
 % vector_direction_of_unit_cut, then each point that has just finished.
 % wallIndex gives, for each face, the input edge it lies on (in a loop,
-% face j runs from vertex j to vertex j+1, on wall j of the loop).
+% face j runs from vertex j to vertex j+1, on wall j of the loop), and
+% wallWeight that wall's weight (the merged one, for a merged wall).
 
 % The loops of each piece, outer loop first (the only one with a positive
 % area); pieces in the order of their first loop
@@ -2008,7 +2017,7 @@ end
 
 NpiecesWithFaces = numel(loopsOfPiece);
 Npieces = NpiecesWithFaces + size(finishedPoints,1);
-pieces = struct('Vertices',cell(1,Npieces),'Faces',[],'vector_direction_of_unit_cut',[],'wallIndex',[]);
+pieces = struct('Vertices',cell(1,Npieces),'Faces',[],'vector_direction_of_unit_cut',[],'wallIndex',[],'wallWeight',[]);
 for ith_piece = 1:NpiecesWithFaces
     loopsHere = loops(loopsOfPiece{ith_piece});
     pieceFaces = zeros(0,2);
@@ -2021,11 +2030,13 @@ for ith_piece = 1:NpiecesWithFaces
     pieces(ith_piece).Faces = pieceFaces;
     pieces(ith_piece).vector_direction_of_unit_cut = vertcat(loopsHere.vel);
     pieces(ith_piece).wallIndex = walls.inputEdges(pieceWalls(:));
+    pieces(ith_piece).wallWeight = walls.weights(pieceWalls(:));
 end
 for ith_point = 1:size(finishedPoints,1)
     pieces(NpiecesWithFaces+ith_point).Vertices = finishedPoints(ith_point,:);
     pieces(NpiecesWithFaces+ith_point).Faces = zeros(0,2);
     pieces(NpiecesWithFaces+ith_point).vector_direction_of_unit_cut = [0 0];
     pieces(NpiecesWithFaces+ith_point).wallIndex = zeros(0,1);
+    pieces(NpiecesWithFaces+ith_point).wallWeight = zeros(0,1);
 end
 end % Ends fcn_INTERNAL_piecesForOutput

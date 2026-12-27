@@ -12,6 +12,19 @@
 %   % nothing, so a setup section's variables were missing there
 % - copied into VertexSkeleton from release Templates_2026_12_16, renamed
 %   % for fcn_VSkel_demoMenu (VertexSkeleton W051, D063)
+%
+% 2026_12_17 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% (This entry was made in PlotRoad's copy of this test, and brought back
+% here on 2026_12_22; Templates W043.)
+% - TEST 20007 now expects Close to be active while a demo runs; new TEST
+%   % 20010 (Close during Play all stops it), 20011 (the menu window's x
+%   % closes the running demo too), 20012 (a panel demo opens beside the
+%   % menu): PlotRoad bug B005
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - the cases above brought into VertexSkeleton from release
+%   % Templates_2026_12_24b (template v1.10), renamed (VertexSkeleton
+%   % W069, D089)
 
 % TO-DO:
 %
@@ -267,7 +280,7 @@ evalc('menuResult = fcn_VSkel_demoMenu(peekList, Responses=''1|q'');');
 demoTestPeek = evalin('base', 'demoTestPeek');
 assert(strcmp(demoTestPeek{1}, 'running'), 'the running demo''s mark is "%s"', demoTestPeek{1});
 assert(strcmp(demoTestPeek{2}, 'Status: running demo 1.'));
-assert(strcmp(demoTestPeek{3}, 'off'), 'Close was active while a demo ran');
+assert(strcmp(demoTestPeek{3}, 'on'), 'Close was not active while a demo ran (bug B005: the reader could not stop the demos)');
 assert(1==demoTestPeek{4}, 'no blink timer while the demo ran');
 % Afterward the timer is gone and the demo is marked done
 assert(isempty(timerfindall('Name','demoMenu_blink')), 'the blink timer was left behind');
@@ -314,6 +327,103 @@ for ith_case = 1:size(badCases,1)
     assert(flag_errored);
 end
 close all;
+
+% Make sure plot did NOT stay open
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Close while a demo runs stops it, stops Play all, and closes the menu
+% Bug B005 (Sean, 2026-12-17 04:06): "every time I try to close an
+% individual demo's figure, it auto-advances into the next one, locking me
+% out of the ability to stop anything ... The main demo's Quit "X" should
+% always be active, even when demo scripts are running." The test demo
+% script_demo_TestMenu_quitter opens its own figure (as a panel demo does,
+% tagged with its script name), presses the menu's Close button while it
+% runs, and records whether its figure is still open afterward.
+figNum = 20010;
+titleString = sprintf('TEST case: Close while a demo runs stops it, stops Play all, and closes the menu');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+[testDemoList, testDemoFiles, testFolder, memoryFile] = fcn_INTERNAL_testSetup(); %#ok<ASGLU> for automatic testing only (the same line in every section)
+
+evalin('base', 'clear demoTestRecord demoTestQuitter');
+quitList = [{'script_demo_TestMenu_quitter', 'A demo during which the reader presses Close', 'about 1 s'}; testDemoList];
+% Play all: the quitter runs first and presses Close; the other two must not run
+evalc('menuResult = fcn_VSkel_demoMenu(quitList, Responses=''a'');');
+demoTestQuitter = evalin('base', 'demoTestQuitter');
+assert(strcmp(demoTestQuitter{1}, 'on'), 'Close was not active while the demo ran');
+assert(~demoTestQuitter{2}, 'pressing Close left the running demo''s figure open');
+assert(isequal(menuResult.DemosRun, {'script_demo_TestMenu_quitter'}), 'Play all went on to the next demo after Close');
+assert(~evalin('base', 'exist(''demoTestRecord'',''var'')'), 'a later demo ran after Close');
+assert(~ishghandle(menuResult.MenuFigure), 'the menu stayed open after Close');
+assert(isempty(timerfindall('Name','demoMenu_blink')), 'the blink timer was left behind');
+evalin('base', 'clear demoTestQuitter');
+
+% Make sure plot did NOT stay open
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: Closing the menu's window while a demo runs closes the demo too
+% Bug B005 (Sean, 2026-12-17 04:08): "I can close the main demo screen and
+% it leaves the subscreen figures open". The test demo
+% script_demo_TestMenu_closer opens its own figure, then closes the menu's
+% window as its x would (the window's CloseRequestFcn), and records which
+% figures are still open.
+figNum = 20011;
+titleString = sprintf('TEST case: Closing the menu''s window while a demo runs closes the demo too');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+[testDemoList, testDemoFiles, testFolder, memoryFile] = fcn_INTERNAL_testSetup(); %#ok<ASGLU> for automatic testing only (the same line in every section)
+
+evalin('base', 'clear demoTestRecord demoTestCloser');
+closerList = [{'script_demo_TestMenu_closer', 'A demo during which the reader closes the menu window', 'about 1 s'}; testDemoList];
+evalc('menuResult = fcn_VSkel_demoMenu(closerList, Responses=''a'');');
+demoTestCloser = evalin('base', 'demoTestCloser');
+assert(~demoTestCloser{1}, 'closing the menu window left the running demo''s figure open');
+assert(~demoTestCloser{2}, 'the menu window did not close');
+assert(isequal(menuResult.DemosRun, {'script_demo_TestMenu_closer'}), 'Play all went on after the menu window was closed');
+assert(~evalin('base', 'exist(''demoTestRecord'',''var'')'), 'a later demo ran after the menu window was closed');
+assert(~isappdata(groot, 'demoMenuFigure'), 'the menu left its figure on groot');
+evalin('base', 'clear demoTestCloser');
+
+% Make sure plot did NOT stay open
+figHandles = get(groot, 'Children');
+assert(~any(figHandles==figNum));
+
+%% TEST case: A panel demo run from the menu opens beside the menu, not over it
+% Bug B005 (Sean, 2026-12-17 04:08): "it allows each demo figure to be
+% plotted on top of the main demo panel, and so there's no way to get to
+% the main demo panel". The test demo script_demo_TestMenu_beside plays
+% one panel through fcn_VSkel_demoPanels and records both figures'
+% places and the screens.
+figNum = 20012;
+titleString = sprintf('TEST case: A panel demo run from the menu opens beside the menu, not over it');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+[testDemoList, testDemoFiles, testFolder, memoryFile] = fcn_INTERNAL_testSetup(); %#ok<ASGLU> for automatic testing only (the same line in every section)
+
+evalin('base', 'clear demoTestBeside');
+besideList = {'script_demo_TestMenu_beside', 'A panel demo', 'about 1 s'};
+evalc('fcn_VSkel_demoMenu(besideList, Responses=''1|q'');');
+demoTestBeside = evalin('base', 'demoTestBeside');
+menuPixels = demoTestBeside{1};
+demoPixels = demoTestBeside{2};
+monitors = demoTestBeside{3};
+% Which screen the menu is on, and whether it has room for both side by side
+menuCenterX = menuPixels(1) + menuPixels(3)/2;
+onMonitor = find(menuCenterX >= monitors(:,1) & menuCenterX < monitors(:,1)+monitors(:,3), 1);
+if isempty(onMonitor)
+    onMonitor = 1;
+end
+screen = monitors(onMonitor,:);
+flagRoom = (menuPixels(1)+menuPixels(3)+16+demoPixels(3) <= screen(1)+screen(3)) || (menuPixels(1)-16-demoPixels(3) >= screen(1));
+flagApart = (demoPixels(1) >= menuPixels(1)+menuPixels(3)) || (demoPixels(1)+demoPixels(3) <= menuPixels(1));
+if flagRoom
+    assert(flagApart, 'the demo figure [%s] overlaps the menu [%s]', num2str(demoPixels), num2str(menuPixels));
+else
+    % No room on this screen: the demo sits as far right as it can, so
+    % the menu's left side stays uncovered
+    assert(demoPixels(1) > menuPixels(1), 'with no room, the demo figure still covers the menu''s left side');
+end
+close(findall(groot, 'Type', 'figure', 'Tag', 'script_demo_TestMenu_beside'));
+evalin('base', 'clear demoTestBeside');
 
 % Make sure plot did NOT stay open
 figHandles = get(groot, 'Children');
@@ -488,6 +598,24 @@ fcn_INTERNAL_writeDemo(testFolder, 'script_demo_TestMenu_peek', sprintf(['clear 
     'get(findall(groot,''Tag'',''demoMenu_status''),''String''), ' ...
     'get(findall(groot,''Tag'',''demoMenu_close''),''Enable''), ' ...
     'numel(timerfindall(''Name'',''demoMenu_blink''))};\n']));
+fcn_INTERNAL_writeDemo(testFolder, 'script_demo_TestMenu_quitter', sprintf(['clear demoMenuChoice\n' ...
+    'quitterFigure = figure(''Visible'',''off'',''Tag'',''script_demo_TestMenu_quitter'');\n' ...
+    'closeButton = findall(groot,''Tag'',''demoMenu_close'');\n' ...
+    'demoTestQuitter = {get(closeButton,''Enable'')};\n' ...
+    'closeCallback = get(closeButton,''Callback''); closeCallback(closeButton, []);\n' ...
+    'demoTestQuitter{2} = ishghandle(quitterFigure);\n' ...
+    'clear quitterFigure closeButton closeCallback\n']));
+fcn_INTERNAL_writeDemo(testFolder, 'script_demo_TestMenu_closer', sprintf(['clear demoMenuChoice\n' ...
+    'closerFigure = figure(''Visible'',''off'',''Tag'',''script_demo_TestMenu_closer'');\n' ...
+    'menuWindow = findall(groot,''Tag'',''fcn_VSkel_demoMenu'');\n' ...
+    'closeRequest = get(menuWindow,''CloseRequestFcn''); closeRequest(menuWindow, []);\n' ...
+    'demoTestCloser = {ishghandle(closerFigure), ishghandle(menuWindow)};\n' ...
+    'clear closerFigure menuWindow closeRequest\n']));
+fcn_INTERNAL_writeDemo(testFolder, 'script_demo_TestMenu_beside', sprintf(['clear demoMenuChoice\n' ...
+    'besidePanel = struct(''Lines'', {{''One panel''}}, ''Nsteps'', 1, ''Seconds'', 0.1, ''DrawFcn'', @(axesHandle, stepIndex) {});\n' ...
+    'besideFigure = fcn_VSkel_demoPanels(besidePanel, FigureTag=''script_demo_TestMenu_beside'', AutoPlay=false, WaitAtEnd=false);\n' ...
+    'demoTestBeside = {getpixelposition(findall(groot,''Tag'',''fcn_VSkel_demoMenu'')), getpixelposition(besideFigure), get(groot,''MonitorPositions'')};\n' ...
+    'clear besidePanel besideFigure\n']));
 fcn_INTERNAL_writeDemo(testFolder, 'script_demo_TestMenu_speed', sprintf(['clear demoMenuChoice\n' ...
     'if ~exist(''demoTestSpeeds'',''var''), demoTestSpeeds = []; end\n' ...
     'demoTestSpeeds(end+1) = getappdata(groot,''demoPanelsSessionSpeed'');\n' ...

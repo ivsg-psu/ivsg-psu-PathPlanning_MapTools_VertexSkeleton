@@ -54,7 +54,8 @@ Findings are labelled TE1, TE2, … so they can be named from the chat without c
 - What: `Documents/Claude/claude_app_project_instructions.md` is meant to be pasted into a Claude app project. Projects belong to the account, so a project made on the personal account is not on the organization account (E: inferred, not checked from here).
 - Fix: create the "VertexSkeleton" project on the organization account and paste the instructions, replacing `<REPO PATH>` with `C:\Users\snb10\Desktop\GitHubRepos\IVSG\PathPlanning\MapTools\VertexSkeleton`.
 
-### TE6 The folders the rules send Claude to are not on the approved list (medium)
+### TE6 The folders the rules send Claude to are not on the approved list (medium): SETTLED
+- **Settled** (Sean, 2026-12-26, Q213, D089): none of them is added. They collect data for another agent, and other agents should not see the results or change their behaviour because of them.
 - What: `CLAUDE.local.md` approves only the repo, the work folder, the requests folder and two read-only repos. The rules also send Claude to:
   - `C:\Users\snb10\.claude\` (`settings.json`, `settings_explained.json`, hooks, skills; settings allow `Read(~/.claude/skills/**)` only);
   - `C:\Users\snb10\Desktop\Claude\Metrics\` (the hooks write there; settings allow reading it);
@@ -66,7 +67,8 @@ Findings are labelled TE1, TE2, … so they can be named from the chat without c
 - `CLAUDE.local.md`: the MATLAB line still reads `<version, e.g. R2025b>; installed at <path>`, and the related-repos line still reads `<related repos named in CLAUDE.md, each with its full path>`.
 - `CLAUDE.md` (Git section): "`LargeData/` is backed up by the repo owner, by hand: `<where>`".
 
-### TE8 The handoff is out of date (low; records, not the transfer)
+### TE8 The handoff is out of date (low; records, not the transfer): RESOLVED
+- **Resolved** (noted by Claude, 2026-12-26 22:00): the handoff has been rewritten at each session's end since, and lists none of the items below. They describe 2026-12-16.
 - MRG10 is done: `main` (3a65497, "Claude/2026 12 15 vertex skeleton records2 (#9)") holds the records branch, but `handoff.md` and its "Waiting on the user" still list MRG10.
 - "Local branches of merged work remain in this checkout" is no longer true in this clone.
 - The Templates receipt for REQ_VertexSkeleton_W026 has arrived (status Taken); the handoff still lists it as awaited.

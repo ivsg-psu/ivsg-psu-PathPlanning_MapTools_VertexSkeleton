@@ -1,5 +1,5 @@
 # Work queue: VertexSkeleton
-Next IDs: Q212 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:27) · S001 · W067 · D088 · T022 · B047 · L010 · R002 (Q179-Q185, D072 and T015 are skipped: menu demo 9's explanation names a Q185, D072 and T015 that these files do not have)
+Next IDs: Q226 (Q250-Q259 were set aside for card #3's session; Q193-Q205 were set aside for the four sessions of 2026-12-26 04:27; Q230-Q239, T023 and B047 are set aside for the session of cards #1 and #2, Q240-Q249, T024 and B048 for card #4's) · S001 · W074 · D094 · T025 · B049 · L010 · R002 (Q179-Q185, D072 and T015 are skipped: a student's session used them in December 2026, and its records were never kept here)
 <!-- Kit v0.9. Read at session start by the startup hook. The priorities are cards (skill session-handoff, cards.md): what an agent must see at start goes above Item notes. Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -14,34 +14,23 @@ Next IDs: Q212 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 - **Cut**: how far every wall has moved inward, in metres; an **event** is a cut where corners merge or the shape splits.
 - **polybuffer (mitered)**: MATLAB's polygon offset with sharp corners (`JointType miter`), the outside check the skeleton is compared against.
 - **B2 stand-in, B1/B3**: seeded outlines with edges of a few mm, made to imitate a hand tracing of a bush (bug B025).
-- **Bootstrap block**: the `IVSG BOOTSTRAP` code at the top of `script_demo_VSkel.m`, copied word for word from the Templates repo; it installs the libraries.
+- **Bootstrap block**: the Templates repo's `IVSG BOOTSTRAP` code, which installs other libraries. This repo's demo had it until 2026-12-15 (W041) and now sets up its own path; the name is left only in older records.
 - **Templates repo**: `ivsg-psu/Errata_MATLAB_Templates`, the source of every IVSG file layout and of the bootstrap block.
 - **Outside computer**: a computer other than this one, where Sean tests a fresh clone (T007).
 - **Demo navigator**: `fcn_VSkel_demoPanels`, the panel player with back, forward and speed buttons that every menu demo uses.
 - **Change request**: a file in the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<repo>\` asking another repo's session for a change.
 
 ## Priorities
-*As of: 2026-12-26 21:09. The card number is the priority (L005). All the work is on one branch, `claude/2026-12-26-VertexSkeleton-combined`.*
-
-### #1 Release VSkel_2026_12_26b
-*The release people have now stops on some rooms with several pillars (B043); Q208 B: this release waited for the demos, which all passed at 20:41.*
-- **Status:** Waiting (checked; merge request MRG19 posted)
-- **Goal:** G3
-- **What:** one merge of the branch, then the release. The notes are in the README, "Release notes".
-- **Next by:** Sean
-- **Next:** merge MRG19; Claude then checks `main` and posts the release text.
-- **Then:** Claude adds Done to MapGenClassLibrary's receipt (W059) and closes the card.
-- **Sean's part:** Light: about 5 min
-- **As of:** 2026-12-26 21:09
-- **ID:** W066
+*As of: 2026-12-27 01:57. No cards are open: the last four are closed by the release VSkel_2026_12_27 (Finished cards). Sean picks the next topic (Q225).*
 
 ## Waiting on other repos
-- (none; W037 is under Finished cards. This repo owes MapGenClassLibrary a Done receipt for REQ_MapGenClassLibrary_W026, W059, at the next release)
+- (none; W037 is under Finished cards.)
 
 ## Someday (no goal yet)
+- W072 Local skeletons of very large outlines (100,000 corners and more, such as a bush with every leaf; Sean, D091). Measured 2026-12-27 00:50 (`scratch\claudeRun_scaleGrowth.m`; one run each, for the growth only): on a leafy outline the ordinary skeleton takes 2.1 s and 54 MB at 1,000 corners, 8.2 s and 208 MB at 2,000, both about 4 times more per doubling, so roughly 6 hours and 500 GB at 100,000 (E); the skeleton from convex pieces is slower there (14 s at 500 corners against 0.7 s), since ever more walls reach each piece. Its list of paths stays small (0.7 MB at 4,444 corners of a map). First idea to try: stop at the robot's push depth and work region by region, since a shallow cut depends mostly on walls nearby. Weakest point: sharp corners move much faster than the walls, so "nearby" has to be proved, not assumed.
 - W056 The local update as a library function (Q200 A, D078: "after card #2", the speed-up, which is done). The study is finished and shown in menu demo 12, panel 6. Moved here by Claude 2026-12-26 13:03, for Sean to confirm: it needs a rule for parallel walls that meet, and first a measurement of whether it still pays against the faster skeleton.
+- W073 Simpler outlines before the skeleton: tools that fix or prune a shape's own corners to have fewer of them, and round off sharp cuts (Sean, 2026-12-27, D092: "add as a small W item, for future work"). Already done by hand for the bushes (menu demo 7: notches closed, then simplified). It would also help W072, since sharp corners are what makes a local method hard.
 - W057 Reading the potential-field papers together (Q154: "A, but B must happen as well", D070). The card is closed (D084); the reading list, with a question for each paper, is section 6.8 of `Documents/Documentation_VertexSkeleton_research_potentialFields.md`.
-- The skeleton from convex pieces in the library's own depth-by-depth form, so that long shapes gain its speed (about 10 times at 600 corners) in every function. Noted by Claude, 2026-12-26 16:57 (section 7 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`).
 - B046's root cure: carry each wall's direction through the events instead of working it out again from its corners. The retry covers the known failures.
 - W005 Extend the vertex skeleton to 3D and perhaps higher dimensions, possibly in a new repository. Not a card: its goal G4 was removed (Sean, 2026-12-15 02:20: "The 2D work that remains is extensive, and other goals (5 more) will be added soon that are intensively 2D, once G1 to G3 are done"). Old text under Item notes.
 
@@ -51,15 +40,16 @@ Next IDs: Q212 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 *Self-contained: files, items, options (recommended first), what each leads to.*
 - Q143 (2026-12-16 05:22; answered B "reword" 2026-12-17 01:05, D070, no wording yet) The words for G5: Sean gives them (open text). Until then G5 stays as drafted.
 - Q146 (2026-12-16 05:45; parked 2026-12-17, D070: "significance" unclear) Asked again only after `Documents/Documentation_VertexSkeleton_research_pruning.md` explains significance pruning plainly, with a picture.
+- Q225 (2026-12-27 01:19; replaces Q212, since Sean's warehouse context changes the recommendation, D092) After this release, should the local update of a skeleton (a door closed, a pallet in the way; W056) be the next card? (A) *Recommended:* measure it first against the new fast way on maps of 500 to 5,000 corners, then decide. (B) Start with very large outlines instead (W072). (C) Leave both under Someday.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- T011 (2026-12-15 03:33, W017) Read sections 3-4 of `Documents/Documentation_VertexSkeleton_weightedLimits.md` and section 6, holes (no MATLAB): are the zones (known to work, known to fail, uncertain) drawn where Sean wants them; anything missing? (Q092-Q094 answered A, D050; Claude builds the gating before this review, Q095 A.)
-
+- (none)
 
 
 ### Sean's own tasks
-- (none)
+- Run the kit's `update_repo_kit.ps1` on this repo, first with `-WhatIf` (TE1 in `Documents/TransferErrors.md`): the repo still has its own old start-up hooks, so the handoff is loaded twice each session.
+- After the merge, delete three branches on GitHub whose work is in the release: `claude/outward-growth-c99c0b`, `claude/demo-navigator-d00d06`, `claude/long-map-timing-b7396b`. (Claude may not delete branches.)
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
@@ -117,6 +107,8 @@ Next IDs: Q212 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 - Old `## Now` note (stale: W025 and W020 are finished): Next release (2026-12-14 13:14): branch `claude/2026-12-14-VertexSkeleton-W025-timing` from origin/main 21a5ed7. First W025 (timing demo, design first), then W020 (label options), W026 (demo panels to DebugTools). Releases so far: VSkel_2026_12_14 (8d2b582) and hotfix VSkel_2026_12_14b (21a5ed7, merged as #3 and released by Sean, tag checked 13:14).
 
 ## Closed bugs
+- B048 The demo player of Templates v1.10 gets slower at every step in demos that hide or show the plot's toolbar (found and fixed 2026-12-26 by card #4's session; in the release VSkel_2026_12_27). Each step's reset left a hidden toolbar behind: demo 9 took 218 s instead of 35 s. Fix: the reset deletes it (`fcn_VSkel_demoPanels`). Guard: BUG case 90006 of its test script. Sent to Templates as REQ_VertexSkeleton_W069: until it has the fix, a new copy of its player brings the slowdown back.
+- B047 A shape whose outline touches itself at a point grew wrongly from a cut of 0, with no warning (test shape 'hole touching outline, point'; found and fixed 2026-12-26 by card #1's session; in the release VSkel_2026_12_27). Guard: TEST 20001 of `script_test_fcn_VSkel_outwardSkeleton.m`, worked out by hand.
 *Closed B-items, moved here unchanged from "Bugs (open)" on 2026-12-15 02:22 (Sean, Q089), so the start-up text, which stops at Item notes, is not cut for length.*
 - B046 A few rooms with needle-like holes that all point at one place stop with an error (found 2026-12-26 about 12:00 by Claude; closed 2026-12-26 12:57, commit 0fc7688, not yet released, D084). About 1 in 900 rooms with 3 to 6 thin diamonds, corners off by 1e-10 to 1e-8 of the size: `VSkel:holeWithoutOuter`, and once (seed 8001580) a silent area jump.
   Cause (likely, from two traces): a wall's direction is worked out again from its corners at each event, and for a wall about 1e-8 long that is mostly rounding.
@@ -299,6 +291,13 @@ Next IDs: Q212 (Q193-Q205 are set aside for the four sessions of 2026-12-26 04:2
 
 ## Finished cards
 *Cards moved here when finished (skill session-handoff, cards.md), shortened to their outcome.*
+- **W070 A single shape grown outward is drawn right, however far it grows** (G2, was card #1), closed by the release VSkel_2026_12_27. New `fcn_VSkel_outwardSkeleton`, used by the animator and the labels; found and fixed B047. T023 passed (Sean, 2026-12-27 01:26). Limit: weighted shapes only up to their first outward event. Section 8 of `Documents/Documentation_VertexSkeleton_labelOptions.md`.
+- **W071 A merged weighted wall is coloured by its merged weight** (G2, was card #2), closed by the release VSkel_2026_12_27. New field `wallWeight`; two settled speed-up notes removed.
+- **W068 Long maps are faster in every function** (G1, was card #3), closed by the release VSkel_2026_12_27. Three functions, `fcn_VSkel_movingCornersFromLoops`, `..AtCut` and `..ToSkeleton` (Q224 A, D092): 3.5, 7 and 10 times faster at 178, 560 and 1,104 corners; the same skeleton event for event on 123 shapes and 163 random maps. Section 10 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`.
+- **W069 The demos play in the current navigator and menu** (G3, was card #4), closed by the release VSkel_2026_12_27. Templates' v1.10, with B048 fixed and menu titles that fit their row. T024 passed (Sean, 2026-12-27 01:27: "looks right, and good placement").
+- **T022 and T011** closed 2026-12-26 22:19 (D089). T022: the release downloaded from GitHub runs in a fresh hidden MATLAB on this computer (R2025b), main demo and menu demo 1, twice, with no error or warning; only demo 8 needs more than MATLAB (the Image Processing Toolbox). Not covered: another MATLAB release. T011: Sean has read the weighted-limits design and asked for no changes.
+- **W067 Stale notes, questions and pictures are cleared** (G2, was card #1), 2026-12-26 22:03. The 2025_10_02 to-do notes and the leftover code they pointed to are out (in `fcn_VSkel_polytopeFillStructureFromVertices` a loop that did nothing); seven settled questions moved to their files' change logs, and two files that still read as unbuilt designs (`standalone`, `timingDemo`) say DONE; TE8 marked resolved; 16 unused pictures removed (Q216 A, D088: 13 were listed, 3 more were found). Both functions' test scripts pass, 76 of 76. In the release VSkel_2026_12_27.
+- **W066 Release VSkel_2026_12_26b** (G3, was card #1), 2026-12-26 21:24. MRG19 (#19, ebe614f; its files the same as the tested branch's); released by Sean and marked Latest. It holds the fixes B039 to B046 that the records call "not yet released". MapGenClassLibrary's receipt W026 marked Done (W059).
 - **W063, W061, W064, W062, W060 Menu demos 11 to 14** (G2, were cards #1 to #4), 2026-12-26 20:41. Sean: "Demos 11 to 14 all pass" (T020, T019b, T021b, T018b; D087). The sessions convex-pieces and local-update are archived.
 - **W065 The skeleton by combining the convex pieces' own skeletons** (G5; Sean, 18:53 and 20:34), 2026-12-26 21:09. It works on all 6,729 shapes tried, but is never the fastest way, so nothing was built. Section 9 of `Documents/Documentation_VertexSkeleton_research_convexPieces.md`.
 - **B043 rooms with pillars that meet each other first** (also in release VSkel_2026_12_26), fixed 2026-12-26 06:09. Cause: loops that meet at one event were joined two at a time, and the shared point got a second number, so a third loop at the same place was not recognized. Fix: the loops are built from the walls (`fcn_INTERNAL_traceLoops` in `fcn_VSkel_polytopeMergeIntersectingVertices`). Guard: BUG case 90008 of `script_test_fcn_VSkel_polytopeFindVertexSkeleton.m` (four pillars by hand, 60 random rooms). Also checked: 600 random rooms, no error; 483 earlier skeletons have the same walls (three list them in another order).

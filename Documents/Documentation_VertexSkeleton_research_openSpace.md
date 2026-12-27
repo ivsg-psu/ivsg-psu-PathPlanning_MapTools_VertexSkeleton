@@ -70,7 +70,7 @@
 
 ## Plan
 1. ~~The two functions, the field functions and demo 10, with tests (Q189 A, Q190 A).~~ 2026-12-26.
-2. Not done: the animator and the labels, when given negative cuts for a single shape, still move the original corners and warn past the first outward event.
+2. ~~The animator and the labels, when given negative cuts for a single shape.~~ 2026-12-26 (W070): they use `fcn_VSkel_outwardSkeleton`, which puts this skeleton in the library's usual form (`Documentation_VertexSkeleton_labelOptions.md`, section 8). Not done: weighted skeletons.
 
 ## Tests for the user
 - (none here; T014c is in the demo's explanation)

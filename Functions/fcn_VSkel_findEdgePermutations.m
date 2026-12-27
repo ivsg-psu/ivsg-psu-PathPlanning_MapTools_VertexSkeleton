@@ -103,16 +103,14 @@ function [edge_permutations, edge_not_in_vertex] = ...
 %   % VSkel:badInput; it used to print a warning first and switch the
 %   % caller's warning backtrace on for the rest of the MATLAB session
 %   % (VertexSkeleton W044)
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - TO DO: the old speed-up note is gone, W054 settled it; no code changed
+%   % (VertexSkeleton W071)
 
 
 
 % TO DO
 % - Not run by any test (coverage 2026-12-15, W014): lines 158-160, 196-198, 423 (debug printing and debug figure); left as they are
-% -- speed up by checking off which edges were checked previously, and not
-% repeating the calculations again for these. For example, in a 4-sided 2D
-% polytope, vertex 1 contains edges 41. If this hits edge 3, the result
-% will be the same as vertex 4 which is edges 34 hitting edge 1. They all
-% contain edges 134.
 
 % Declare the inputs. NE is checked here, every call (about a
 % microsecond): a positive whole number. The other input checks are in the

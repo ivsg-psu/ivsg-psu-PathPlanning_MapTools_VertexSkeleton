@@ -482,3 +482,44 @@ Answers:
 - Q208 B: the next release waits for these demos; one merge holds everything.
 - Q209 A: the map is generated from a seed and a number of rooms.
 ← Q207, Q208, Q209. Affects: W060, W061, W062, W063, W064.
+
+## D088 · 2026-12-26 21:55 to about 21:59 ET · Sean Brennan
+- 21:55: "Let's close out Card #1" (W067, the clean-up of stale notes, questions and pictures).
+- Q216 A (by click): remove all 16 demo pictures that nothing shows. It replaced Q215, whose list held 13; Claude found 3 more in the check before removing them.
+← Q215, Q216. Affects: W067; `Images/`.
+
+## D089 · 2026-12-26 22:09 to about 22:18 ET · Sean Brennan
+The next release, and the small open items.
+- Q218, picked on the card before a chat message closed it: the outward growth fix, the small code fixes, the newer demo navigator. The long-map measurement was not picked there, but came in with Q220 A.
+- Q220 A (by click): two sessions now (cards #1 and #2 together; card #4), and card #3's timing last, so that it runs alone.
+- Q219 (when to release) was not answered; Claude goes by its recommendation, one release when the cards are done.
+- T022: "let's test it on a hidden session here. It's highly unlikely to fail on another machine if it works on this one."
+- T011: "Sean already read T011". Closed; no changes asked for.
+- Q214 B: the student has no unpushed work; the names Q185, D072 and T015 come out of demo 9's explanation.
+- Q213: "None, because the folder references are only for data collection by another agent to test how kit installs are working in different situations. There's no need for agents to see these results, and as well, we don't want agents changing behaviors because they have seen the results." So Claude reads neither `Metrics\` nor `Project_Kit\` nor `.claude\` (beyond what the kit itself allows).
+← Q213, Q214, Q217, Q218, Q219, Q220, T011, T022. Affects: W068 to W071; `Documents/TransferErrors.md` (TE6).
+
+## D090 · 2026-12-26 23:18 ET · Sean Brennan
+Q221: "Yes, join them": the branches `claude/outward-growth-c99c0b` (cards #1 and #2) and `claude/demo-navigator-d00d06` (card #4) go into the records branch. Claude copied the finished files, as in D081, since `git merge` is not allowed to Claude here.
+← Q221. Affects: W069, W070, W071.
+
+## D091 · 2026-12-27 00:46 ET · Sean Brennan
+Q222: "Build it now" (the faster skeleton for long maps, converted to the depth-by-depth form), followed at once by context on what it is for:
+- "Some of the polytopes that Sean works with have very large numbers of vertices, 100,000+ in some cases."
+- "A good example of this is a polytope definition of a tree or bush that a robot is encountering that includes, quite literally, the outlines of every leaf and twig. Of course, this resolution is almost NEVER needed for the robot, but it brings a very large question of deciding beforehand or even in the field how to compress this vertex representation very quickly into simplified forms that are useful to the robot. And generally useful means identifying how far inward an outline can be pressed such that the robot can squeeze through obstacles".
+- "The ideas of the vertex skeleton are simple enough that they allow this data compression to reside, intrinsically, within the "branch depth" of the skeleton - and for natural objects such as trees/bushes - the location of the skeleton itself is, generally, a good estimate of the location of true branches."
+- "the number of 600 as corners is, in Sean's view, still an "easy" problem, and to encourage us to "think big", including how to, for example, ONLY process regions of large polytope boundaries such that we are always ONLY doing local (not global) vertex skeleton calculations."
+Claude measured before building (W072) and asks again, since the conversion cannot serve that size (Q223). Nothing is built yet.
+← Q222. Affects: W068, W072, W056, Q146 (pruning), G5.
+
+## D092 · 2026-12-27 00:53 to about 1:00 ET · Sean Brennan
+- 00:53, why to build it now: "the context of the idea is fresh right now. And that won't be true again possibly for a long time."
+- Q224 A (two layers, in this release), with this context: "Sean regularly works in warehouse robotics, and it is often true where there are situations where small changes are usually highly localized (doors closed, a pallet moved into a path somewhere, etc.) ... there will be many use cases where hundreds to a few thousand vertices are more than enough for real-world project cases."
+- For later (W073): "tools that fix/prune the original polytope definition to reduce vertex counts, round sharp cuts, etc. We've already implicitly done this with the bushes, for example."
+← Q223, Q224. Affects: W068 (built), W072, W073, W056 (local changes are the usual case in a warehouse).
+
+## D093 · 2026-12-27 01:26 and 01:27 ET · Sean Brennan
+- "T023 passes. 1. Yes, 2. Yes": the grown horse reads as the same horse, and it is clear why V₂ and V₈ sit in the middle of the long walls.
+- "T024: looks right, and good placement": the new demo menu and player.
+So nothing holds the release VSkel_2026_12_27.
+← T023, T024. Affects: W068 to W071.

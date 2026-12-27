@@ -80,9 +80,9 @@ The drawn shapes (error against the rectangle / against the principal axis):
 - **Compared with the principal axis,** the last edge is better than or equal to it on many test shapes (the tree, the floor plan, right-angled shapes) and worse on random stars. Neither reference is "the truth" for non-elongated shapes.
 
 ## Open questions
-**(Claude to user)** Not blocking. They are not yet numbered; Claude will give them Q numbers if Sean wants to answer them.
+**(Claude to user)** Not blocking, and not yet numbered; Claude will give it a Q number if Sean wants to answer it.
 - Is the min-area rectangle the bounding box Sean meant, or the box aligned with the principal axes? The two agree for elongated shapes and differ for round ones.
-- Should the drawn outlines (pedestrian, horse, tree, cyclist, dog) go into `fcn_VSkel_loadTestShape`, so that these studies can be rerun from the repo alone?
 
 ## Change log
+- 2026-12-26 22:00, Claude (card #1, W067): the second question, whether the drawn outlines (pedestrian, horse, tree, cyclist, dog) should go into `fcn_VSkel_loadTestShape`, is settled. They did, on 2026-12-17 (Q173, D069), as `'drawn pedestrian'`, `'drawn horse'` and so on.
 - 2026-12-16 05:37: first version (Claude, card W045, unattended run).
